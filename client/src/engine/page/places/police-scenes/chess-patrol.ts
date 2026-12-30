@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addPoliceCar, buildOfficer, buildPatrolChat, poseFacingPlayer, posedWith } from './kit.ts';
 import { handPoses } from '../scene-kit/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
@@ -6,7 +5,7 @@ import { blendPoses } from '../../people/pose-library.ts';
 import type { Stage } from '../scene-engine/stage.ts';
 
 /** двое полицейских играют в шахматы у машины */
-export const chessPatrolScene = (stage: Stage, variant, chatLines: string[]) => {
+export const chessPatrolScene = (stage: Stage, variant: number, chatLines: string[]) => {
   const chat = buildPatrolChat(stage, chatLines);
   const flashCar = addPoliceCar(stage, 'police', {
     x: -2.7,

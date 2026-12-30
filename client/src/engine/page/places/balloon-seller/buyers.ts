@@ -1,12 +1,13 @@
-// @ts-nocheck
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses } from '../../people/pose-library.ts';
 import { DEGREE, HIDDEN_PLACE, rampUpDown } from '../scene-kit.ts';
 import { drinkGrip, idleSwayPose } from '../dumskaya.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { BalloonCast } from './cast.ts';
+import type { BalloonMoment } from './sellers.ts';
 
 /** покупатель садится на землю, когда приехала полиция */
-const sitThroughRaid = (buyer, buyerIndex: number, cycleTime: number) => {
+const sitThroughRaid = (buyer: BalloonCast['buyers'][number], buyerIndex: number, cycleTime: number) => {
   const sitDown = smoothStepPose(cycleTime, 23, 24.4);
   buyer.man.at(buyer.x, buyer.z, buyer.a * 0.3).pose(
     blendPoses(
@@ -53,7 +54,7 @@ const laughingPose = (cycleTime: number, buyerIndex: number, inhaling: number, l
 });
 
 /** покупатели вдыхают гелий и смеются */
-export const animateBuyers = ({ buyers }, { cycleTime, hasPoliceRaid }) => {
+export const animateBuyers = ({ buyers }: BalloonCast, { cycleTime, hasPoliceRaid }: BalloonMoment) => {
   buyers.forEach((buyer, buyerIndex: number) => {
     const buyerCycle = (cycleTime + buyerIndex * 5.2) % 15.5;
     const isCalm = !hasPoliceRaid || cycleTime < 22.6 || cycleTime > 36.4;

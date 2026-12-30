@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   LEAF_LIGHT,
   VAN_BODY_COLOR,
@@ -17,6 +16,11 @@ import { attachMeshToHand, createThoughtSign } from '../scene-kit.ts';
 import { namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Pose } from '../../people/pose-library.ts';
+import type { PosedPerson } from '../../people/figure.ts';
+
+/** поза на месте или поза от времени */
+type Posture = Pose | ((time: number) => Pose);
 
 const relaxedSitPose = posedWith('sit', {
   leftLeg: [80, 9],
@@ -274,13 +278,13 @@ export const gostinkaPoliceScene: Scene = {
       0.65,
       matTexture,
     );
-    const officers = [
+    const officers = ([
       [-2.1, 1.5, -50, sipCoffeePose],
       [-0.9, 1.75, 48, namedPoses.crossed],
       [1.1, 0.35, -6, yawnStretchPose],
       [2.7, 0.8, -6, () => relaxedSitPose],
       [-5.3, 2, 8, () => phoneScrollPose],
-    ].map(([x, z, yaw, posture], i) => [
+    ] as [number, number, number, Posture][]).map(([x, z, yaw, posture], i): [PosedPerson, number, number, number, Posture] => [
       buildOfficer(
         stage,
         {

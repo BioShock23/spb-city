@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { tileIndexAt } from '../../shared/city/grid.ts';
 import { createCatBehavior } from './street-cats/cat-behavior.ts';
 import { catPoses } from './street-cats/cat-poses.ts';
@@ -8,6 +7,34 @@ import { createCatPopulation } from './street-cats/population.ts';
 import { placeRoofCat } from './street-cats/roof-cat.ts';
 import { createSpotFinder } from './street-cats/spawn-spot.ts';
 import { createSurroundings } from './street-cats/surroundings.ts';
+import type { WorldContext } from '../player/on-foot.ts';
+import type { TrackMotion } from './street-cats/drawing.ts';
+
+type StreetCatsWorld = Pick<
+  WorldContext,
+  | 'add'
+  | 'proto'
+  | 'player'
+  | 'city'
+  | 'segs'
+  | 'segsUp'
+  | 'isInsideBuilding'
+  | 'ground'
+  | 'roadsNear'
+  | 'detailTiles'
+  | 'tiles'
+  | 'citySound'
+  | 'toast'
+  | 'mode'
+>;
+
+interface StreetCatsOptions extends StreetCatsWorld {
+  inSol: (x: number, y: number) => unknown;
+  qual: WorldContext['qualityLevel'];
+  /** где сидит кот на крыше, false: игрок не на крыше */
+  roof: () => number[] | null | false;
+  motionSlot: TrackMotion;
+}
 
 /** расселяет уличных котов и воробьёв и управляет поведением */
 export function createStreetCats({
@@ -29,7 +56,7 @@ export function createStreetCats({
   qual: getQuality,
   roof: getRoofCatSpot,
   motionSlot: catNumber,
-}) {
+}: StreetCatsOptions) {
   const drawing = createCatDrawing({ addMesh, toGeometry, player, getQuality, catNumber });
   const surroundings = createSurroundings({ wallsAt, isLoaded, isInBuilding, isInSolid, groundHeight, roadsNear, tiles });
   const spawnSpot = createSpotFinder({ details, isInBuilding, surroundings });

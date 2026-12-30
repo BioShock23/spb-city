@@ -1,9 +1,11 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { gripLibrary, makeWalkPose, walkCycleLength } from '../../people/pose-library.ts';
 import { rampUpDown } from '../scene-kit.ts';
 import { headingTo, idleSwayPose, raisedPalmGrip } from '../dumskaya.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { BalloonCast } from './cast.ts';
+import type { BalloonMoment } from './sellers.ts';
+import type { PosedPerson } from '../../people/figure.ts';
 
 const girlPaths = [
   [
@@ -19,7 +21,7 @@ const girlPaths = [
 ];
 
 /** ставит человека на ломаный путь, false: путь пройден */
-const walkAlongPath = (walker, path, distance: number) => {
+const walkAlongPath = (walker: PosedPerson, path: number[][], distance: number) => {
   let segment = 0;
   for (; segment < path.length - 2; segment++) {
     const segmentLength = vectorLength(path[segment + 1][0] - path[segment][0], path[segment + 1][1] - path[segment][1]);
@@ -37,7 +39,7 @@ const walkAlongPath = (walker, path, distance: number) => {
 };
 
 /** девушки проходят мимо, останавливаются и отказываются от шарика */
-export const animatePassingGirls = ({ passingGirls }, { cycleTime }) => {
+export const animatePassingGirls = ({ passingGirls }: BalloonCast, { cycleTime }: BalloonMoment) => {
   const stopDistance = 12.5;
   const girlTime = cycleTime;
   passingGirls.forEach((girl, girlIndex: number) => {

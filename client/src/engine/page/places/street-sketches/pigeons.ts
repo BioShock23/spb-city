@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   HIDDEN_PLACE,
   addSphereShape,
@@ -18,9 +17,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { Bone, Stage } from '../scene-engine/stage.ts';
 import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { PosedPerson } from '../../people/figure.ts';
+import type { Pose } from '../../people/pose-library.ts';
+import type { PersonPlace } from '../../people/figure.ts';
 
 /** ряженый в костюме голубя */
-const buildPigeonMan = (stage: Stage, placement) => {
+const buildPigeonMan = (stage: Stage, placement: PersonPlace) => {
   const grey = linearColor('#8f97a3');
   const neckGreen = linearColor('#2f6b5c', 0.1);
   const neckPurple = linearColor('#6a4a78', 0.1);
@@ -99,7 +101,7 @@ const buildPigeonMan = (stage: Stage, placement) => {
       }
     },
   );
-  for (const side of ['L', 'R']) {
+  for (const side of ['L', 'R'] as const) {
     const sideSign = side == 'L' ? 1 : -1;
     stage.mesh(
       {
@@ -116,7 +118,7 @@ const buildPigeonMan = (stage: Stage, placement) => {
   return pigeonMan;
 };
 
-const waddlePose = (phase: number, arms) => ({
+const waddlePose = (phase: number, arms?: Pose) => ({
   ...makeWalkPose(phase, 0.8, arms),
   roll: Math.sin(phase * 6.283) * 9,
 });
@@ -223,7 +225,7 @@ export const pigeonsScene: Scene = {
         uniformMesh.box(0, 0.12, 0.24, 0.14, 0.16, 0.05, [0.95, 0.95, 0.93, 0]);
       },
     );
-    for (const side of ['L', 'R']) {
+    for (const side of ['L', 'R'] as const) {
       stage.mesh(
         {
           man: peter,

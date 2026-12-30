@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { gripLibrary, makeWalkPose, namedPoses, walkCycleLength } from '../people/pose-library.ts';
 import { DEGREE, addSignPanel, addSphereShape, addTubePath, createThoughtSign, linearColor, rampUpDown } from './scene-kit.ts';
@@ -7,11 +6,13 @@ import { clampUnit, lerp, wrapDegrees } from '../../shared/math/scalar.ts';
 import type { Scene } from './scene-engine.ts';
 import type { PosedPerson } from '../people/figure.ts';
 import type { PropShape } from '../../shared/geometry/prop-shape.ts';
-import type { Stage } from './scene-engine/stage.ts';
+import type { PersonSpec, Stage } from './scene-engine/stage.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { SpeechSign } from './scene-kit.ts';
 
 const DUMSKAYA_ANGLE = 31.6 * DEGREE;
 
-export const dumskayaPoint = (along, across: number) => ({
+export const dumskayaPoint = (along: number, across: number) => ({
   x: 684.55 + Math.sin(DUMSKAYA_ANGLE) * along + Math.cos(DUMSKAYA_ANGLE) * across,
   y: -645.9 + Math.cos(DUMSKAYA_ANGLE) * along - Math.sin(DUMSKAYA_ANGLE) * across,
 });
@@ -22,12 +23,49 @@ export const DUMSKAYA_OPPOSITE_YAW = 301.6;
 
 export const dumskayaScenes: Scene[] = [];
 
-export const dodgePlayerZ = (walker: PosedPerson[], x: number, z: number, playerX: number, playerZ: number, dt: number) => {
+/** прохожий, который обходит игрока */
+export interface Dodger {
+  dodgeOffset?: number;
+}
+
+export const dodgePlayerZ = (walker: Dodger, x: number, z: number, playerX: number, playerZ: number, dt: number) => {
   const proximity = 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, Math.abs(x - playerX) / 4.5));
   const dodgedZ = playerZ > 2.3 ? Math.max(0.8, Math.min(z, playerZ - 1.9 * proximity)) : Math.max(z, playerZ + 1.9 * proximity);
   const offset = playerZ > -1 && playerZ < 6 && proximity > 0 ? dodgedZ - z : 0;
   return z + (walker.dodgeOffset = (walker.dodgeOffset || 0) + (offset - (walker.dodgeOffset || 0)) * Math.min(1, dt * 3.5));
 };
+
+/** прохожий ночной улицы: ходит между a и b по своей полосе */
+interface StreetWalker extends Dodger {
+  a: number;
+  b: number;
+  z: number;
+  speed: number;
+  gaitPhase: number;
+  heading: number;
+  laneShift: number;
+  man: PosedPerson;
+  x?: number | null;
+  previousZ?: number;
+}
+
+interface Reveller extends StreetWalker {
+  weaveWidth: number;
+  /** как сильно шатается */
+  drunkenness: number;
+  index: number;
+}
+
+interface Rusher extends StreetWalker {
+  startOffset: number;
+}
+
+/** пара под руку идёт как один человек */
+interface Couple extends Array<PosedPerson>, Dodger {
+  heading?: number;
+  gaitPhase?: number;
+  x?: number;
+}
 
 const hashNoise = (seed: number) => {
   const wave = Math.sin(seed * 91.7 + 2.3) * 43758.5;
@@ -39,7 +77,7 @@ export const headingTo = (fromX: number, fromZ: number, toX: number, toZ: number
 export const isPlayerWithin = (scene: Stage, radius: number) =>
   vectorLength(scene.description.x - scene.player.x, scene.description.y - scene.player.y) < radius;
 
-const maleLooks = [
+const maleLooks: PersonSpec[] = [
   {
     top: '#c8323c',
     pants: '#22252c',
@@ -73,7 +111,7 @@ const maleLooks = [
   },
 ];
 
-const femaleLooks = [
+const femaleLooks: PersonSpec[] = [
   {
     isFemale: 1,
     long: 1,
@@ -101,7 +139,7 @@ export const skinTones = ['#e6b794', '#d9a27c', '#edc3a4', '#c98f6c'];
 
 const hairColors = ['#2a1a12', '#5a3a1e', '#8a6a3a', '#1a1614'];
 
-export const randomLook = (seed: number, isWoman) => ({
+export const randomLook = (seed: number, isWoman: Flag): PersonSpec => ({
   skin: skinTones[seed % 4],
   hair: hairColors[(seed * 3 + 1) % 4],
   height: isWoman ? 1.62 + 0.08 * hashNoise(seed) : 1.72 + 0.14 * hashNoise(seed + 9),
@@ -149,7 +187,7 @@ export const idleSwayPose = (time: number, seed: number) => ({
   torso: [2, 4 * Math.sin(time * 0.4 + seed * 2), 2 * Math.sin(time * 0.9 + seed)],
 });
 
-const drawCrate = (painter, crateX = 0) => {
+const drawCrate = (painter: PropShape, crateX = 0) => {
   for (let plank = 0; plank < 3; plank++) {
     painter.box(crateX, 0.03 + plank * 0.15, 0, 0.5, 0.11, 0.4, linearColor('#8a6238'));
   }
@@ -160,7 +198,7 @@ const CRATE_HEIGHT = 0.46;
 
 /** модели абсурдных подарков от баров */
 const barGiftPainters = {
-  can(painter) {
+  can(painter: PropShape) {
     drawCrate(painter);
     painter.box(0, CRATE_HEIGHT, 0, 0.26, 0.34, 0.17, linearColor('#1f6fd8', 0.1));
     painter.box(0, CRATE_HEIGHT + 0.34, 0, 0.2, 0.05, 0.05, linearColor('#1f6fd8', 0.1));
@@ -220,7 +258,7 @@ const barGiftPainters = {
       5,
     );
   },
-  coat(painter) {
+  coat(painter: PropShape) {
     painter.cylinder(
       0,
       0,
@@ -242,7 +280,7 @@ const barGiftPainters = {
     painter.box(0, 0.72, 0.067, 0.014, 0.66, 0.004, linearColor('#d8c060', 0.1));
     painter.box(0.1, 1.1, 0.072, 0.1, 0.07, 0.004, linearColor('#f4f2ea'));
   },
-  cement(painter) {
+  cement(painter: PropShape) {
     painter.loft(
       [
         [-0.3, 0.02],
@@ -281,7 +319,7 @@ const barGiftPainters = {
     );
     painter.box(0.03, 0.28, 0.19, 0.34, 0.07, 0.03, linearColor('#2c6a3a'));
   },
-  loan(painter) {
+  loan(painter: PropShape) {
     drawCrate(painter);
     painter.box(0, CRATE_HEIGHT, 0, 0.3, 0.02, 0.4, linearColor('#6a4428'));
     painter.box(0, CRATE_HEIGHT + 0.02, 0.01, 0.25, 0.012, 0.34, linearColor('#fbfaf4'));
@@ -375,7 +413,7 @@ const barGiftPainters = {
     painter.box(0.1, CRATE_HEIGHT, 0.02, 0.14, 0.05, 0.09, linearColor('#e8eef4'));
     painter.box(0.1, CRATE_HEIGHT + 0.015, 0.066, 0.12, 0.02, 0.003, linearColor('#d8202c'));
   },
-  loo(painter) {
+  loo(painter: PropShape) {
     painter.cylinder(
       0,
       0,
@@ -408,7 +446,7 @@ const barGiftPainters = {
       10,
     );
   },
-  fish(painter) {
+  fish(painter: PropShape) {
     drawCrate(painter);
     for (const [fishX, fishZ, fishAngle] of [
       [-0.07, 0.05, 0.1],
@@ -492,7 +530,7 @@ const barGiftPainters = {
       16,
     );
   },
-  tyre(painter) {
+  tyre(painter: PropShape) {
     for (const tyreY of [0]) {
       const tyreProfile = [];
       for (let i = 0; i <= 12; i++) {
@@ -655,7 +693,7 @@ const dumskayaBars: [number, number, string, string, string, string, string, str
 ];
 
 /** рисует витрину бара с полками и посетителями */
-const barWindowTexture = (scene: Stage, seed: number, tintColor: number) =>
+const barWindowTexture = (scene: Stage, seed: number, tintColor: string) =>
   scene.paintTexture(250, 190, (ctx, width: number, height) => {
     const glow = ctx.createLinearGradient(0, 0, 0, height);
     glow.addColorStop(0, '#5a2c12');
@@ -919,7 +957,7 @@ dumskayaBars.forEach(([along, yawAngle, barName, neonColor, wallColor, giftKind,
           z: 0.2,
           a: -12,
         },
-        barGiftPainters[giftKind],
+        barGiftPainters[giftKind as keyof typeof barGiftPainters],
       );
       scene.solid(barkerX - 0.82, 0.2, 0.36);
       const greetingSpeech = createThoughtSign(scene, greetingLine, 2.15);
@@ -1018,7 +1056,7 @@ dumskayaScenes.push({
       [-46, -12, 1.9, 0.5, 0.5, 1.35],
       [12, 50, 2.1, 0.95, 0.4, 0.8],
       [30, 72, 1.3, 0.55, 0.35, 1.1],
-    ].map(([fromX, toX, laneZ, speed, weaveWidth, drunkenness], index) => ({
+    ].map(([fromX, toX, laneZ, speed, weaveWidth, drunkenness], index): Reveller => ({
       a: fromX,
       b: toX,
       z: laneZ,
@@ -1040,7 +1078,7 @@ dumskayaScenes.push({
     for (const reveller of revellers) {
       scene.solid(() => [reveller.man.x, reveller.man.z, 0.3]);
     }
-    const couple = [0, 1].map((index) =>
+    const couple: Couple = [0, 1].map((index) =>
       scene.man({
         ...randomLook(index + 5, index),
         x: 0,
@@ -1053,7 +1091,7 @@ dumskayaScenes.push({
       [-58, 72, 3.7, 2.8, 40],
       [-66, 60, 4.6, 3.2, 85],
       [-66, 60, 4.6, 3.2, 81.2],
-    ].map(([fromX, toX, speed, laneZ, startOffset], index) => ({
+    ].map(([fromX, toX, speed, laneZ, startOffset], index): Rusher => ({
       a: fromX,
       b: toX,
       speed,
@@ -1197,8 +1235,8 @@ dumskayaScenes.push({
       ),
     );
     let crowdTime = 0;
-    const walkers = [...revellers, ...rushers];
-    const moveWalker = (walker, x: number, z: number, targetHeading: number, dt: number, turnRate: number) => {
+    const walkers: StreetWalker[] = [...revellers, ...rushers];
+    const moveWalker = (walker: StreetWalker, x: number, z: number, targetHeading: number, dt: number, turnRate: number) => {
       const previousX = walker.x ?? x;
       const previousZ = walker.previousZ ?? z;
       const movedX = x - previousX;
@@ -1221,7 +1259,7 @@ dumskayaScenes.push({
             if (other != walker) {
               const dx = walker.man.x - other.man.x;
               const dz = walker.man.z - other.man.z;
-              if (Math.abs(dx) < 2.2 && Math.abs(dz) < 0.75 && !(rushers.indexOf(walker) > 1 && rushers.indexOf(other) > 1)) {
+              if (Math.abs(dx) < 2.2 && Math.abs(dz) < 0.75 && !(rushers.indexOf(walker as Rusher) > 1 && rushers.indexOf(other as Rusher) > 1)) {
                 push += (dz || (walker.speed > other.speed ? 0.1 : -0.1)) > 0 ? 0.8 : -0.8;
               }
             }
@@ -1288,7 +1326,7 @@ dumskayaScenes.push({
           const sway = 7 * Math.sin(crowdTime * 1.6);
           couple.forEach((partner, partnerIndex) => {
             const side = partnerIndex ? -0.27 : 0.27;
-            const walkPose = makeWalkPose(coupleState.gaitPhase, 0.75);
+            const walkPose = makeWalkPose(coupleState.gaitPhase!, 0.75);
             partner.at(coupleX + headingCos * side, coupleZ - headingSin * side, coupleState.heading).pose({
               ...walkPose,
               roll: sway,
@@ -1372,7 +1410,7 @@ dumskayaScenes.push({
             roll: 2 * sway,
           });
         });
-        const sayPhrase = (speech, speaker: PosedPerson, from: number, to: number, period: number, shift = 0) => {
+        const sayPhrase = (speech: SpeechSign, speaker: PosedPerson, from: number, to: number, period: number, shift = 0) => {
           const headPos = speaker.head();
           const distance = vectorLength(headPos.x - playerX, headPos.z - playerZ);
           speech.show(

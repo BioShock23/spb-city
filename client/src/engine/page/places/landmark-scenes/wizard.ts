@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEG_TO_RAD,
   HIDDEN_PLACEMENT,

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { DEGREE, createThoughtSign, linearColor, loopTime, mirrorHandPose, rampUpDown, shiftHandPose } from '../scene-kit.ts';
 import { handPoses } from '../scene-kit/hand-poses.ts';
 import { makeHandPose } from '../scene-kit/kit.ts';
@@ -6,6 +5,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
+import type { PosedPerson } from '../../people/figure.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
 
 export const flagiScene: Scene = {
   id: 'flagi',
@@ -22,9 +24,9 @@ export const flagiScene: Scene = {
     const groupColors = ['#ec7fb4', '#7a5ad0', '#f2c21a', '#2fae4e'];
     const groupAngles = [-122, -55, 60, 125].map((degrees) => degrees * DEGREE);
     const touristsPerGroup = 6;
-    const guides = [];
-    const tourists = [];
-    const flags = [];
+    const guides: PosedPerson[] = [];
+    const tourists: [PosedPerson, number, number][] = [];
+    const flags: Bone[] = [];
     groupColors.forEach((color, groupIndex) => {
       const guide = stage.man({
         x: 0,
@@ -169,7 +171,7 @@ export const flagiScene: Scene = {
           let heading = isCircling ? angle / DEGREE + 90 : angle / DEGREE + 180;
           const queueSlot = (groupIndex * touristsPerGroup + indexInGroup * 5) % 24;
           const exitProgress = (time - 17.4) * 1.25 - queueSlot * 0.42;
-          let isMoving = isApproaching || isCircling;
+          let isMoving: Flag = isApproaching || isCircling;
           if (exitProgress > -1.2) {
             const t = clampUnit(exitProgress + 1.2);
             const point = getExitPoint(Math.max(0, exitProgress));

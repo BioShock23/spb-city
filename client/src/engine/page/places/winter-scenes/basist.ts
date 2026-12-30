@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addBystander, addWinterProp, dressForSeason, headingFromOffset } from './kit.ts';
 import { addGuitar } from '../scene-props.ts';
 import { addSignPanel, linearColor, mirrorHandPose, poseWithHands, setBoneOnActor, setBoneToHand } from '../scene-kit.ts';

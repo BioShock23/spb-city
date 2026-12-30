@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -27,6 +26,8 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, fract, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
 
 export const kvasScene: Scene = {
   id: 'kvas',
@@ -128,7 +129,7 @@ export const kvasScene: Scene = {
         textColor: '#a8241c',
       },
     );
-    const wheels = [-0.86, 0.86].map((sideZ) => [
+    const wheels = [-0.86, 0.86].map((sideZ): [number, Bone] => [
       sideZ,
       addSceneProp(stage, (wheel) => {
         const tyreRings = [-0.11, 0.11].map((ringZ) => {
@@ -346,7 +347,7 @@ export const kvasScene: Scene = {
           let x = homeX;
           let z = homeZ;
           let heading = homeHeading;
-          let gait = 0;
+          let gait: Flag = 0;
           if (!(time < 5.5 + i * 0.1)) {
             if (time < 10) {
               const runTime = time - 5.5 - i * 0.1;

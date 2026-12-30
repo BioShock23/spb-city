@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { HIDDEN_PLACEMENT, addBoneMesh, glossColor, makeCueTrigger, playSceneSound, signTexture } from '../street-scene-kit.ts';
 import { handPoses } from '../scene-kit/hand-poses.ts';
 import { makeHandPose } from '../scene-kit/kit.ts';
@@ -57,7 +56,7 @@ export const shashScene: Scene = {
         }
       }
     });
-    const buildSkewer = (painter) => {
+    const buildSkewer = (painter: PropShape) => {
       painter.box(0, 0, 0, 0.03, 0.03, 1.5, glossColor('#dfe3e6', 0.1));
       for (let i = 0; i < 4; i++) {
         painter.box(0, -0.12, -0.42 + i * 0.27, 0.25, 0.26, 0.21, i % 2 ? [0.17, 0.045, 0.015, 2] : [0.3, 0.085, 0.025, 2]);

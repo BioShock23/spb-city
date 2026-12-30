@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   addAirBone,
   addPaintedBone,
@@ -18,6 +17,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { namedPoses } from '../../people/pose-library.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { HatKind } from '../../people/body/outfit.ts';
 
 export const dominoScene: Scene = {
   id: 'domino',
@@ -169,7 +169,7 @@ export const dominoScene: Scene = {
     const foreman = scene.man({
       top: '#33507a',
       coat: 1,
-      hat: 'helm',
+      hat: 'helm' as HatKind,
       hatc: '#f4f2ea',
       fat: 1,
       height: 1.85,

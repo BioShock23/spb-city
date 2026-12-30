@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEG_TO_RAD,
   HIDDEN_PLACEMENT,
@@ -19,6 +18,8 @@ import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { clamp01, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PersonSpec } from '../scene-engine/stage.ts';
+import type { Pose } from '../../people/pose-library.ts';
 
 export const tvgraveScene: Scene = {
   id: 'tvgrave',
@@ -338,7 +339,7 @@ export const tvgraveScene: Scene = {
         mourners.forEach(({ man: mourner, x: standX, z: standZ, a: heading }, i) => {
           const distance = vectorLength(standX, standZ + 0.7);
           mourner.at(standX + (standX / distance) * startle * 0.55, standZ + ((standZ + 0.7) / distance) * startle * 0.6, heading);
-          let pose = blendPoses(
+          let pose: Pose = blendPoses(
             blendPoses(mourningPose, recoilPose, startle),
             {
               ...bowedPose,

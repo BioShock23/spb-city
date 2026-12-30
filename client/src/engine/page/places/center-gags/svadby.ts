@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -20,6 +19,11 @@ import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { Bone } from '../scene-engine/stage.ts';
+import type { PosedPerson } from '../../people/figure.ts';
+
+interface Bride extends PosedPerson {
+  veilBone?: Bone;
+}
 
 export const svadbyScene: Scene = {
   id: 'svadby',
@@ -35,8 +39,8 @@ export const svadbyScene: Scene = {
     const coupleXs = [-2, -1, 0, 1, 2];
     const getCoupleZ = (coupleIndex: number) => (coupleIndex % 2 ? -1.5 : -0.2);
     const white = linearColor('#f7f4ee');
-    const grooms = [];
-    const brides = [];
+    const grooms: PosedPerson[] = [];
+    const brides: Bride[] = [];
     const bouquets: Bone[] = [];
     const hairColors = ['#3a2416', '#c8a050', '#17120e', '#a8502a', '#5a3a1e'];
     const accentColors = ['#e02a5a', '#ffd23a', '#ffffff', '#b05cff', '#ff7a30'];
@@ -65,7 +69,7 @@ export const svadbyScene: Scene = {
           groomTrim.box(0.13, 0, 0.25, 0.05, 0.06, 0.03, linearColor(accentColors[i]));
         },
       );
-      const bride = stage.man({
+      const bride: Bride = stage.man({
         x: coupleXs[i] + 0.3,
         z: getCoupleZ(i),
         a: 0,
@@ -294,7 +298,7 @@ export const svadbyScene: Scene = {
           const headPos = bride.head();
           const headingRad = bride.a * DEGREE;
           const veilTilt = isWhirling ? 70 : 18 + 10 * Math.sin(time * 2.2 + i);
-          bride.veilBone.set({
+          bride.veilBone!.set({
             x: headPos.x - Math.sin(headingRad) * 0.1,
             y: headPos.y + 0.1,
             z: headPos.z - Math.cos(headingRad) * 0.1,

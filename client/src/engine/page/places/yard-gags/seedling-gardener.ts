@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { HIDDEN_PLACE, addSphereShape, addTubePath, createThoughtSign, ellipseRing, linearColor } from '../scene-kit.ts';
 import {
   addGroundSlab,
@@ -23,6 +22,7 @@ import { makeWalkPose, walkCycleLength } from '../../people/pose-library.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PosedPerson } from '../../people/figure.ts';
 
 /** сценка «Дачник с рассадой»: стопка ящиков проходит габарит лимбо */
 export const seedlingGardenerGag: Scene = {

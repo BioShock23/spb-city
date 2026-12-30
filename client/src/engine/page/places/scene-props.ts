@@ -4,6 +4,7 @@ import type { Placement } from './scene-engine/mesh-buffers.ts';
 import type { PropShape } from '../../shared/geometry/prop-shape.ts';
 import type { Scene } from './scene-engine.ts';
 import type { Flag } from '../../shared/math/scalar.ts';
+import type { ColorLike } from '../people/pose.ts';
 
 /** место зверя: масштаб один на все оси */
 export interface BeastPlace extends Placement {
@@ -14,8 +15,8 @@ export interface BeastPlace extends Placement {
 export const createCat = (
   kit: Stage,
   placement: BeastPlace,
-  furColor = '#c8702a',
-  { stand: isStanding, belly: bellyColor = '#efe2cc' }: { stand?: Flag; belly?: string } = {},
+  furColor: ColorLike = '#c8702a',
+  { stand: isStanding, belly: bellyColor = '#efe2cc' }: { stand?: Flag; belly?: ColorLike } = {},
 ) => {
   const fur = linearColor(furColor);
   const belly = linearColor(bellyColor);

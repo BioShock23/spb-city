@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createSpeechSign, hashBySeed, lerpColor, setBoneFade, viewpointToward } from '../giant-scene-kit.ts';
 import { HIDDEN_PLACE, linearColor, rampUpDown } from '../scene-kit.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
@@ -26,7 +25,7 @@ export const siyanieScene: Scene = {
   from: viewpointToward(9, 360, -20, 700, 14),
   note: 'Сияние над городом бывает пару раз в год. Память телефона заканчивается чаще',
   build(scene) {
-    const createAurora = (auroraZ: number, auroraY: number, auroraHeight: number, lowColor: string, midColor: string, highColor: string, seed) => {
+    const createAurora = (auroraZ: number, auroraY: number, auroraHeight: number, lowColor: string, midColor: string, highColor: string, seed: number) => {
       const bones = [...Array(10)].map(() => scene.bone(HIDDEN_PLACE));
       scene.mesh(
         {
@@ -103,7 +102,7 @@ export const siyanieScene: Scene = {
           a: 180 + 12 * (hashBySeed(watcherIndex, 3) - 0.5),
           top: palette[watcherIndex % 10],
           isFemale: watcherIndex % 3 == 1 ? 1 : 0,
-          hat: ['beanie', 'hood', 0, 'cap'][watcherIndex % 4],
+          hat: (['beanie', 'hood', 0, 'cap'] as const)[watcherIndex % 4],
           hatc: palette[(watcherIndex + 3) % 10],
           coat: watcherIndex % 2,
           height: 1.62 + 0.26 * hashBySeed(watcherIndex, 4),

@@ -1,7 +1,8 @@
-// @ts-nocheck
+import type { Bird, Flock } from './create-birds.ts';
+import type { WorldContext } from '../../player/on-foot.ts';
 /** рассаживает птиц: на карнизе и парапете в ряд, на земле кружком */
-export function createSeating({ groundAt }) {
-  const settleBird = (bird, flock, index: number, count: number) => {
+export function createSeating({ groundAt }: { groundAt: WorldContext['ground'] }) {
+  const settleBird = (bird: Bird, flock: Flock, index: number, count: number) => {
     bird.on = true;
     bird.isFlying = 0;
     bird.vx = bird.vy = bird.vz = 0;
@@ -9,7 +10,7 @@ export function createSeating({ groundAt }) {
     bird.pitch = 0;
     bird.wingOpen = 0;
     if (flock.g || flock.perch) {
-      const ledge = flock.ledge;
+      const ledge = flock.ledge!;
       const along =
         ((index + 0.5 + (bird.seed - 0.5) * 0.6) / count) * Math.min(ledge[4], flock.g ? 8 : count * 0.75) +
         (flock.g ? flock.ledgeOffset : Math.max(0, ledge[4] - count * 0.75) * 0.4);
@@ -27,7 +28,7 @@ export function createSeating({ groundAt }) {
     }
   };
   /** ставит птице место посадки, сама она остаётся в полёте */
-  const aimAtSeat = (bird, flock, index: number, count: number) => {
+  const aimAtSeat = (bird: Bird, flock: Flock, index: number, count: number) => {
     const x = bird.x;
     const z = bird.z;
     const y = bird.y;

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { buildSpokedWheel, makeTwoHandGrip, runawayNoise, runawayPhase } from './kit.ts';
 import {
   DEGREE,
@@ -16,6 +15,7 @@ import { createHorse } from '../scene-props.ts';
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { Bone } from '../scene-engine/stage.ts';
+import type { Vec2, Vec3 } from '../../../shared/math/vec3.ts';
 
 export const karkonScene: Scene = {
   id: 'karkon',
@@ -266,7 +266,7 @@ export const karkonScene: Scene = {
       palmNormal: [0.05, -0.1, 1],
       elbowDirection: [-0.7, -1, -0.2],
     };
-    const walkerSpots = [
+    const walkerSpots: Vec2[] = [
       [-0.5, 2.95],
       [0.5, 2.95],
       [0, -2.1],
@@ -307,7 +307,7 @@ export const karkonScene: Scene = {
         const isRolling = (firstLap > 0 && firstLap < 1) || (secondLap > 0 && secondLap < 1);
         const pace = firstLap < 1 ? 1 : 1.5;
         const shake = isRolling ? 1.6 * Math.sin(time * 7 * pace) : 0.4 * Math.sin(time * 2);
-        const toWorld = (localX: number, localZ) => [
+        const toWorld = (localX: number, localZ: number): Vec2 => [
           centerX + localX * Math.cos(yawRad) + localZ * Math.sin(yawRad),
           centerZ + localZ * Math.cos(yawRad) - localX * Math.sin(yawRad),
         ];
@@ -429,7 +429,7 @@ export const karkonScene: Scene = {
           Math.max(rampUpDown(time, 1, 1.3, 3.8, 4.1), rampUpDown(time, 7, 7.3, 9.4, 9.7)),
         );
         youAreHorseBubble.show(
-          ...((spot) => [spot[0] + 0.3, 2.4, spot[1] + 0.3])(toWorld(-0.5, 2.95)),
+          ...((spot): Vec3 => [spot[0] + 0.3, 2.4, spot[1] + 0.3])(toWorld(-0.5, 2.95)),
           rampUpDown(time, 11.8, 12, 13.1, 13.3) * 1.1,
         );
         dayOffBubble.show(center[0] + 1.75, 2.7, center[1] + 0.3, rampUpDown(time, 13.2, 13.4, 15, 15.2) * 1.1);

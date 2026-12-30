@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -22,7 +21,12 @@ import type { PosedPerson } from '../../people/figure.ts';
 import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
 
 /** сетка прокатного самоката на кости */
-export const addScooter = (stage: Stage, bone: Bone, color: number) =>
+interface DominoScooter extends Bone {
+  /** наклон, градусы */
+  r?: number;
+}
+
+export const addScooter = (stage: Stage, bone: Bone, color: string) =>
   stage.mesh(
     {
       bone,
@@ -85,7 +89,7 @@ export const samokScene: Scene = {
     const addScooterTo = (bone: Bone, color: string) => addScooter(stage, bone, color);
     const scooterColors = ['#7ad03a', '#f4f4f0', '#ffd21a'];
     const rowX = (i: number) => -3.6 + i * 0.66;
-    const dominoRow = [...Array(11)].map((unused, i) => {
+    const dominoRow = [...Array(11)].map((unused, i): DominoScooter => {
       const bone = stage.bone();
       addScooterTo(bone, scooterColors[i % 3]);
       return bone;

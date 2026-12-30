@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { DEGREE, HIDDEN_PLACE, addSphereShape, addTubePath, linearColor, poseWithHands, rampUpDown, setBoneToHand } from '../scene-kit.ts';
 import { makeHandPose } from '../scene-kit/kit.ts';
@@ -9,7 +8,7 @@ import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 
 /** положение на пути по времени, узлы t x z */
-const samplePathAtTime = (time: number, waypoints) => {
+const samplePathAtTime = (time: number, waypoints: number[][]) => {
   let travelled = 0;
   for (let i = 0; i < waypoints.length - 1; i++) {
     const [startTime, startX, startZ] = waypoints[i];

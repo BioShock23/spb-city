@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -40,13 +39,13 @@ const createLeash = (scene: Stage, radius: number, color: number[], sides = 5) =
         sides,
       ),
   );
-  return (start, end: number[]) => {
+  return (start: number[] | null, end?: number[]) => {
     if (!start) {
       return leashBone.set(HIDDEN_PLACE);
     }
-    const dx = end[0] - start[0];
-    const dy = end[1] - start[1];
-    const dz = end[2] - start[2];
+    const dx = end![0] - start[0];
+    const dy = end![1] - start[1];
+    const dz = end![2] - start[2];
     const span = vectorLength(dx, dy, dz) || 0.001;
     leashBone.set({
       x: start[0],
@@ -211,7 +210,7 @@ export const korgi2Scene: Scene = {
     const stillWalkingSpeech = createThoughtSign(scene, 'Я ещё гуляю', 2);
     const syrnikiSpeech = createThoughtSign(scene, 'Дома сырники', 2.2);
     const everyEveningSpeech = createThoughtSign(scene, 'И так каждый вечер', 2.7);
-    const pointAlongPath = (path, fraction: number) => {
+    const pointAlongPath = (path: number[][], fraction: number) => {
       let totalLength = 0;
       for (let i = 1; i < path.length; i++) {
         totalLength += vectorLength(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);

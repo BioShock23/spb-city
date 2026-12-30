@@ -1,10 +1,11 @@
-// @ts-nocheck
 import { smoothStepPose } from '../people/pose-math.ts';
 import { blendPoses, gripLibrary, makeWalkPose, namedPoses, walkCycleLength } from '../people/pose-library.ts';
 import { createThoughtSign, linearColor, rampUpDown } from './scene-kit.ts';
 import { addPoliceCar, buildOfficer } from './police-scenes/kit.ts';
 import { DUMSKAYA_OPPOSITE_YAW, dumskayaPoint, dumskayaScenes, headingTo, isPlayerWithin, pingPong, randomLook } from './dumskaya.ts';
 import { lerp } from '../../shared/math/scalar.ts';
+import type { PosedPerson } from '../people/figure.ts';
+import type { SpeechSign } from './scene-kit.ts';
 
 const policeVanScenes: [number, string, string, string[]][] = [
   [
@@ -196,7 +197,7 @@ policeVanScenes.forEach(([along, title, noteText, phrases], sceneIndex) =>
           sceneTime += dt || 0;
           flashVanLights(sceneIndex == 3 || sceneIndex == 1 || (sceneIndex == 0 && sceneTime % 14 < 5) ? sceneTime * 0.6 : false);
           const cycleTime = sceneTime % 14;
-          const sayAbove = (speaker, speech, from: number, to: number) => {
+          const sayAbove = (speaker: PosedPerson, speech: SpeechSign, from: number, to: number) => {
             const headPos = speaker.head();
             speech.show(
               headPos.x,
@@ -208,7 +209,7 @@ policeVanScenes.forEach(([along, title, noteText, phrases], sceneIndex) =>
           if (sceneIndex == 0) {
             const [civilianX, direction] = pingPong(sceneTime * 0.55, -1.9, 2.1);
             const civilianZ = 2.62 + 0.26 * Math.sin(sceneTime * 1.5);
-            civilian.at(civilianX, civilianZ, direction * 90 + 18 * Math.sin(sceneTime * 1.2)).pose({
+            civilian!.at(civilianX, civilianZ, direction * 90 + 18 * Math.sin(sceneTime * 1.2)).pose({
               ...makeWalkPose((civilianX * direction) / walkCycleLength, 0.6),
               leftArm: [0, 72 + 10 * Math.sin(sceneTime * 2), 0],
               rightArm: [0, 72 - 10 * Math.sin(sceneTime * 2), 0],
@@ -233,11 +234,11 @@ policeVanScenes.forEach(([along, title, noteText, phrases], sceneIndex) =>
               rightElbow: 84,
             });
             sayAbove(officer, speeches[0], 1, 4);
-            sayAbove(civilian, speeches[1], 4.6, 8);
+            sayAbove(civilian!, speeches[1], 4.6, 8);
           }
           if (sceneIndex == 1) {
             const handRaise = rampUpDown(cycleTime, 0.4, 0.8, 2, 2.4);
-            civilian.at(0.15, 1.62, 180 - 150 * smoothStepPose(cycleTime, 3, 3.6) * (1 - smoothStepPose(cycleTime, 12.6, 13.4))).pose({
+            civilian!.at(0.15, 1.62, 180 - 150 * smoothStepPose(cycleTime, 3, 3.6) * (1 - smoothStepPose(cycleTime, 12.6, 13.4))).pose({
               ...namedPoses.relax,
               roll: 5 * Math.sin(sceneTime * 1.4),
               head: [0, 0, 8 * Math.sin(sceneTime * 1.1)],
@@ -259,9 +260,9 @@ policeVanScenes.forEach(([along, title, noteText, phrases], sceneIndex) =>
               ...namedPoses.crossed,
               head: [0, 18 * Math.sin(sceneTime * 5) * rampUpDown(cycleTime, 8.6, 8.9, 10, 10.3), 0],
             });
-            sayAbove(civilian, speeches[0], 1.6, 4.6);
+            sayAbove(civilian!, speeches[0], 1.6, 4.6);
             sayAbove(officer, speeches[1], 5, 7.4);
-            sayAbove(civilian, speeches[2], 7.9, 11);
+            sayAbove(civilian!, speeches[2], 7.9, 11);
           }
           if (sceneIndex == 2) {
             const cupRaise = rampUpDown(cycleTime, 8.6, 9.3, 10.4, 11);

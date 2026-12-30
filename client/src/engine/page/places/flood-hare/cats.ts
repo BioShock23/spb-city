@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { toLinearRgb } from '../../people/pose.ts';
 import {
   HIDDEN_PLACE,
@@ -16,6 +15,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 export const catsScene: Scene = {
   id: 'cats',
@@ -121,7 +121,7 @@ export const catsScene: Scene = {
         skin: boostColor('#d8a888', 1.5),
         pants: '#3a4258',
         skirt: i == 3 ? 1 : 0,
-        hat: [, 'cap', 'none', 'none'][i],
+        hat: ([, 'cap', 'none', 'none'] as const)[i],
         hatc: '#22252e',
         long: i == 0,
         hair: ['#5a3018', '#2a1a10', '#8a5a2a', '#d8b060'][i],
@@ -172,7 +172,7 @@ export const catsScene: Scene = {
         }
       },
     );
-    const coins = [];
+    const coins: Bone[] = [];
     for (let i = 0; i < 8; i++) {
       const coinBone = stage.bone(HIDDEN_PLACE);
       stage.mesh(

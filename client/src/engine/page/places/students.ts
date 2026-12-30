@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { smoothStepPose } from '../people/pose-math.ts';
 import { blendPoses, gripLibrary, makeWalkPose, namedPoses, walkCycleLength } from '../people/pose-library.ts';
@@ -8,6 +7,7 @@ import { DUMSKAYA_YAW, dodgePlayerZ, dumskayaPoint, dumskayaScenes, isPlayerWith
 import { createBalloon } from './balloon-seller.ts';
 import { lerp, wrapDegrees } from '../../shared/math/scalar.ts';
 import type { PosedPerson } from '../people/figure.ts';
+import type { Dodger } from './dumskaya.ts';
 
 dumskayaScenes.push({
   id: 'finek',
@@ -71,7 +71,7 @@ dumskayaScenes.push({
         pants: '#4a4d55',
         hair: '#1a1614',
       },
-    ].map((look, index) => {
+    ].map((look, index): StudentWalker => {
       const group = index >> 1;
       const isReversed = group > 1 ? 1 : 0;
       const isEven = index % 2 == 0;
@@ -199,6 +199,18 @@ dumskayaScenes.push({
     };
   },
 });
+
+interface StudentWalker extends Dodger {
+  man: PosedPerson;
+  /** номер пары */
+  g: number;
+  index: number;
+  back: number;
+  gaitPhase: number;
+  heading: number;
+  /** прошлое место, null до первого шага */
+  x: number | null;
+}
 
 const UNIVERSITY_ORIGIN = [632.7, -912.6, 40.27 * DEGREE];
 

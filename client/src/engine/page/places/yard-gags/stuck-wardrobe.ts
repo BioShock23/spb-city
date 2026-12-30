@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addSignPanel, addSphereShape, addTubePath, createThoughtSign, linearColor, rampUpDown } from '../scene-kit.ts';
 import {
   bothHands,

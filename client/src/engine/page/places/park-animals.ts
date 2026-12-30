@@ -1,9 +1,9 @@
-// @ts-nocheck
 import { animalHypot, animalMax, animalMin, animalSin, easeAnimalPose, lookAngleTo } from './park-animals/kit.ts';
 import { animalBehaviors } from './park-animals/animal-behaviors.ts';
+import type { AnimalWorld, ParkAnimal } from './park-animals/animal-behaviors.ts';
 
 /** енот полощет, смотрит и встаёт на задние лапы */
-function updateRaccoon(animal, world, dt: number, lookAngle) {
+function updateRaccoon(animal: ParkAnimal, world: AnimalWorld, dt: number, lookAngle: typeof lookAngleTo) {
   const distance = animalHypot(world.x - animal.x, world.y - animal.y);
   const cycle = animal.elapsed % 19;
   animal.stateTimer -= dt;

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { DEGREE, addTubePath, createThoughtSign, linearColor, loopTime, rampUpDown } from '../scene-kit.ts';
 import { addWheel, clampNonNegative, createStretchRod } from './kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';

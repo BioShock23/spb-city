@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { gostinkaPoliceScene } from './police-scenes/gostinka-police.ts';
 import { parkPatrolScene } from './police-scenes/park-patrol.ts';
 import { metroPatrolScene } from './police-scenes/metro-patrol.ts';
@@ -158,5 +157,5 @@ const policeScenes = [
 
 export const policeScenesWithWordList = policeScenes.map((sceneSpec) => ({
   ...sceneSpec,
-  words: sceneSpec.words.split(' '),
+  words: (sceneSpec.words as string).split(' '),
 }));

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   HIDDEN_PLACEMENT,
   INK_BLACK,
@@ -153,7 +152,7 @@ export const baklanScene: Scene = {
         ),
       );
     }
-    const roofPanels = [];
+    const roofPanels: Bone[] = [];
     for (let i = 0; i < 5; i++) {
       roofPanels.push(addBoneMesh(stage, (painter) => painter.box(0, 0, 0, 1.6, 0.12, 1.2, glossColor('#f4f5f5')), HIDDEN_PLACEMENT));
     }

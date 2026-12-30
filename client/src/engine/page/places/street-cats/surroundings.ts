@@ -1,10 +1,11 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { clamp } from '../../../shared/math/scalar.ts';
 import { tileIndexAt } from '../../../shared/city/grid.ts';
+import type { WorldContext } from '../../player/on-foot.ts';
+import type { WallSegment } from '../../player/collision.ts';
 
 /** расстояние от точки до ближайшей стены в эту сторону, не дальше maxDistance */
-export const rayDistance = (walls, x: number, y: number, angle: number, maxDistance: number) => {
+export const rayDistance = (walls: WallSegment[], x: number, y: number, angle: number, maxDistance: number) => {
   const sin = Math.sin(angle);
   const cos = Math.cos(angle);
   let nearest = maxDistance;
@@ -26,8 +27,18 @@ export const rayDistance = (walls, x: number, y: number, angle: number, maxDista
   return nearest;
 };
 
+interface SurroundingsOptions extends Pick<WorldContext, 'roadsNear' | 'tiles'> {
+  wallsAt: WorldContext['segs'];
+  isLoaded: WorldContext['segsUp'];
+  isInBuilding: WorldContext['isInsideBuilding'];
+  isInSolid: (x: number, y: number) => unknown;
+  groundHeight: WorldContext['ground'];
+}
+
+export type Surroundings = ReturnType<typeof createSurroundings>;
+
 /** что вокруг места: стены, дороги, деревья, свободна ли дорога */
-export function createSurroundings({ wallsAt, isLoaded, isInBuilding, isInSolid, groundHeight, roadsNear, tiles }) {
+export function createSurroundings({ wallsAt, isLoaded, isInBuilding, isInSolid, groundHeight, roadsNear, tiles }: SurroundingsOptions) {
   const isAreaLoaded = (x: number, y: number, radius: number) => {
     for (let j = -1; j < 2; j++) {
       for (let i = -1; i < 2; i++) {
@@ -39,7 +50,7 @@ export function createSurroundings({ wallsAt, isLoaded, isInBuilding, isInSolid,
     return true;
   };
   const wallsAround = (x: number, y: number, radius: number) => {
-    const walls = [];
+    const walls: WallSegment[] = [];
     const seenCells = new Set();
     for (let j = -1; j < 2; j++) {
       for (let i = -1; i < 2; i++) {

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { DEGREE, HIDDEN_PLACE, addSphereShape, addTubePath, createThoughtSign, linearColor, loopTime, rampUpDown } from '../scene-kit.ts';
 import {
   IRON_BLACK,
@@ -18,6 +17,19 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { namedPoses } from '../../people/pose-library.ts';
 import { fract, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
+import type { PosedPerson } from '../../people/figure.ts';
+import type { Vector3 } from 'three';
+
+interface DryerWorker {
+  x: number;
+  z: number;
+  man: PosedPerson;
+  dryer: Bone;
+  a: number;
+  swayedHeading?: number;
+  handPoint?: Vector3;
+}
 
 export const fenyScene: Scene = {
   id: 'feny',
@@ -53,7 +65,7 @@ export const fenyScene: Scene = {
       addSceneProp(scene, (painter) => addDuck(painter, '#8a6a48', '#7a5a3a')),
       ...[0, 1, 2].map(() => addSceneProp(scene, (painter) => addDuck(painter, '#e8c23a', '#e8c23a', 0.6))),
     ];
-    const addHairDryer = (color: number) =>
+    const addHairDryer = (color: string) =>
       addSceneProp(scene, (painter) => {
         const bodyColor = linearColor(color, 0.1);
         addTubePath(
@@ -107,7 +119,7 @@ export const fenyScene: Scene = {
       [-2.6, 1.9, '#1f8a4a', '#2f8fd8'],
       [2.6, 1.9, '#f2701a', '#e8c21e'],
       [4.3, -0.6, '#1f8a4a', '#e0307a'],
-    ] as [number, number, string, string][]).map(([x, z, shirtColor, dryerColor], i) => ({
+    ] as [number, number, string, string][]).map(([x, z, shirtColor, dryerColor], i): DryerWorker => ({
       x,
       z,
       man: scene.man({
@@ -273,9 +285,9 @@ export const fenyScene: Scene = {
           puff.set(
             isDrying && time > 0.3
               ? {
-                  x: source.handPoint.x + Math.sin(source.swayedHeading * DEGREE) * (0.9 + puffAge * 2.2),
-                  y: source.handPoint.y + 0.3 - puffAge * 0.95,
-                  z: source.handPoint.z + Math.cos(source.swayedHeading * DEGREE) * (0.9 + puffAge * 2.2),
+                  x: source.handPoint!.x + Math.sin(source.swayedHeading! * DEGREE) * (0.9 + puffAge * 2.2),
+                  y: source.handPoint!.y + 0.3 - puffAge * 0.95,
+                  z: source.handPoint!.z + Math.cos(source.swayedHeading! * DEGREE) * (0.9 + puffAge * 2.2),
                   scale: 0.4 + puffAge * 1.3 * (1 - puffAge) * 2,
                 }
               : HIDDEN_PLACE,
@@ -355,7 +367,7 @@ export const fenyScene: Scene = {
         dryingBubble.show(0, 2.15, -2.9, rampUpDown(time, 1, 1.3, 4.6, 4.9));
         dryBubble.show(0, 2.15, -2.9, rampUpDown(time, 9.8, 10, 12.6, 12.9));
         silenceBubble.show(0, 2.15, -2.9, rampUpDown(time, 15.6, 15.9, 18, 18.3));
-        quackBubble.show(ducks.x || 0, 0.95, 0.9, rampUpDown(time, 18.6, 18.8, 21, 21.3));
+        quackBubble.show((ducks as { x?: number }).x || 0, 0.95, 0.9, rampUpDown(time, 18.6, 18.8, 21, 21.3));
         restartBubble.show(0, 2.15, -2.9, rampUpDown(time, 21.6, 21.9, 24.6, 24.9));
       },
     };

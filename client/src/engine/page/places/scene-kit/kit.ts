@@ -17,7 +17,7 @@ export const makeHandPose = (
   grip: number[],
   fingers = [0, 1, 0],
   palmNormal?: number[],
-  elbow?: number[],
+  elbow?: number[] | 0,
   extra?: Partial<Grip>,
 ): Grip => {
   const sign = side == 'R' ? 1 : -1;

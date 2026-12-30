@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -29,6 +28,7 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { fract, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 export const polivkaScene: Scene = {
   id: 'polivka',
@@ -161,7 +161,7 @@ export const polivkaScene: Scene = {
       },
     );
     const wheels = [-3.1, -2.1, 2.6].flatMap((axleX) =>
-      [-0.95, 0.95].map((sideZ) => [
+      [-0.95, 0.95].map((sideZ): [number, number, Bone] => [
         axleX,
         sideZ,
         addSceneProp(stage, (wheel) => {

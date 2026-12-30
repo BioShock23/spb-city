@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { Matrix4 } from 'three';
 import {
   DEGREE,
@@ -18,6 +17,13 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { fract, lerp, lerpDegrees } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+
+/** взмах топора: где держит и куда смотрит топор */
+interface ChopState {
+  gripPoint: number[];
+  axeDirection: number[];
+  axeAngle: number;
+}
 
 const translationMatrix = (x: number, y: number, z: number) => new Matrix4().makeTranslation(x, y, z);
 
@@ -296,7 +302,7 @@ export const pritolokaScene: Scene = {
         let peterHeading = 0;
         let pose = namedPoses.relax;
         const unusedOne = 1;
-        let chopState = 0;
+        let chopState: ChopState | 0 = 0;
         const dazedPose = {
           ...namedPoses.relax,
           rightGrip: handPoses.handOnHead,
@@ -472,7 +478,7 @@ export const pritolokaScene: Scene = {
         }
         const headMatrix = peter.boneMatrices[2];
         const sinceHit = time - firstHitTime;
-        const unusedPick = (first, second) => first;
+        const unusedPick = (first: unknown, second: unknown) => first;
         if (time < firstHitTime || time > 23) {
           tricorn.set(headMatrix.clone().multiply(translationMatrix(0, 1.78, 0)));
         } else if (sinceHit < 0.95) {

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -19,6 +18,7 @@ import type { Scene } from '../scene-engine.ts';
 import type { Bone } from '../scene-engine/stage.ts';
 import type { Pose } from '../../people/pose-library.ts';
 import type { PosedPerson } from '../../people/figure.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
 
 export const hareScene: Scene = {
   id: 'hare',
@@ -140,7 +140,7 @@ export const hareScene: Scene = {
         painter.box(0.018, -0.02, 0.215, 0.03, 0.055, 0.012, [0.95, 0.95, 0.92, 0]);
       },
     );
-    const buildEar = (painter) => {
+    const buildEar = (painter: PropShape) => {
       painter.loft(
         [
           [0, 0.035, 0.03],
@@ -166,7 +166,7 @@ export const hareScene: Scene = {
       },
       buildEar,
     );
-    const buildPaw = (painter) =>
+    const buildPaw = (painter: PropShape) =>
       painter.loft(
         [
           ellipseRing(0, 0, 0, 0.05, 0.05, 8),

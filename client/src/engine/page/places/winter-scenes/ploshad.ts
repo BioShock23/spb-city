@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { TWO_PI_WINTER, addBulb, addBystander, addWinterProp, dressForSeason, headingFromOffset } from './kit.ts';
 import { addSignPanel, addSphereShape, ellipseRing, linearColor, mirrorHandPose, poseWithHands, setBoneToHand } from '../scene-kit.ts';
 import { handPoses } from '../scene-kit/hand-poses.ts';
@@ -8,6 +7,17 @@ import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../peo
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone, PersonSpec } from '../scene-engine/stage.ts';
+import type { PosedPerson } from '../../people/figure.ts';
+
+interface SquarePigeon {
+  x: number;
+  z: number;
+  a: number;
+  /** -1 сидит */
+  flightProgress: number;
+  b: Bone;
+}
 
 const stoopPose = {
   torso: [48, 0, 0],
@@ -316,7 +326,7 @@ export const ploshadScene: Scene = {
         painter.box(0, 0, wheelZ, 0.04, 0.13, 0.13, scooterBlack, 0.8, 1);
       }
     });
-    const pigeons = [];
+    const pigeons: SquarePigeon[] = [];
     for (let i = 0; i < 9; i++) {
       const angle = i * 2.4;
       const spread = 0.55 * Math.sqrt(i + 0.5);

@@ -8,6 +8,9 @@ import type { Stage } from '../scene-engine/stage.ts';
 import type { Pose } from '../../people/pose-library.ts';
 import type { PersonSpec } from '../scene-engine/stage.ts';
 
+/** позы глядящих на звёзды */
+export type StargazerPose = keyof typeof stargazerPoses;
+
 export const stargazerPoses = {
   a: {
     ...namedPoses.stars,

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   HIDDEN_PLACE,
   addTubePath,
@@ -39,7 +38,7 @@ export const leavesScene: Scene = {
     const addLeaf = (mesh: PropShape, x: number, y: number, z: number, colorIndex: number, scale = 1) =>
       mesh.box(x, y, z, 0.13 * scale, 0.016, 0.1 * scale, leafColors[colorIndex % 5], 0.5, 0.5);
     const clusterCount = 16;
-    const clusters = [];
+    const clusters: [Bone, number, number][] = [];
     for (let i = 0; i < clusterCount; i++) {
       const cluster = stage.bone();
       stage.mesh(
@@ -56,7 +55,7 @@ export const leavesScene: Scene = {
       );
       clusters.push([cluster, -4 + (i % 8) * 1.05 + ((i * 7) % 5) * 0.08, 0.2 + (i >> 3) * 1.15 + ((i * 3) % 4) * 0.12]);
     }
-    const makeHeap = (leafCount: number, radius: number, height: number) => (mesh) => {
+    const makeHeap = (leafCount: number, radius: number, height: number) => (mesh: PropShape) => {
       for (let i = 0; i < leafCount; i++) {
         const angle = i * 2.4;
         const spread = Math.sqrt(i / leafCount);

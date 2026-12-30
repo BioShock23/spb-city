@@ -1,10 +1,9 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { SUMMER_GARDEN_TRELLIS_DATA, decodeDeltaPaths } from '../../shared/places/summer-garden.ts';
 
 const SUMMER_GARDEN_TRELLISES = decodeDeltaPaths(SUMMER_GARDEN_TRELLIS_DATA);
 
-export function forEachTrellisSection(emit) {
+export function forEachTrellisSection(emit: (x: number, y: number, angle: number, height: number) => void) {
   for (const path of SUMMER_GARDEN_TRELLISES) {
     for (let i = 0; i < path.length - 2; i += 2) {
       const dx = path[i + 2] - path[i];

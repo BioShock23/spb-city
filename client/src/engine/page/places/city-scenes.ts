@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { liniiScene } from './city-scenes/linii.ts';
 import { luzhaScene } from './city-scenes/luzha.ts';
 import { vannaScene } from './city-scenes/vanna.ts';

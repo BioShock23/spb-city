@@ -1,10 +1,11 @@
-// @ts-nocheck
 import { smoothStepPose } from '../people/pose-math.ts';
 import { namedPoses } from '../people/pose-library.ts';
 import { addSignPanel, createThoughtSign, isWinterScene, linearColor, pathLength, walkAlongPath } from './scene-kit.ts';
 import { prepareScenes } from './scene-props.ts';
-import type { PosedPerson } from '../people/figure.ts';
+import type { PersonLook, PosedPerson } from '../people/figure.ts';
 import type { PropShape } from '../../shared/geometry/prop-shape.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { PersonSpec } from './scene-engine/stage.ts';
 
 const toiletQueueSpots = [
   [-2.15, 0.1],
@@ -21,7 +22,7 @@ const TOILET_TURN_SECONDS = 9;
 const TOILET_WALK_SPEED = 1.35;
 
 /** синяя кабинка биотуалета, дверь по желанию */
-const drawToiletCabin = (painter: PropShape, cabinX: number, isDoorClosed?) => {
+const drawToiletCabin = (painter: PropShape, cabinX: number, isDoorClosed?: Flag) => {
   const cabinBlue = linearColor('#2f6fb0');
   const roofWhite = linearColor('#e8ecef');
   const cabinZ = -1.25;
@@ -120,7 +121,7 @@ export const palaceToiletScenes = prepareScenes([
         },
       );
       const isCold = isWinterScene(scene);
-      const dressForWeather = (look) =>
+      const dressForWeather = (look: PersonSpec): PersonSpec =>
         isCold
           ? {
               ...look,
@@ -129,7 +130,7 @@ export const palaceToiletScenes = prepareScenes([
               glove: '#23262e',
             }
           : look;
-      const queue = [
+      const queue = ([
         {
           isFemale: 1,
           height: 1.68,
@@ -159,12 +160,12 @@ export const palaceToiletScenes = prepareScenes([
           hat: 'cap',
           hatc: '#8a2f2a',
         },
-      ].map((look) => scene.man(dressForWeather(look)));
+      ] as PersonSpec[]).map((look) => scene.man(dressForWeather(look)));
       const againSpeech = createThoughtSign(scene, 'Я ещё разок', 1.9);
       const longWaitSpeech = createThoughtSign(scene, 'Там долго ещё?', 2.1);
       const exitPathLength = pathLength(toiletExitPath);
       const enterPathLength = pathLength(toiletEnterPath);
-      const poseWaiting = (person: PosedPerson, spot, queuePlace: number, time: number) => {
+      const poseWaiting = (person: PosedPerson, spot: number[], queuePlace: number, time: number) => {
         person.at(spot[0], spot[1], queuePlace ? 86 : 70);
         person.pose({
           ...namedPoses.relax,

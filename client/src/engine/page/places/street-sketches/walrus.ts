@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   HIDDEN_PLACE,
   addSignPanel,
@@ -21,6 +20,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { PosedPerson } from '../../people/figure.ts';
+import type { Bone, PersonSpec } from '../scene-engine/stage.ts';
 
 export const walrusScene: Scene = {
   id: 'walrus',
@@ -36,7 +36,7 @@ export const walrusScene: Scene = {
     const skinTones = ['#e8b896', '#d99a78', '#efc7a8', '#c98a66', '#e6ae8c', '#dfa07c'];
     const shortsColors = ['#d8262c', '#1f5fb5', '#f2b81e', '#1d8a5a', '#e0467a', '#1c2030'];
     const sunbathers: PosedPerson[] = [];
-    const ushankas = [];
+    const ushankas: Bone[] = [];
     for (let i = 0; i < 6; i++) {
       const man = stage.man({
         x: -1.4 + i * 1.25,
@@ -95,7 +95,7 @@ export const walrusScene: Scene = {
             color,
           ),
       );
-    const addBather = (look, fat: number) => {
+    const addBather = (look: PersonSpec, fat: number) => {
       const bather = stage.man({
         hair: '#d6d2ca',
         shoes: look.skin,
@@ -108,7 +108,7 @@ export const walrusScene: Scene = {
       addShorts(bather, 1 + 0.45 * fat, black);
       return bather;
     };
-    const addGrandma = (look) => {
+    const addGrandma = (look: PersonSpec) => {
       const grandma = stage.man({
         isFemale: 1,
         height: 1.6,
@@ -122,7 +122,7 @@ export const walrusScene: Scene = {
         solid: false,
         ...look,
       });
-      addShorts(grandma, 1.3, linearColor(look.top));
+      addShorts(grandma, 1.3, linearColor(look.top!));
       return grandma;
     };
     const standingUncle = addBather(

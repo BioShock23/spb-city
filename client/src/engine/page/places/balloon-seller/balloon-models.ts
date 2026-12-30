@@ -1,12 +1,12 @@
-// @ts-nocheck
 import { HIDDEN_PLACE, addSphereShape, addTubePath, linearColor } from '../scene-kit.ts';
 import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
 import type { Stage } from '../scene-engine/stage.ts';
+import type { MeshSpec } from '../scene-engine/stage.ts';
 
 export const balloonColors = ['#ff4f7a', '#ffd23a', '#4fc0ff', '#7ae06a', '#c58cff'];
 
 /** баллон гелия с вентилем */
-export const drawHeliumTank = (scene, placement, unusedScale = 1) =>
+export const drawHeliumTank = (scene: Stage, placement: MeshSpec, unusedScale = 1) =>
   scene.mesh(placement, (painter: PropShape) => {
     const tankBrown = linearColor('#7a4a2c', 0.1);
     painter.cylinder(
@@ -70,7 +70,7 @@ export const drawHeliumTank = (scene, placement, unusedScale = 1) =>
     );
   });
 
-export const heliumLabelTexture = (scene) =>
+export const heliumLabelTexture = (scene: Stage) =>
   scene.paintTexture(150, 46, (ctx, width: number, height: number) => {
     ctx.fillStyle = '#f0ece0';
     ctx.fillRect(0, 0, width, height);
@@ -108,7 +108,7 @@ export const createBalloon = (scene: Stage, color: string) => {
 };
 
 /** связка готовых шаров, привязанная к правому баллону */
-export const createBalloonBunch = (scene) => {
+export const createBalloonBunch = (scene: Stage) => {
   const bunchBone = scene.bone();
   scene.mesh(
     {

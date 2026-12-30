@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { Matrix4 } from 'three';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { queryElement } from '../boot/page-context.ts';
@@ -15,6 +14,9 @@ import { citySound } from '../player/surroundings.ts';
 import { streetLightsState } from '../render/street-lights.ts';
 import { isMapOpen, toggleCityMap } from '../ui/city-map.ts';
 import type { EngineMesh } from '../render/draw-batching.ts';
+import type { MotionOwner } from '../render/post-pipeline/motion.ts';
+import type { Points, Uniform, Vector4 } from 'three';
+import type { Vec3 } from '../../shared/math/vec3.ts';
 
 /** бриг «Россия» на маршруте; место на карте появляется с первым кадром */
 export interface FestivalShip extends MotionOwner {
@@ -92,12 +94,12 @@ const shipRoutePoint = (routeProgress: number) => {
   );
 };
 
-export function launchShip(startProgress?) {
+export function launchShip(startProgress?: number) {
   if (!riverFestivalState.shipState || startProgress !== undefined) {
     riverFestivalState.shipState = {
       routePosition: startProgress ?? 0.35,
       speed: 7,
-    };
+    } as FestivalShip;
   }
 }
 
@@ -217,7 +219,7 @@ function stepFireworksShow(dt: number) {
       -(600 + sideStep * 62 + (Math.random() * 2 - 1) * 14),
       0.0001,
     );
-    burstColors[burstIndex].set(...(burstKind == 1 ? [1, 0.62, 0.25] : burstColor), burstKind);
+    burstColors[burstIndex].set(...((burstKind == 1 ? [1, 0.62, 0.25] : burstColor) as Vec3), burstKind);
   }
   riverFestivalState.burstDelay = isFinale ? 0.5 + Math.random() * 0.35 : 0.55 + Math.random() * (burstCount > 1 ? 1.6 : 0.8);
 }
@@ -226,9 +228,9 @@ function stepFireworksShow(dt: number) {
 export function stepFestival(dt: number) {
   if (streetLightsState.nightLights) {
     streetLightsState.nightLights.beams(
-      currentSky.night > 0.2 &&
+      (currentSky.night > 0.2 &&
         currentSky.wet < 0.05 &&
-        (fireworksTimeLeft > -3 || (groundHeightState.bridgeRaiseGoal && !!riverFestivalState.shipState)),
+        (fireworksTimeLeft > -3 || (groundHeightState.bridgeRaiseGoal && !!riverFestivalState.shipState))) as boolean,
       dt,
       player,
       currentSky.night,
@@ -319,7 +321,7 @@ export function stepFestival(dt: number) {
         -(520 + sideOffset * 0.85 + (Math.random() * 2 - 1) * 12),
         0.0001 + launchIndex * 0,
       );
-      burstColors[burstIndex].set(...(burstKind == 1 ? [1, 0.62, 0.25] : burstColor), burstKind);
+      burstColors[burstIndex].set(...((burstKind == 1 ? [1, 0.62, 0.25] : burstColor) as Vec3), burstKind);
     }
     riverFestivalState.burstDelay = 0.45 + Math.random() * (launchCount > 1 ? 2.4 : 1.1);
   }

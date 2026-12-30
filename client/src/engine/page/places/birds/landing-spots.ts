@@ -1,8 +1,9 @@
-// @ts-nocheck
 import { clamp } from '../../../shared/math/scalar.ts';
+import type { Flock, Ledge } from './create-birds.ts';
+import type { WorldContext } from '../../player/on-foot.ts';
 
 /** ближайший к точке парапет набережной длиннее 6 метров, -1 если рядом нет */
-const findNearestParapet = (parapets, x: number, y: number) => {
+const findNearestParapet = (parapets: ArrayLike<number>, x: number, y: number) => {
   let bestSegment = -1;
   let bestDistanceSq = 4900;
   for (let i = 0; i < parapets.length; i += 8) {
@@ -19,9 +20,16 @@ const findNearestParapet = (parapets, x: number, y: number) => {
   return bestSegment;
 };
 
+interface LandingSpotsOptions extends Pick<WorldContext, 'player' | 'city' | 'tileOf' | 'tiles'> {
+  isInBuilding: WorldContext['isInsideBuilding'];
+  groundAt: WorldContext['ground'];
+  isWater: WorldContext['water'];
+  isOnRoad: (x: number, y: number) => boolean;
+}
+
 /** где птицам сесть: карнизы домов, парапеты, открытая земля */
-export function createLandingSpots({ player, city, tileOf, tiles, isInBuilding, groundAt, isWater, isOnRoad }) {
-  let bestLedge = null;
+export function createLandingSpots({ player, city, tileOf, tiles, isInBuilding, groundAt, isWater, isOnRoad }: LandingSpotsOptions) {
+  let bestLedge: Ledge | null = null;
   let bestScore = 1000000000;
   const checkLedges = (b: number, x: number, y: number, maxDistance: number) => {
     const buildings = city.buildings;
@@ -88,7 +96,7 @@ export function createLandingSpots({ player, city, tileOf, tiles, isInBuilding, 
     return bestLedge;
   };
   const isOpenGround = (x: number, y: number) => groundAt(x, y, 1) !== null && !isWater(x, y) && !isOnRoad(x, y) && !isInBuilding(x, y);
-  const landOnParapet = (flock, x: number, y: number) => {
+  const landOnParapet = (flock: Flock, x: number, y: number) => {
     const tile = tiles.get(tileOf(x, y));
     const parapets = tile && tile.parapets;
     if (!parapets || !parapets.length) {
@@ -123,7 +131,7 @@ export function createLandingSpots({ player, city, tileOf, tiles, isInBuilding, 
     ];
     return true;
   };
-  const placeFlock = (flock, minDistance: number, maxDistance: number) => {
+  const placeFlock = (flock: Flock, minDistance: number, maxDistance: number) => {
     for (let attempt = 0; attempt < 14; attempt++) {
       const heading = player.yaw + (Math.random() - 0.5) * (attempt < 8 ? 1.7 : 6);
       const distance = minDistance + Math.random() * (maxDistance - minDistance);

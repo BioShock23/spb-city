@@ -1,6 +1,9 @@
-// @ts-nocheck
 import { buildCartGranny, stargazerPoses, stargazerScene, swayPose, walkCartGranny } from './kit.ts';
 import { attachMeshToHand, placementToMatrix } from '../scene-kit.ts';
+import type { PersonSpec } from '../scene-engine/stage.ts';
+import type { StargazerPose } from './kit.ts';
+import type { Pose } from '../../people/pose-library.ts';
+import type { PosedPerson } from '../../people/figure.ts';
 
 /** сценка: зеваки в Девяткино и голубь */
 export const devyatkinoStargazersScene = stargazerScene(
@@ -51,7 +54,7 @@ export const devyatkinoStargazersScene = stargazerScene(
           rightHandPose: 1,
         },
       ],
-    ] as [number, number, number, string, PersonSpec][]).map(([x, z, yaw, poseKey, look]) => [
+    ] as [number, number, number, StargazerPose, PersonSpec][]).map(([x, z, yaw, poseKey, look]): [PosedPerson, Pose] => [
       stage.man({
         x,
         z,

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { TAU, addWheel, clampNonNegative } from './kit.ts';
 import { DEGREE, HIDDEN_PLACE, createThoughtSign, ellipseRing, linearColor, loopTime, rampUpDown } from '../scene-kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
@@ -7,6 +6,7 @@ import { namedPoses } from '../../people/pose-library.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { clampUnit } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
 
 export const taxi5Scene: Scene = {
   id: 'taxi5',
@@ -345,7 +345,7 @@ export const taxi5Scene: Scene = {
               ),
         );
         passenger.y = passengerWoman.y = islandHeight;
-        const taxiRoofPoint = (taxiIndex: number) => {
+        const taxiRoofPoint = (taxiIndex: number): Vec3 => {
           const angle = orbitAngle + (taxiIndex / 5) * TAU;
           return [Math.cos(angle) * orbitRadius, 1.85, Math.sin(angle) * orbitRadius + 0.3];
         };

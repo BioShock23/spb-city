@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   HIDDEN_PLACEMENT,
   INK_BLACK,
@@ -20,6 +19,7 @@ import { mirrorHandPose, poseWithHands, setBoneOnActor } from '../scene-kit.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { Pose } from '../../people/pose-library.ts';
+import type { PersonSpec } from '../scene-engine/stage.ts';
 
 export const bridgeScene: Scene = {
   id: 'bridge',
@@ -39,7 +39,7 @@ export const bridgeScene: Scene = {
   note: 'До дома четыреста метров. Мост разведён, метро закрыто. Встречаемся в пять утра',
   build(stage) {
     const cue = makeCueTrigger();
-    const addFriend = (look, startPose: Pose) =>
+    const addFriend = (look: PersonSpec, startPose: Pose) =>
       stage.man({
         ...look,
         pose: startPose,
@@ -257,7 +257,7 @@ export const bridgeScene: Scene = {
     let isRaiseStarted = 0;
     const setBridgeRaise = (raiseAmount: number) => {
       try {
-        globalThis.__spb.bridge(raiseAmount);
+        globalThis.__spb!.bridge(raiseAmount);
         document.querySelector('#bbr')?.classList.toggle('on', raiseAmount > 0);
       } catch {}
     };

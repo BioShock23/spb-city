@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { smoothStepPose } from '../people/pose-math.ts';
 import { loopTime } from './scene-kit.ts';
 import { DUMSKAYA_YAW, dumskayaPoint, dumskayaScenes, isPlayerWithin } from './dumskaya.ts';
@@ -50,7 +49,7 @@ const addBalloonScene = (sceneId: string, along: number, across: number, hasPoli
           const cycleTime = hasPoliceRaid ? Math.max(0, sceneTime) : sceneTime % 22;
           moment.cycleTime = cycleTime;
           moment.alarm = hasPoliceRaid ? smoothStepPose(cycleTime, 22.4, 22.9) : 0;
-          moment.isRaid = hasPoliceRaid && cycleTime > 23;
+          moment.isRaid = (hasPoliceRaid && cycleTime > 23) as boolean;
           animateSellers(cast, moment);
           animateBunch(cast.bunchBone, moment);
           animateBuyers(cast, moment);

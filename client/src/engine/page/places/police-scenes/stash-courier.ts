@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   addStashPacket,
   buildCourier,
@@ -16,9 +15,20 @@ import { namedPoses } from '../../people/pose-library.ts';
 import { createThoughtSign } from '../scene-kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PersonSpec } from '../scene-engine/stage.ts';
+import type { RouteStep } from './kit.ts';
+
+interface StashOptions {
+  /** название */
+  t?: string;
+  /** точка обзора */
+  from?: number[];
+  man?: PersonSpec;
+  buyer?: PersonSpec;
+}
 
 /** сценка: закладчик прячет свёрток, покупатель забирает */
-export const stashCourierScene = (slug: string, x: number, y: number, yaw: number, hideout: string, note: string, options = {}): Scene => ({
+export const stashCourierScene = (slug: string, x: number, y: number, yaw: number, hideout: keyof typeof hideoutProps, note: string, options: StashOptions = {}): Scene => ({
   id: 'klad_' + slug,
   title: options.t || 'Закладчик',
   words: 'закладчик кладмен закладка',
@@ -49,7 +59,7 @@ export const stashCourierScene = (slug: string, x: number, y: number, yaw: numbe
       },
       (flashMesh) => flashMesh.box(0, 0, 0, 0.16, 0.16, 0.02, [1, 1, 1, 0.95]),
     );
-    const courierRoute = [
+    const courierRoute: RouteStep[] = [
       [0, -3.6, 2.2, null, 0, 'pockets'],
       [
         2.2,
@@ -104,7 +114,7 @@ export const stashCourierScene = (slug: string, x: number, y: number, yaw: numbe
       leftLeg: [8, 6],
       rightLeg: [-6, 6],
     };
-    const buyerRoute = [
+    const buyerRoute: RouteStep[] = [
       [0, -6.5, 2.6, 0, namedPoses.relax],
       [22, -6.5, 2.6, null, 0, 'pockets'],
       [25.4, -1.5, 0.9, -150, phoneScrollPose],

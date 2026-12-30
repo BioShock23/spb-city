@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   HIDDEN_PLACE,
   addSignPanel,
@@ -19,6 +18,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Grip } from '../../people/pose-library.ts';
 
 export const bar1703Scene: Scene = {
   id: 'bar1703',
@@ -313,7 +313,7 @@ export const bar1703Scene: Scene = {
         isFemale: isWoman,
         top: topColor,
         pants: ['#23262e', '#3f5a80', '#2a2a2e'][spectatorIndex % 3],
-        hat: ['beanie', 'none', 'cap', 'none', 'none', 'hood'][spectatorIndex],
+        hat: (['beanie', 'none', 'cap', 'none', 'none', 'hood'] as const)[spectatorIndex],
         hatc: spectatorIndex == 5 ? topColor : '#22252e',
         long: isWoman,
         hair: ['#3a2414', '#a8743a', '#2a1a10', '#5a2f1a', '#2a1a10', '#3a2a1e'][spectatorIndex],
@@ -639,9 +639,9 @@ export const bar1703Scene: Scene = {
             const hand = isInHand ? (cupIndex ? rapper : poet).hand('R') : null;
             if (isInHand) {
               steamBones[cupIndex].set({
-                x: hand.x,
-                y: hand.y + 0.06,
-                z: hand.z,
+                x: hand!.x,
+                y: hand!.y + 0.06,
+                z: hand!.z,
                 scale: 1 + 0.12 * Math.sin(cycleTime * 4 + cupIndex),
               });
             } else {
@@ -667,13 +667,13 @@ export const bar1703Scene: Scene = {
   },
 };
 
-const blendGrip = (fromGrip, toGrip, t: number) => {
-  const blend = {
+const blendGrip = (fromGrip: Grip, toGrip: Grip, t: number) => {
+  const blend: Grip & { a?: undefined } = {
     ...fromGrip,
     a: undefined,
   };
-  for (const key of ['handPoint', 'fingerDirection', 'palmNormal', 'elbowDirection']) {
-    blend[key] = fromGrip[key].map((component: number, axis: number) => lerp(component, toGrip[key][axis], t));
+  for (const key of ['handPoint', 'fingerDirection', 'palmNormal', 'elbowDirection'] as const) {
+    blend[key] = fromGrip[key]!.map((component: number, axis: number) => lerp(component, toGrip[key]![axis], t));
   }
   return blend;
 };

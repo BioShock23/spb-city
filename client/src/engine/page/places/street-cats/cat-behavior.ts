@@ -1,18 +1,45 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { hash01 } from '../../../shared/city/grid.ts';
 import { clamp } from '../../../shared/math/scalar.ts';
 import { composeCatFrame } from './cat-frame.ts';
 import { catPoses, catWashPose } from './cat-poses.ts';
 import { CAT_DEGREE } from './constants.ts';
+import type { WorldContext } from '../../player/on-foot.ts';
+import type { LiveCat } from './population.ts';
+import type { CatSpot } from './spawn-spot.ts';
+import type { Surroundings } from './surroundings.ts';
+import type { Vec2 } from '../../../shared/math/vec3.ts';
 
-const turnToward = (cat, heading: number, rate: number) => {
+/** к какой позе и как быстро идёт кот */
+export interface CatMotion {
+  targetPose: number[];
+  poseRate: number;
+}
+
+/** где игрок относительно кота */
+export interface CatView {
+  toPlayerX: number;
+  toPlayerY: number;
+  distance: number;
+  heightDiff: number;
+  isNoticing: boolean;
+}
+
+/** воробей: место, курс, сколько летит, время и охотник */
+export type Sparrow = [x: number, y: number, heading: number, flight: number, time: number, hunterSpot: CatSpot];
+
+interface CatBehaviorOptions extends Pick<WorldContext, 'player' | 'toast'>, Pick<Surroundings, 'isPathClear'> {
+  getMode: WorldContext['mode'];
+  sounds: WorldContext['citySound'];
+}
+
+const turnToward = (cat: LiveCat, heading: number, rate: number) => {
   const delta = Math.atan2(Math.sin(heading - cat.yaw), Math.cos(heading - cat.yaw));
   cat.yaw += delta * Math.min(1, rate);
   return Math.abs(delta);
 };
 
-const walkTo = (cat, x: number, y: number, speed: number, dt) => {
+const walkTo = (cat: LiveCat, x: number, y: number, speed: number, dt: number) => {
   const dx = x - cat.x;
   const dy = y - cat.y;
   const distance = vectorLength(dx, dy);
@@ -29,12 +56,12 @@ const walkTo = (cat, x: number, y: number, speed: number, dt) => {
 };
 
 /** крадётся рывками, замирает, прыгает и умывается */
-const stalkPrey = (cat, spot, dt: number, motion) => {
-  const huntTime = (cat.go += dt);
+const stalkPrey = (cat: LiveCat, spot: CatSpot, dt: number, motion: CatMotion) => {
+  const huntTime = (cat.go! += dt);
   const creepToward = (t: number, rate: number) => {
     const along = Math.min(1, Math.max(0, t));
-    cat.x += (spot.x + (spot.to[0] - spot.x) * along - cat.x) * Math.min(1, dt * rate);
-    cat.y += (spot.y + (spot.to[1] - spot.y) * along - cat.y) * Math.min(1, dt * rate);
+    cat.x += (spot.x + (spot.to![0] - spot.x) * along - cat.x) * Math.min(1, dt * rate);
+    cat.y += (spot.y + (spot.to![1] - spot.y) * along - cat.y) * Math.min(1, dt * rate);
   };
   if (huntTime < 9) {
     const creepStep = Math.floor(huntTime / 2.2);
@@ -58,17 +85,17 @@ const stalkPrey = (cat, spot, dt: number, motion) => {
   }
 };
 
-const listSparrows = (cat, spot, dt: number, sparrowList) => {
+const listSparrows = (cat: LiveCat, spot: CatSpot, dt: number, sparrowList: Sparrow[]) => {
   for (let i = 0; i < 3; i++) {
     const angle = hash01(spot.seed * 10000, i) * 6.28;
     const radius = 0.25 + i * 0.28;
-    const x = spot.to[0] + Math.cos(angle) * radius;
-    const y = spot.to[1] + Math.sin(angle) * radius;
+    const x = spot.to![0] + Math.cos(angle) * radius;
+    const y = spot.to![1] + Math.sin(angle) * radius;
     sparrowList.push([
       x,
       y,
       angle + cat.elapsed * 0.1 * (i - 1),
-      cat.go > 10.55 + i * 0.07 || cat.scare ? ((cat.sparrowFlight = (cat.sparrowFlight || 0) + dt / 3), cat.sparrowFlight) : 0,
+      cat.go! > 10.55 + i * 0.07 || cat.scare ? ((cat.sparrowFlight = (cat.sparrowFlight || 0) + dt / 3), cat.sparrowFlight) : 0,
       cat.elapsed + i * 1.7,
       spot,
     ]);
@@ -76,12 +103,12 @@ const listSparrows = (cat, spot, dt: number, sparrowList) => {
 };
 
 /** чем занят кот: дом, прогулка, охота, встреча с игроком, бегство */
-export function createCatBehavior({ player, isPathClear, getMode, toast, sounds }) {
-  const motion = {
-    targetPose: null,
+export function createCatBehavior({ player, isPathClear, getMode, toast, sounds }: CatBehaviorOptions) {
+  const motion: CatMotion = {
+    targetPose: null as unknown as number[],
     poseRate: 5,
   };
-  const view = {
+  const view: CatView = {
     toPlayerX: 0,
     toPlayerY: 0,
     distance: 0,
@@ -97,11 +124,11 @@ export function createCatBehavior({ player, isPathClear, getMode, toast, sounds 
     toast('Мур');
     sounds.purr();
   }
-  const strollHome = (cat, spot, dt: number) => {
+  const strollHome = (cat: LiveCat, spot: CatSpot, dt: number) => {
     const walkCycle = cat.elapsed % 26;
     const isReturning = walkCycle > 13;
-    const goalX = isReturning ? spot.x : spot.to[0];
-    const goalY = isReturning ? spot.y : spot.to[1];
+    const goalX = isReturning ? spot.x : spot.to![0];
+    const goalY = isReturning ? spot.y : spot.to![1];
     motion.targetPose = catPoses.trot;
     if (walkCycle % 13 < 9) {
       if (walkTo(cat, goalX, goalY, 0.75, dt)) {
@@ -111,14 +138,14 @@ export function createCatBehavior({ player, isPathClear, getMode, toast, sounds 
       motion.targetPose = catPoses.sit;
     }
   };
-  const washHome = (cat) => {
+  const washHome = (cat: LiveCat) => {
     const isWashing = cat.elapsed % 9 < 5.5;
     motion.targetPose = isWashing ? catWashPose : catPoses.sit;
     if (isWashing) {
       cat.w = Math.sin(cat.elapsed * 7);
     }
   };
-  const huntHome = (cat, spot, dt: number, sparrowList) => {
+  const huntHome = (cat: LiveCat, spot: CatSpot, dt: number, sparrowList: Sparrow[]) => {
     motion.targetPose = catPoses.crouch;
     if (!cat.go && view.distance < 24 && view.distance > 2.2) {
       cat.go = 0.001;
@@ -137,10 +164,10 @@ export function createCatBehavior({ player, isPathClear, getMode, toast, sounds 
     }
   };
   /** пугливый кот убегает, если есть куда, остальные здороваются */
-  const meetPlayer = (cat, spot) => {
+  const meetPlayer = (cat: LiveCat, spot: CatSpot) => {
     cat.hasMetPlayer = 1;
     if (spot.seed % 0.1 < 0.045 && spot.kind != 'curl') {
-      let escape = 0;
+      let escape: Vec2 | 0 = 0;
       for (let attempt = 0; attempt < 9 && !escape; attempt++) {
         const angle = Math.atan2(-view.toPlayerX, -view.toPlayerY) + (attempt % 2 ? 1 : -1) * Math.ceil(attempt / 2) * 0.5;
         const x = cat.x + Math.sin(angle) * 9;
@@ -159,7 +186,7 @@ export function createCatBehavior({ player, isPathClear, getMode, toast, sounds 
       cat.state = 'hi';
     }
   };
-  const stayHome = (cat, spot, dt: number, sparrowList) => {
+  const stayHome = (cat: LiveCat, spot: CatSpot, dt: number, sparrowList: Sparrow[]) => {
     const { kind } = spot;
     const isPerched = spot.z > 0.5;
     if (kind == 'walk') {
@@ -176,24 +203,24 @@ export function createCatBehavior({ player, isPathClear, getMode, toast, sounds 
       purr();
     }
   };
-  const runAway = (cat, dt: number) => {
+  const runAway = (cat: LiveCat, dt: number) => {
     cat.scare = 1;
     motion.targetPose = catPoses.trot;
     cat.z = 0.15;
-    if (walkTo(cat, ...cat.to, 5.2, dt)) {
+    if (walkTo(cat, ...(cat.to as Vec2), 5.2, dt)) {
       cat.state = 'away';
       cat.at = cat.elapsed;
     }
   };
-  const waitAway = (cat, dt: number) => {
+  const waitAway = (cat: LiveCat, dt: number) => {
     motion.targetPose = catPoses.sit;
     turnToward(cat, Math.atan2(view.toPlayerX, -view.toPlayerY), dt * 2);
-    if (view.distance > 26 || (view.distance < 1.8 && cat.elapsed - cat.at > 3)) {
+    if (view.distance > 26 || (view.distance < 1.8 && cat.elapsed - cat.at! > 3)) {
       cat.hasMetPlayer = 0;
       cat.state = view.distance > 26 ? 'back' : 'home';
     }
   };
-  const comeBack = (cat, spot, dt: number) => {
+  const comeBack = (cat: LiveCat, spot: CatSpot, dt: number) => {
     motion.targetPose = catPoses.trot;
     if (walkTo(cat, spot.x, spot.y, 1, dt) || view.distance > 70) {
       cat.state = 'home';
@@ -203,7 +230,7 @@ export function createCatBehavior({ player, isPathClear, getMode, toast, sounds 
       cat.scare = cat.go = cat.sparrowFlight = 0;
     }
   };
-  const greet = (cat, kind: string, dt: number) => {
+  const greet = (cat: LiveCat, kind: string, dt: number) => {
     motion.targetPose = kind == 'curl' ? catPoses.curl : catPoses.hello;
     if (kind != 'curl') {
       turnToward(cat, Math.atan2(view.toPlayerX, -view.toPlayerY), dt * 2.2);
@@ -219,7 +246,7 @@ export function createCatBehavior({ player, isPathClear, getMode, toast, sounds 
       cat.back = 1;
     }
   };
-  const turnHead = (cat, spot, dt: number) => {
+  const turnHead = (cat: LiveCat, spot: CatSpot, dt: number) => {
     const { kind } = spot;
     let headTurn = 0;
     if (view.isNoticing && cat.speed < 0.5 && cat.state != 'run') {
@@ -230,7 +257,7 @@ export function createCatBehavior({ player, isPathClear, getMode, toast, sounds 
     }
     cat.headYaw += (headTurn - cat.headYaw) * Math.min(1, dt * 4);
   };
-  function updateCat(cat, dt: number, sparrowList) {
+  function updateCat(cat: LiveCat, dt: number, sparrowList: Sparrow[]) {
     const { spot } = cat;
     const { kind } = spot;
     view.toPlayerX = player.x - cat.x;
@@ -239,7 +266,7 @@ export function createCatBehavior({ player, isPathClear, getMode, toast, sounds 
     view.heightDiff = player.eyeHeight - 1.7 - cat.z;
     view.isNoticing = view.distance < 9 && view.heightDiff < 4;
     cat.elapsed += dt;
-    motion.targetPose = catPoses[kind] || catPoses.sit;
+    motion.targetPose = catPoses[kind as keyof typeof catPoses] || catPoses.sit;
     motion.poseRate = 5;
     cat.speed = 0;
     if (cat.state == 'home') {

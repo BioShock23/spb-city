@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   addAirBone,
   addPaintedBone,
@@ -23,6 +22,7 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { Vector3 } from 'three';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { BoneChain } from '../giant-scene-kit.ts';
 
 export const prizrakScene: Scene = {
   id: 'prizrak',
@@ -383,11 +383,11 @@ export const prizrakScene: Scene = {
           );
           headBone.set(headMatrix);
           setBoneFade(scene, headBone, visibility);
-          const onGhost = (localX, localY, localZ) => {
+          const onGhost = (localX: number, localY: number, localZ: number) => {
             const ghostPoint = new Vector3(localX, localY, localZ).applyMatrix4(cloakMatrix);
             return [ghostPoint.x, ghostPoint.y, ghostPoint.z];
           };
-          const bendArm = (armChain, startPoint: number[], endPoint: number[], elbowPoint: number[]) => {
+          const bendArm = (armChain: BoneChain, startPoint: number[], endPoint: number[], elbowPoint: number[]) => {
             const spine = [];
             for (let jointIndex = 0; jointIndex <= 6; jointIndex++) {
               const share = jointIndex / 6;

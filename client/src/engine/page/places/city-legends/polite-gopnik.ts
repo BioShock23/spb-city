@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { BELOW_GROUND, createSpeechBubble, fadeWindow, mirrorHandPose, poseWithHands, sampleTrack, shiftHandPose } from '../scene-kit.ts';
 import { handPoses } from '../scene-kit/hand-poses.ts';
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
@@ -21,7 +20,7 @@ export const politeGopnikScene: Scene = {
   clear: 6,
   note: 'Культурная столица. Сначала прочтут Бродского, потом попросят закурить. На «вы» и в рифму.',
   build(stage) {
-    const addStripes = (man: PosedPerson, side?) =>
+    const addStripes = (man: PosedPerson, side?: number) =>
       stage.mesh(
         {
           man,

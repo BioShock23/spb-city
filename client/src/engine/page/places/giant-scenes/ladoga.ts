@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   addPaintedBone,
   addTaperedTube,
@@ -24,7 +23,32 @@ import { Vector3 } from 'three';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { PosedPerson } from '../../people/figure.ts';
-import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { DrawProp, PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { Bone, PersonSpec } from '../scene-engine/stage.ts';
+import type { Pose, PoseName } from '../../people/pose-library.ts';
+import type { Grip } from '../../people/pose-library.ts';
+import type { HatKind } from '../../people/body/outfit.ts';
+
+/** пассажир льдины: место и курс на ней */
+interface Passenger {
+  man: PosedPerson;
+  floeIndex: number;
+  x: number;
+  z: number;
+  a: number;
+  pose: PoseName | Pose;
+  liftHeight: number;
+}
+
+interface FloeState {
+  x: number;
+  z: number;
+  edgeFade: number;
+  bob: number;
+  roll: number;
+  pitch: number;
+  a: number;
+}
 
 export const ladogaScene: Scene = {
   id: 'ladoga',
@@ -93,7 +117,7 @@ export const ladogaScene: Scene = {
         depth: floeDepth,
       };
     });
-    const onFloe = (floeNumber: number, draw) =>
+    const onFloe = (floeNumber: number, draw: DrawProp) =>
       scene.mesh(
         {
           bone: floes[floeNumber].b,
@@ -101,8 +125,8 @@ export const ladogaScene: Scene = {
         },
         draw,
       );
-    const passengers = [];
-    const addPassenger = (floeNumber: number, localX: number, localZ: number, yaw: number, pose: string, look, lift = 0) => {
+    const passengers: Passenger[] = [];
+    const addPassenger = (floeNumber: number, localX: number, localZ: number, yaw: number, pose: PoseName | Pose, look: PersonSpec, lift = 0) => {
       const figure = scene.man({
         lite: look.lite ?? 1,
         height: 2.5,
@@ -118,9 +142,9 @@ export const ladogaScene: Scene = {
         pose,
         liftHeight: lift,
       });
-      return passengers.at(-1);
+      return passengers.at(-1)!;
     };
-    const buildSofa = (builder, color: string, sofaWidth = 5) => {
+    const buildSofa = (builder: PropShape, color: string, sofaWidth = 5) => {
       const sofaColor = linearColor(color);
       builder.box(0, 0.35, 0, sofaWidth, 0.75, 2, sofaColor);
       builder.box(0, 0.9, -0.85, sofaWidth, 1.35, 0.5, sofaColor);
@@ -183,7 +207,7 @@ export const ladogaScene: Scene = {
       [-1.9, '#5a6b3a', 'beanie'],
       [0, '#33507a', 'cap'],
       [1.9, '#c96a1f', 'hood'],
-    ] as [number, string, string][]) {
+    ] as [number, string, HatKind][]) {
       addPassenger(
         0,
         fisherX,
@@ -651,7 +675,7 @@ export const ladogaScene: Scene = {
     const iceFishers = ([
       [1.2, 0.8, '#4b5a3a'],
       [3.6, 0.2, '#7a5a2a'],
-    ] as [number, number, string][]).map(([fisherX, fisherZ, coatColor], fisherIndex) => [
+    ] as [number, number, string][]).map(([fisherX, fisherZ, coatColor], fisherIndex): [Bone, Bone, Passenger, number[]] => [
       addPaintedBone(scene, (rodBuilder) =>
         rodBuilder.cylinder(
           0,
@@ -676,7 +700,7 @@ export const ladogaScene: Scene = {
           gripOnShaft(0, [-0.1, 1.08, 0.3], [0.1, 0.3, 0.95], [0.9, -0.3, 0]),
           handPoses.toLeftHand({
             ...namedPoses.sit.rightGrip,
-          }),
+          } as Grip),
           {
             head: [24, 0, 0],
           },
@@ -798,7 +822,7 @@ export const ladogaScene: Scene = {
         const clock = time < 0 ? 0 : time;
         const driftPeriod = RIVER_SPAN / DRIFT_SPEED;
         const unusedCycle = clock % driftPeriod;
-        const floeStates = [];
+        const floeStates: FloeState[] = [];
         floeOrder.forEach((floeNumber, slot) => {
           let floeX = (((slot * RIVER_SPAN) / FLOE_COUNT - 70 - clock * DRIFT_SPEED + RIVER_SPAN * 50) % RIVER_SPAN) - RIVER_SPAN / 2 + 0;
           let floeZ = floeLanes[slot];
@@ -886,12 +910,12 @@ export const ladogaScene: Scene = {
           ).applyMatrix4(floeMatrix);
           passenger.man.at(worldPoint.x, worldPoint.z, yaw - 0, worldPoint.y);
           if (passenger === pianist) {
-            const keyHand = (keyX, phase: number) => {
+            const keyHand = (keyX: number, phase: number) => {
               const keyPoint = new Vector3(keyX, 3.14 + 0.1 * Math.max(0, Math.sin(phase)), 0.1).applyMatrix4(floeMatrix);
               return [keyPoint.x, keyPoint.y, keyPoint.z];
             };
             pose = {
-              ...pose,
+              ...(pose as Pose),
               rightGrip: handPoses.to(
                 passenger.man,
                 keyHand(0.45 + 0.35 * Math.sin(clock * 1.7), clock * 7 + 2),

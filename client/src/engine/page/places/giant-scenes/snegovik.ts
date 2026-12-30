@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   addAirBone,
   addPaintedBone,
@@ -27,6 +26,7 @@ import { Vector3 } from 'three';
 import { clampUnit, fract, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { BoneChain } from '../giant-scene-kit.ts';
 
 export const snegovikScene: Scene = {
   id: 'snegovik',
@@ -404,13 +404,13 @@ export const snegovikScene: Scene = {
           splashAt(scene, headMatrix.elements[12], headMatrix.elements[14], 5, 4, 0, 6);
           playSceneSound(scene, 380, (landingSounds) => landingSounds.bump(1));
         });
-        const onBody = (localX, localY, localZ) => {
+        const onBody = (localX: number, localY: number, localZ: number) => {
           const bodyPoint = new Vector3(localX, localY, localZ).applyMatrix4(bodyMatrix);
           return [bodyPoint.x, bodyPoint.y, bodyPoint.z];
         };
         const headGrip = [headMatrix.elements[12], headMatrix.elements[13] + 4, headMatrix.elements[14]];
         const carrying = cycle > 17.6 ? smoothStepPose(cycle, 18.4, 20) * (1 - smoothStepPose(cycle, 23.2, 24.6)) : 0;
-        const bendArm = (armChain, side: number) => {
+        const bendArm = (armChain: BoneChain, side: number) => {
           const shoulder = onBody(side * 6.4, 21.5, 0);
           const handPoint = lerpPoint(
             lerpPoint(onBody(side * 16, 27 + 2 * Math.sin(clock * 1.1 + side), 3), onBody(side * 3, 29, 7), inhale),

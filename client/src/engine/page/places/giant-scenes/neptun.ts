@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   EYE_BLACK,
   SPLASH_COLOR,
@@ -27,6 +26,8 @@ import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { Vector3 } from 'three';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { BoneChain } from '../giant-scene-kit.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
 
 export const neptunScene: Scene = {
   id: 'neptun',
@@ -503,11 +504,11 @@ export const neptunScene: Scene = {
                   }),
                 ),
         );
-        const onBody = (localX, localY, localZ) => {
+        const onBody = (localX: number, localY: number, localZ: number) => {
           const bodyPoint = new Vector3(localX, localY, localZ).applyMatrix4(bodyMatrix);
           return [bodyPoint.x, bodyPoint.y, bodyPoint.z];
         };
-        const bendArm = (armChain, startPoint: number[], endPoint: number[], elbowPoint: number[], sideHint: number[]) => {
+        const bendArm = (armChain: BoneChain, startPoint: number[], endPoint: number[], elbowPoint: number[], sideHint: number[]) => {
           const spine = [];
           for (let jointIndex = 0; jointIndex <= ARM_BONES; jointIndex++) {
             const share = jointIndex / ARM_BONES;
@@ -641,7 +642,7 @@ export const neptunScene: Scene = {
                 smoothStepPose(cycle, 19, 20) * (1 - smoothStepPose(cycle, 34, 35.5)),
               ),
         );
-        const signAnchor = [headMatrix.elements[12], headMatrix.elements[13] + 15, headMatrix.elements[14]];
+        const signAnchor: Vec3 = [headMatrix.elements[12], headMatrix.elements[13] + 15, headMatrix.elements[14]];
         openUpSign.show(...signAnchor, rampUpDown(cycle, 5, 5.4, 8.4, 8.8));
         closedSign.show(guardPoint.x + 2, guardPoint.y + 7.2, guardPoint.z, rampUpDown(cycle, 9.2, 9.6, 13.8, 14.2));
         againSign.show(...signAnchor, rampUpDown(cycle, 18, 18.5, 23, 23.6));

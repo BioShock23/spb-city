@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addSignPanel, addSphereShape, addTubePath, createThoughtSign, linearColor } from '../scene-kit.ts';
 import {
   createCueTrigger,

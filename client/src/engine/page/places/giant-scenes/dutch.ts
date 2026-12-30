@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   addAirBone,
   addSoftPuff,
@@ -438,7 +437,7 @@ export const dutchScene: Scene = {
         });
         mistDisc.set(HIDDEN_PLACE);
         foamRing.at(0, shipZ - 15, (cycle < 7 || cycle > 12 ? surfaced * 0.8 : 0.25) * (cycle > 22.8 ? 0 : 1), 0.14, 1.2);
-        const onShip = (localX, localY, localZ) => new Vector3(localX, localY, localZ).applyMatrix4(shipMatrix);
+        const onShip = (localX: number, localY: number, localZ: number) => new Vector3(localX, localY, localZ).applyMatrix4(shipMatrix);
         const captainPoint = onShip(1.2, 5.1, -13.6);
         const captainDuck = rampUpDown(cycle, 11.8, 12.6, 20.6, 21.6);
         captain.at(captainPoint.x, captainPoint.z, 0, captainPoint.y - 0).pose(

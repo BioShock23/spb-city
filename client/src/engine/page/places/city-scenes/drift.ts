@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import {
   DEGREE,
@@ -103,7 +102,7 @@ export const driftScene: Scene = {
   size: 30,
   note: 'Парковка у «Юбилейного» вечером. Чемпион города по дрифту на тележках уже на пенсии.',
   build(scene) {
-    const buildCone = (painter) => {
+    const buildCone = (painter: PropShape) => {
       painter.box(0, 0, 0, 0.42, 0.04, 0.42, linearColor('#e8501a'));
       painter.cylinder(
         0,

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   EYE_BLACK,
   SPLASH_COLOR,
@@ -27,6 +26,7 @@ import { Vector3 } from 'three';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
 
 export const utkiScene: Scene = {
   id: 'utki',
@@ -50,7 +50,7 @@ export const utkiScene: Scene = {
     const duckYellow = [1, 0.74, 0.05];
     const beakColor = [0.95, 0.36, 0.03, 0.1];
     const buildDuck = (builder: PropShape, duckX: number, duckZ: number, size: number, yaw: number, isSmall: number) => {
-      const smoothRings = (rings) =>
+      const smoothRings = (rings: number[][][]) =>
         isSmall
           ? rings
           : rings.flatMap((ring, ringIndex: number) =>
@@ -92,7 +92,7 @@ export const utkiScene: Scene = {
         }
         return ringPoints;
       };
-      const duckColor = (share, angle, point: number[]) => [
+      const duckColor = (share: number, angle: number, point: number[]) => [
         ...duckYellow.map((channel) => channel * (0.86 + 0.16 * clampUnit(point[1] / size))),
         0.1,
       ];
@@ -129,9 +129,9 @@ export const utkiScene: Scene = {
       );
       builder.indices.push(beak[0], beak[1], beak[2], beak[0], beak[2], beak[3], beak[1], beak[3], beak[2]);
       if (!isSmall) {
-        addSphereShape(builder, ...place(0, 0.78, 0.62), 0.2 * size, beakColor, 8, 0.45, 1.2, 1.2);
+        addSphereShape(builder, ...(place(0, 0.78, 0.62) as Vec3), 0.2 * size, beakColor, 8, 0.45, 1.2, 1.2);
         for (const side of [-1, 1]) {
-          addSphereShape(builder, ...place(side * 0.2, 0.92, 0.54), 0.075 * size, EYE_BLACK, 8);
+          addSphereShape(builder, ...(place(side * 0.2, 0.92, 0.54) as Vec3), 0.075 * size, EYE_BLACK, 8);
           loftRings(
             builder,
             [place(side * 0.46, 0.36, -0.5), place(side * 0.62, 0.4, -0.1), place(side * 0.5, 0.34, 0.3)].map((wingCenter, wingIndex) =>

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addSignPanel, addSphereShape, addTubePath, createThoughtSign, ellipseRing, linearColor } from '../scene-kit.ts';
 import {
   createPropBone,
@@ -17,6 +16,7 @@ import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.
 import { handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
 
 /** сценка «Ворона против квадрокоптера»: ворона забирает пульт */
 export const crowVersusDroneGag: Scene = {
@@ -262,8 +262,8 @@ export const crowVersusDroneGag: Scene = {
     const cawBubble = createThoughtSign(stage, 'КАР-Р!', 1.7);
     const giveRemoteBubble = createThoughtSign(stage, 'Отдай пульт!', 2.2);
     const onAirBubble = createThoughtSign(stage, 'Мы в эфире!', 2.1);
-    const placeCrow = (crowPos: number[], heading: number, pitch: number, wingAngle, headTurn = 0, headTilt = 0) => {
-      placeBone(crowBody, ...crowPos, heading, pitch, 0, 1.7);
+    const placeCrow = (crowPos: number[], heading: number, pitch: number, wingAngle: number | null, headTurn = 0, headTilt = 0) => {
+      placeBone(crowBody, ...(crowPos as Vec3), heading, pitch, 0, 1.7);
       const headingRad = (heading * Math.PI) / 180;
       const crowPoint = (x: number, y: number, z: number) => {
         x *= 1.7;
@@ -279,13 +279,13 @@ export const crowVersusDroneGag: Scene = {
           crowPos[2] + pitchedZ * Math.cos(headingRad) - x * Math.sin(headingRad),
         ];
       };
-      placeBone(crowHead, ...crowPoint(0, 0.05, 0.2), heading + headTurn, headTilt, 0, 1.7);
+      placeBone(crowHead, ...(crowPoint(0, 0.05, 0.2) as Vec3), heading + headTurn, headTilt, 0, 1.7);
       crowWings.forEach((wing, i) => {
         const side = i ? -1 : 1;
         if (wingAngle === null) {
-          placeBone(wing, ...crowPoint(side * 0.1, 0.06, 0.06), heading + side * 76, 6, side * -14, 1.7);
+          placeBone(wing, ...(crowPoint(side * 0.1, 0.06, 0.06) as Vec3), heading + side * 76, 6, side * -14, 1.7);
         } else {
-          placeBone(wing, ...crowPoint(side * 0.08, 0.06, 0.04), heading, pitch * 0.5, side * wingAngle, 1.7);
+          placeBone(wing, ...(crowPoint(side * 0.08, 0.06, 0.04) as Vec3), heading, pitch * 0.5, side * wingAngle, 1.7);
         }
       });
     };
@@ -293,7 +293,7 @@ export const crowVersusDroneGag: Scene = {
       tick(time: number) {
         const clock = time < 0 ? 0 : time % 36;
         const flap = 58 * Math.sin(clock * 19);
-        let dronePos;
+        let dronePos: number[] | null;
         let droneLean = [4 * Math.sin(clock * 1.7), 4 * Math.cos(clock * 1.3)];
         let droneHeading = 0;
         const chaseElapsed = clock - 15.6;
@@ -340,7 +340,7 @@ export const crowVersusDroneGag: Scene = {
               : -150;
           droneLean = clock < 29.6 ? [22, 6 * Math.sin(clock * 5)] : [3, 2];
         }
-        placeBone(droneBone, ...dronePos, droneHeading, droneLean[0], droneLean[1], 1.6);
+        placeBone(droneBone, ...(dronePos as Vec3), droneHeading, droneLean[0], droneLean[1], 1.6);
         propellers.forEach((propeller, i) => {
           const armX = i & 1 ? 0.58 : -0.58;
           const armZ = i & 2 ? 0.58 : -0.58;
@@ -502,7 +502,7 @@ export const crowVersusDroneGag: Scene = {
         } else if (remoteState == 2) {
           placeBone(remote, -3.18, 3.17, -0.62, 48, 14);
         } else {
-          placeBone(remote, ...handsMiddle, pilot.a, 20);
+          placeBone(remote, ...(handsMiddle as Vec3), pilot.a, 20);
         }
         feathers.forEach((feather, i) => {
           const age = clock - 7.6 - i * 0.42;

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -18,6 +17,8 @@ import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { Bone } from '../scene-engine/stage.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
 
 export const kofeScene: Scene = {
   id: 'kofe',
@@ -165,7 +166,7 @@ export const kofeScene: Scene = {
         }
       },
     );
-    const buildCup = (mesh) => {
+    const buildCup = (mesh: PropShape) => {
       mesh.cylinder(
         0,
         0,
@@ -235,10 +236,10 @@ export const kofeScene: Scene = {
             z: kioskZ,
           }),
         );
-        let x: number;
+        let x!: number;
         let z = 0.35;
-        let heading: number;
-        let isWalking = 1;
+        let heading!: number;
+        let isWalking: Flag = 1;
         const walkerLift = 0;
         const frenzy = cityLifePhase(time, 11.4, 17.8);
         const walkTo = (fromX: number, toX: number, startTime: number, endTime: number) => {

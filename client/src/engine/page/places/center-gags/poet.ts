@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -20,6 +19,16 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
 import type { Stage } from '../scene-engine/stage.ts';
+
+interface PigeonMotion {
+  /** время взмаха, null: сидит */
+  flapTime?: number | null;
+  nod?: number;
+  gaitPhase?: number;
+  headYaw?: number;
+}
+
+export type Pigeon = ReturnType<typeof createPigeon>;
 
 /** анимируемый голубь: тело, голова, крылья */
 export const createPigeon = (stage: Stage, scale = 1, bodyColor = '#77808e') => {
@@ -87,7 +96,7 @@ export const createPigeon = (stage: Stage, scale = 1, bodyColor = '#77808e') => 
     ),
   );
   return {
-    set(x, y?, z?, heading?, motion = {}) {
+    set(x: number | null, y?: number, z?: number, heading?: number, motion: PigeonMotion = {}) {
       if (x === null) {
         for (const bone of [bodyBone, headBone, ...wingBones]) {
           bone.set(HIDDEN_PLACE);
@@ -95,29 +104,29 @@ export const createPigeon = (stage: Stage, scale = 1, bodyColor = '#77808e') => 
         return;
       }
       const { flapTime = null, nod = 0, gaitPhase: phase = 0 } = motion;
-      const headingRad = heading * DEGREE;
+      const headingRad = heading! * DEGREE;
       const toBodyPoint = (localX: number, localY: number, localZ: number) => ({
         x: x + (localX * Math.cos(headingRad) + localZ * Math.sin(headingRad)) * scale,
-        y: y + localY * scale,
-        z: z + (localZ * Math.cos(headingRad) - localX * Math.sin(headingRad)) * scale,
+        y: y! + localY * scale,
+        z: z! + (localZ * Math.cos(headingRad) - localX * Math.sin(headingRad)) * scale,
         scale,
       });
       bodyBone.set({
         x,
         y,
         z,
-        a: -heading,
+        a: -heading!,
         scale,
         pitch: flapTime === null ? 0 : -12,
       });
       headBone.set({
         ...toBodyPoint(0, 0.27, 0.13 + 0.04 * nod),
-        a: -heading + (motion.headYaw || 0),
+        a: -heading! + (motion.headYaw || 0),
       });
       wingBones.forEach((wing, i) =>
         wing.set({
           ...toBodyPoint((i ? 1 : -1) * 0.08, 0.22, -0.02),
-          a: -heading,
+          a: -heading!,
           roll: (i ? 1 : -1) * (flapTime === null ? -82 : 55 * Math.sin(flapTime * 30)),
         }),
       );
@@ -237,7 +246,7 @@ export const poetScene: Scene = {
     );
     const pigeonCount = 12;
     const getPigeonSpot = (spotIndex: number) => [-1.35 + (spotIndex % 4) * 0.9, 0.35 + ((spotIndex / 4) | 0) * 0.95];
-    const pigeons = [];
+    const pigeons: Pigeon[] = [];
     for (let i = 0; i < pigeonCount; i++) {
       const [x, z] = getPigeonSpot(i);
       stage.mesh(

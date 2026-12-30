@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addGuitar, createHorse } from '../scene-props.ts';
 import {
   HIDDEN_PLACE,
@@ -287,7 +286,7 @@ export const konScene: Scene = {
         top: color,
         phone: 1,
         pants: '#23262e',
-        hat: ['none', 'none', 'cap'][i],
+        hat: (['none', 'none', 'cap'] as const)[i],
         hatc: '#22252e',
         long: female,
         hair: ['#2a1a10', '#c8a050', '#3a2414'][i],

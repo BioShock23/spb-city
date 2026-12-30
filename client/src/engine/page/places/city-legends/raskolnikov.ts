@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { BELOW_GROUND, createSpeechBubble, fadeWindow, mirrorHandPose, poseWithHands, sampleTrack, setBoneToHand } from '../scene-kit.ts';
 import { handPoses } from '../scene-kit/hand-poses.ts';
 import { makeHandPose } from '../scene-kit/kit.ts';
@@ -6,6 +5,7 @@ import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../peo
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { lerpDegrees } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { TrackPoint } from '../scene-kit.ts';
 
 /** сценка: Раскольников с топором идёт к старухе */
 export const raskolnikovScene: Scene = {
@@ -113,7 +113,7 @@ export const raskolnikovScene: Scene = {
     const whoBubble = createSpeechBubble(stage, 'Кто здесь?!', 1.8);
     const walkBubble = createSpeechBubble(stage, 'Я просто гуляю', 2.3);
     const trembleBubble = createSpeechBubble(stage, 'Тварь я дрожащая…', 2.6);
-    const sneakPose = (step) =>
+    const sneakPose = (step: { travelled: number }) =>
       poseWithHands(
         {
           ...makeWalkPose((step.travelled / walkCycleLength) * 1.5, 0.62),
@@ -148,7 +148,7 @@ export const raskolnikovScene: Scene = {
         const elapsed = Math.max(0, time) + 6.4;
         const loopTime = elapsed % loopSeconds;
         const mirror = Math.floor(elapsed / loopSeconds) % 2 ? -1 : 1;
-        const mirrored = (point) => ({
+        const mirrored = (point: TrackPoint) => ({
           ...point,
           x: point.x * mirror,
           a: point.a * mirror,

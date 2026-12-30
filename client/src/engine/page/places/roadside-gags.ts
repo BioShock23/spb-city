@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { handPoses } from '../people/hand-poses.ts';
 import { namedPoses } from '../people/pose-library.ts';
 import { taxi5Scene } from './roadside-gags/taxi5.ts';
@@ -9,6 +8,7 @@ import { evakScene } from './roadside-gags/evak.ts';
 import { samokScene } from './roadside-gags/samok.ts';
 import type { Scene } from './scene-engine.ts';
 import type { PosedPerson } from '../people/figure.ts';
+import type { Grip } from '../people/pose-library.ts';
 
 export const streetGagList: Scene[] = [];
 
@@ -33,7 +33,7 @@ export const bouncingFallHeight = (time: number, startHeight: number) => {
   return 0;
 };
 
-export const mirroredRaisedGrips = (halfWidth: number, gripHeight: number, forward: number, overrides?) => {
+export const mirroredRaisedGrips = (halfWidth: number, gripHeight: number, forward: number, overrides?: Partial<Grip>) => {
   const rightGrip = {
     handPoint: [-halfWidth, gripHeight, forward],
     fingerDirection: [0.35, 0.9, -0.05],

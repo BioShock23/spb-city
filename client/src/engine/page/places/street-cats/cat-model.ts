@@ -1,13 +1,16 @@
-// @ts-nocheck
 import { clamp } from '../../../shared/math/scalar.ts';
 import { catJointParents } from './skeleton.ts';
 import { catRingXY, catRingXZ, mergeSkinnedParts } from './skinned-parts.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { WorldContext } from '../../player/on-foot.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { AddPart, SkinnedPart } from './skinned-parts.ts';
 
 const white = [0, 0, 0, 0];
 
-const addBody = (addPart, isLowDetail, sides: number) => {
+const addBody = (addPart: AddPart, isLowDetail: Flag | undefined, sides: number) => {
   addPart(
-    (painter) =>
+    (painter: PropShape) =>
       painter.loft(
         (isLowDetail
           ? [
@@ -35,9 +38,9 @@ const addBody = (addPart, isLowDetail, sides: number) => {
   );
 };
 
-const addHeadAndEars = (addPart, isLowDetail, sides: number) => {
+const addHeadAndEars = (addPart: AddPart, isLowDetail: Flag | undefined, sides: number) => {
   addPart(
-    (painter) => {
+    (painter: PropShape) => {
       painter.loft(
         (isLowDetail
           ? [
@@ -82,9 +85,9 @@ const addHeadAndEars = (addPart, isLowDetail, sides: number) => {
   );
 };
 
-const addEyesAndNose = (addPart, isLowDetail) => {
+const addEyesAndNose = (addPart: AddPart, isLowDetail: Flag | undefined) => {
   addPart(
-    (painter) => {
+    (painter: PropShape) => {
       for (const side of [1, -1]) {
         const eyeX = side * 0.024;
         const eyeY = 0.334;
@@ -118,9 +121,9 @@ const addEyesAndNose = (addPart, isLowDetail) => {
   );
 };
 
-const addTail = (addPart, isLowDetail) => {
+const addTail = (addPart: AddPart, isLowDetail: Flag | undefined) => {
   addPart(
-    (painter) =>
+    (painter: PropShape) =>
       painter.loft(
         (isLowDetail
           ? [
@@ -153,7 +156,7 @@ const addTail = (addPart, isLowDetail) => {
   );
 };
 
-const addLegs = (addPart, isLowDetail) => {
+const addLegs = (addPart: AddPart, isLowDetail: Flag | undefined) => {
   for (const [joint, side, legZ] of [
     [6, 1, 0.105],
     [8, -1, 0.105],
@@ -180,7 +183,7 @@ const addLegs = (addPart, isLowDetail) => {
           [0, 0.017, 0.025, 0.009],
         ];
     addPart(
-      (painter) =>
+      (painter: PropShape) =>
         painter.loft(
           (isLowDetail ? [legProfile[0], legProfile[2], legProfile[5]] : legProfile).map(([y, halfWidth, halfDepth, offsetZ]) =>
             catRingXZ(legX, y, legZ + offsetZ, halfWidth, halfDepth, isLowDetail ? 3 : 6),
@@ -197,9 +200,9 @@ const addLegs = (addPart, isLowDetail) => {
 };
 
 /** модель кота из лофтов с весами костей */
-export function createCatGeometry(toGeometry, isLowDetail?) {
-  const parts = [];
-  const addPart = (draw, skinOf, markOf) => parts.push([toGeometry(draw), skinOf, markOf]);
+export function createCatGeometry(toGeometry: WorldContext['proto'], isLowDetail?: Flag) {
+  const parts: SkinnedPart[] = [];
+  const addPart: AddPart = (draw, skinOf, markOf) => parts.push([toGeometry(draw), skinOf, markOf]);
   const sides = isLowDetail ? 5 : 8;
   addBody(addPart, isLowDetail, sides);
   addHeadAndEars(addPart, isLowDetail, sides);

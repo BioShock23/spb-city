@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   EYE_BLACK,
   addAirBone,
@@ -605,7 +604,7 @@ export const pyshkaScene: Scene = {
                     z: -sliceZ,
                   }),
                 )
-                .multiply(donutMatrix),
+                .multiply(donutMatrix!),
             );
           }
           const gullMatrix = poseMatrix({

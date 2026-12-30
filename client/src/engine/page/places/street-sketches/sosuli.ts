@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -22,6 +21,8 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
+import type { Grip } from '../../people/pose-library.ts';
 
 export const sosuliScene: Scene = {
   id: 'sosuli',
@@ -37,7 +38,7 @@ export const sosuliScene: Scene = {
     const iceColor = [0.72, 0.86, 0.98, 0.1];
     const icicleZ = -2.35;
     const icicleCount = 13;
-    const icicles = [];
+    const icicles: [Bone, number, number][] = [];
     const unusedList = [];
     stage.mesh(
       {
@@ -98,7 +99,7 @@ export const sosuliScene: Scene = {
       );
       icicles.push([icicle, -4.2 + i * 0.7, iceLength]);
     }
-    const shards = [];
+    const shards: [Bone, number, number][] = [];
     for (let i = 0; i < 22; i++) {
       const shard = stage.bone(HIDDEN_PLACE);
       stage.mesh(
@@ -475,7 +476,7 @@ export const sosuliScene: Scene = {
       ];
       return [distance, yaw, pitch, dx / distance, dy / distance, dz / distance];
     };
-    let gripHands;
+    let gripHands: Grip[];
     const fireBeam = (x: number, y: number, z: number, isOn: boolean) => {
       const [distance, yaw, pitch, dirX, dirY, dirZ] = aimGun(x, y, z);
       beam.set(

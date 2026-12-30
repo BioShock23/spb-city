@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -19,6 +18,12 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PosedPerson } from '../../people/figure.ts';
+
+interface Driver extends PosedPerson {
+  /** концы ключа в руках, точки площадки */
+  wrenchEnds?: [number[], number[]];
+}
 
 export const furaScene: Scene = {
   id: 'fura',
@@ -137,7 +142,7 @@ export const furaScene: Scene = {
           ctx.font = '900 76px Arial';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText(days, canvasWidth / 2, canvasHeight / 2 + 5);
+          ctx.fillText(days as unknown as string, canvasWidth / 2, canvasHeight / 2 + 5);
         }),
       );
       return bone;
@@ -326,7 +331,7 @@ export const furaScene: Scene = {
         }),
       };
     });
-    const driver = stage.man({
+    const driver: Driver = stage.man({
       x: 7,
       z: 1.7,
       a: 90,
@@ -690,7 +695,7 @@ export const furaScene: Scene = {
           stowMan(driver);
         }
         if (clock > 22.6 && clock < 28.4) {
-          aimBone(wrenchBone, ...driver.wrenchEnds);
+          aimBone(wrenchBone, ...driver.wrenchEnds!);
         } else {
           wrenchBone.set(HIDDEN_PLACE);
         }

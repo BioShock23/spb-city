@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   HIDDEN_PLACEMENT,
   PAPER_WHITE,
@@ -377,7 +376,7 @@ export const gazelScene: Scene = {
         ]),
       );
     }
-    const roofSlats = [];
+    const roofSlats: Bone[] = [];
     for (let i = 0; i < roofSlatCount; i++) {
       const slatBone = stage.bone();
       roofSlats.push(slatBone);
@@ -440,7 +439,7 @@ export const gazelScene: Scene = {
         top: shirtColor,
         pose: namedPoses.sit,
         rightHandPose: 1,
-        hat: ['beanie', 'cap', 0][i],
+        hat: (['beanie', 'cap', 0] as const)[i],
         hatc: '#1c2030',
         isFemale: i == 2,
       });

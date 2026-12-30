@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -25,6 +24,8 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, fract, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { Pose } from '../../people/pose-library.ts';
 
 export const greblyaScene: Scene = {
   id: 'greblya',
@@ -347,7 +348,7 @@ export const greblyaScene: Scene = {
         let coxX = boatX - 3.4;
         let coxY = boatY + 0.4;
         const coxZ = -4.2;
-        let coxPose = {
+        let coxPose: Pose = {
           ...namedPoses.sit,
           free: 1,
           dy: -0.78,
@@ -360,7 +361,7 @@ export const greblyaScene: Scene = {
           leftElbow: 20,
         };
         let coxHeading = 90;
-        let isCoxShown = isBoatShown;
+        let isCoxShown: Flag = isBoatShown;
         const overboardX = startX - 3.4;
         if (sinceRelease > 0 && time < 25.4) {
           isCoxShown = 1;

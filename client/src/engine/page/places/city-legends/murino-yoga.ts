@@ -1,9 +1,12 @@
-// @ts-nocheck
 import { stargazerPoses, stargazerScene, swayPose } from './kit.ts';
 import { BELOW_GROUND, createSpeechBubble, fadeWindow, sampleTrack } from '../scene-kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { lerpDegrees } from '../../../shared/math/scalar.ts';
+import type { PersonSpec } from '../scene-engine/stage.ts';
+import type { StargazerPose } from './kit.ts';
+import type { Pose } from '../../people/pose-library.ts';
+import type { PosedPerson } from '../../people/figure.ts';
 
 /** сценка: инструктор по йоге и застывшие зеваки в Мурино */
 export const murinoYogaScene = stargazerScene(
@@ -62,7 +65,7 @@ export const murinoYogaScene = stargazerScene(
           hatc: '#50603c',
         },
       ],
-    ] as [number, number, number, string, PersonSpec][]).map(([x, z, yaw, poseKey, look]) => [
+    ] as [number, number, number, StargazerPose, PersonSpec][]).map(([x, z, yaw, poseKey, look]): [PosedPerson, Pose] => [
       stage.man({
         x,
         z,
@@ -171,7 +174,7 @@ export const murinoYogaScene = stargazerScene(
   },
 );
 
-const completePose = (pose) => ({
+const completePose = (pose: Pose) => ({
   ...pose,
   torso: pose.torso || [0, 0, 0],
   head: pose.head || [0, 0, 0],

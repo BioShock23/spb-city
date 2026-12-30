@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   addAirBone,
   addPaintedBone,
@@ -578,7 +577,7 @@ export const dachaScene: Scene = {
             : HIDDEN_PLACE,
         );
         once(cycle, 'f', 22.7, () => playSceneSound(scene, 260, (sounds) => sounds.boom(80)));
-        const onIsland = (localX, localY, localZ) => new Vector3(localX, localY, localZ).applyMatrix4(islandMatrix);
+        const onIsland = (localX: number, localY: number, localZ: number) => new Vector3(localX, localY, localZ).applyMatrix4(islandMatrix);
         const watering = rampUpDown(cycle, 11.4, 12, 21, 21.8);
         const grandmaPoint = onIsland(1.4 + 4.6 * (0.5 + 0.5 * Math.sin(cycle * 0.7)), 0.2, 3.9);
         grandma.at(grandmaPoint.x, grandmaPoint.z, 175, grandmaPoint.y).pose(

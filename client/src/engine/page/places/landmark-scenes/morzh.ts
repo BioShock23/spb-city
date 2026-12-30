@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   HIDDEN_PLACEMENT,
   INK_BLACK,

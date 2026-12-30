@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { DEGREE, HIDDEN_PLACE, addSphereShape, createThoughtSign, linearColor, loopTime, rampUpDown, yawToPlayer } from '../scene-kit.ts';
 import { addPropSet, addSceneProp, cityScenesState, hashNoise, shrugPose } from './kit.ts';
 import { createCat } from '../scene-props.ts';
@@ -7,6 +6,7 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { fract, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { BeastPlace } from '../scene-props.ts';
 
 export const vlezlaScene: Scene = {
   id: 'vlezla',
@@ -121,7 +121,7 @@ export const vlezlaScene: Scene = {
         a: -60,
         scale: 1.15,
         stand: 1,
-      },
+      } as BeastPlace,
       '#2a2a2e',
       {
         stand: 1,
@@ -218,7 +218,7 @@ export const vlezlaScene: Scene = {
         1.7,
         cardTexture,
       );
-      return (cardScale: number, x: number, y, z: number) =>
+      return (cardScale: number, x: number, y: number, z: number) =>
         bone.set(
           cardScale < 0.02
             ? HIDDEN_PLACE

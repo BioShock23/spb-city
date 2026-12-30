@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   LEAF_DARK,
   LEAF_LIGHT,
@@ -26,9 +25,23 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { PersonSpec } from '../scene-engine/stage.ts';
+import type { RouteStep } from './kit.ts';
+
+interface FirTreeOptions {
+  /** с названием сценка попадает в список мест */
+  title?: string;
+  /** облик курьера */
+  man?: PersonSpec;
+  /** чем отличается облик полиции */
+  variant?: number;
+  /** зеркально по X */
+  flip?: Flag;
+}
 
 /** костюм ёлки с игрушками, в котором прячется человек */
-const addWalkingFirCostume = (mesh) => {
+const addWalkingFirCostume = (mesh: PropShape) => {
   const darkGreen = [0.06, 0.2, 0.06, 0];
   const green = [0.09, 0.27, 0.08, 0];
   for (let i = 0; i < 13; i++) {
@@ -87,7 +100,7 @@ const addWalkingFirCostume = (mesh) => {
   );
 };
 
-const addBush = (mesh, scale = 1) => {
+const addBush = (mesh: PropShape, scale = 1) => {
   for (const [x, y, z, radius] of [
     [0, 0.3, 0, 0.5],
     [0.5, 0.25, 0.1, 0.4],
@@ -114,7 +127,7 @@ const addBush = (mesh, scale = 1) => {
 };
 
 /** сценка: закладчик прячется от полиции в костюме ёлки */
-export const firTreeArrestScene = (slug: string, x: number, y: number, yaw: number, note: string, options = {}): Scene => ({
+export const firTreeArrestScene = (slug: string, x: number, y: number, yaw: number, note: string, options: FirTreeOptions = {}): Scene => ({
   id: 'zader_' + slug,
   title: options.title || 'Подозрительная ёлка',
   words: 'полиция менты задержание закладчик ёлка',
@@ -133,8 +146,8 @@ export const firTreeArrestScene = (slug: string, x: number, y: number, yaw: numb
   build(stage) {
     const mirror = options.flip ? -1 : 1;
     const flipX = (offset: number) => offset * mirror;
-    const mirrorRoute = (route) =>
-      mirror > 0 ? route : route.map((key) => [key[0], -key[1], key[2], key[3] == null ? null : -key[3], ...key.slice(4)]);
+    const mirrorRoute = (route: RouteStep[]): RouteStep[] =>
+      mirror > 0 ? route : route.map((key): RouteStep => [key[0], -key[1], key[2], key[3] == null ? null : -key[3], ...(key.slice(4) as [RouteStep[4], RouteStep[5], RouteStep[6]])]);
     stage.mesh(
       {
         x: flipX(-2.3),

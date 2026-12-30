@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   EYE_BLACK,
   SPLASH_COLOR,
@@ -29,6 +28,7 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { blendPoses } from '../../people/pose-library.ts';
 import { clampUnit, fract, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { HatKind } from '../../people/body/outfit.ts';
 
 export const korbusScene: Scene = {
   id: 'korbus',
@@ -101,7 +101,7 @@ export const korbusScene: Scene = {
             0.12,
           ];
         });
-        const addFin = (outline, finColor = [0.34, 0.42, 0.4, 0.1]) => {
+        const addFin = (outline: number[][], finColor = [0.34, 0.42, 0.4, 0.1]) => {
           for (const side of [-1, 1]) {
             const finVertices = outline.map(([finY, finX, finZ = 0]) =>
               builder.addVertex([finX, finY, finZ + side * 0.05], [0, 0, side], finColor),
@@ -224,7 +224,7 @@ export const korbusScene: Scene = {
       [12.6, 34, '#c96a1f', 'cap'],
       [12.6, 38.5, '#33507a', 'hood'],
       [-12.6, 36.5, '#5a6b3a', 'beanie'],
-    ] as [number, number, string, string][]).map(([fisherX, fisherZ, coatColor, hatStyle], fisherIndex) => ({
+    ] as [number, number, string, HatKind][]).map(([fisherX, fisherZ, coatColor, hatStyle], fisherIndex) => ({
       x: fisherX,
       z: fisherZ,
       side: Math.sign(fisherX),
@@ -369,8 +369,8 @@ export const korbusScene: Scene = {
           const lookWeight = rampUpDown(airTime, 0.6, 1.4, 5, 6);
           const netWeight = smoothStepPose(airTime, 6, 6.5) * (1 - smoothStepPose(airTime, 7.7, 8.3));
           const turnSign = jumpDirection * fisherSide > 0 ? 1 : -1;
-          amazedPose.head[0] = -56;
-          amazedPose.head[1] = lerp(-50, 50, clampUnit(airTime / 4.6)) * turnSign;
+          amazedPose.head![0] = -56;
+          amazedPose.head![1] = lerp(-50, 50, clampUnit(airTime / 4.6)) * turnSign;
           fishingPose.torso = [2 + 1.5 * Math.sin((cycle + fisherNumber) * 1.4), 0, 1];
           fisher.pose(blendPoses(blendPoses(fishingPose, amazedPose, lookWeight), netPose, netWeight));
           stretchLine(fishingLine, attachToHand(rod, fisher), 3, -0.1);

@@ -1,14 +1,17 @@
-// @ts-nocheck
 import { catRingXY, mergeSkinnedParts } from './skinned-parts.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { WorldContext } from '../../player/on-foot.ts';
+import type { DrawProp } from '../../../shared/geometry/prop-shape.ts';
+import type { SkinOf, SkinnedPart } from './skinned-parts.ts';
 
 /** модель воробья с головой и крыльями */
-export function createSparrowGeometry(toGeometry) {
-  const parts = [];
+export function createSparrowGeometry(toGeometry: WorldContext['proto']) {
+  const parts: SkinnedPart[] = [];
   const bodyColor = [0.16, 0.175, 0.2, 0];
   const darkColor = [0.06, 0.065, 0.08, 0];
-  const addPart = (draw, skinOf) => parts.push([toGeometry(draw), skinOf, 0]);
+  const addPart = (draw: DrawProp, skinOf: SkinOf) => parts.push([toGeometry(draw), skinOf, 0]);
   addPart(
-    (painter) => {
+    (painter: PropShape) => {
       painter.loft(
         [
           [-0.17, 0.1, 0.018, 0.006],
@@ -27,7 +30,7 @@ export function createSparrowGeometry(toGeometry) {
     () => [0, 0, 0],
   );
   addPart(
-    (painter) => {
+    (painter: PropShape) => {
       painter.loft(
         [
           [0.06, 0.15, 0.022, 0.024],
@@ -43,7 +46,7 @@ export function createSparrowGeometry(toGeometry) {
   );
   for (const side of [1, -1]) {
     addPart(
-      (painter) => {
+      (painter: PropShape) => {
         const wingVertices = [
           [side * 0.035, 0.145, 0.05],
           [side * 0.05, 0.13, -0.13],

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -16,6 +15,13 @@ import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { Bone } from '../scene-engine/stage.ts';
+import type { HatKind } from '../../people/body/outfit.ts';
+import type { PosedPerson } from '../../people/figure.ts';
+
+interface Passerby extends PosedPerson {
+  /** x и z, где стоит у карты */
+  homePosition?: number[];
+}
 
 const armsUpPose = {
   leftArm: [165, 18, 0],
@@ -107,8 +113,8 @@ export const gdeermScene: Scene = {
       ['#3f7f4a', 1, -2.1, -1.5, 'beanie'],
       ['#4a4f58', 0, 2.3, -1.4, 'none'],
       ['#c8a030', 0, -0.7, -2.4, 'cap'],
-    ] as [string, number, number, number, string][]).map(([topColor, isFemale, x, z, hat], i) => {
-      const passerby = stage.man({
+    ] as [string, number, number, number, HatKind][]).map(([topColor, isFemale, x, z, hat], i) => {
+      const passerby: Passerby = stage.man({
         x,
         z,
         a: Math.atan2(-x, -z) / DEGREE,
@@ -251,7 +257,7 @@ export const gdeermScene: Scene = {
               },
         );
         passersby.forEach((passerby, i) => {
-          const [homeX, homeZ] = passerby.homePosition;
+          const [homeX, homeZ] = passerby.homePosition!;
           const pointing = Math.max(
             rampUpDown(time, 2.4 + i * 0.12, 2.8 + i * 0.12, 5.6, 6),
             rampUpDown(time, 6.2 + i * 0.1, 6.5 + i * 0.1, 8.8, 9.2),

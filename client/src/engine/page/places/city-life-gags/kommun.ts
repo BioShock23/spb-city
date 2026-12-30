@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -21,6 +20,7 @@ import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { HatKind } from '../../people/body/outfit.ts';
 
 export const kommunScene: Scene = {
   id: 'kommun',
@@ -153,7 +153,7 @@ export const kommunScene: Scene = {
         pizzaBox.box(0, 0.071, 0, 0.3, 0.004, 0.3, linearColor('#d8302a'));
       },
     );
-    const tenantLooks: [string, number, number, string, string][] = [
+    const tenantLooks: [string, number, number, HatKind, string][] = [
       ['#8a4a7a', 1, 2, 'none', '#d8d8d8'],
       ['#f2f2ee', 0, 0, 'none', '#3a2416'],
       ['#3f7f9a', 1, 2, 'none', '#c86a2a'],
@@ -354,7 +354,7 @@ export const kommunScene: Scene = {
             rampUpDown(time, 15.4, 15.7, 17.4, 17.8),
           );
           const faceHeading =
-            Math.atan2((isForCat ? cat.placement.x : courier.x) - x, (isForCat ? cat.placement.z : courier.z) - z) / DEGREE;
+            Math.atan2((isForCat ? cat.placement.x! : courier.x) - x, (isForCat ? cat.placement.z! : courier.z) - z) / DEGREE;
           tenant.at(x, z, faceHeading).pose(
             blendPoses(
               {

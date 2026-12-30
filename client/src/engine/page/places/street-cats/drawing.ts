@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { DataTexture, DynamicDrawUsage, FloatType, InstancedBufferAttribute, RGBAFormat, Vector3 } from 'three';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { MAX_CATS } from '../../../shared/places/street-cats.ts';
@@ -8,9 +7,24 @@ import { catFragment, catVertex } from './shaders.ts';
 import { writeCatBones, writeSparrowBones } from './skeleton.ts';
 import { createSparrowGeometry } from './sparrow-model.ts';
 import type { InstancedBufferGeometry } from 'three';
+import type { WorldContext } from '../../player/on-foot.ts';
+import type { LiveCat, LiveCats } from './population.ts';
+import type { Sparrow } from './cat-behavior.ts';
+import type { EngineMesh } from '../../render/draw-batching.ts';
+import type { BufferAttribute } from 'three';
+
+/** номер кота для размытия движения в кадре */
+export type TrackMotion = (who: object, x: number, y: number, z: number) => number;
+
+interface CatDrawingOptions extends Pick<WorldContext, 'player'> {
+  addMesh: WorldContext['add'];
+  toGeometry: WorldContext['proto'];
+  getQuality: WorldContext['qualityLevel'];
+  catNumber?: TrackMotion;
+}
 
 /** меши котов вблизи и вдали и воробьёв, общая текстура костей */
-export function createCatDrawing({ addMesh, toGeometry, player, getQuality, catNumber }) {
+export function createCatDrawing({ addMesh, toGeometry, player, getQuality, catNumber }: CatDrawingOptions) {
   const boneData = new Float32Array(CAT_BONE_ROWS * 16);
   const boneTexture = new DataTexture(boneData, 4, CAT_BONE_ROWS, RGBAFormat, FloatType);
   boneTexture.needsUpdate = true;
@@ -37,7 +51,7 @@ export function createCatDrawing({ addMesh, toGeometry, player, getQuality, catN
   const nearCatMesh = createCrowdMesh(createCatGeometry(toGeometry), MAX_CATS + 1);
   const farCatMesh = createCrowdMesh(createCatGeometry(toGeometry, 1), MAX_CATS + 1);
   const sparrowMesh = createCrowdMesh(createSparrowGeometry(toGeometry), MAX_SPARROWS);
-  const drawSparrows = (sparrowList, originX: number, originZ: number) => {
+  const drawSparrows = (sparrowList: Sparrow[], originX: number, originZ: number) => {
     const sparrowData = sparrowMesh.geometry.attributes.iC;
     let sparrowCount = 0;
     for (const [x, y, heading, flight, time, hunterSpot] of sparrowList) {
@@ -69,11 +83,11 @@ export function createCatDrawing({ addMesh, toGeometry, player, getQuality, catN
     hide() {
       nearCatMesh.userData.on = farCatMesh.userData.on = sparrowMesh.userData.on = false;
     },
-    draw(liveCats, updateCat, dt: number) {
+    draw(liveCats: LiveCats, updateCat: (cat: LiveCat, dt: number, sparrowList: Sparrow[]) => number[], dt: number) {
       originUniform.value.set(Math.round(player.x / 50) * 50, 0, -Math.round(player.y / 50) * 50);
       const originX = originUniform.value.x;
       const originZ = originUniform.value.z;
-      const sparrowList = [];
+      const sparrowList: Sparrow[] = [];
       let catCount = 0;
       let nearCount = 0;
       let farCount = 0;
@@ -98,11 +112,11 @@ export function createCatDrawing({ addMesh, toGeometry, player, getQuality, catN
         catCount++;
       }
       const sparrowCount = drawSparrows(sparrowList, originX, originZ);
-      for (const [mesh, count, attribute] of [
+      for (const [mesh, count, attribute] of ([
         [nearCatMesh, nearCount, nearData],
         [farCatMesh, farCount, farData],
         [sparrowMesh, sparrowCount, sparrowMesh.geometry.attributes.iC],
-      ]) {
+      ] as [EngineMesh, number, BufferAttribute][])) {
         mesh.userData.on = count > 0;
         mesh.geometry.instanceCount = count;
         attribute.needsUpdate = true;

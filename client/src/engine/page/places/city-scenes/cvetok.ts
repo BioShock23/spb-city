@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -16,6 +15,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, fract, lerp, lerpDegrees } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { BeastPlace } from '../scene-props.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 export const cvetokScene: Scene = {
   id: 'cvetok',
@@ -90,7 +92,7 @@ export const cvetokScene: Scene = {
         }
       },
     );
-    const petalBuilder = (color: number[], petalLength: number, petalWidth: number) => (painter) => {
+    const petalBuilder = (color: number[], petalLength: number, petalWidth: number) => (painter: PropShape) => {
       const rows = [];
       for (let i = 0; i <= 6; i++) {
         const t = i / 6;
@@ -110,18 +112,18 @@ export const cvetokScene: Scene = {
       }
       painter.loft(rows, color, 1);
     };
-    const petals = [
+    const petals: [Bone, number, number][] = [
       ...Array.from(
         {
           length: 9,
         },
-        (unused, i) => [addSceneProp(scene, petalBuilder(petalPink, 1.65, 0.42)), (i / 9) * 360, 1],
+        (unused, i): [Bone, number, number] => [addSceneProp(scene, petalBuilder(petalPink, 1.65, 0.42)), (i / 9) * 360, 1],
       ),
       ...Array.from(
         {
           length: 7,
         },
-        (unused2, i) => [addSceneProp(scene, petalBuilder(petalLight, 1.25, 0.32)), (i / 7) * 360 + 20, 0.72],
+        (unused2, i): [Bone, number, number] => [addSceneProp(scene, petalBuilder(petalLight, 1.25, 0.32)), (i / 7) * 360 + 20, 0.72],
       ),
     ];
     const flowerHeart = addSceneProp(scene, (painter) => {
@@ -248,7 +250,7 @@ export const cvetokScene: Scene = {
         a: 90,
         scale: 1.15,
         stand: 1,
-      },
+      } as BeastPlace,
       '#d07a2c',
       {
         stand: 1,

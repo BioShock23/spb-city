@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   INK_BLACK,
   addBoneMesh,
@@ -16,6 +15,19 @@ import { poseWithHands, setBoneToHand } from '../scene-kit.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { Pose } from '../../people/pose-library.ts';
+import type { PersonSpec } from '../scene-engine/stage.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { PosedPerson } from '../../people/figure.ts';
+
+interface Sunbather {
+  man: PosedPerson;
+  x: number;
+  z: number;
+  a: number;
+  restPose: Pose;
+  /** ползёт за солнцем лёжа */
+  crawl: Flag | undefined;
+}
 
 export const sunScene: Scene = {
   id: 'sun',
@@ -111,7 +123,7 @@ export const sunScene: Scene = {
           for (let j = 0; j < 2; j++) {
             const angle = edgeAngles[j];
             const nextAngle = edgeAngles[j + 1];
-            const vertexColor = (edgeIndex: number, isTop?) => [...beamColor, edgeIndex == 1 ? (isTop ? 1.42 : 1.07) : 1.002];
+            const vertexColor = (edgeIndex: number, isTop?: Flag) => [...beamColor, edgeIndex == 1 ? (isTop ? 1.42 : 1.07) : 1.002];
             addGradientPolygon(
               painter,
               [
@@ -179,8 +191,8 @@ export const sunScene: Scene = {
         10,
       );
     });
-    const sunbathers = [];
-    const addSunbather = (x: number, z: number, heading: number, pose: Pose, look, isCrawler?) => {
+    const sunbathers: Sunbather[] = [];
+    const addSunbather = (x: number, z: number, heading: number, pose: Pose, look: PersonSpec, isCrawler?: Flag) => {
       const bather = stage.man({
         ...look,
         x,

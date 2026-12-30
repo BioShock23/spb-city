@@ -1,9 +1,10 @@
-// @ts-nocheck
 import { clamp } from '../../../shared/math/scalar.ts';
 import { catPoses, catWashPose } from './cat-poses.ts';
+import type { LiveCat } from './population.ts';
+import type { CatMotion, CatView } from './cat-behavior.ts';
 
 /** переставляет лапы шагом или рысью */
-const addGait = (frame: number[], cat, targetPose: number[], dt: number) => {
+const addGait = (frame: number[], cat: LiveCat, targetPose: number[], dt: number) => {
   const isTrotting = cat.speed > 2;
   cat.gaitPhase += dt * (isTrotting ? 3.4 : 1.1 + cat.speed * 0.9);
   const stride = isTrotting ? 44 : targetPose == catPoses.crouch ? 15 : 22;
@@ -29,7 +30,7 @@ const addGait = (frame: number[], cat, targetPose: number[], dt: number) => {
 };
 
 /** поза этого кадра: плавный переход к нужной и живые движения поверх */
-export function composeCatFrame(cat, { targetPose, poseRate }, { distance, heightDiff, isNoticing }, dt: number) {
+export function composeCatFrame(cat: LiveCat, { targetPose, poseRate }: CatMotion, { distance, heightDiff, isNoticing }: CatView, dt: number) {
   const { spot } = cat;
   const { kind } = spot;
   const pose = cat.pose;
@@ -46,9 +47,9 @@ export function composeCatFrame(cat, { targetPose, poseRate }, { distance, heigh
     frame[5] += clamp(((heightDiff + 1.5) * 9) / Math.max(distance, 0.8), -10, 34);
   }
   if (targetPose == catWashPose) {
-    frame[5] += cat.w * 9;
-    frame[16] += cat.w * 16;
-    frame[15] += cat.w * 8;
+    frame[5] += cat.w! * 9;
+    frame[16] += cat.w! * 16;
+    frame[15] += cat.w! * 8;
   }
   if (cat.speed > 0.05) {
     addGait(frame, cat, targetPose, dt);

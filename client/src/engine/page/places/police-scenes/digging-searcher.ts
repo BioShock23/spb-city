@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { buildCourier, playRouteActor, posedWith } from './kit.ts';
 import { createShaft } from '../scene-kit.ts';
 import { handPoses } from '../scene-kit/hand-poses.ts';
@@ -7,7 +6,7 @@ import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 
 /** сценка: человек перекапывает двор в поисках закладки */
-export const diggingSearcherScene = (slug: string, x: number, y: number, yaw: number, note: string, options = {}): Scene => ({
+export const diggingSearcherScene = (slug: string, x: number, y: number, yaw: number, note: string, options: { t?: string } = {}): Scene => ({
   id: 'klad_' + slug,
   title: options.t || 'Археолог',
   words: 'закладка копает ямы',

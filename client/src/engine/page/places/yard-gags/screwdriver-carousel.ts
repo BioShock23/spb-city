@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addTubePath, createThoughtSign, ellipseRing, linearColor } from '../scene-kit.ts';
 import {
   attachToHand,

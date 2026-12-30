@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   EYE_BLACK,
   addAirBone,
@@ -29,6 +28,7 @@ import { Vector3 } from 'three';
 import { fract, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { MeshSpec } from '../scene-engine/stage.ts';
 
 export const mamontScene: Scene = {
   id: 'mamont',
@@ -346,7 +346,7 @@ export const mamontScene: Scene = {
         y: 0,
         z: -0.1,
         a: 180,
-      },
+      } as MeshSpec,
       0.42,
       0.2,
       'ЗООМУЗЕЙ',

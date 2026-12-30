@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -25,6 +24,26 @@ import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, lerp, lerpDegrees } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+
+/** корги из стаи, помнит прошлое место */
+interface PackCorgi {
+  b: Bone;
+  headBone: Bone;
+  legPairs: Bone[];
+  positionX?: number;
+  positionZ?: number;
+  heading?: number;
+}
+
+interface CorgiStance {
+  y?: number;
+  sit?: Flag;
+  headYaw?: number;
+  headPitch?: number;
+  headRoll?: number;
+}
 
 export const korgiScene: Scene = {
   id: 'korgi',
@@ -44,7 +63,7 @@ export const korgiScene: Scene = {
       {
         length: 12,
       },
-      (unused, i) => {
+      (unused, i): PackCorgi => {
         const coat = coats[i % 3];
         const body = addSceneProp(scene, (painter) => {
           painter.loft(
@@ -147,7 +166,7 @@ export const korgiScene: Scene = {
         };
       },
     );
-    const placeCorgi = (corgi, x: number, z: number, heading: number, gait, options = {}) => {
+    const placeCorgi = (corgi: PackCorgi, x: number, z: number, heading: number, gait: number | null, options: CorgiStance = {}) => {
       const yaw = heading * DEGREE;
       const scale = 1.15;
       const localPoint = (px: number, py: number, pz: number) => ({
@@ -274,7 +293,7 @@ export const korgiScene: Scene = {
           let x;
           let z;
           let heading;
-          let gait = time * 17 + i * 1.7;
+          let gait: number | null = time * 17 + i * 1.7;
           if (time < 2 + delay * 0.6) {
             const approach = (time - (2 + delay * 0.6)) * 4.4;
             x = -radius + approach * 0.75;
@@ -381,10 +400,10 @@ export const korgiScene: Scene = {
         );
         const hand = anya.hand('R');
         corgis.forEach((corgi, i) => {
-          if (corgi.positionX < 13 && anyaX < 13 && time < 24.6 && !(time > 10.4 && time < 20)) {
+          if (corgi.positionX! < 13 && anyaX < 13 && time < 24.6 && !(time > 10.4 && time < 20)) {
             leashes[i].set(
               [hand.x, hand.y, hand.z],
-              [corgi.positionX + Math.sin(corgi.heading * DEGREE) * 0.24, 0.46, corgi.positionZ + Math.cos(corgi.heading * DEGREE) * 0.24],
+              [corgi.positionX! + Math.sin(corgi.heading! * DEGREE) * 0.24, 0.46, corgi.positionZ! + Math.cos(corgi.heading! * DEGREE) * 0.24],
             );
           } else {
             leashes[i].set(null);

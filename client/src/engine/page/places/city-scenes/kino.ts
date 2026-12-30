@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   HIDDEN_PLACE,
   addSignPanel,
@@ -25,6 +24,8 @@ import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { fract, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
+import type { PosedPerson } from '../../people/figure.ts';
 
 export const kinoScene: Scene = {
   id: 'kino',

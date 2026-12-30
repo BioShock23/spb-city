@@ -1,9 +1,9 @@
-// @ts-nocheck
 import { buildOfficer } from '../police-scenes/kit.ts';
 import { createThoughtSign } from '../scene-kit.ts';
 import { randomLook, skinTones } from '../dumskaya.ts';
 import { balloonColors, createBalloon, createBalloonBunch, drawHeliumTank, heliumLabelTexture } from './balloon-models.ts';
 import type { Stage } from '../scene-engine/stage.ts';
+import type { PosedPerson } from '../../people/figure.ts';
 
 /** баллоны, продавцы, покупатели, прохожие девушки, шары и полиция сценки */
 export const createBalloonCast = (scene: Stage, hasPoliceRaid: number) => {
@@ -72,7 +72,7 @@ export const createBalloonCast = (scene: Stage, hasPoliceRaid: number) => {
     }),
     b: createBalloon(scene, balloonColors[buyerIndex + 1]),
   }));
-  const passingGirls = [
+  const passingGirls: PassingGirl[] = [
     scene.man({
       ...randomLook(0, 1),
       solid: false,
@@ -109,6 +109,13 @@ export const createBalloonCast = (scene: Stage, hasPoliceRaid: number) => {
     : [];
   return { tanks, sellers, buyers, passingGirls, sellerBalloons, looseBalloons, bunchBone, police };
 };
+
+export type BalloonCast = ReturnType<typeof createBalloonCast>;
+
+/** девушка помнит, когда остановилась у продавца */
+interface PassingGirl extends PosedPerson {
+  stopTime?: number;
+}
 
 /** облачка с репликами, ширина по самой длинной строке */
 export const createSpeeches = (scene: Stage, phrases: string[]) =>

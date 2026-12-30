@@ -67,7 +67,7 @@ export interface Gait {
   stepLength?: number;
   strideAmount?: number;
   /** поза рук и корпуса на ходу */
-  carry?: PoseName | Pose;
+  carry?: PoseName | Pose | 0;
   adjustPose?: (pose: Pose) => Pose;
 }
 

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { DEG_TO_RAD, addBoneMesh, glossColor, headingDegrees, horizontalRing, makeCueTrigger } from '../street-scene-kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { namedPoses } from '../../people/pose-library.ts';

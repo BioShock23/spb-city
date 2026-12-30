@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createShaft, poseWithHands } from '../scene-kit.ts';
 import {
   HIDDEN_PLACEMENT,
@@ -13,7 +12,18 @@ import {
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import type { Scene } from '../scene-engine.ts';
-import type { Bone } from '../scene-engine/stage.ts';
+import type { Bone, PersonSpec } from '../scene-engine/stage.ts';
+import type { DrawProp, PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { PosedPerson } from '../../people/figure.ts';
+import type { HoldPlace } from '../scene-engine/stage.ts';
+
+/** гребец, которого двигает тик: у него есть доска и весло */
+interface PaddleCrew {
+  b: Bone;
+  man: PosedPerson;
+  paddle: Bone;
+  index: number;
+}
 
 export const supScene: Scene = {
   id: 'sup',
@@ -174,7 +184,7 @@ export const supScene: Scene = {
         index: i,
       };
     });
-    const dressPaddler = (paddlerIndex: number, bodyPart: string, build) =>
+    const dressPaddler = (paddlerIndex: number, bodyPart: HoldPlace, build: DrawProp) =>
       stage.mesh(
         {
           man: paddlers[paddlerIndex].man,
@@ -182,7 +192,7 @@ export const supScene: Scene = {
         },
         build,
       );
-    dressPaddler(1, 'head', (painter) => {
+    dressPaddler(1, 'head', (painter: PropShape) => {
       painter.loft(
         [
           [
@@ -204,7 +214,7 @@ export const supScene: Scene = {
       painter.box(0, 0.09, 0.165, 0.09, 0.08, 0.02, glossColor(PAPER_WHITE));
       painter.box(0.03, -0.005, 0.098, 0.05, 0.035, 0.015, glossColor('#111111'));
     });
-    dressPaddler(2, 'head', (painter) => {
+    dressPaddler(2, 'head', (painter: PropShape) => {
       painter.cylinder(
         0,
         -0.2,
@@ -222,8 +232,8 @@ export const supScene: Scene = {
       );
       painter.box(0, -0.09, 0.17, 0.27, 0.19, 0.08, [0.6, 0.35, 0.05, 0.3]);
     });
-    dressPaddler(2, 'back', (painter) => painter.box(0, -0.25, -0.08, 0.42, 0.6, 0.2, glossColor('#dfe3e6')));
-    dressPaddler(4, 'back', (painter) => {
+    dressPaddler(2, 'back', (painter: PropShape) => painter.box(0, -0.25, -0.08, 0.42, 0.6, 0.2, glossColor('#dfe3e6')));
+    dressPaddler(4, 'back', (painter: PropShape) => {
       painter.box(0, -0.42, 0.13, 0.96, 0.6, 0.6, glossColor('#e8b62c'));
       for (let i = 0; i < 7; i++) {
         for (const z of [-0.19, 0.45]) {
@@ -242,7 +252,7 @@ export const supScene: Scene = {
       }
       painter.box(0, 0.16, 0.13, 1.04, 0.07, 0.68, glossColor(PAPER_WHITE));
     });
-    dressPaddler(4, 'head', (painter) => {
+    dressPaddler(4, 'head', (painter: PropShape) => {
       painter.box(0, 0.1, 0, 0.42, 0.05, 0.42, glossColor(PAPER_WHITE));
       painter.box(0, 0.14, 0, 0.32, 0.26, 0.32, glossColor('#e8b62c'));
       for (let i = 0; i < 4; i++) {
@@ -322,7 +332,7 @@ export const supScene: Scene = {
           if (crew.index == 0 || crew.index == 3) {
             continue;
           }
-          const { b: board, man: paddler, paddle, index: i } = crew;
+          const { b: board, man: paddler, paddle, index: i } = crew as PaddleCrew;
           const driftSpeed = [0, 0.16, 0.12, 0, 0][i];
           const startX = [0, -4.2, 1.1, 0, -1.5][i];
           const laneZ = [0, 1.6, -0.9, 0, 3][i] - 0.3 * Math.sin(sceneTime * 0.3 + i);

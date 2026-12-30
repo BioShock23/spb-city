@@ -156,6 +156,9 @@ export const addTaperedTube = (builder: PropShape, path: number[][], radius: num
 };
 
 /** цепочка костей для гибких тел: щупальца, хоботы, шея */
+/** гибкая рука, шея или щупальце */
+export type BoneChain = ReturnType<typeof createBoneChain>;
+
 export const createBoneChain = (scene: Stage, segmentCount: number, segmentLength: number) => {
   const bones: Bone[] = [];
   for (let i = 0; i <= segmentCount; i++) {
@@ -567,7 +570,7 @@ export const gripOnShaft = (handIndex: number, gripPoint: number[], shaftAxis: n
   );
 };
 
-export const twoHandGrip = (firstPoint: number[], shaftAxis: number[], spacing: number, firstPalm = [0.8, -0.3, -0.5], secondPalm = [-0.8, 0.2, -0.5], curl?: Partial<Grip>) => {
+export const twoHandGrip = (firstPoint: number[], shaftAxis: number[], spacing: number, firstPalm = [0.8, -0.3, -0.5], secondPalm = [-0.8, 0.2, -0.5], curl?: Partial<Grip>): [Grip, Grip] => {
   const axisLength = vectorLength(vectorLength(shaftAxis[0], shaftAxis[1]), shaftAxis[2]);
   return [
     gripOnShaft(0, firstPoint, shaftAxis, firstPalm, 0, curl),

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   addStashPacket,
   buildCourier,
@@ -16,9 +15,16 @@ import { createThoughtSign } from '../scene-kit.ts';
 import { handPoses } from '../scene-kit/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PosedPerson } from '../../people/figure.ts';
+import type { RouteStep } from './kit.ts';
+
+interface MeetingOptions {
+  /** с названием сценка попадает в список мест */
+  title?: string;
+}
 
 /** сценка: два закладчика встретились под одним деревом */
-export const couriersMeetingScene = (slug: string, x: number, y: number, yaw: number, note: string, options = {}): Scene => ({
+export const couriersMeetingScene = (slug: string, x: number, y: number, yaw: number, note: string, options: MeetingOptions = {}): Scene => ({
   id: 'klad_' + slug,
   title: options.title || 'Встреча коллег',
   words: 'закладчик кладмен',
@@ -73,7 +79,7 @@ export const couriersMeetingScene = (slug: string, x: number, y: number, yaw: nu
       posedWith('pockets', {
         head: [-4, 70 * Math.sin(time * 3), 0],
       });
-    const firstRoute = [
+    const firstRoute: RouteStep[] = [
       [0, -4, 1.6, null, 0, 'pockets'],
       [2.4, -0.95, -0.45, -120, squatDigPose],
       [4.6, -0.95, -0.45, -100, squatLookAroundPose, 0, 0.2],
@@ -87,7 +93,7 @@ export const couriersMeetingScene = (slug: string, x: number, y: number, yaw: nu
       [14.4, -0.95, -0.45, null, 0, 'pockets'],
       [17.2, -3.9, 2.5, 40, lookAroundPose],
     ];
-    const secondRoute = [
+    const secondRoute: RouteStep[] = [
       [0, 4, 1.9, null, 0, 'pockets'],
       [3, 2.6, 1, 60, lookAroundPose],
       [4, 2.6, 1, null, 0, 'pockets'],

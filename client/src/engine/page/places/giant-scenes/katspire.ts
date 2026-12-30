@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   EYE_BLACK,
   addAirBone,

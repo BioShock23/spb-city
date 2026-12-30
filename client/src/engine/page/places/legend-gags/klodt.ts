@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import {
   HIDDEN_PLACE,
@@ -20,6 +19,7 @@ import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { Bone } from '../scene-engine/stage.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
 
 const linkUpAxis = new Vector3(0, 1, 0);
 
@@ -34,8 +34,8 @@ const linkScale = new Vector3();
 const linkMatrix = new Matrix4();
 
 const stretchLink = (bone: Bone, fromPoint: number[], toPoint: number[], thickness = 1) => {
-  linkStart.set(...fromPoint);
-  linkDirection.set(...toPoint).sub(linkStart);
+  linkStart.set(...(fromPoint as Vec3));
+  linkDirection.set(...(toPoint as Vec3)).sub(linkStart);
   const span = linkDirection.length() || 0.001;
   return bone.set(
     linkMatrix
@@ -75,7 +75,7 @@ export const klodtScene: Scene = {
       0.12,
     );
     horse.b;
-    stage.solid(() => [horse.placement.x, horse.placement.z, 1.3]);
+    stage.solid(() => [horse.placement.x!, horse.placement.z!, 1.3]);
     const bellyBone = stage.bone(HIDDEN_PLACE);
     stage.mesh(
       {

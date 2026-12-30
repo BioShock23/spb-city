@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addSignPanel, createThoughtSign, linearColor } from '../scene-kit.ts';
 import {
   addGroundSlab,
@@ -25,6 +24,20 @@ import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+
+/** падающая коробка; пока стопка цела, velocity равна null */
+interface FallingBox {
+  position: number[];
+  velocity: number[] | null;
+  /** углы */
+  r: number[];
+  /** скорость вращения */
+  w: number[];
+  index: number;
+  done: number;
+  landedStep?: number;
+  landedRotation?: number[];
+}
 
 /** сценка «Моя посылка самая нижняя»: башня коробок рушится */
 export const pickupPointGag: Scene = {
@@ -117,9 +130,9 @@ export const pickupPointGag: Scene = {
     const simSteps = 200;
     const pivotX = stackX + 1.5 * boxSize;
     const recording = [];
-    const pileHeights = {};
+    const pileHeights: Record<string, number> = {};
     {
-      const bodies = [];
+      const bodies: FallingBox[] = [];
       for (let i = 0; i < boxCount; i++) {
         const slot = stackSlot(i);
         bodies.push({
@@ -158,25 +171,25 @@ export const pickupPointGag: Scene = {
           const slot = stackSlot(body.index);
           if (hasCollapsed) {
             if (body.done) {
-              const settle = smoothStepPose(step, body.landedStep, body.landedStep + 8);
+              const settle = smoothStepPose(step, body.landedStep!, body.landedStep! + 8);
               body.r = [
-                body.landedRotation[0],
-                ...[1, 2].map((axis) => lerp(body.landedRotation[axis], Math.round(body.landedRotation[axis] / 90) * 90, settle)),
+                body.landedRotation![0],
+                ...[1, 2].map((axis) => lerp(body.landedRotation![axis], Math.round(body.landedRotation![axis] / 90) * 90, settle)),
               ];
             } else {
-              body.velocity[1] -= 9.8 * simStep;
+              body.velocity![1] -= 9.8 * simStep;
               for (let axis = 0; axis < 3; axis++) {
-                body.position[axis] += body.velocity[axis] * simStep;
+                body.position[axis] += body.velocity![axis] * simStep;
                 body.r[axis] += body.w[axis] * simStep;
               }
               const cellKey = Math.round(body.position[0] / 0.44) + '|' + Math.round(body.position[2] / 0.44);
               const restY = (pileHeights[cellKey] || 0) + 0.03 + boxSize / 2;
               if (body.position[1] < restY) {
                 body.position[1] = restY;
-                if (body.velocity[1] < -1.6) {
-                  body.velocity[1] *= -0.32;
-                  body.velocity[0] *= 0.62;
-                  body.velocity[2] *= 0.62;
+                if (body.velocity![1] < -1.6) {
+                  body.velocity![1] *= -0.32;
+                  body.velocity![0] *= 0.62;
+                  body.velocity![2] *= 0.62;
                   body.w = body.w.map((spin) => spin * 0.5);
                 } else {
                   body.done = 1;
@@ -402,7 +415,7 @@ export const pickupPointGag: Scene = {
             leftGrip: handPoses.to(clerk, gripPoint(-0.25), [-0.1, -0.3, 1], [-1, 0, 0], [1, 0.1, -0.4]),
           });
         }
-        const toVector = (point) => ({
+        const toVector = (point: number[]) => ({
           x: point[0],
           y: point[1],
           z: point[2],

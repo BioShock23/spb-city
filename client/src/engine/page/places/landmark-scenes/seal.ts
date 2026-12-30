@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   HIDDEN_PLACEMENT,
   addBoneMesh,
@@ -22,6 +21,7 @@ import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { clamp01, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { Bone } from '../scene-engine/stage.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
 
 export const sealScene: Scene = {
   id: 'seal',
@@ -337,7 +337,7 @@ export const sealScene: Scene = {
         const isReturning = cycleTime > 24;
         let sealX = -2.9;
         let sealHeading = -90;
-        let isSwimming = 0;
+        let isSwimming: Flag = 0;
         for (let i = 0; i < swimRoute.length - 1; i++) {
           if (cycleTime >= swimRoute[i][0] && cycleTime < swimRoute[i + 1][0]) {
             const t = (cycleTime - swimRoute[i][0]) / (swimRoute[i + 1][0] - swimRoute[i][0]);

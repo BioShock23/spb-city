@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -18,6 +17,7 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { HatKind } from '../../people/body/outfit.ts';
 
 export const kabinkaScene: Scene = {
   id: 'kabinka',
@@ -221,7 +221,7 @@ export const kabinkaScene: Scene = {
         vest: i == 0 ? '#c8d400' : undefined,
         stripe: '#f4f4e8',
         pants: '#2b2e36',
-        hat: i == 0 ? 'helmet' : ['none', 'kepka', 'none', 'beanie'][i - 1],
+        hat: i == 0 ? 'helmet' : (['none', 'kepka', 'none', 'beanie'] as HatKind[])[i - 1],
         hatc: '#f2c81e',
         hair: ['#3a2414', '#c8a050', '#8a8f98', '#22252b', '#6a3a1c'][i],
         skirt: i == 3 ? 1 : 0,

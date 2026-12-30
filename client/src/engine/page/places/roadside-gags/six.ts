@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { DEGREE, HIDDEN_PLACE, addSignPanel, addSphereShape, createThoughtSign, linearColor, loopTime, rampUpDown } from '../scene-kit.ts';
 import { TAU, addHardHat, addTrafficCone, clampNonNegative, normalizeVector, twoHandShaftGrip } from './kit.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
@@ -22,7 +21,7 @@ export const manLocalToScene = (man: PosedPerson, point: number[]) => {
 
 export const lerpPoint = (from: number[], to: number[], t: number) => from.map((component: number, i: number) => lerp(component, to[i], t));
 
-export const aimBone = (bone: Bone, from, to) => {
+export const aimBone = (bone: Bone, from: number[], to: number[]) => {
   const direction = normalizeVector([to[0] - from[0], to[1] - from[1], to[2] - from[2]]);
   bone.set({
     x: from[0],

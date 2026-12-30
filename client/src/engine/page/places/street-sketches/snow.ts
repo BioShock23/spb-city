@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -141,7 +140,7 @@ export const snowScene: Scene = {
         textColor: '#ffffff',
       },
     );
-    const snowClumps = [];
+    const snowClumps: [Bone, number, number, number, number][] = [];
     for (let i = 0; i < 30; i++) {
       const layer = i < 13 ? 0 : i < 22 ? 1 : i < 28 ? 2 : 3;
       const layerCount = [13, 9, 6, 2][layer];

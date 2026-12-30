@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   BELOW_GROUND,
   RADIANS_PER_DEGREE,
@@ -17,6 +16,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { lerp, lerpDegrees } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PosedPerson } from '../../people/figure.ts';
 
 /** сценка: двое топят в реке подозрительный длинный мешок */
 export const sackCarriersScene: Scene = {

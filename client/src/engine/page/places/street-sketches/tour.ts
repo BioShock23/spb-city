@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -118,7 +117,7 @@ export const tourScene: Scene = {
         top: colors[i],
         pants: ['#cdbb90', '#33415c', '#5a5a5e'][i % 3],
         shoes: '#f0f0f0',
-        hat: ['cap', 'none', 'hood', 'cap', 'none'][i % 5],
+        hat: (['cap', 'none', 'hood', 'cap', 'none'] as const)[i % 5],
         hatc: ['#f0f0f0', '#c8302a', '#1c2030'][i % 3],
         long: i % 2,
         hair: ['#17120f', '#c8a050', '#5a2f18', '#8a8a8a'][i % 4],

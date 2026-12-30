@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -21,6 +20,8 @@ import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { Bone } from '../scene-engine/stage.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { HatKind } from '../../people/body/outfit.ts';
 
 export const tsoiScene: Scene = {
   id: 'tsoi',
@@ -296,7 +297,7 @@ export const tsoiScene: Scene = {
       ['#e6e0d2', 0, 'none', 1],
       ['#c0304a', 1, 'none', 1],
       ['#2f6fc0', 0, 'beanie', 0],
-    ] as [string, number, string, number][]).map(([shirtColor, isWoman, hatKind, hasLongHair], i) =>
+    ] as [string, number, HatKind, number][]).map(([shirtColor, isWoman, hatKind, hasLongHair], i) =>
       stage.man({
         x: 1.95 + i * 1.05,
         z: 0.35 + i * 0.1,
@@ -310,7 +311,7 @@ export const tsoiScene: Scene = {
         hair: ['#4a2f1a', '#c8a050', '#2a1a10'][i],
       }),
     );
-    const buildCoalLump = (painter) => {
+    const buildCoalLump = (painter: PropShape) => {
       painter.box(0, -0.2, 0, 0.56, 0.42, 0.36, linearColor('#1b1d23', 0.1), 0.78, 0.8);
       painter.box(0.08, -0.12, 0.02, 0.5, 0.26, 0.4, linearColor('#2a2e36', 0.1), 0.7, 0.7);
     };

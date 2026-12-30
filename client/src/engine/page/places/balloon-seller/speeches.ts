@@ -1,15 +1,18 @@
-// @ts-nocheck
 import { rampUpDown } from '../scene-kit.ts';
 import { isPlayerWithin } from '../dumskaya.ts';
 import type { Stage } from '../scene-engine/stage.ts';
+import type { BalloonCast } from './cast.ts';
+import type { BalloonMoment } from './sellers.ts';
+import type { SpeechSign } from '../scene-kit.ts';
+import type { PosedPerson } from '../../people/figure.ts';
 
 /** реплики по ходу сценки, вторая тройка только при облаве */
-export const showSpeeches = (scene: Stage, speeches, { sellers, buyers, passingGirls, police }, { cycleTime, hasPoliceRaid }) => {
-  const sayAbove = (speaker, speech, opacity: number) => {
+export const showSpeeches = (scene: Stage, speeches: SpeechSign[], { sellers, buyers, passingGirls, police }: BalloonCast, { cycleTime, hasPoliceRaid }: BalloonMoment) => {
+  const sayAbove = (speaker: PosedPerson, speech: SpeechSign, opacity: number) => {
     const headPos = speaker.head();
     speech.show(headPos.x, headPos.y + 0.3, headPos.z + 0.1, opacity);
   };
-  const firstStopTime = passingGirls[0].stopTime;
+  const firstStopTime = passingGirls[0].stopTime!;
   const isAudible = hasPoliceRaid || isPlayerWithin(scene, 15) ? 1 : 0;
   sayAbove(sellers[0], speeches[0], isAudible * rampUpDown(cycleTime, 1, 1.3, 4, 4.3));
   sayAbove(

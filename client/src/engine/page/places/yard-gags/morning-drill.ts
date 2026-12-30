@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { HIDDEN_PLACE, addSphereShape, createThoughtSign, linearColor } from '../scene-kit.ts';
 import {
   createCueTrigger,
@@ -16,6 +15,7 @@ import {
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 /** сценка «Дрель в восемь утра»: подъезд отвечает оркестром кастрюль */
 export const morningDrillGag: Scene = {
@@ -69,7 +69,7 @@ export const morningDrillGag: Scene = {
             windowWidth + 0.6,
             2,
             0.05,
-            linearColor(['#7a5a3a', '#5a6a4a', '#6a4a5a'][(floor + (windowX > 0) + (windowX < 0) * 2) % 3]),
+            linearColor(['#7a5a3a', '#5a6a4a', '#6a4a5a'][(floor + ((windowX > 0) as unknown as number) + ((windowX < 0) as unknown as number) * 2) % 3]),
           );
         }
       }
@@ -78,7 +78,7 @@ export const morningDrillGag: Scene = {
       }
       painter.box(0, 8.8, -1.05, 9.9, 0.16, 2.4, trimGrey);
     });
-    const flats = [];
+    const flats: number[][] = [];
     for (let floor = 0; floor < 3; floor++) {
       for (const windowX of windowColumns) {
         flats.push([windowX, floorHeights[floor]]);
@@ -329,13 +329,13 @@ export const morningDrillGag: Scene = {
             );
             if (!isOut) {
               hideBone(pots[i]);
-              hideBone(ladles[i]);
+              hideBone(ladles[i] as Bone);
               return;
             }
             const leftHand = resident.hand('L');
             const rightHand = resident.hand('R');
             placeBone(pots[i], leftHand.x - 0.02, leftHand.y + 0.1, leftHand.z + 0.04, 0, i % 3 == 2 ? -10 : 62);
-            placeBone(ladles[i], rightHand.x, rightHand.y, rightHand.z, 0, lerp(-20, 75, strike), 20);
+            placeBone(ladles[i] as Bone, rightHand.x, rightHand.y, rightHand.z, 0, lerp(-20, 75, strike), 20);
           }
         });
         plasterDust.forEach((dust, i) => {

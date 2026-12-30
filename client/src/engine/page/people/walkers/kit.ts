@@ -47,6 +47,12 @@ export interface CrowdPerson {
   isOnRoad?: Flag;
   isRoadAhead?: Flag;
   waitTime?: number;
+  /** где человек стоит для машин: x, y, скорость по осям, высота */
+  walkerRecord?: number[];
+  bystanderRecord?: number[];
+  /** при каком x проверен переход рядом */
+  crosswalkCheckX?: number;
+  isNearCrosswalk?: Flag;
   typeIndex?: number;
   appearance?: Appearance;
   walkClip?: string;

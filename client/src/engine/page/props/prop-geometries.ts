@@ -28,7 +28,11 @@ export type PropGeometries = { [name: string]: BufferGeometry } & {
   carsLo: BufferGeometry[];
   kinds: BufferGeometry[];
   kindsLo: BufferGeometry[];
+  /** подробные кузова, строятся по требованию */
+  hero: (() => BufferGeometry)[];
 };
+
+export type BuildPropGeometry = typeof buildPropGeometry;
 
 export const propGeometries = {} as PropGeometries;
 

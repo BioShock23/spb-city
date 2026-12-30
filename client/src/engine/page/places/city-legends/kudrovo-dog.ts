@@ -1,9 +1,12 @@
-// @ts-nocheck
 import { buildCartGranny, stargazerPoses, stargazerScene, swayPose, walkCartGranny } from './kit.ts';
 import { RADIANS_PER_DEGREE, headingDegrees, placementToMatrix } from '../scene-kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { Vector3 } from 'three';
 import { fract } from '../../../shared/math/scalar.ts';
+import type { PersonSpec } from '../scene-engine/stage.ts';
+import type { StargazerPose } from './kit.ts';
+import type { Pose } from '../../people/pose-library.ts';
+import type { PosedPerson } from '../../people/figure.ts';
 
 /** сценка: собака ждёт хозяина, который смотрит на звёзды */
 export const kudrovoDogScene = stargazerScene(
@@ -42,7 +45,7 @@ export const kudrovoDogScene = stargazerScene(
           hatc: '#5a5f66',
         },
       ],
-    ] as [number, number, number, string, PersonSpec][]).map(([x, z, yaw, poseKey, look]) => [
+    ] as [number, number, number, StargazerPose, PersonSpec][]).map(([x, z, yaw, poseKey, look]): [PosedPerson, Pose] => [
       stage.man({
         x,
         z,

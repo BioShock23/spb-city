@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { Euler, Matrix4 } from 'three';
 import { CAT_BONE_COUNT, CAT_DEGREE } from './constants.ts';
 
@@ -49,7 +48,7 @@ const rotateAroundPivot = (matrix: Matrix4, pivot: number[], pitch: number, yaw:
 };
 
 /** переводит позу кота в матрицы текстуры костей */
-export function writeCatBones(pose: number[], x: number, y: number, z: number, yaw: number, scale: number, boneData, row: number) {
+export function writeCatBones(pose: number[], x: number, y: number, z: number, yaw: number, scale: number, boneData: Float32Array, row: number) {
   const bones = catBoneMatrices;
   bones[0]
     .makeTranslation(x, y + pose[0] * scale, z)
@@ -73,7 +72,7 @@ export function writeCatBones(pose: number[], x: number, y: number, z: number, y
 }
 
 /** ставит воробья: тело, клюющая голова и машущие крылья */
-export function writeSparrowBones(x: number, y: number, z: number, heading: number, isFlying: boolean, peck: number, flap: number, boneData, row: number) {
+export function writeSparrowBones(x: number, y: number, z: number, heading: number, isFlying: boolean, peck: number, flap: number, boneData: Float32Array, row: number) {
   const bones = catBoneMatrices;
   bones[0]
     .makeTranslation(x, y, z)

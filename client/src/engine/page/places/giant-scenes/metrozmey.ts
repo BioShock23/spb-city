@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   addAirBone,
   addPaintedBone,
@@ -201,7 +200,7 @@ export const metrozmeyScene: Scene = {
     const foamRings = [...Array(HUMPS * 2)].map(() => createFoamRing(scene, 5.2));
     const leadSplash = createBigSplash(scene, 9, 11);
     const secondSplash = createBigSplash(scene, 7, 7);
-    const waterCrossings = [];
+    const waterCrossings: number[] = [];
     for (let humpIndex = 0; humpIndex < HUMPS; humpIndex++) {
       const crossingAngle = Math.asin(-WAVE_BASE / HUMP_HEIGHT);
       waterCrossings.push(
@@ -343,10 +342,10 @@ export const metrozmeyScene: Scene = {
             previousCross = [sinceCross, waterCrossings[i]];
           }
         }
-        for (const [bigSplash, cross] of [
+        for (const [bigSplash, cross] of ([
           [leadSplash, lastCross],
           [secondSplash, previousCross],
-        ]) {
+        ] as [NonNullable<typeof leadSplash>, number[] | null][])) {
           if (cross) {
             bigSplash.at(Math.cos(cross[1] / TRACK_RADIUS) * TRACK_RADIUS, Math.sin(cross[1] / TRACK_RADIUS) * TRACK_RADIUS, cross[0]);
           } else {

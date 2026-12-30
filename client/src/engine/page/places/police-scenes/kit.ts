@@ -8,7 +8,7 @@ import type { Placement } from '../scene-engine/mesh-buffers.ts';
 import type { Pose } from '../../people/pose-library.ts';
 import type { PosedPerson } from '../../people/figure.ts';
 import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
-import type { Stage } from '../scene-engine/stage.ts';
+import type { MeshSpec, Stage } from '../scene-engine/stage.ts';
 import type { Flag } from '../../../shared/math/scalar.ts';
 import type { PoseName } from '../../people/pose-library.ts';
 import type { PersonSpec } from '../scene-engine/stage.ts';
@@ -158,7 +158,8 @@ export const yawnStretchPose = (time: number) => {
   );
 };
 
-type StepPose = PoseName | Pose | ((time: number) => Pose);
+/** 0: на ходу поза не нужна */
+type StepPose = PoseName | Pose | 0 | ((time: number) => Pose);
 
 /** точка расписания: когда, где, курс, поза на месте, как идти к следующей и сколько секунд менять позу */
 export type RouteStep = [
@@ -186,7 +187,7 @@ export function playRouteActor(person: PosedPerson, route: RouteStep[], time: nu
     const key = route[i];
     const nextKey = route[i + 1];
     if (!isMoving(i)) {
-      return typeof key[4] == 'function' ? key[4](at - key[0]) : resolvePose(key[4]!);
+      return typeof key[4] == 'function' ? key[4](at - key[0]) : resolvePose(key[4] as Pose);
     }
     const walked = vectorLength(nextKey[1] - key[1], nextKey[2] - key[2]) * Math.min(1, (at - key[0]) / (nextKey[0] - key[0]));
     return key[5] == 'run'
@@ -397,7 +398,7 @@ export const addFirTree = (mesh: PropShape, treeHeight: number, radius = 1) => {
   }
 };
 
-export const addStashPacket = (stage: Stage, placement: Placement) =>
+export const addStashPacket = (stage: Stage, placement: MeshSpec) =>
   stage.mesh(placement, (mesh: PropShape) => {
     mesh.box(0, 0, 0, 0.13, 0.055, 0.075, [0.02, 0.11, 0.5, 0.1]);
     mesh.box(0.02, -0.002, 0, 0.03, 0.06, 0.08, [0.03, 0.17, 0.62, 0.1]);

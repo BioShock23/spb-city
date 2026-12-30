@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addSphereShape, addTubePath, createThoughtSign, ellipseRing, linearColor } from '../scene-kit.ts';
 import {
   addGroundSlab,

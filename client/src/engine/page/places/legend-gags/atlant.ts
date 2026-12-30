@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   HIDDEN_PLACE,
   addSignPanel,
@@ -21,6 +20,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { Bone } from '../scene-engine/stage.ts';
+import type { HatKind } from '../../people/body/outfit.ts';
 
 export const atlantScene: Scene = {
   id: 'atlant',
@@ -197,7 +197,7 @@ export const atlantScene: Scene = {
         textColor: '#ffffff',
       },
     );
-    const touristLooks: [string, number, string, string?][] = [
+    const touristLooks: [string, number, HatKind, string?][] = [
       ['#e8452c', 0, 'cap', '#f2f2f2'],
       ['#2fae6e', 1, 'none'],
       ['#8a4fd0', 0, 'beanie', '#f2c21a'],
@@ -259,7 +259,7 @@ export const atlantScene: Scene = {
                 rightGrip: handPoses.sipCup,
               },
               rampUpDown(time % 8, 6, 6.6, 7.2, 7.8),
-            ).rightGrip,
+            ).rightGrip!,
             a: undefined,
           },
           free: 0,

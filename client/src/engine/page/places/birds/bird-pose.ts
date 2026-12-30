@@ -1,8 +1,9 @@
-// @ts-nocheck
+import type { Bird } from './create-birds.ts';
+import type { SetSlotTransform } from '../../props/loose-bodies/create-loose-props/slot-mesh.ts';
 /** ставит кости птицы по её месту, наклону и взмаху крыльев */
-export function createBirdPose({ setBone }) {
+export function createBirdPose({ setBone }: { setBone: SetSlotTransform }) {
   const rotation = new Float64Array(9);
-  return function poseBird(bird, size: number, wingOpen: number) {
+  return function poseBird(bird: Bird, size: number, wingOpen: number) {
     const cosYaw = Math.cos(Math.PI - bird.a);
     const sinYaw = Math.sin(Math.PI - bird.a);
     const cosPitch = Math.cos(-bird.pitch);
@@ -20,7 +21,7 @@ export function createBirdPose({ setBone }) {
     const m22 = cosYaw * cosPitch;
     const matrix = rotation;
     const x = bird.x;
-    const y = bird.y + 0.085 * size * (bird.isFlying && wingOpen, 1);
+    const y = bird.y + 0.085 * size * ((bird.isFlying && wingOpen) as number, 1);
     const z = -bird.z;
     matrix[0] = m00;
     matrix[1] = m01;

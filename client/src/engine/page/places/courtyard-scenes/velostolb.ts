@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { DEGREE, HIDDEN_PLACE, addSignPanel, addTubePath, createThoughtSign, linearColor, loopTime, rampUpDown } from '../scene-kit.ts';
 import { TAU, clampNonNegative, normalizeVector } from '../roadside-gags/kit.ts';
 import { addScooter } from '../roadside-gags/samok.ts';
@@ -11,6 +10,7 @@ import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { HatKind } from '../../people/body/outfit.ts';
 
 export const velostolbScene: Scene = {
   id: 'velostolb',
@@ -188,7 +188,7 @@ export const velostolbScene: Scene = {
         edge: '#17181a',
       },
     );
-    const detourPath = [];
+    const detourPath: number[][] = [];
     for (let i = 0; i <= 12; i++) {
       const t = i / 12;
       detourPath.push([-1.6 + 5.4 * t, 1.75 * Math.sin(t * Math.PI)]);
@@ -233,7 +233,7 @@ export const velostolbScene: Scene = {
       ['#2f5bb7', '#7ad03a', 'none', 0],
       ['#e0467a', '#f4f4f0', 'none', 1],
       ['#3a7a4a', '#ffd21a', 'beanie', 0],
-    ] as [string, string, string, number][]).map(([topColor, scooterColor, hat, isWoman], i) => {
+    ] as [string, string, HatKind, number][]).map(([topColor, scooterColor, hat, isWoman], i) => {
       const scooterBone = stage.bone();
       addScooter(stage, scooterBone, scooterColor);
       return {
@@ -358,7 +358,7 @@ export const velostolbScene: Scene = {
       tick(time: number) {
         time = loopTime(time, 34);
         const clock = clampNonNegative(time);
-        const crashTimes = [];
+        const crashTimes: number[] = [];
         riders.forEach(({ b: scooterBone, man: rider, startX }, i) => {
           const startTime = [1, 8.2, 20.4][i];
           const speed = 4.6;

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createCat } from '../scene-props.ts';
 import {
   DEGREE,
@@ -177,7 +176,7 @@ export const kotkapScene: Scene = {
                   cheekSides[1].push(rightPoint);
                   return cheekSides;
                 },
-                [[], []],
+                [[], []] as number[][][],
               ),
             wood,
             1,

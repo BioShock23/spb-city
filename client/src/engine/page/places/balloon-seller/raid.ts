@@ -1,10 +1,11 @@
-// @ts-nocheck
 import { namedPoses } from '../../people/pose-library.ts';
 import { HIDDEN_PLACE } from '../scene-kit.ts';
 import { runPose } from '../police-scenes/kit.ts';
+import type { BalloonCast } from './cast.ts';
+import type { BalloonMoment } from './sellers.ts';
 
 /** полицейские прибегают, брошенные шары улетают */
-export const animateRaid = ({ police, looseBalloons }, { cycleTime }) => {
+export const animateRaid = ({ police, looseBalloons }: BalloonCast, { cycleTime }: BalloonMoment) => {
   police.forEach((officer, officerIndex: number) => {
     const runDistance = (cycleTime - 22.8 - officerIndex * 0.35) * 4.1;
     if (cycleTime < 22.8 || cycleTime > 36.4) {

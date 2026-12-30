@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   HIDDEN_PLACE,
   addSphereShape,
@@ -16,6 +15,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Pose } from '../../people/pose-library.ts';
 
 export const roofersScene: Scene = {
   id: 'roofers',
@@ -154,7 +154,7 @@ export const roofersScene: Scene = {
     const heyBubble = createThoughtSign(stage, 'ЭЙ, НА КРЫШЕ!', 2.6);
     const statueBubble = createThoughtSign(stage, 'Мы статуи', 1.8);
     const ellipsisBubble = createThoughtSign(stage, '…', 1);
-    const statuePoses = [
+    const statuePoses: Pose[] = [
       {
         rightArm: [165, 20, 0],
         rightElbow: 6,

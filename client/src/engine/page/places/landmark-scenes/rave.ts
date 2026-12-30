@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEG_TO_RAD,
   HIDDEN_PLACEMENT,
@@ -13,6 +12,7 @@ import { toLinearRgb } from '../../people/pose.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { namedPoses } from '../../people/pose-library.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 export const raveScene: Scene = {
   id: 'rave',
@@ -148,7 +148,7 @@ export const raveScene: Scene = {
         );
       }),
     );
-    const speakerCones = [];
+    const speakerCones: [Bone, number, number][] = [];
     for (const side of [-1, 1]) {
       stage.mesh(
         {
@@ -302,7 +302,7 @@ export const raveScene: Scene = {
         },
         (painter) => painter.box(0, -0.01, 0.1, 0.17, 0.045, 0.04, [...toLinearRgb(neonColor), 0.95]),
       );
-      for (const hand of ['L', 'R']) {
+      for (const hand of ['L', 'R'] as const) {
         stage.mesh(
           {
             man: dancer,
@@ -360,7 +360,7 @@ export const raveScene: Scene = {
         );
       },
     );
-    let audioContext = null;
+    let audioContext: AudioContext | null = null;
     let lastBeatIndex = -1;
     const playKick = (atTime: number) => {
       const beatIndex = Math.floor(atTime * 2.1);
@@ -372,7 +372,7 @@ export const raveScene: Scene = {
           if (!sound?.on || !sound.level() || playerDistance > 55) {
             return;
           }
-          audioContext = audioContext || new (globalThis.AudioContext || globalThis.webkitAudioContext)();
+          audioContext = audioContext || new (globalThis.AudioContext || (globalThis as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
           const oscillator = audioContext.createOscillator();
           const gainNode = audioContext.createGain();
           const audioNow = audioContext.currentTime;

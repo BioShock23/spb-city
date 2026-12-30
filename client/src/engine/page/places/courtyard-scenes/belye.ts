@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { DEGREE, HIDDEN_PLACE, addSphereShape, addTubePath, createThoughtSign, linearColor, loopTime, rampUpDown } from '../scene-kit.ts';
 import { TAU, clampNonNegative, createStretchRod, normalizeVector, rejectFromAxis } from '../roadside-gags/kit.ts';
 import { lerpPoint } from '../roadside-gags/six.ts';
@@ -7,6 +6,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
 
 export const belyeScene: Scene = {
   id: 'belye',
@@ -63,7 +63,7 @@ export const belyeScene: Scene = {
     const drawRopeLeft = createStretchRod(stage, 0.014, linearColor('#e8e4d8'), 4);
     const drawRopeRight = createStretchRod(stage, 0.014, linearColor('#e8e4d8'), 4);
     const drawRopeBack = createStretchRod(stage, 0.014, linearColor('#e8e4d8'), 4);
-    const makeLaundry = (width: number, height, color, stripeColor) => {
+    const makeLaundry = (width: number, height: number, color: string, stripeColor?: string) => {
       const segments = [0, 1, 2].map(() => stage.bone());
       segments.forEach((bone, i) =>
         stage.mesh(
@@ -92,7 +92,7 @@ export const belyeScene: Scene = {
       );
       return {
         height,
-        set(x: number, y: number, z: number, angles: number[], isVisible = 1) {
+        set(x: number, y: number, z: number, angles: number[], isVisible: Flag = 1) {
           let segmentY = y;
           let segmentZ = z;
           segments.forEach((bone, i) => {

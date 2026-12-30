@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { framedPictureDataPacked } from './yard-raccoon.data.ts';
 import type { Scene } from './scene-engine.ts';
 
@@ -6,13 +5,14 @@ const framedPictureData = framedPictureDataPacked;
 
 const pictureDegree = Math.PI / 180;
 
-let framedPictureImage = null;
+/** bad: не загрузилась */
+let framedPictureImage: (HTMLImageElement & { bad?: number }) | null = null;
 
 const loadFramedPicture = () => {
   if (!framedPictureImage) {
     framedPictureImage = new Image();
     framedPictureImage.onerror = () => {
-      framedPictureImage.bad = 1;
+      framedPictureImage!.bad = 1;
     };
     framedPictureImage.src = framedPictureData;
   }

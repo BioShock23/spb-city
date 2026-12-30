@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   BELOW_GROUND,
   RADIANS_PER_DEGREE,
@@ -17,7 +16,14 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { fract, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
-import type { Bone } from '../scene-engine/stage.ts';
+import type { Bone, PersonSpec } from '../scene-engine/stage.ts';
+import type { PosedPerson } from '../../people/figure.ts';
+
+/** ловит деньги вокруг своего места */
+interface Catcher extends PosedPerson {
+  homeX?: number;
+  homeZ?: number;
+}
 
 /** сценка: самолётики из пятитысячных из башни Дома Зингера */
 export const zingerMoneyScene: Scene = {
@@ -166,8 +172,8 @@ export const zingerMoneyScene: Scene = {
       );
       planeBones.push(planeBone);
     }
-    const addCatcher = (x: number, z: number, look) => {
-      const catcher = stage.man({
+    const addCatcher = (x: number, z: number, look: PersonSpec) => {
+      const catcher: Catcher = stage.man({
         x,
         z,
         pose: 'up',
@@ -413,7 +419,7 @@ export const zingerMoneyScene: Scene = {
         });
         jumpers.forEach((jumper, i) => {
           if (!isRunning) {
-            return jumper.at(jumper.homeX, jumper.homeZ, 180).pose('up');
+            return jumper.at(jumper.homeX!, jumper.homeZ!, 180).pose('up');
           }
           const cycle = fract(elapsed / (1.05 + i * 0.13) + i * 0.3);
           const hop = cycle > 0.3 && cycle < 0.8 ? (cycle - 0.3) * (0.8 - cycle) * 8 : 0;
@@ -429,8 +435,8 @@ export const zingerMoneyScene: Scene = {
           };
           jumper
             .at(
-              jumper.homeX + 0.5 * Math.sin(elapsed * 0.5 + i * 2),
-              jumper.homeZ + 0.4 * Math.cos(elapsed * 0.6 + i),
+              jumper.homeX! + 0.5 * Math.sin(elapsed * 0.5 + i * 2),
+              jumper.homeZ! + 0.4 * Math.cos(elapsed * 0.6 + i),
               180 + 50 * Math.sin(elapsed * 0.7 + i * 2),
             )
             .pose({

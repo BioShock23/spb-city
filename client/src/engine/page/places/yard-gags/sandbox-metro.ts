@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addSphereShape, addTubePath, createThoughtSign, ellipseRing, linearColor } from '../scene-kit.ts';
 import {
   attachToHand,
@@ -23,6 +22,8 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { PosedPerson } from '../../people/figure.ts';
+import type { PersonSpec } from '../scene-engine/stage.ts';
+import type { Pose } from '../../people/pose-library.ts';
 
 /** сценка «Метро Кудрово из песка»: поезд в песочнице */
 export const sandboxMetroGag: Scene = {
@@ -239,7 +240,7 @@ export const sandboxMetroGag: Scene = {
           }
         }),
     );
-    const makeKid = (look) =>
+    const makeKid = (look: PersonSpec) =>
       stage.man({
         lite: 1,
         height: 1.18,
@@ -468,7 +469,7 @@ export const sandboxMetroGag: Scene = {
           const point = carPoint(i);
           placeBone(carBone, point[0], 0.17 + 0.008 * Math.sin(clock * 30 + i) * (clock > 9.6 && clock < 28 ? 1 : 0), point[1], point[2]);
         });
-        const seatRider = (rider, carIndex: number, pose) => {
+        const seatRider = (rider: PosedPerson, carIndex: number, pose: Pose) => {
           const point = carPoint(carIndex);
           rider.at(point[0], point[1], point[2], 0.17 + 0.49 - 0.45).pose(pose);
         };

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -28,6 +27,8 @@ import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, fract, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
+import type { BeastPlace } from '../scene-props.ts';
 
 export const repkaScene: Scene = {
   id: 'repka',
@@ -46,7 +47,7 @@ export const repkaScene: Scene = {
     const robotOrange = linearColor('#f2701a');
     const bodyBone = stage.bone();
     const lidBone = stage.bone();
-    const wheels = [];
+    const wheels: [number, number, Bone][] = [];
     stage.mesh(
       {
         bone: bodyBone,
@@ -237,7 +238,7 @@ export const repkaScene: Scene = {
         z: 0,
         scale: 1.5,
         stand: 1,
-      },
+      } as BeastPlace,
       '#8a5a34',
       {
         stand: 1,
@@ -250,7 +251,7 @@ export const repkaScene: Scene = {
         z: 0,
         scale: 1.05,
         stand: 1,
-      },
+      } as BeastPlace,
       '#e08a3a',
       {
         stand: 1,
@@ -419,7 +420,7 @@ export const repkaScene: Scene = {
             : HIDDEN_PLACE,
         );
         const pullerSpots = [1.45, 0.84, 0.26, -0.8, -1.8, -2.6];
-        const getFall = (pullerIndex) =>
+        const getFall = (pullerIndex: number) =>
           smoothStepPose(sincePop, 0.04 + pullerIndex * 0.05, 0.34 + pullerIndex * 0.05) *
           (1 - smoothStepPose(storyTime, 19 + pullerIndex * 0.12, 20 + pullerIndex * 0.12));
         const walkAway = smoothStepPose(storyTime, 21.5, 25);
@@ -510,10 +511,10 @@ export const repkaScene: Scene = {
             leadHand.z,
           ]);
         }
-        [
+        ([
           [dog, 3, 0.42],
           [cat, 4, 0.3],
-        ].forEach(([animal, slot, unusedSize]) => {
+        ] as [typeof dog, number, number][]).forEach(([animal, slot, unusedSize]) => {
           const arrival = smoothStepPose(storyTime, joinTimes[slot] - 1.5, joinTimes[slot]);
           const fall = getFall(slot);
           const isOnStage = storyTime > joinTimes[slot] - 1.6;

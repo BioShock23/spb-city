@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addSphereShape, addTubePath, createThoughtSign, linearColor, loopTime, rampUpDown } from '../scene-kit.ts';
 import { TAU, clampNonNegative } from '../roadside-gags/kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
@@ -6,6 +5,12 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { HatKind } from '../../people/body/outfit.ts';
+import type { PosedPerson } from '../../people/figure.ts';
+
+interface Mover extends PosedPerson {
+  bellyBulge?: number;
+}
 
 export const divanScene: Scene = {
   id: 'divan',
@@ -108,7 +113,7 @@ export const divanScene: Scene = {
     const movers = ([
       ['#2f6fc0', 'cap', '#22252b', 0.6, 1.78],
       ['#e8a81e', 'beanie', '#33363c', 0.15, 1.86],
-    ] as [string, string, string, number, number][]).map(([topColor, hat, hatColor, fat, height]) =>
+    ] as [string, HatKind, string, number, number][]).map(([topColor, hat, hatColor, fat, height]): Mover =>
       stage.man({
         x: 0,
         z: 0,
@@ -138,8 +143,8 @@ export const divanScene: Scene = {
               painter,
               [
                 [side * 0.13, 0.16, 0.05],
-                [side * 0.15, -0.1, 0.285 + 0.05 * mover.bellyBulge],
-                [side * 0.1, -0.34, 0.275 + 0.07 * mover.bellyBulge],
+                [side * 0.15, -0.1, 0.285 + 0.05 * mover.bellyBulge!],
+                [side * 0.1, -0.34, 0.275 + 0.07 * mover.bellyBulge!],
               ],
               0.025,
               linearColor('#f2ece0'),

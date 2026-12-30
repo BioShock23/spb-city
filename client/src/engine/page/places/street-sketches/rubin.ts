@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   addSignPanel,
   addSphereShape,
@@ -18,6 +17,8 @@ import { addChair } from '../scene-props.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
+import type { PosedPerson } from '../../people/figure.ts';
 
 export const rubinScene: Scene = {
   id: 'rubin',
@@ -124,7 +125,7 @@ export const rubinScene: Scene = {
       hair: '#b5562a',
       rightHandPose: 1,
     });
-    const glasses = [bluecoatDrinker, womanInRed, beardedDrinker, redHairedWoman].map((drinker, i) => {
+    const glasses = [bluecoatDrinker, womanInRed, beardedDrinker, redHairedWoman].map((drinker, i): [Bone, PosedPerson] => {
       const glass = stage.bone();
       stage.mesh(
         {

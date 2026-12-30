@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addSphereShape, addTubePath, createThoughtSign, ellipseRing, linearColor } from '../scene-kit.ts';
 import {
   createPropBone,
@@ -237,7 +236,7 @@ export const homePeterhofGag: Scene = {
         isFemale: i != 1,
         fat: i == 1 ? 0.9 : 0.2,
         height: i ? 1.76 : 1.62,
-        top: i == 1 ? skinColor : ['#c4392a', 0, '#2f8f8a'][i],
+        top: i == 1 ? skinColor : (['#c4392a', 0, '#2f8f8a'][i] as string),
         pants: i == 1 ? '#c4392a' : skinColor,
         sleeve: 0,
         shoes: skinColor,

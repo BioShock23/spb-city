@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   HIDDEN_PLACEMENT,
   addBoneMesh,
@@ -17,6 +16,7 @@ import { makeHandPose } from '../scene-kit/kit.ts';
 import { mirrorHandPose, poseWithHands, setBoneOnActor } from '../scene-kit.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PersonSpec } from '../scene-engine/stage.ts';
 
 export const floeScene: Scene = {
   id: 'floe',

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   IRON_BLACK,
   PAINT_WHITE,
@@ -28,6 +27,7 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { Stage } from '../scene-engine/stage.ts';
+import type { Placement } from '../scene-engine/mesh-buffers.ts';
 
 /** подвижная чайка с машущими или сложенными крыльями */
 const addSeagull = (scene: Stage, sizeScale = 1.7) => {
@@ -131,7 +131,7 @@ const addSeagull = (scene: Stage, sizeScale = 1.7) => {
     }),
   );
   return {
-    set(placement, flapAngle = 0, isFolded = 0) {
+    set(placement: Placement, flapAngle = 0, isFolded = 0) {
       if (placement === HIDDEN_PLACE) {
         body.set(HIDDEN_PLACE);
         wings.forEach((wing) => wing.set(HIDDEN_PLACE));
@@ -147,7 +147,7 @@ const addSeagull = (scene: Stage, sizeScale = 1.7) => {
           isFolded
             ? {
                 x: placement.x,
-                y: placement.y + 0.09 * sizeScale,
+                y: placement.y! + 0.09 * sizeScale,
                 z: placement.z,
                 a: (placement.a || 0) + side * 76,
                 roll: -side * 14,
@@ -155,7 +155,7 @@ const addSeagull = (scene: Stage, sizeScale = 1.7) => {
               }
             : {
                 ...placement,
-                y: placement.y + 0.05 * sizeScale,
+                y: placement.y! + 0.05 * sizeScale,
                 roll: side * flapAngle,
                 scale: sizeScale,
               },

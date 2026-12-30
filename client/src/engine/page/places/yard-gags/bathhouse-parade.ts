@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   attachToHand,
   createPropBone,
@@ -17,6 +16,7 @@ import { handPoses } from '../../people/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Pose } from '../../people/pose-library.ts';
 
 /** сценка «Парад в баню»: горячую воду отключили, двор марширует */
 export const bathhouseParadeGag: Scene = {
@@ -240,7 +240,7 @@ export const bathhouseParadeGag: Scene = {
       2.2,
     );
     const niceBubble = createThoughtSign(stage, 'Хорошо-о-о…', 2.3);
-    const makeMarchPose = (stepPhase: number, vigor: number, extraPose) => {
+    const makeMarchPose = (stepPhase: number, vigor: number, extraPose?: Pose) => {
       const swing = Math.sin(stepPhase * 2 * Math.PI);
       const leftLift = Math.max(0, swing);
       const rightLift = Math.max(0, -swing);

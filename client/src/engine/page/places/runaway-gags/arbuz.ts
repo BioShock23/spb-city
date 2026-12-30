@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -19,6 +18,13 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
+import type { HatKind } from '../../people/body/outfit.ts';
+import type { PosedPerson } from '../../people/figure.ts';
+
+interface Chaser extends PosedPerson {
+  spoonBone?: Bone;
+}
 
 const getFootbridgeHeight = (x: number) => {
   const rise = Math.max(0, Math.abs(x) - 4.6);
@@ -281,8 +287,8 @@ export const arbuzScene: Scene = {
       ['#8a4fd0', 0, 'cap'],
       ['#f2c21a', 1, 'beanie'],
       ['#2fae6e', 0, 'beanie'],
-    ] as [string, number, string][]).map(([topColor, isFemale, hat], i) => {
-      const chaser = stage.man({
+    ] as [string, number, HatKind][]).map(([topColor, isFemale, hat], i) => {
+      const chaser: Chaser = stage.man({
         x: -1.5,
         z: 0,
         isFemale,
@@ -545,9 +551,9 @@ export const arbuzScene: Scene = {
                     ),
           );
           if (isEating) {
-            setBoneToHand(chaser.spoonBone, chaser, 'R');
+            setBoneToHand(chaser.spoonBone!, chaser, 'R');
           } else {
-            chaser.spoonBone.set(HIDDEN_PLACE);
+            chaser.spoonBone!.set(HIDDEN_PLACE);
           }
         });
         ecoBubble.show(-5, 2.5, 2.2, rampUpDown(time, 0.6, 0.9, 3.9, 4.2) * 1.1);

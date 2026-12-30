@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { clampNonNegative } from '../roadside-gags/kit.ts';
 import { floorPalmGrip } from '../roadside-gags.ts';
 import { handPoses } from '../../people/hand-poses.ts';
@@ -9,6 +8,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { HatKind } from '../../people/body/outfit.ts';
 
 const crawlPose = (phase: number) => ({
   rightGrip: floorPalmGrip(-0.2, 1.4 + 0.17 * Math.sin(phase)),
@@ -172,7 +172,7 @@ export const podvalScene: Scene = {
       ['#e0467a', 1, 0.2, 'none'],
       ['#3a7a4a', 0, 0.2, 'beanie', '#f2b705'],
       ['#e8a81e', 0, 1, 'none'],
-    ] as [string, number, number, string, string?][]).map(([topColor, isWoman, fat, hat, hatColor]) =>
+    ] as [string, number, number, HatKind, string?][]).map(([topColor, isWoman, fat, hat, hatColor]) =>
       stage.man({
         x: 0,
         z: 0,

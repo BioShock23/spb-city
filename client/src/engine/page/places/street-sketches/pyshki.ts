@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   HIDDEN_PLACE,
   addSignPanel,
@@ -20,6 +19,9 @@ import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
+import type { HatKind } from '../../people/body/outfit.ts';
 
 export const pyshkiScene: Scene = {
   id: 'pyshki',
@@ -33,7 +35,7 @@ export const pyshkiScene: Scene = {
   note: 'Пышечная, с 1958 года. В чёрном сюда не ходят: сахарная пудра всё равно выиграет.',
   build(stage) {
     const powderColor = [0.92, 0.9, 0.86, 0];
-    const looks: [string, number, string][] = [
+    const looks: [string, number, HatKind][] = [
       ['#8a2438', 1, 'cap'],
       ['#1d3a5c', 0, 'beanie'],
       ['#141519', 0, 'none'],
@@ -80,13 +82,13 @@ export const pyshkiScene: Scene = {
       (counterMesh) => {
         counterMesh.box(0, 0, 0, 1.1, 0.85, 0.55, linearColor('#d9d4c6'));
         counterMesh.box(0, 0.85, 0, 1.2, 0.05, 0.65, linearColor('#8d9094', 0.1));
-        const addDonutPile = (x: number, y, z) => {
+        const addDonutPile = (x: number, y: number, z: number) => {
           for (let i = 0; i < 8; i++) {
             const angle = (i / 8) * 2 * Math.PI;
             addSphereShape(counterMesh, x + Math.cos(angle) * 0.1, y, z + Math.sin(angle) * 0.1, 0.06, linearColor('#d99a45'), 5);
           }
         };
-        [
+        ([
           [-0.35, 0.97, 0.1],
           [0, 0.97, 0.12],
           [0.35, 0.97, 0.08],
@@ -95,7 +97,7 @@ export const pyshkiScene: Scene = {
           [-0.15, 1.09, 0],
           [0.17, 1.09, 0],
           [0, 1.2, 0],
-        ].forEach((spot) => addDonutPile(...spot));
+        ] as Vec3[]).forEach((spot) => addDonutPile(...spot));
       },
     );
     const manInBlack = stage.man({
@@ -192,7 +194,7 @@ export const pyshkiScene: Scene = {
         }
       },
     );
-    const clouds = [];
+    const clouds: [Bone, number, number, number][] = [];
     for (let i = 0; i < 18; i++) {
       const cloud = stage.bone(HIDDEN_PLACE);
       const size = 0.42 + (0.3 * ((i * 7) % 5)) / 5;

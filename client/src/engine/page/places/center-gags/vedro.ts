@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -275,7 +274,7 @@ export const vedroScene: Scene = {
         long: 1,
       }),
     ];
-    const notes = [];
+    const notes: Bone[] = [];
     for (let i = 0; i < 8; i++) {
       notes.push(createMusicNote(stage, ['#ff2d8a', '#1f7fd5', '#f2a81e'][i % 3]));
     }

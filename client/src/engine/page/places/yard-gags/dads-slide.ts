@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addTubePath, createThoughtSign, linearColor } from '../scene-kit.ts';
 import { bothHands, darkGrey, getShowWindow, handsOnHips, makeWaveGrip, placeMan, relaxPose, walkRoute, woodBrown } from '../gag-kit.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';

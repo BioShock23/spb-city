@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   PARK_PI,
   easeAnimalPose,
@@ -13,8 +12,86 @@ import {
   parkSin,
   wrapAngle,
 } from './kit.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { Vec2 } from '../../../shared/math/vec3.ts';
 
-const moveAnimalToward = (animal, x: number, y: number, speed: number, dt: number, turnRate = 8) => {
+/** место, где живут звери одного вида */
+export interface Habitat {
+  kind: string;
+  x: number;
+  y: number;
+  r: number;
+  animalCount: number;
+  /** высота и курс зверя, который стоит на месте */
+  z?: number;
+  a?: number;
+  isFixed?: Flag;
+  /** живут ли здесь сейчас */
+  on?: () => boolean;
+  /** кто сейчас живёт; null: никого */
+  animals?: ParkAnimal[] | null;
+}
+
+/** ствол, по которому лазает белка */
+export interface HomeTree {
+  x: number;
+  y: number;
+  z: number;
+  r: number;
+  leanX: number;
+  leanY: number;
+  id: number;
+}
+
+/** живой зверь в парке */
+export interface ParkAnimal {
+  kind: string;
+  habitat: Habitat;
+  /** середина и радиус места */
+  homeArea: number[];
+  seed: number;
+  elapsed: number;
+  stateTimer: number;
+  state: string;
+  poseAngles: number[];
+  gaitPhase: number;
+  up: number;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  /** сколько секунд ещё боится или не встаёт */
+  cool: number;
+  coat: number;
+  to?: number[] | null;
+  hopCount?: number;
+  isEating?: boolean;
+  tree?: HomeTree;
+  /** с какой стороны ствола, угол */
+  b?: number;
+  perchHeight?: number;
+  hasNut?: Flag;
+}
+
+/** что звери знают об игроке и месте */
+export interface AnimalWorld {
+  x: number;
+  y: number;
+  playerSpeed: number;
+  playerHeight: number;
+  water: (x: number, y: number) => unknown;
+  getWaterLevel: () => number;
+  /** свободное место рядом с точкой */
+  spot: (animal: ParkAnimal, x: number, y: number) => number[] | null;
+  /** белка взяла орех */
+  took: (animal: ParkAnimal) => void;
+  /** звери замирают */
+  hold?: unknown;
+}
+
+type AnimalBehavior = (animal: ParkAnimal, world: AnimalWorld, dt: number) => void;
+
+const moveAnimalToward = (animal: ParkAnimal, x: number, y: number, speed: number, dt: number, turnRate = 8) => {
   const dx = x - animal.x;
   const dy = y - animal.y;
   const distance = parkHypot(dx, dy);
@@ -30,7 +107,7 @@ const moveAnimalToward = (animal, x: number, y: number, speed: number, dt: numbe
 };
 
 /** поведение зайца, белки и утки */
-export const animalBehaviors = {
+export const animalBehaviors: Record<string, AnimalBehavior> = {
   hare(animal, world, dt: number) {
     const distance = parkHypot(world.x - animal.x, world.y - animal.y);
     animal.stateTimer -= dt;
@@ -67,10 +144,10 @@ export const animalBehaviors = {
       earAngle = isRunning ? 1.15 : 0.5;
       headPitch = -frontLegAngle * 0.6;
       if (
-        moveAnimalToward(animal, ...animal.to, speed * (0.55 + 0.9 * parkMax(0, parkCos(animal.gaitPhase + 0.6))), dt, isRunning ? 11 : 6)
+        moveAnimalToward(animal, ...(animal.to as Vec2), speed * (0.55 + 0.9 * parkMax(0, parkCos(animal.gaitPhase + 0.6))), dt, isRunning ? 11 : 6)
       ) {
         animal.to = null;
-        if (isRunning ? ++animal.hopCount >= 2 && distance > 9 : parkRandom() < 0.55) {
+        if (isRunning ? ++animal.hopCount! >= 2 && distance > 9 : parkRandom() < 0.55) {
           animal.state = 'sit';
           animal.stateTimer = isRunning ? 5 + parkRandom() * 4 : 3 + parkRandom() * 7;
           animal.up = 0;
@@ -109,7 +186,7 @@ export const animalBehaviors = {
   },
   squirrel(animal, world, dt: number) {
     const distance = parkHypot(world.x - animal.x, world.y - animal.y);
-    const tree = animal.tree;
+    const tree = animal.tree!;
     animal.stateTimer -= dt;
     let bodyPitch = 0;
     let armAngle = 0;
@@ -129,38 +206,38 @@ export const animalBehaviors = {
       }
       return parkAbs(targetZ - animal.z) < 0.02;
     };
-    const clingToTrunk = (isHeadUp) => {
+    const clingToTrunk = (isHeadUp: Flag) => {
       const trunkRadius = tree.r + 0.012;
       const rise = animal.z - tree.z;
       const trunkX = tree.x + tree.leanX * rise;
       const trunkY = tree.y + tree.leanY * rise;
-      animal.x = trunkX + parkSin(animal.b) * trunkRadius;
-      animal.y = trunkY - parkCos(animal.b) * trunkRadius;
-      animal.yaw = isHeadUp ? animal.b : animal.b + PARK_PI;
+      animal.x = trunkX + parkSin(animal.b!) * trunkRadius;
+      animal.y = trunkY - parkCos(animal.b!) * trunkRadius;
+      animal.yaw = isHeadUp ? animal.b! : animal.b! + PARK_PI;
       animal.poseAngles[0] = bodyPitch = isHeadUp ? -PARK_PI / 2 : PARK_PI / 2;
       tailCurl = 2;
     };
     if (animal.state == 'tree') {
       const treeDistance = parkHypot(world.x - tree.x, world.y - tree.y);
       if (treeDistance < 11 && treeDistance > 1.4 && isPlayerCalm && animal.cool <= 0) {
-        animal.b += wrapAngle(parkAtan2(world.x - tree.x, -(world.y - tree.y)) - animal.b) * parkMin(1, dt * 5);
+        animal.b! += wrapAngle(parkAtan2(world.x - tree.x, -(world.y - tree.y)) - animal.b!) * parkMin(1, dt * 5);
         const isAtBottom = climbTo(tree.z + 0.16, 1.25);
         clingToTrunk(1);
         headPitch = 0.7;
         if (isAtBottom) {
           animal.state = 'come';
-          animal.x += parkSin(animal.b) * 0.12;
-          animal.y -= parkCos(animal.b) * 0.12;
+          animal.x += parkSin(animal.b!) * 0.12;
+          animal.y -= parkCos(animal.b!) * 0.12;
           animal.z = tree.z;
           animal.poseAngles[0] = 0;
           animal.hasNut = 0;
         }
       } else {
         if (treeDistance < 9) {
-          animal.b +=
-            wrapAngle(parkAtan2(world.x - tree.x, -(world.y - tree.y)) + 0.6 * parkSin(animal.seed * 40) - animal.b) * parkMin(1, dt * 2);
+          animal.b! +=
+            wrapAngle(parkAtan2(world.x - tree.x, -(world.y - tree.y)) + 0.6 * parkSin(animal.seed * 40) - animal.b!) * parkMin(1, dt * 2);
         }
-        const perchZ = tree.z + animal.perchHeight;
+        const perchZ = tree.z + animal.perchHeight!;
         const isGoingUp = perchZ > animal.z;
         const isPerched = climbTo(perchZ, 0.9);
         clingToTrunk(!isGoingUp);
@@ -170,7 +247,7 @@ export const animalBehaviors = {
             animal.stateTimer = 2 + parkRandom() * 5;
             animal.perchHeight = animal.cool > 0 && treeDistance < 8 ? 2.6 + parkRandom() * 1.2 : 0.7 + parkRandom() * 2.6;
             if (treeDistance > 12) {
-              animal.b += (parkRandom() - 0.5) * 1.6;
+              animal.b! += (parkRandom() - 0.5) * 1.6;
             }
           }
         }
@@ -178,14 +255,14 @@ export const animalBehaviors = {
     } else if (animal.state == 'come' || animal.state == 'home' || animal.state == 'roam') {
       const isGoingHome = animal.state == 'home';
       const goalX = isGoingHome
-        ? tree.x + parkSin(animal.b) * (tree.r + 0.15)
+        ? tree.x + parkSin(animal.b!) * (tree.r + 0.15)
         : animal.state == 'roam'
-          ? animal.to[0]
+          ? animal.to![0]
           : world.x + ((animal.x - world.x) / distance) * 2.4;
       const goalY = isGoingHome
-        ? tree.y - parkCos(animal.b) * (tree.r + 0.15)
+        ? tree.y - parkCos(animal.b!) * (tree.r + 0.15)
         : animal.state == 'roam'
-          ? animal.to[1]
+          ? animal.to![1]
           : world.y + ((animal.y - world.y) / distance) * 2.4;
       if (!isGoingHome && animal.elapsed % 2.6 > 1.9) {
         bodyPitch = 0.75;
@@ -291,14 +368,14 @@ export const animalBehaviors = {
         ];
       }
     }
-    if (!world.water(animal.to[0], animal.to[1])) {
+    if (!world.water(animal.to![0], animal.to![1])) {
       animal.to = [pond[0], pond[1]];
       animal.stateTimer = 5;
     }
     const speed = distance < 2.2 && world.playerSpeed > 2 ? 1.1 : 0.32;
     const previousX = animal.x;
     const previousY = animal.y;
-    const isArrived = moveAnimalToward(animal, ...animal.to, speed, dt, 1.6);
+    const isArrived = moveAnimalToward(animal, ...(animal.to as Vec2), speed, dt, 1.6);
     if (!world.water(animal.x + parkSin(animal.yaw) * 0.25, animal.y - parkCos(animal.yaw) * 0.25)) {
       animal.x = previousX;
       animal.y = previousY;
@@ -321,4 +398,4 @@ export const animalBehaviors = {
   },
 };
 
-const isHopping = (animal) => animal.state == 'run' || animal.state == 'hop';
+const isHopping = (animal: ParkAnimal) => animal.state == 'run' || animal.state == 'hop';

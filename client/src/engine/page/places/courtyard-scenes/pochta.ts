@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -17,6 +16,8 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
+import type { Grip } from '../../people/pose-library.ts';
 
 export const pochtaScene: Scene = {
   id: 'pochta',
@@ -105,9 +106,9 @@ export const pochtaScene: Scene = {
         isFemale: isWoman,
         height: [1.7, 1.64, 1.86, 1.78, 1.6, 1.68, 1.74][i],
         top: ['#e8a81e', '#e0467a', '#3a7a4a', '#2f5bb7', '#7a5a9a', '#e8502a', '#5a7a9a'][i],
-        wear: ['tee', 'puff', 'plaid', 'zip', 'coat', 'knit', 'shirt'][i],
+        wear: (['tee', 'puff', 'plaid', 'zip', 'coat', 'knit', 'shirt'] as const)[i],
         pants: '#2b2e36',
-        hat: ['none', 'beanie', 'none', 'cap', 'none', 'platok', 'kepka'][i],
+        hat: (['none', 'beanie', 'none', 'cap', 'none', 'platok', 'kepka'] as const)[i],
         hatc: '#f2ece0',
         hair: ['#3a2414', '#c8a050', '#22252b', '#8a8f98', '#6a3a1c', '#dddddd', '#3a2414'][i],
         long: isWoman,
@@ -272,7 +273,7 @@ export const pochtaScene: Scene = {
                         }
                       : leftGrips[i]
                         ? {
-                            leftGrip: leftGrips[i],
+                            leftGrip: leftGrips[i] as Grip,
                           }
                         : {}),
                     leftArm: [isOnBox ? 14 : 16, isOnBox ? 64 : 22, 0],
@@ -397,7 +398,7 @@ export const pochtaScene: Scene = {
         );
         leftBubble.show(-2.6, 2.65, 1, 1.3 * rampUpDown(clock, 1.6, 1.8, 3.2, 3.4));
         rightBubble.show(2.7, 2.95, 1, 1.3 * rampUpDown(clock, 4, 4.2, 5.8, 6));
-        leftBubble.b.dirty;
+        (leftBubble.b as { dirty?: boolean }).dirty;
         catchingBubble.show(-1.9, 2.75, 1, 1.45 * rampUpDown(clock, 10.2, 10.4, 12.4, 12.7));
         lostBubble.show(-2, 2.6, 1, 1.45 * rampUpDown(clock, 14.9, 15.1, 17, 17.3));
         excuseBubble.show(grannySpot[0] + 0.4, 2, 1.6, 1.15 * rampUpDown(clock, 12.8, 13.1, 15, 15.3));

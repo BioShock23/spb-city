@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   HIDDEN_PLACE,
   actorToWorldSpace,
@@ -18,6 +17,7 @@ import { handsUpPose, lyingPose } from './kit.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Pose } from '../../people/pose-library.ts';
 
 const gesturingPose = {
   rightArm: [92, 14, 0],
@@ -55,7 +55,7 @@ export const porebrikScene: Scene = {
         top: topColor,
         coat: side < 0 ? 1 : 0,
         pants: side < 0 ? '#17181c' : '#31405e',
-        hat: side < 0 ? ['beanie', 'none', 'cap'][spot % 3] : ['none', 'none', 'cap'][spot % 3],
+        hat: side < 0 ? (['beanie', 'none', 'cap'] as const)[spot % 3] : (['none', 'none', 'cap'] as const)[spot % 3],
         hatc: side < 0 ? '#23262e' : '#f2c21a',
         long: 1,
         beard: spot == 4,
@@ -194,7 +194,7 @@ export const porebrikScene: Scene = {
                     ...gesturingPose,
                     rightArm: [80 + 25 * Math.sin(time * 8 + i), 10, 0],
                   };
-            let pose = blendPoses(
+            let pose: Pose = blendPoses(
               {
                 ...namedPoses.relax,
                 torso: [3 + 4 * heat, 0, 2 * Math.sin(time * 2 + i)],

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   EYE_BLACK,
   SPLASH_COLOR,
@@ -384,7 +383,7 @@ export const krakenScene: Scene = {
           pitch: boatPitch,
         });
         boatBone.set(boatMatrix);
-        const onBoat = (localX, localY, localZ) => new Vector3(localX, localY, localZ).applyMatrix4(boatMatrix);
+        const onBoat = (localX: number, localY: number, localZ: number) => new Vector3(localX, localY, localZ).applyMatrix4(boatMatrix);
         tourists.forEach(({ man: tourist, x: touristX, z: touristZ }, touristIndex) => {
           const standPoint = onBoat(touristX, 4.22, touristZ);
           tourist.at(standPoint.x, standPoint.z, touristIndex * 77, standPoint.y).pose(

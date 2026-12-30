@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   attachToHand,
   createPropBone,
@@ -327,7 +326,7 @@ export const swanGag: Scene = {
         return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
       });
     };
-    const placeSwan = (bone: Bone, progress: number, scale, time: number) => {
+    const placeSwan = (bone: Bone, progress: number, scale: number, time: number) => {
       const point = getSwimPoint(progress);
       const ahead = getSwimPoint(progress + 0.004);
       const isAfloat = point[2] < -0.05;

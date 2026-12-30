@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   LEAF_LIGHT,
   TYRE_COLOR,
@@ -26,6 +25,19 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { Pose } from '../../people/pose-library.ts';
+import type { PoseAnimation } from '../../people/poses.ts';
+import type { PersonSpec } from '../scene-engine/stage.ts';
+import type { RouteStep } from './kit.ts';
+
+interface GrannyArrestOptions {
+  /** с названием сценка попадает в список мест */
+  title?: string;
+  /** облик курьера */
+  man?: PersonSpec;
+  /** чем отличается облик полиции */
+  variant?: number;
+}
 
 const knitSittingPose = (time: number) =>
   posedWith('sit', {
@@ -38,7 +50,7 @@ const knitHandTarget = (unusedSide: number, shake: number) =>
   makeHandPose('R', [-0.085, 1.16 + 0.012 * shake, 0.3 + 0.015 * shake], [0.6, 0.3, 0.7], [0.5, -0.6, -0.4]);
 
 /** сценка: бабушка во дворе задерживает закладчика */
-export const grannyArrestScene = (slug: string, x: number, y: number, yaw: number, note: string, options = {}): Scene => ({
+export const grannyArrestScene = (slug: string, x: number, y: number, yaw: number, note: string, options: GrannyArrestOptions = {}): Scene => ({
   id: 'zader_' + slug,
   title: options.title || 'Бабушка у подъезда',
   words: 'полиция менты задержание закладчик бабушка двор',
@@ -113,7 +125,7 @@ export const grannyArrestScene = (slug: string, x: number, y: number, yaw: numbe
         }
       },
     );
-    const addBin = (mesh, x: number) => {
+    const addBin = (mesh: PropShape, x: number) => {
       const binColor = [0.03, 0.16, 0.07, 0.1];
       mesh.box(x, 0.12, 0.36, 0.86, 0.98, 0.05, binColor, 1, 1);
       mesh.box(x, 0.12, -0.36, 0.86, 0.98, 0.05, binColor);
@@ -293,7 +305,7 @@ export const grannyArrestScene = (slug: string, x: number, y: number, yaw: numbe
       leftElbow: 4,
       rightElbow: 4,
     };
-    const courierRoute: [number, number, number, null | number, number | PoseAnimation | Pose | string, (string | number)?, number?][] = [
+    const courierRoute: RouteStep[] = [
       [0, -6.6, 2.9, null, 0, 'pockets'],
       [
         2.8,
@@ -318,7 +330,7 @@ export const grannyArrestScene = (slug: string, x: number, y: number, yaw: numbe
       [16.2, 0.2, 0.1, null, 0, 'cuffed'],
       [19.2, 3.7, -0.9, -120, namedPoses.cuffed],
     ];
-    const grannyRoute = [
+    const grannyRoute: RouteStep[] = [
       [0, -4.8, -1.25, 0, knitSittingPose],
       [8.2, -4.6, -0.6, -40, shoutPose, 0, 0.6],
       [9.9, -4.6, -0.6, null, 0, 'run'],
@@ -328,7 +340,7 @@ export const grannyArrestScene = (slug: string, x: number, y: number, yaw: numbe
       [20.2, -4.7, -0.55, 0, namedPoses.relax],
       [21, -4.8, -1.25, 0, knitSittingPose, 0, 0.8],
     ];
-    const officerRoute: [number, number, number, number | null, Pose | string | number, (number | Pose | string)?, number?][] = [
+    const officerRoute: RouteStep[] = [
       [0, 1, -1.7, 0, atEasePose],
       [10.5, 1, -1.7, 0, grabPose, 0, 0.35],
       [11.8, 1, -0.65, 30, grabPose, 0, 0.4],

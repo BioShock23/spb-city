@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   addSignPanel,
@@ -292,7 +291,7 @@ export const taksaScene: Scene = {
       2.4,
     );
     const woofBubble = createThoughtSign(stage, 'Гав.', 1.2);
-    const stretchLeash = (from, to: number[]) => {
+    const stretchLeash = (from: number[], to: number[]) => {
       const dx = to[0] - from[0];
       const dy = to[1] - from[1];
       const dz = to[2] - from[2];

@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { Euler, Matrix4 } from 'three';
 import { DEGREE, HIDDEN_PLACE, addSphereShape, addTubePath, ellipseRing, linearColor } from '../scene-kit.ts';
 import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
-import type { Stage } from '../scene-engine/stage.ts';
+import type { Bone, Stage } from '../scene-engine/stage.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
 
 const noseBlack = [0.012, 0.012, 0.014, 0.1];
 
@@ -11,6 +11,41 @@ const poseEuler = new Euler();
 const poseMatrixA = new Matrix4();
 
 const poseMatrixB = new Matrix4();
+
+interface CorgiPart {
+  b: Bone;
+  matrix: Matrix4;
+}
+
+/** место и движение собаки: углы в градусах, sit и lie от 0 до 1 */
+export interface CorgiPose {
+  x?: number;
+  y?: number;
+  z?: number;
+  a?: number;
+  /** фаза шага в радианах, null стоит */
+  gaitPhase?: number | null;
+  sit?: number;
+  lie?: number;
+  headYaw?: number;
+  headPitch?: number;
+  headRoll?: number;
+  wag?: number;
+  roll?: number;
+}
+
+export interface Corgi {
+  positionX: number;
+  positionY?: number;
+  positionZ: number;
+  heading: number;
+  /** поворот колёс тележки, ведёт сценка */
+  wheelAngle?: number;
+  off(): void;
+  /** где кончается ошейник: x, y, z */
+  neck(): Vec3;
+  set(pose: CorgiPose): Corgi;
+}
 
 /** собака из частей с анимацией, опционально на тележке */
 export const createCorgi = (
@@ -27,7 +62,7 @@ export const createCorgi = (
     scale = 1.15,
     cart: hasCart = 0,
   } = {},
-) => {
+): Corgi => {
   const coat = linearColor(coatColor);
   const white = linearColor(whiteColor);
   const createPart = () => ({
@@ -247,7 +282,7 @@ export const createCorgi = (
       painter.box(0, -0.032, 0.13, 0.04, 0.01, 0.09, linearColor('#e8607a'), 1, 0.8);
     },
   );
-  const drawLeg = (leg, isHind: number) =>
+  const drawLeg = (leg: CorgiPart, isHind: number) =>
     scene.mesh(
       {
         bone: leg.b,
@@ -339,7 +374,7 @@ export const createCorgi = (
     );
   }
   const rootMatrix = new Matrix4();
-  const placePart = (part, offsetX: number, offsetY: number, offsetZ: number, pitch = 0, yaw = 0, roll = 0) => {
+  const placePart = (part: CorgiPart, offsetX: number, offsetY: number, offsetZ: number, pitch = 0, yaw = 0, roll = 0) => {
     part.matrix
       .copy(rootMatrix)
       .multiply(poseMatrixA.makeTranslation(offsetX, offsetY, offsetZ))

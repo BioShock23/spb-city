@@ -1,5 +1,17 @@
-// @ts-nocheck
 import { BufferAttribute, InstancedBufferGeometry } from 'three';
+import type { BufferGeometry } from 'three';
+import type { DrawProp } from '../../../shared/geometry/prop-shape.ts';
+
+/** к каким костям привязана точка: две кости и доля второй */
+export type SkinOf = (point: number[]) => number[];
+
+/** узор шерсти в точке: доля белого и сдвиг полос; 0 оставляет цвет модели */
+export type MarkOf = ((point: number[]) => number[]) | 0;
+
+export type SkinnedPart = [BufferGeometry, SkinOf, MarkOf];
+
+/** рисует часть тела и запоминает её кости и узор */
+export type AddPart = (draw: DrawProp, skinOf: SkinOf, markOf: MarkOf) => void;
 
 /** кольцо поперёк тела */
 export const catRingXY = (x: number, y: number, z: number, halfWidth: number, halfHeight: number, sides: number) => {
@@ -22,7 +34,7 @@ export const catRingXZ = (x: number, y: number, z: number, halfWidth: number, ha
 };
 
 /** склеивает части в инстансную геометрию с костями */
-export function mergeSkinnedParts(parts) {
+export function mergeSkinnedParts(parts: SkinnedPart[]) {
   const positions = [];
   const normals = [];
   const colors = [];
@@ -46,12 +58,12 @@ export function mergeSkinnedParts(parts) {
       }
       bones.push(...skinOf(point));
     }
-    for (const index of part.index.array) {
+    for (const index of part.index!.array) {
       indices.push(index + firstVertex);
     }
   }
   const geometry = new InstancedBufferGeometry();
-  const setFloatAttribute = (attributeName: string, values, itemSize: number) =>
+  const setFloatAttribute = (attributeName: string, values: number[], itemSize: number) =>
     geometry.setAttribute(attributeName, new BufferAttribute(new Float32Array(values), itemSize));
   setFloatAttribute('position', positions, 3);
   setFloatAttribute('normal', normals, 3);

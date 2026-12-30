@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { HIDDEN_PLACE, addSphereShape, addTubePath, createThoughtSign, linearColor } from '../scene-kit.ts';
 import {
   bellyHands,
@@ -25,6 +24,7 @@ import { namedPoses } from '../../people/pose-library.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PosedPerson } from '../../people/figure.ts';
 
 /** сценка «Один лифт на человейник»: перегруз, толстяк и котёнок */
 export const singleLiftGag: Scene = {
@@ -156,7 +156,7 @@ export const singleLiftGag: Scene = {
       [0.86, -0.26, '#6a8f3a', 1, 0.5],
       [-0.55, 0.16, '#7a4fb0', 1, 0],
       [0.6, 0.18, '#c98f3a', 0, 0.2],
-    ] as [number, number, string, number, number][]).map(([x, z, topColor, isFemale, fat], i) => [
+    ] as [number, number, string, number, number][]).map(([x, z, topColor, isFemale, fat], i): [PosedPerson, number, number] => [
       stage.man({
         lite: 1,
         phone: i % 3 == 0 ? 1 : 0,

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -16,6 +15,7 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Placement } from '../scene-engine/mesh-buffers.ts';
 
 export const sfinksScene: Scene = {
   id: 'sfinks',
@@ -465,7 +465,7 @@ export const sfinksScene: Scene = {
         });
         pigeons.forEach((pigeon, i) => {
           const flight = sinceSneeze - 0.05 - i * 0.06;
-          let placement;
+          let placement: Placement;
           if (flight <= 0 || time > 21) {
             const landing = time > 21 ? 1 - smoothStepPose(time, 21, 23) : 0;
             placement = {
@@ -494,7 +494,7 @@ export const sfinksScene: Scene = {
                 ? HIDDEN_PLACE
                 : {
                     ...placement,
-                    y: placement.y + 0.06,
+                    y: placement.y! + 0.06,
                     roll: (i2 ? -1 : 1) * (flight > 0 || (time > 21 && time < 23) ? 50 * Math.sin(time * 24 + i) : -78),
                   },
             ),

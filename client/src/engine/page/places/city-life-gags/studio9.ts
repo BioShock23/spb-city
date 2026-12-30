@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   HIDDEN_PLACE,
   addSignPanel,
@@ -18,6 +17,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 export const studio9Scene: Scene = {
   id: 'studio9',
@@ -236,7 +236,7 @@ export const studio9Scene: Scene = {
         hatc: '#17181a',
       }),
     );
-    const dustPuffs = [];
+    const dustPuffs: Bone[] = [];
     rivals.forEach((rival, i) =>
       stage.mesh(
         {

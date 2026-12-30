@@ -1,11 +1,12 @@
-// @ts-nocheck
+import type { DrawProp, PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { BufferGeometry } from 'three';
 /** сколько голубей и чаек в простом и в богатом наборе */
 export const pigeonCounts = [10, 14];
 
 export const gullCounts = [4, 6];
 
 /** сетка тушки голубя или чайки с лапками */
-const buildBirdBody = (builder, isGull: boolean) => {
+const buildBirdBody = (builder: PropShape, isGull: boolean) => {
   const bodyColor = isGull ? [0.8, 0.8, 0.79, 0] : [0.2, 0.22, 0.25, 0];
   const tailColor = isGull ? [0.36, 0.38, 0.42, 0] : [0.1, 0.11, 0.13, 0];
   const size = isGull ? 1.35 : 1;
@@ -46,11 +47,11 @@ const buildBirdBody = (builder, isGull: boolean) => {
 };
 
 /** сетка одного крыла птицы */
-const buildBirdWing = (builder, side: number, isGull: boolean) => {
+const buildBirdWing = (builder: PropShape, side: number, isGull: boolean) => {
   const wingColor = isGull ? [0.4, 0.42, 0.46, 0] : [0.3, 0.32, 0.35, 0];
   const tipColor = isGull ? [0.04, 0.04, 0.045, 0] : [0.07, 0.075, 0.085, 0];
   const size = isGull ? 1.6 : 1;
-  const addQuad = (points, color: number[]) => points.map(([x, z, y]) => builder.addVertex([side * x * size, y, z * size], [0, 1, 0], color));
+  const addQuad = (points: number[][], color: number[]) => points.map(([x, z, y]) => builder.addVertex([side * x * size, y, z * size], [0, 1, 0], color));
   const innerQuad = addQuad(
     [
       [0, 0.055, 0],
@@ -74,15 +75,15 @@ const buildBirdWing = (builder, side: number, isGull: boolean) => {
   }
 };
 
-export const buildBirdProtos = (makeProto, isLite: number) => {
+export const buildBirdProtos = (makeProto: (draw: DrawProp) => BufferGeometry, isLite: number) => {
   const protos = [];
   const setIndex = isLite ? 0 : 1;
   for (let i = 0; i < pigeonCounts[setIndex] + gullCounts[setIndex]; i++) {
     const isGull = i >= pigeonCounts[setIndex];
     protos.push(
-      makeProto((builder) => buildBirdBody(builder, isGull)),
-      makeProto((builder) => buildBirdWing(builder, -1, isGull)),
-      makeProto((builder) => buildBirdWing(builder, 1, isGull)),
+      makeProto((builder: PropShape) => buildBirdBody(builder, isGull)),
+      makeProto((builder: PropShape) => buildBirdWing(builder, -1, isGull)),
+      makeProto((builder: PropShape) => buildBirdWing(builder, 1, isGull)),
     );
   }
   return protos;

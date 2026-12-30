@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addSphereShape, addTubePath, createThoughtSign, linearColor } from '../scene-kit.ts';
 import {
   createCueTrigger,
@@ -21,6 +20,8 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
 
 /** сценка «Надувной замок улетел»: бабушка тянет верёвку */
 export const flyingCastleGag: Scene = {
@@ -41,10 +42,10 @@ export const flyingCastleGag: Scene = {
     const inflatableColors = ['#d8452f', '#f2be2c', '#2f6fb5', '#3aa04a'].map((color) => linearColor(color, 0.08));
     const inflatableWhite = linearColor('#f4f2ea', 0.08);
     const castleBone = createPropBone(stage, (painter) => {
-      const paintTube = (from: number[], to: number[], radius: number, color: number) => {
+      const paintTube = (from: number[], to: number[], radius: number, color: number[]) => {
         addTubePath(painter, [from, to], radius, color, 10);
-        addSphereShape(painter, ...from, radius, color, 8);
-        addSphereShape(painter, ...to, radius, color, 8);
+        addSphereShape(painter, ...(from as Vec3), radius, color, 8);
+        addSphereShape(painter, ...(to as Vec3), radius, color, 8);
       };
       for (let i = 0; i < 6; i++) {
         paintTube([-2.4, 0.36, -1.75 + i * 0.7], [2.4, 0.36, -1.75 + i * 0.7], 0.37, inflatableColors[i % 2 ? 1 : 0]);
@@ -140,7 +141,7 @@ export const flyingCastleGag: Scene = {
       [3.4, 2.7],
       [-3.4, -2.4],
       [3.4, -2.4],
-    ].map(([x, z]) => [
+    ].map(([x, z]): [number, number, Bone, Bone] => [
       x,
       z,
       createPropBone(stage, (painter) =>
@@ -257,7 +258,7 @@ export const flyingCastleGag: Scene = {
     );
     const airPuffs = createPuffCloud(stage, 16, '#e8ecf0');
     const fireCue = createCueTrigger();
-    const stretchRope = (bone, from, to) => {
+    const stretchRope = (bone: Bone, from: number[], to: number[]) => {
       const dx = to[0] - from[0];
       const dy = to[1] - from[1];
       const dz = to[2] - from[2];

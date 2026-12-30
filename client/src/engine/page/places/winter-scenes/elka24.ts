@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { HIDDEN_PLACE, addSphereShape, addTubePath, linearColor, poseWithHands } from '../scene-kit.ts';
 import { aimHandAt, handPoses } from '../scene-kit/hand-poses.ts';
 import { GARLAND_COLORS, TWO_PI_WINTER, addBulb, addBystander, addWinterProp, headingFromOffset } from './kit.ts';

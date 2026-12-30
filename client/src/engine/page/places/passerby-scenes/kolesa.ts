@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { DEGREE, createThoughtSign, isWinterScene, poseWithHands, rampUpDown, runningPose } from '../scene-kit.ts';
 import { createCorgi } from './create-corgi.ts';
 import { lerpAngle } from './kit.ts';

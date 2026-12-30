@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { HIDDEN_PLACE, addSignPanel, addSphereShape, createThoughtSign, linearColor, loopTime, rampUpDown } from '../scene-kit.ts';
 import { legendNoise, lyingPose } from './kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
@@ -6,7 +5,8 @@ import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../peo
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { Bone } from '../scene-engine/stage.ts';
-import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { DrawProp, PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
 
 export const barhopScene: Scene = {
   id: 'barhop',
@@ -107,8 +107,8 @@ export const barhopScene: Scene = {
       beard: 0,
       height: 1.8,
     });
-    const souvenirs = [];
-    const addSouvenir = (buildMesh, bodyPartIndex = 'head') => {
+    const souvenirs: [Bone, number][] = [];
+    const addSouvenir = (buildMesh: DrawProp, bodyPartIndex = 'head' as unknown as number) => {
       const bone = stage.bone(HIDDEN_PLACE);
       stage.mesh(
         {
@@ -236,7 +236,7 @@ export const barhopScene: Scene = {
         let z;
         let heading;
         let stepPhase = 0;
-        let isWalking = 0;
+        let isWalking: Flag = 0;
         const previousBarX = barIndex ? getBarX(barIndex - 1) : -7;
         const stagger = swayLevel * Math.sin(time * 3.1) * 0.55;
         if (sinceBar < 1.75) {
@@ -284,8 +284,8 @@ export const barhopScene: Scene = {
           roll: rollAngle * Math.sin(time * 3.7),
           torso: [4 + 18 * drunkenness, 10 * drunkenness * Math.sin(time * 2.3), 8 * drunkenness * Math.sin(time * 2.9)],
           head: [-6 * drunkenness, 20 * drunkenness * Math.sin(time * 1.7), 12 * drunkenness * Math.sin(time * 2.2)],
-          leftArm: [pose.leftArm[0], 6 + 50 * drunkenness, 0],
-          rightArm: [pose.rightArm[0], 6 + 50 * drunkenness, 0],
+          leftArm: [pose.leftArm![0], 6 + 50 * drunkenness, 0],
+          rightArm: [pose.rightArm![0], 6 + 50 * drunkenness, 0],
         };
         if (isCrawling) {
           pose = {

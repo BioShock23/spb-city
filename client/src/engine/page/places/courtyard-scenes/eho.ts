@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addHouseFacade, createWindowNeighbor } from './kit.ts';
 import {
   DEGREE,
@@ -18,6 +17,8 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PersonSpec } from '../scene-engine/stage.ts';
+import type { SpeechSign } from '../scene-kit.ts';
 
 export const ehoScene: Scene = {
   id: 'eho',
@@ -142,7 +143,7 @@ export const ehoScene: Scene = {
         ring.forEach((point, i) => addTubePath(painter, [point, ring[(i + 1) % 20]], 0.045, linearColor('#ffd21a', 2), 4));
       },
     );
-    const lyokhas = [
+    const lyokhas = ([
       [
         '#e0467a',
         1,
@@ -192,7 +193,7 @@ export const ehoScene: Scene = {
           hair: '#3a2414',
         },
       ],
-    ].map(([topColor, isWoman, height, extras], i) => ({
+    ] as [string, number, number, PersonSpec][]).map(([topColor, isWoman, height, extras], i) => ({
       x: [-3.4, -2, 2, 3.3, -1][i],
       z: [-0.2, -1, -0.9, 0, -1.9][i],
       man: stage.man({
@@ -212,7 +213,7 @@ export const ehoScene: Scene = {
       [1.5, 1.7],
       [1.1, 1.3],
       [0.8, 1],
-    ].map(([wordScale, unused], i) => [wordScale, createThoughtSign(stage, ['ЛЁХА!', 'ЛЁХА!', 'Лёха…', 'ёха…'][i], 1.9)]);
+    ].map(([wordScale, unused], i): [number, SpeechSign] => [wordScale, createThoughtSign(stage, ['ЛЁХА!', 'ЛЁХА!', 'Лёха…', 'ёха…'][i], 1.9)]);
     const whichBubble = createThoughtSign(stage, 'Какой Лёха?', 2.4);
     const oopsBubble = createThoughtSign(stage, 'Ой', 1.2);
     const goOutBubble = createThoughtSign(stage, 'Гулять!', 1.8);
@@ -240,7 +241,7 @@ export const ehoScene: Scene = {
             lerp(from[0], to[0], t),
             lerp(from[1], to[1], t) + 0.4 * Math.sin(t * Math.PI),
             lerp(from[2], to[2], t),
-            clock > startTime - 0.5 * (i == 0) && clock < endTime + (i == 3 ? 0.3 : 0)
+            clock > startTime - 0.5 * ((i == 0) as unknown as number) && clock < endTime + (i == 3 ? 0.3 : 0)
               ? wordScale *
                   0.85 *
                   (i == 0 ? smoothStepPose(clock, startTime - 0.5, startTime) : 1) *

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { glossColor, headingDegrees, makeCueTrigger, playSceneSound, signTexture } from '../street-scene-kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
@@ -6,6 +5,7 @@ import { handPoses } from '../scene-kit/hand-poses.ts';
 import { mirrorHandPose, poseWithHands } from '../scene-kit.ts';
 import { clamp01, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PersonSpec } from '../scene-engine/stage.ts';
 
 export const tram3Scene: Scene = {
   id: 'tram3',

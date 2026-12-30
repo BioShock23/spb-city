@@ -48,7 +48,7 @@ export const lerpHeading = (from: number, to: number, t: number) => from + (((to
 
 interface RouteGait {
   /** поза рук и корпуса на ходу */
-  carry?: Pose;
+  carry?: Pose | 0;
   strideAmount?: number;
   y?: number;
   /** идёт спиной вперёд */

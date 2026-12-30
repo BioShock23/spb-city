@@ -17,11 +17,12 @@ import type { PosedPerson } from '../people/figure.ts';
 import type { Vec3 } from '../../shared/math/vec3.ts';
 import type { Vec2 } from '../../shared/math/vec3.ts';
 import type { MeshSpec, PanelSpec } from './scene-engine/stage.ts';
+import type { ColorLike } from '../people/pose.ts';
 
 /** скрытая проба: все позы, полицейский и табличка */
 export const testScenes = [testScene];
 
-export const linearColor = (color: string, material = 0) => [...toLinearRgb(color), material];
+export const linearColor = (color: ColorLike, material = 0) => [...toLinearRgb(color), material];
 
 export const DEGREE = Math.PI / 180;
 
@@ -118,7 +119,8 @@ const fillRoundRect = (ctx: PaintContext, x: number, y: number, width: number, h
 };
 
 interface SignStyle {
-  background?: string;
+  /** null: прозрачная, без подложки */
+  background?: string | null;
   textColor?: string;
   /** рамка */
   edge?: string;
@@ -161,6 +163,9 @@ export const yawToPlayer = (kit: Stage, x: number, z: number) => {
   const [playerX, playerZ] = kit.at(kit.player.x, kit.player.y);
   return Math.atan2(x - playerX, playerZ - z) / DEGREE;
 };
+
+/** реплика над персонажем: show ставит её на время */
+export type SpeechSign = ReturnType<typeof createThoughtSign>;
 
 /** комиксная реплика с чёрной рамкой над персонажем */
 export const createThoughtSign = (kit: Stage, text: string, width = 2.3, height?: number) => {
@@ -500,6 +505,9 @@ export const BELOW_GROUND = {
 export const headingDegrees = (dx: number, dz: number) => Math.atan2(-dx, dz) / RADIANS_PER_DEGREE;
 
 /** положение, курс и путь по ключам времени */
+/** место на пути: точка, курс, пройденное */
+export type TrackPoint = ReturnType<typeof sampleTrack>;
+
 export const sampleTrack = (keys: number[][], time: number) => {
   let travelled = 0;
   let i = 0;

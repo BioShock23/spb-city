@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { attachMeshToHand, mirrorHandPose } from '../scene-kit.ts';
 import { chessPatrolScene } from './chess-patrol.ts';
@@ -15,6 +14,24 @@ import {
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { Pose } from '../../people/pose-library.ts';
+
+interface PatrolOptions {
+  /** с названием сценка попадает в список мест */
+  title?: string;
+  /** реплики напарников */
+  say?: string[];
+  /** прислонился к машине */
+  lean?: Flag;
+  /** играют в шахматы */
+  chess?: Flag;
+  /** зеркально по X */
+  flip?: Flag;
+  /** модель машины */
+  car?: string;
+  light?: Flag;
+}
 
 const binocularHandTarget = {
   handPoint: [-0.082, 1.665, 0.215],
@@ -43,7 +60,7 @@ const binocularScanPose = (time: number) => ({
 });
 
 /** описание сценки патруля у парка */
-export const parkPatrolScene = (slug: string, x: number, y: number, yaw: number, variant: number, note: string, options = {}): Scene => ({
+export const parkPatrolScene = (slug: string, x: number, y: number, yaw: number, variant: number, note: string, options: PatrolOptions = {}): Scene => ({
   id: 'duty_' + slug,
   title: options.title || 'Патруль у парка',
   words: 'полиция менты патруль парк',
@@ -59,7 +76,7 @@ export const parkPatrolScene = (slug: string, x: number, y: number, yaw: number,
   clear: 6,
   build(stage) {
     if (options.chess) {
-      return chessPatrolScene(stage, variant, options.say);
+      return chessPatrolScene(stage, variant, options.say!);
     }
     const chat = buildPatrolChat(stage, options.say);
     const mirror = options.flip ? -1 : 1;
@@ -156,7 +173,7 @@ export const parkPatrolScene = (slug: string, x: number, y: number, yaw: number,
     const officerX = (options.lean ? -2.5 : 0.75) * mirror;
     const officerZ = options.lean ? 0.28 : -0.1;
     const partnerPosture = [namedPoses.belt, yawnStretchPose, namedPoses.crossed, yawnStretchPose][variant % 4];
-    const resolveTimedPose = (pose, time: number) => (typeof pose == 'function' ? pose(time) : pose);
+    const resolveTimedPose = (pose: Pose | ((time: number) => Pose), time: number) => (typeof pose == 'function' ? pose(time) : pose);
     return {
       tick(time: number) {
         flashCar(options.light && time >= 0 ? time * 0.6 : false);

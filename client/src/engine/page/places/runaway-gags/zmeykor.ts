@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { DEGREE, addSphereShape, addTubePath, createThoughtSign, linearColor, loopTime, rampUpDown } from '../scene-kit.ts';
 import { handPoses } from '../scene-kit/hand-poses.ts';
@@ -9,6 +8,7 @@ import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { Bone } from '../scene-engine/stage.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
 
 const upAxis = new Vector3(0, 1, 0);
 
@@ -23,8 +23,8 @@ const stretchScale = new Vector3();
 const stretchMatrix = new Matrix4();
 
 const stretchBetween = (bone: Bone, fromPoint: number[], toPoint: number[]) => {
-  stretchStart.set(...fromPoint);
-  stretchDirection.set(...toPoint).sub(stretchStart);
+  stretchStart.set(...(fromPoint as Vec3));
+  stretchDirection.set(...(toPoint as Vec3)).sub(stretchStart);
   const span = stretchDirection.length() || 0.001;
   bone.set(
     stretchMatrix

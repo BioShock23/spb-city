@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { HIDDEN_PLACE, addSphereShape, createShaft, linearColor, poseWithHands, rampUpDown } from '../scene-kit.ts';
 import { addBulb, addWinterProp } from './kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';

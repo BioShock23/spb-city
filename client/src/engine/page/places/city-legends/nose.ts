@@ -1,9 +1,9 @@
-// @ts-nocheck
 import { BELOW_GROUND, createSpeechBubble, fadeWindow, mirrorHandPose, poseWithHands, sampleTrack } from '../scene-kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { lerpDegrees } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { TrackPoint } from '../scene-kit.ts';
 
 /** сценка по Гоголю: Нос в мундире и майор Ковалёв */
 export const noseScene: Scene = {
@@ -188,7 +188,7 @@ export const noseScene: Scene = {
         const elapsed = Math.max(0, time) + 1.2;
         const loopTime = elapsed % loopSeconds;
         const mirror = Math.floor(elapsed / loopSeconds) % 2 ? -1 : 1;
-        const mirrored = (point) => ({
+        const mirrored = (point: TrackPoint) => ({
           ...point,
           x: point.x * mirror,
           a: point.a * mirror,

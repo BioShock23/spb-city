@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -18,6 +17,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { HatKind } from '../../people/body/outfit.ts';
 
 export const pianinoScene: Scene = {
   id: 'pianino',
@@ -145,7 +145,7 @@ export const pianinoScene: Scene = {
       ['#2f5bb7', 0.6, 'cap', '#22252b'],
       ['#7a9a3a', 0.2, 'beanie', '#c8302a'],
       ['#e8502a', 0.9, 'none'],
-    ] as [string, number, string, string?][]).map(([topColor, fat, hat, hatColor], i) =>
+    ] as [string, number, HatKind, string?][]).map(([topColor, fat, hat, hatColor], i) =>
       stage.man({
         x: moverPulleyX + 0.5 * i,
         z: 0.5,
@@ -298,7 +298,7 @@ export const pianinoScene: Scene = {
         ropes[1]([pianoPulleyX, beamY + 0.2, pulleyZ], [moverPulleyX, beamY + 0.2, pulleyZ]);
         const areMoversUp = moversY > 0.05;
         const moversSway = areMoversUp ? 6 * Math.sin(clock * 1.9) : 0;
-        let ropeHand = null;
+        let ropeHand: number[] | null = null;
         movers.forEach((mover, i) => {
           if (areMoversUp) {
             const hangHeight = moversY - 0.05 - i * 1.02;
@@ -390,7 +390,7 @@ export const pianinoScene: Scene = {
             }
           }
         });
-        ropes[2]([moverPulleyX, beamY, pulleyZ], ropeHand.slice(0, 3));
+        ropes[2]([moverPulleyX, beamY, pulleyZ], ropeHand!.slice(0, 3));
         const grannyShown = rampUpDown(clock, 11.6, 12.2, 25, 25.6);
         const unusedRamp = rampUpDown(clock, 14.8, 15.4, 16.4, 17);
         grannyBone.set(

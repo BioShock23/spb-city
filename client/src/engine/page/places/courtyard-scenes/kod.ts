@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { DEGREE, HIDDEN_PLACE, addSphereShape, createThoughtSign, linearColor, loopTime, rampUpDown } from '../scene-kit.ts';
 import { clampNonNegative } from '../roadside-gags/kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
@@ -97,7 +96,7 @@ const createPigeon = (stage: Stage, breastColor = '#6f7884') => {
     ),
   );
   return {
-    set(x: number, y: number, z: number, heading = 0, scale = 1, peck = 0, flap = null) {
+    set(x: number, y: number, z: number, heading = 0, scale = 1, peck = 0, flap: number | null = null) {
       const radians = heading * DEGREE;
       const localPoint = (right: number, up: number, forward: number) => ({
         x: x + (right * Math.cos(radians) + forward * Math.sin(radians)) * scale,

@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { createLiveCat } from './population.ts';
+import type { LiveCats } from './population.ts';
 
 /** кот на крыше: сидит там, где игрок вышел наверх */
-export function placeRoofCat(liveCats, roofSpot) {
+export function placeRoofCat(liveCats: LiveCats, roofSpot: number[] | null | false) {
   const roofCat = liveCats.get('roof');
   if (roofSpot) {
     if (!roofCat || roofCat.x != roofSpot[0] || roofCat.y != roofSpot[1]) {

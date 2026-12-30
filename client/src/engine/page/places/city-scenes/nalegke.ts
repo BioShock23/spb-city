@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -29,6 +28,7 @@ import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, fract, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 export const nalegkeScene: Scene = {
   id: 'nalegke',
@@ -49,7 +49,7 @@ export const nalegkeScene: Scene = {
     const woodLight = linearColor('#a8713c');
     const leafGreen = linearColor('#4f9a3a');
     const tomatoRed = linearColor('#d8362a');
-    const wheels = [-1.05, 1.05].map((x) => [
+    const wheels = [-1.05, 1.05].map((x): [number, Bone] => [
       x,
       addSceneProp(scene, (painter) => {
         for (const z of [-0.62, 0.62]) {

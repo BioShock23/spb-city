@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   HIDDEN_PLACE,
   addSignPanel,
@@ -15,6 +14,7 @@ import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 export const evgenyScene: Scene = {
   id: 'evgeny',
@@ -74,8 +74,8 @@ export const evgenyScene: Scene = {
         ),
     );
     const hoofCount = 9;
-    const hoofprints = [];
-    const dustClouds = [];
+    const hoofprints: Bone[] = [];
+    const dustClouds: Bone[] = [];
     for (let i = 0; i < hoofCount; i++) {
       const hoofprint = stage.bone(HIDDEN_PLACE);
       stage.mesh(

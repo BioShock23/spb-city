@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   addSignPanel,
@@ -17,6 +16,12 @@ import { GARLAND_COLORS, addBulb, addBystander, addWinterProp } from './kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { namedPoses } from '../../people/pose-library.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PosedPerson } from '../../people/figure.ts';
+import type { Stage } from '../scene-engine/stage.ts';
+
+interface MarketStage extends Stage {
+  mittenShopper?: PosedPerson;
+}
 
 const marketStalls: [number, number, number, string, string][] = [
   [-5, 6.2, -90, 'ГЛИНТВЕЙН', '#c4121a'],
@@ -128,7 +133,7 @@ export const yarmarkaScene: Scene = {
                 7,
               );
             } else {
-              painter.box(goodsX, 1.02, 0.95, 0.2, 0.16 + 0.1 * (i % 3 == 1), 0.2, linearColor(goodsColors[i % 2]));
+              painter.box(goodsX, 1.02, 0.95, 0.2, 0.16 + 0.1 * ((i % 3 == 1) as unknown as number), 0.2, linearColor(goodsColors[i % 2]));
             }
           }
         },
@@ -439,7 +444,7 @@ export const yarmarkaScene: Scene = {
             makeHandPose('L', [0.24, 1.42 + 0.03 * Math.sin(time * 3), 0.36], [0, 1, 0.1]),
           ),
         );
-        scene.mittenShopper = mittenShopper;
+        (scene as MarketStage).mittenShopper = mittenShopper;
         mittenShopper.at(3.1, 6.1, -90).pose(
           poseWithHands(
             {

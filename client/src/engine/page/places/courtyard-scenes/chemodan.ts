@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addHouseFacade, createWindowNeighbor } from './kit.ts';
 import { DEGREE, HIDDEN_PLACE, addTubePath, createThoughtSign, linearColor, loopTime, rampUpDown } from '../scene-kit.ts';
 import { addWheel, clampNonNegative } from '../roadside-gags/kit.ts';
@@ -24,7 +23,7 @@ export const chemodanScene: Scene = {
   build(stage) {
     const windowColumns = [-4, -2, 0, 2, 4];
     const floorHeights = [1.25, 4, 6.7];
-    const windows = [];
+    const windows: number[][] = [];
     for (const floorY of floorHeights) {
       for (const columnX of windowColumns) {
         windows.push([columnX, floorY, 0.95, 1.45]);

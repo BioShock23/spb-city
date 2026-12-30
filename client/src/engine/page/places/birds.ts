@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { createBirdFlight } from './birds/bird-flight.ts';
 import { createBirdPose } from './birds/bird-pose.ts';
@@ -11,10 +10,11 @@ import type { RigidBody } from '../math/rigid-body/rigid-body.ts';
 import type { WorldContext } from '../player/on-foot.ts';
 import type { PlayImpact } from '../props/loose-bodies/create-loose-props/physics-environment.ts';
 import type { HideSlot, SetSlotTransform } from '../props/loose-bodies/create-loose-props/slot-mesh.ts';
+import type { Flock } from './birds/create-birds.ts';
 
 export { buildBirdProtos } from './birds/bird-protos.ts';
 
-const flockSize = (flock, isRich: boolean) => (flock.g ? (isRich ? 10 : 4) : isRich ? 24 : 10);
+const flockSize = (flock: Flock, isRich: boolean) => (flock.g ? (isRich ? 10 : 4) : isRich ? 24 : 10);
 
 /** Что птицам нужно сверх общего окружения: слоты общей сетки, предметы и дороги. */
 export interface BirdContext extends WorldContext {
@@ -60,7 +60,7 @@ export function createBirdFlocks({
   const updateBird = createBirdFlight({ poseBird: createBirdPose({ setBone }), isInBuilding });
   const scareFlock = createFlockAlarm({ birds, player, bodies, cars, sound, panAt });
   const { settleBird, aimAtSeat } = createSeating({ groundAt });
-  const hideFlock = (flock) => {
+  const hideFlock = (flock: Flock) => {
     flock.on = false;
     for (const bird of birds) {
       if (bird.g == flock.g) {
@@ -71,7 +71,7 @@ export function createBirdFlocks({
       }
     }
   };
-  const spawnFlock = (flock, isRich: boolean) => {
+  const spawnFlock = (flock: Flock, isRich: boolean) => {
     flock.spawnTimer = 1.2;
     flock.perch = 0;
     if (!placeFlock(flock, 16, 44)) {
@@ -87,7 +87,7 @@ export function createBirdFlocks({
     }
     flock.spawnTimer = 6;
   };
-  const chooseDestination = (flock) => {
+  const chooseDestination = (flock: Flock) => {
     if (flock.g) {
       placeFlock(flock, 18, 60);
     } else {
@@ -106,7 +106,7 @@ export function createBirdFlocks({
       }
     }
   };
-  const sendToLand = (flock, isRich: boolean) => {
+  const sendToLand = (flock: Flock, isRich: boolean) => {
     flock.hasDestination = 1;
     chooseDestination(flock);
     let index = 0;
@@ -118,7 +118,7 @@ export function createBirdFlocks({
     }
     flock.rest = 9 + Math.random() * 10;
   };
-  const leavePerch = (flock) => {
+  const leavePerch = (flock: Flock) => {
     flock.fly = 0.8;
     flock.hasDestination = 0;
     flock.orbitX = flock.x;

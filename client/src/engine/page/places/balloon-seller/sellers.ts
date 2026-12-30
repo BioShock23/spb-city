@@ -1,12 +1,22 @@
-// @ts-nocheck
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { namedPoses } from '../../people/pose-library.ts';
 import { HIDDEN_PLACE, rampUpDown } from '../scene-kit.ts';
 import { runPose } from '../police-scenes/kit.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { BalloonCast } from './cast.ts';
+import type { PosedPerson } from '../../people/figure.ts';
+
+/** что происходит в сценке сейчас */
+export interface BalloonMoment {
+  hasPoliceRaid: number;
+  cycleTime: number;
+  /** продавцы заметили полицию, от 0 до 1 */
+  alarm: number;
+  isRaid: boolean;
+}
 
 /** продавец убегает от облавы с баллоном под мышкой */
-const fleeWithTank = (seller, tank, sellerIndex: number, homeX: number, homeZ: number, cycleTime: number) => {
+const fleeWithTank = (seller: PosedPerson, tank: BalloonCast['tanks'][number], sellerIndex: number, homeX: number, homeZ: number, cycleTime: number) => {
   const fledDistance = (cycleTime - 23) * 4.4;
   const x = homeX - fledDistance;
   if (fledDistance < 34) {
@@ -29,7 +39,7 @@ const fleeWithTank = (seller, tank, sellerIndex: number, homeX: number, homeZ: n
 };
 
 /** продавцы надувают шары и бегут от облавы */
-export const animateSellers = ({ sellers, tanks, sellerBalloons }, { cycleTime, alarm, isRaid }) => {
+export const animateSellers = ({ sellers, tanks, sellerBalloons }: BalloonCast, { cycleTime, alarm, isRaid }: BalloonMoment) => {
   sellers.forEach((seller, sellerIndex: number) => {
     const homeX = [-0.75, 1.05][sellerIndex];
     const homeZ = [-0.4, -0.55][sellerIndex];
@@ -88,7 +98,7 @@ export const animateSellers = ({ sellers, tanks, sellerBalloons }, { cycleTime, 
 };
 
 /** связка шаров качается, а в облаву улетает */
-export const animateBunch = (bunchBone, { cycleTime, isRaid }) => {
+export const animateBunch = (bunchBone: BalloonCast['bunchBone'], { cycleTime, isRaid }: BalloonMoment) => {
   bunchBone.set(
     isRaid && cycleTime < 36.4
       ? {

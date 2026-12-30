@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEGREE,
   HIDDEN_PLACE,
@@ -19,6 +18,19 @@ import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
+import type { HatKind } from '../../people/body/outfit.ts';
+
+interface Pea {
+  b: Bone;
+  dropTime: number;
+  x: number;
+  z: number;
+  rollRate: number;
+  /** радиус */
+  r: number;
+  startZ: number;
+}
 
 export const gorohScene: Scene = {
   id: 'goroh',
@@ -41,7 +53,7 @@ export const gorohScene: Scene = {
     });
     const tipperBone = stage.bone();
     const peaCount = 120;
-    const peas = [];
+    const peas: Pea[] = [];
     const peaColors = ['#6fbf3a', '#58a82e', '#86d04e'];
     stage.mesh(
       {
@@ -195,7 +207,7 @@ export const gorohScene: Scene = {
       ['#ff7ab0', 1, 'none'],
       ['#2f7fd0', 0, 'cap'],
       ['#8a4fd0', 0, 'top'],
-    ] as [string, number, string][]).map(([topColor, isFemale, hat], i) =>
+    ] as [string, number, HatKind][]).map(([topColor, isFemale, hat], i) =>
       stage.man({
         x: 8,
         z: 1,

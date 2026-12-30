@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   IRON_BLACK,
   PAINT_WHITE,

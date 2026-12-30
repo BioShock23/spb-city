@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { DEGREE, addSphereShape, addTubePath, createThoughtSign, linearColor, loopTime, mirrorHandPose, rampUpDown } from '../scene-kit.ts';
 import { handPoses } from '../scene-kit/hand-poses.ts';
 import { buildSpokedWheel, cheerPose, makeTwoHandGrip, runawayPhase } from './kit.ts';
@@ -8,6 +7,14 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { Bone } from '../scene-engine/stage.ts';
+import type { PosedPerson } from '../../people/figure.ts';
+import type { Vec2 } from '../../../shared/math/vec3.ts';
+
+interface Customer extends PosedPerson {
+  /** с какой стороны очереди */
+  side: number;
+  queueIndex: number;
+}
 
 const armsForwardPose = {
   leftArm: [74, -4, 0],
@@ -186,7 +193,7 @@ export const bashkorScene: Scene = {
       leftHandPose: 1,
       height: 1.78,
     });
-    const customers = [];
+    const customers: Customer[] = [];
     for (let i = 1; i < 9; i++) {
       const side = i % 2 ? -1 : 1;
       const isFemale = i % 3 == 0;
@@ -201,7 +208,7 @@ export const bashkorScene: Scene = {
             coat: i % 2,
             long: isFemale,
             pants: '#2b3040',
-            hat: ['none', 'cap', 'beanie', 'none'][i % 4],
+            hat: (['none', 'cap', 'beanie', 'none'] as const)[i % 4],
             hatc: '#c8281e',
             hair: ['#3a2416', '#c8a050', '#17120e'][i % 3],
             beard: i == 5,
@@ -286,7 +293,7 @@ export const bashkorScene: Scene = {
             pitch: travelled / 0.33 / DEGREE,
           });
         });
-        courier.at(...toWorld(-0.14), heading, isRiding ? 0.09 : 0).pose(
+        courier.at(...(toWorld(-0.14) as Vec2), heading, isRiding ? 0.09 : 0).pose(
           isRiding
             ? {
                 leftLeg: [52 + 24 * Math.sin(travelled * 3.2), 4],

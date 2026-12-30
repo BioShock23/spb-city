@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { HIDDEN_PLACE, addSphereShape, createThoughtSign, ellipseRing, linearColor } from '../scene-kit.ts';
 import {
   addDisc,
@@ -28,6 +27,10 @@ import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { Bone } from '../scene-engine/stage.ts';
 import type { PosedPerson } from '../../people/figure.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { Vector3 } from 'three';
+import type { HandSide } from '../../people/figure.ts';
 
 /** сценка «Гаражный рок с бабушкой»: соседка стала гитаристкой */
 export const garageRockGag: Scene = {
@@ -209,7 +212,7 @@ export const garageRockGag: Scene = {
         }
       },
     );
-    const makeGuitarPainter = (color: string) => (painter) => {
+    const makeGuitarPainter = (color: string) => (painter: PropShape) => {
       const bodyColor = linearColor(color, 0.14);
       painter.loft(
         [-0.03, 0.03].map((z) =>
@@ -344,7 +347,7 @@ export const garageRockGag: Scene = {
           2.3,
           garageZ + 1.7,
           0.13,
-          [...hexColor.match(/\w\w/g).map((channel) => Math.pow(parseInt(channel, 16) / 255, 2.2)), 0.95],
+          [...hexColor.match(/\w\w/g)!.map((channel) => Math.pow(parseInt(channel, 16) / 255, 2.2)), 0.95],
           8,
         );
         addDisc(
@@ -353,7 +356,7 @@ export const garageRockGag: Scene = {
           0.045,
           garageZ + 1.2,
           0.9,
-          [...hexColor.match(/\w\w/g).map((channel) => Math.pow(parseInt(channel, 16) / 255, 2.2) * 0.35), 0.95],
+          [...hexColor.match(/\w\w/g)!.map((channel) => Math.pow(parseInt(channel, 16) / 255, 2.2) * 0.35), 0.95],
           1,
           0.7,
           16,
@@ -448,7 +451,7 @@ export const garageRockGag: Scene = {
         for (const [handIndex, hand] of ([
           ['L', 0],
           ['R', 1],
-        ] as [string, number][]).map(([side, i]) => [i, drummer.hand(side)])) {
+        ] as [HandSide, number][]).map(([side, i]): [number, Vector3] => [i, drummer.hand(side)])) {
           placeBone(
             drumsticks[handIndex],
             hand.x,
@@ -458,7 +461,7 @@ export const garageRockGag: Scene = {
             isPlaying ? 60 + 26 * (handIndex ? -1 : 1) * Math.sin(elapsed * Math.PI * 4) : 70,
           );
         }
-        const poseGuitarist = (player, x: number, z: number, heading: number, hasGuitar) => {
+        const poseGuitarist = (player: PosedPerson, x: number, z: number, heading: number, hasGuitar: Flag) => {
           player.at(x, z, heading, 0).pose(
             isPlaying
               ? {

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   BELOW_GROUND,
   RADIANS_PER_DEGREE,
@@ -15,6 +14,8 @@ import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.
 import { Vector3 } from 'three';
 import { fract, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { HandSide } from '../../people/figure.ts';
+import type { Placement } from '../scene-engine/mesh-buffers.ts';
 
 /** сценка: пьяный дерётся с автоматом газировки Аркадием */
 export const sodaMachineBrawlScene: Scene = {
@@ -151,7 +152,7 @@ export const sodaMachineBrawlScene: Scene = {
         (browMesh) => browMesh.box(0, 0, 0, 0.34, 0.06, 0.05, red),
       );
     }
-    for (const side of ['L', 'R']) {
+    for (const side of ['L', 'R'] as const) {
       stage.mesh(
         {
           bone: arms[side][0],
@@ -371,7 +372,7 @@ export const sodaMachineBrawlScene: Scene = {
           }),
         );
         body.set(bodyMatrix);
-        const onBody = (offset) => bodyMatrix.clone().multiply(placementToMatrix(offset));
+        const onBody = (offset: Placement) => bodyMatrix.clone().multiply(placementToMatrix(offset));
         const blink = fract(elapsed / 3.7) < 0.04 ? 0.12 : 1;
         eyes.forEach((eye, i) =>
           eye.set(
@@ -400,7 +401,7 @@ export const sodaMachineBrawlScene: Scene = {
           }),
         );
         const armSwing = (phase: number) => Math.sin(elapsed * 5 + phase) * 9 * (1 - victory);
-        const poseArm = (side: string, pitch: number, elbow: number, spread: number) => {
+        const poseArm = (side: HandSide, pitch: number, elbow: number, spread: number) => {
           const sign = side == 'L' ? 1 : -1;
           const shoulder = onBody({
             x: sign * 0.63,

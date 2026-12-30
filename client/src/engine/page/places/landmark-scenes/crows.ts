@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DEG_TO_RAD,
   HIDDEN_PLACEMENT,
@@ -18,6 +17,7 @@ import { mirrorHandPose, poseWithHands, setBoneToHand } from '../scene-kit.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bird } from '../street-scene-kit.ts';
 
 export const crowsScene: Scene = {
   id: 'crows',
@@ -34,7 +34,7 @@ export const crowsScene: Scene = {
   from: localSpot(112, 1803, 200, -2.6, 3.9, 0.1, 0.9, -16),
   note: 'Александровский парк, местная бригада. Шаверму лучше отдать сразу',
   build(stage) {
-    const crows = [];
+    const crows: Bird[] = [];
     for (let i = 0; i < 7; i++) {
       crows.push(
         buildBird(stage, {
@@ -294,7 +294,7 @@ export const crowsScene: Scene = {
             : swarm > 0 && swarm < 1
               ? 0.22 * Math.sin(swarm * 3.14)
               : 0;
-          let crowAnimation = {
+          let crowAnimation: { turn?: number; nod: number; bow: number; flap?: number } = {
             turn: isHopping ? 0 : 14 * Math.sin(cycleTime * 1.3 + i * 2),
             nod: 8,
             bow: 4,

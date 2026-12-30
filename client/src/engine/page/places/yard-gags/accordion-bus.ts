@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { HIDDEN_PLACE, addSignPanel, createThoughtSign, linearColor } from '../scene-kit.ts';
 import {
   addGroundSlab,
