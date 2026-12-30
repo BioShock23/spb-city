@@ -21,6 +21,10 @@ impl Garage {
         Self(places.iter().enumerate().map(parked).collect())
     }
 
+    pub fn cars(&self) -> &[Parked] {
+        &self.0
+    }
+
     pub fn all(&self) -> Vec<Parked> {
         self.0.clone()
     }

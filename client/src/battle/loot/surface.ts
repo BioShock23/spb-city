@@ -1,5 +1,5 @@
 import type { Game } from '../../engine/page/boot/startup/game-object.ts';
-import type { Point } from '../bots/ground.ts';
+import type { Point } from '../../shared/point.ts';
 
 const STEP = 1.5;
 

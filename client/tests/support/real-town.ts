@@ -8,7 +8,7 @@ import { bundleForNode } from '../../scripts/node-engine.ts';
 const root = new URL('../../', import.meta.url);
 
 const ENTRY = `
-export { forgetBrowser } from './src/drover/browser.ts';
+export { forgetBrowser } from './scripts/battlefields/browser.ts';
 export { decodeCity } from './src/engine/shared/city/decode.ts';
 export { tileStreamingState } from './src/engine/page/tiles/tile-streaming.ts';
 export { indexRoads } from './src/engine/page/boot/startup/index-roads.ts';

@@ -12,7 +12,7 @@ import type { Link } from '../../net/link.ts';
 import type { Peers } from '../../net/peers.ts';
 import type { Phase, Reason, ServerMessage } from '../../net/protocol.ts';
 import type { Health } from '../../player/health.ts';
-import type { Point } from '../bots/ground.ts';
+import type { Point } from '../../shared/point.ts';
 import type { BattleRound, PlanePlace } from '../round.ts';
 import type { ActionName, Killer } from './model.ts';
 import type { ScreenName } from './rules.ts';

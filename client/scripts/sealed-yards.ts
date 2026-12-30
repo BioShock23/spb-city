@@ -1,8 +1,8 @@
 import { writeFileSync } from 'node:fs';
-import { createGround } from '../src/battle/bots/ground.ts';
+import { createGround } from './battlefields/ground.ts';
 import { BATTLE, keyOf } from '../src/weapon/crates/grid.ts';
 import { SEALED } from '../src/weapon/crates/sealed.ts';
-import { readArenas } from '../tests/support/battle-arena.ts';
+import { readArenas } from './battlefields/arenas.ts';
 import { openTown } from '../tests/support/real-town.ts';
 
 const SIZE = 50;
@@ -13,7 +13,6 @@ const sealed = new Set<string>();
 
 for (const { name, x, y, radius } of readArenas()) {
   const ground = createGround(town as unknown as Parameters<typeof createGround>[0], { x, y, radius });
-  while (!ground.ready) ground.prepare();
   const crates = BATTLE.cellsAround(x, y, Math.ceil(radius / SIZE) + 1)
     .map((cell) => BATTLE.placeCrate(town, cell))
     .filter((crate) => crate !== null)

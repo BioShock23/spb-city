@@ -2,6 +2,7 @@ FROM rust:1.101-slim AS build
 WORKDIR /server
 COPY Cargo.toml Cargo.lock ./
 COPY src src
+COPY fields fields
 RUN cargo build --release --locked --bin spb-server
 
 FROM debian:stable-slim

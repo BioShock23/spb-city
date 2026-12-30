@@ -1,7 +1,6 @@
 import { everyFrame } from '../shared/frame.ts';
 import { createGuard } from '../shared/guard.ts';
 import { startAir } from './air/index.ts';
-import { startBots } from './bots/index.ts';
 import { startGarage } from './garage/index.ts';
 import { startLoot } from './loot/index.ts';
 import { createRound } from './round.ts';
@@ -53,7 +52,7 @@ export const startBattle = (game: Game, { net, ...rest }: BattleParts) => {
   const guard = createGuard();
   const round = createRound();
   const kit = { round, net, now: net.clock.now, ...rest };
-  const parts = Object.entries({ startAir, startZone, startGarage, startScooters, startLoot, startBots, startStory }).map(([title, start]) => ({ title, ...guard(title, () => start(game, kit)) })) as BattlePart[];
+  const parts = Object.entries({ startAir, startZone, startGarage, startScooters, startLoot, startStory }).map(([title, start]) => ({ title, ...guard(title, () => start(game, kit)) })) as BattlePart[];
   const each = <Name extends keyof PartEvents>(name: Name) => (...args: PartEvents[Name]) => {
     for (const part of parts) if (part[name]) guard(`${part.title}.${name}`, () => part[name]!(...args));
   };

@@ -2,7 +2,7 @@ name: Server
 
 on:
   push:
-    paths: [server/**, client/src/**, client/data/**, client/scripts/**, client/package-lock.json, client/tests/golden/net-protocol.json, .github/workflows/server.yml]
+    paths: [server/**, client/src/net/protocol.ts, client/tests/golden/net-protocol.json, .github/workflows/server.yml]
 
 permissions:
   contents: read
@@ -33,28 +33,9 @@ jobs:
           name: spb-server
           path: spb-server
           retention-days: 7
-  drover:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: client
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: client/package-lock.json
-      - run: npm ci
-      - run: npm run build:drover
-      - uses: actions/upload-artifact@v4
-        with:
-          name: drover
-          path: client/dist-drover
-          retention-days: 7
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [check, image, drover]
+    needs: [check, image]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -65,19 +46,14 @@ jobs:
         with:
           name: spb-server
           path: live
-      - uses: actions/download-artifact@v4
-        with:
-          name: drover
-          path: live/drover
       - name: Готовый образ запускается
         run: |
           chmod +x live/spb-server
           cp server/Dockerfile.live live/Dockerfile
-          { git rev-parse HEAD:server; cat live/drover/* | sha256sum; } > live/SOURCE
+          git rev-parse HEAD:server > live/SOURCE
           docker build -t live live
-          docker run -d --name live --memory 1g -p 5190:5190 live
+          docker run -d --name live --memory 256m -p 5190:5190 live
           curl --fail --silent --retry 10 --retry-delay 1 --retry-all-errors http://localhost:5190/health
-          timeout 60 sh -c 'until docker logs live 2>&1 | grep "погонщик готов"; do sleep 1; done' || { docker logs live; exit 1; }
       - name: Ветка server-live, из неё сервер забирает Timeweb
         env:
           GH_TOKEN: ${{ github.token }}
@@ -90,6 +66,6 @@ jobs:
           git init --quiet --initial-branch server-live
           git config user.name github-actions
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add Dockerfile SOURCE spb-server drover
+          git add Dockerfile SOURCE spb-server
           git commit --quiet --message "Сервер из ${GITHUB_SHA::7}"
           git push --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" server-live

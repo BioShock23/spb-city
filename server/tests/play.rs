@@ -33,8 +33,6 @@ async fn start(players: usize) -> SocketAddr {
         },
         tick: Duration::from_millis(10),
         battle: Settings::default(),
-        drover: None,
-        drove: address,
     };
     tokio::spawn(async move { axum::serve(listener, router(&config)).await });
     address

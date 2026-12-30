@@ -7,7 +7,7 @@ pub struct Rules {
     pub interval: f64,
     pub rays: usize,
     pub range: f32,
-    damage: f32,
+    pub damage: f32,
     /// Полный урон до, дальше уже не падает, какая доля остаётся.
     falloff: (f32, f32, f32),
 }

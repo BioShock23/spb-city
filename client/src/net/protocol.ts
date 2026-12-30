@@ -2,7 +2,7 @@
 import { angle, bool, choice, createDecoder, createEncoder, f32, f64, list, record, text, u16, u8 } from './wire.ts';
 import type { MessageOf, ValueOf } from './wire.ts';
 
-export const VERSION = 19;
+export const VERSION = 20;
 
 const Game = choice(['city', 'battle']);
 export type Game = ValueOf<typeof Game>;
@@ -58,20 +58,6 @@ const Pack = record({ weapons: list(Weapon), kits: u8, modules: list(Module) });
 export type Pack = ValueOf<typeof Pack>;
 const Lift = record({ number: u16, pack: Pack, left: Weapon });
 export type Lift = ValueOf<typeof Lift>;
-const BotStep = record({ id: u16, motion: Motion });
-export type BotStep = ValueOf<typeof BotStep>;
-const Lead = record({ bots: list(BotStep) });
-export type Lead = ValueOf<typeof Lead>;
-const BotShot = record({ id: u16, shot: Shot });
-export type BotShot = ValueOf<typeof BotShot>;
-const BotLift = record({ id: u16, lift: Lift });
-export type BotLift = ValueOf<typeof BotLift>;
-const BotBoard = record({ id: u16, number: u8 });
-export type BotBoard = ValueOf<typeof BotBoard>;
-const BotPark = record({ id: u16, place: Park });
-export type BotPark = ValueOf<typeof BotPark>;
-const BotPack = record({ id: u16, pack: Pack });
-export type BotPack = ValueOf<typeof BotPack>;
 const Mount = record({ number: u8 });
 export type Mount = ValueOf<typeof Mount>;
 const Person = record({ id: u16, name: text, bot: bool });
@@ -132,10 +118,6 @@ const Bag = record({ number: u16, pack: Pack, x: f32, y: f32, height: f32 });
 export type Bag = ValueOf<typeof Bag>;
 const Bags = record({ bags: list(Bag) });
 export type Bags = ValueOf<typeof Bags>;
-const Bot = record({ id: u16, health: u8, motion: Motion, pack: Pack });
-export type Bot = ValueOf<typeof Bot>;
-const Herd = record({ bots: list(Bot) });
-export type Herd = ValueOf<typeof Herd>;
 const Healed = record({ left: u8 });
 export type Healed = ValueOf<typeof Healed>;
 const Lifted = record({ number: u16, by: u16, pack: Pack, left: Weapon });
@@ -166,13 +148,7 @@ const CLIENT = {
   park: [14, Park],
   heal: [15, Heal],
   lift: [16, Lift],
-  lead: [17, Lead],
-  botshoot: [18, BotShot],
-  botlift: [19, BotLift],
-  botboard: [20, BotBoard],
-  botpark: [21, BotPark],
   pack: [22, Pack],
-  botpack: [23, BotPack],
   mount: [24, Mount],
   dismount: [25, Park],
 } as const;
@@ -197,7 +173,6 @@ const SERVER = {
   placed: [18, Placed],
   cars: [19, Cars],
   bags: [20, Bags],
-  herd: [21, Herd],
   healed: [22, Healed],
   lifted: [23, Lifted],
   scooters: [24, Scooters],

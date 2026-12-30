@@ -2,12 +2,11 @@ use std::collections::BTreeSet;
 use std::fmt::Write;
 
 use crate::protocol::{
-    Bag, Bags, Board, Bot, BotBoard, BotLift, BotPack, BotPark, BotShot, BotStep, Cars, Change, Circle, City,
-    ClientMessage, Crates, Daytime, Died, Dot, Fired, Flight, Force, Game, Harm, Heal, Healed, Hello, Herd, Lead, Left,
-    Lift, Lifted, Mode, Module, Motion, Mount, Neighbor, Officer, Overview, Pack, Park, Parked, Patrol, Person, Phase,
-    Ping, Placed, Pong, Ram, Rammed, Ray, Ready, Reason, Refused, Replied, Reply, Round, Scene, Scooter, Scooters,
-    ServerMessage, Shot, Snapshot, Stance, Stock, Struck, Take, Taken, VERSION, Wanted, Weapon, Weather, Welcome,
-    Wounded, Zone,
+    Bag, Bags, Board, Cars, Change, Circle, City, ClientMessage, Crates, Daytime, Died, Dot, Fired, Flight, Force,
+    Game, Harm, Heal, Healed, Hello, Left, Lift, Lifted, Mode, Module, Motion, Mount, Neighbor, Officer, Overview,
+    Pack, Park, Parked, Patrol, Person, Phase, Ping, Placed, Pong, Ram, Rammed, Ray, Ready, Reason, Refused, Replied,
+    Reply, Round, Scene, Scooter, Scooters, ServerMessage, Shot, Snapshot, Stance, Stock, Struck, Take, Taken, VERSION,
+    Wanted, Weapon, Weather, Welcome, Wounded, Zone,
 };
 use crate::wire::{Angle, Shape};
 
@@ -142,15 +141,6 @@ pub fn examples() -> String {
         until: 180_000.5,
     };
     let circle = |x, radius| Circle { x, y: 40.0, radius };
-    let step = BotStep {
-        id: 9,
-        motion: motion.clone(),
-    };
-    let shot = Shot {
-        weapon: Weapon::Mp9,
-        quiet: false,
-        rays: rays.clone(),
-    };
     let round = Round {
         phase: Phase::Flight,
         until: 90_000.5,
@@ -233,57 +223,12 @@ pub fn examples() -> String {
         ),
         ("pack", ClientMessage::Pack(pack.clone()).encode()),
         (
-            "botpack",
-            ClientMessage::BotPack(BotPack {
-                id: 9,
-                pack: pack.clone(),
-            })
-            .encode(),
-        ),
-        (
             "lifted",
             ServerMessage::Lifted(Lifted {
                 number: 513,
                 by: 300,
                 pack: pack.clone(),
                 left: Weapon::Mp9,
-            })
-            .encode(),
-        ),
-        (
-            "lead",
-            ClientMessage::Lead(Lead {
-                bots: vec![step.clone()],
-            })
-            .encode(),
-        ),
-        ("botshoot", ClientMessage::BotShoot(BotShot { id: 9, shot }).encode()),
-        (
-            "botlift",
-            ClientMessage::BotLift(BotLift {
-                id: 9,
-                lift: Lift {
-                    number: 513,
-                    pack: pack.clone(),
-                    left: Weapon::Empty,
-                },
-            })
-            .encode(),
-        ),
-        (
-            "botboard",
-            ClientMessage::BotBoard(BotBoard { id: 9, number: 3 }).encode(),
-        ),
-        (
-            "botpark",
-            ClientMessage::BotPark(BotPark {
-                id: 9,
-                place: Park {
-                    x: 12.5,
-                    y: -8.0,
-                    height: 0.15,
-                    yaw: Angle(1.5),
-                },
             })
             .encode(),
         ),
@@ -325,18 +270,6 @@ pub fn examples() -> String {
                         row: 1996,
                     },
                     pack: pack.clone(),
-                }],
-            })
-            .encode(),
-        ),
-        (
-            "herd",
-            ServerMessage::Herd(Herd {
-                bots: vec![Bot {
-                    id: 9,
-                    health: 40,
-                    motion: step.motion,
-                    pack,
                 }],
             })
             .encode(),

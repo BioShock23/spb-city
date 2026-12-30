@@ -230,7 +230,7 @@ const float = (value: number) => {
 };
 const list = (items: string[]) => items.map((item) => `${item},`).join('\n');
 const standing = (places: Arena['cars']) => list(places.map(({ x, y, yaw }) => `(${float(x)}, ${float(y)}, ${float(GROUND)}, ${float(yaw)})`));
-const rust = (arenas: Arena[]) => `// Создано из данных города командой node client/scripts/arenas.ts, руками не править.
+const rust = (arenas: Arena[]) => `// Создано из данных города командой node client/scripts/arenas.ts, руками не править. После неё нужна npm run bake.
 #![allow(clippy::approx_constant)]
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -242,10 +242,11 @@ pub enum Kind {
 }
 
 /// Место боя. y растёт на север, курс считается от севера по часовой стрелке.
-#[derive(Debug)]
 pub struct Arena {
     pub name: &'static str,
     pub kind: Kind,
+    /// Карта места для ботов, её читает battle/bots/field.rs.
+    pub field: &'static [u8],
     pub center: (f32, f32),
     /// Радиус первого круга.
     pub radius: f32,
@@ -258,9 +259,10 @@ pub struct Arena {
 }
 
 pub const ARENAS: &[Arena] = &[
-${list(arenas.map(({ name, kind, center, radius, spots, cars, scooters }) => `Arena {
+${list(arenas.map(({ name, kind, center, radius, spots, cars, scooters }, i) => `Arena {
 name: "${name}",
 kind: Kind::${kind},
+field: include_bytes!("../fields/${String(i).padStart(2, '0')}.bin"),
 center: (${center.map(float)}),
 radius: ${float(radius)},
 spots: &[${list(spots.map(({ x, y }) => `(${float(x)}, ${float(y)})`))}],

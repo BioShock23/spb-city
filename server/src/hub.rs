@@ -10,15 +10,13 @@ use tokio::time::{Instant, MissedTickBehavior, interval};
 use tracing::info;
 
 use crate::battle::{Battle, Settings, Tour};
-use crate::protocol::{ClientMessage, Game, Overview, PlayerId, Pong, ServerMessage, Snapshot, Welcome};
-use crate::scenario::{DROVER, Letter, Scenario, To};
+use crate::protocol::{ClientMessage, Game, Overview, PlayerId, Pong, ServerMessage, Snapshot};
+use crate::scenario::{Letter, Scenario, To};
 use crate::town::Town;
 use crate::world::Limits;
 
 const COMMANDS: usize = 1024;
 const EVENTS: usize = 256;
-/// Сколько боёв ждут погонщика. Лишние обходятся без него.
-const UNDRIVEN: usize = 64;
 const OVERVIEW_EVERY: Duration = Duration::from_secs(1);
 const REPORT_EVERY: Duration = Duration::from_secs(60);
 
@@ -26,9 +24,6 @@ enum Command {
     Join {
         name: String,
         seat: OwnedSemaphorePermit,
-        reply: oneshot::Sender<Option<(PlayerId, Inbox)>>,
-    },
-    Drive {
         reply: oneshot::Sender<Option<(PlayerId, Inbox)>>,
     },
     Say {
@@ -51,11 +46,11 @@ struct Outbox {
     snapshot: watch::Sender<Bytes>,
     overview: watch::Sender<Bytes>,
     alone: bool,
-    /// Место на сервере освобождается вместе с ящиком. Погонщик места не занимает.
-    _seat: Option<OwnedSemaphorePermit>,
+    /// Место на сервере освобождается вместе с ящиком.
+    _seat: OwnedSemaphorePermit,
 }
 
-fn mailbox(seat: Option<OwnedSemaphorePermit>) -> (Outbox, Inbox) {
+fn mailbox(seat: OwnedSemaphorePermit) -> (Outbox, Inbox) {
     let (events, events_in) = mpsc::channel(EVENTS);
     let (snapshot, snapshot_in) = watch::channel(Bytes::new());
     let (overview, overview_in) = watch::channel(Bytes::new());
@@ -82,16 +77,7 @@ pub struct Door(mpsc::Sender<Command>);
 impl Door {
     async fn join(&self, name: String, seat: OwnedSemaphorePermit) -> Option<Entrance> {
         let (reply, answer) = oneshot::channel();
-        self.enter(Command::Join { name, seat, reply }, answer).await
-    }
-
-    async fn drive(&self) -> Option<Entrance> {
-        let (reply, answer) = oneshot::channel();
-        self.enter(Command::Drive { reply }, answer).await
-    }
-
-    async fn enter(&self, command: Command, answer: oneshot::Receiver<Option<(PlayerId, Inbox)>>) -> Option<Entrance> {
-        self.0.send(command).await.ok()?;
+        self.0.send(Command::Join { name, seat, reply }).await.ok()?;
         let (id, inbox) = answer.await.ok()??;
         let door = self.clone();
         Some(Entrance { door, id, inbox })
@@ -120,8 +106,6 @@ pub struct Hub {
     tour: Arc<Mutex<Tour>>,
     battles: Arc<AtomicUsize>,
     seats: Arc<Semaphore>,
-    offers: mpsc::Sender<Door>,
-    undriven: Arc<Mutex<mpsc::Receiver<Door>>>,
     limits: Limits,
     tick: Duration,
     settings: Settings,
@@ -130,15 +114,12 @@ pub struct Hub {
 impl Hub {
     pub fn start(limits: Limits, tick: Duration, settings: Settings) -> Self {
         let town = Town::new(limits, tick.as_millis() as u16);
-        let (offers, undriven) = mpsc::channel(UNDRIVEN);
         Self {
             town: open_room(Box::new(town), tick, None),
             gathering: Arc::default(),
             tour: Arc::new(Mutex::new(Tour::new(RandomState::new().hash_one("tour")))),
             battles: Arc::default(),
             seats: Arc::new(Semaphore::new(limits.players)),
-            offers,
-            undriven: Arc::new(Mutex::new(undriven)),
             limits,
             tick,
             settings,
@@ -184,26 +165,7 @@ impl Hub {
         );
         let door = open_room(Box::new(battle), self.tick, Some(Counted::new(&self.battles)));
         *gathering = Some(door.clone());
-        let entrance = door.join(name, seat).await;
-        self.offer(door);
-        entrance
-    }
-
-    /// Ждёт бой без погонщика и пускает в него.
-    pub async fn drive(&self) -> Option<Entrance> {
-        loop {
-            let door = self.undriven.lock().await.recv().await?;
-            if let Some(entrance) = door.drive().await {
-                return Some(entrance);
-            }
-        }
-    }
-
-    /// Бой остался без погонщика.
-    pub fn offer(&self, door: Door) {
-        if !door.0.is_closed() {
-            let _ = self.offers.try_send(door);
-        }
+        door.join(name, seat).await
     }
 
     fn seat(&self) -> Option<OwnedSemaphorePermit> {
@@ -254,7 +216,9 @@ struct Room {
 
 impl Room {
     async fn run(mut self, mut inbox: mpsc::Receiver<Command>) {
-        let mut tick = interval(self.tick);
+        let beats = self.scenario.beats();
+        let mut beat = 0;
+        let mut tick = interval(self.tick / beats);
         let mut overview = interval(OVERVIEW_EVERY);
         tick.set_missed_tick_behavior(MissedTickBehavior::Skip);
         overview.set_missed_tick_behavior(MissedTickBehavior::Skip);
@@ -264,7 +228,7 @@ impl Room {
                 command = inbox.recv() => match command {
                     Some(command) => {
                         self.obey(command);
-                        if self.closes.is_some() && self.people() == 0 {
+                        if self.closes.is_some() && self.outboxes.is_empty() {
                             return;
                         }
                     }
@@ -273,17 +237,16 @@ impl Room {
                 due = tick.tick() => {
                     self.scenario.step(self.now());
                     self.deliver();
-                    self.show_neighbors();
+                    beat = (beat + 1) % beats;
+                    if beat == 0 {
+                        self.show_neighbors();
+                    }
                     self.slowest = self.slowest.max(due.elapsed());
                 },
                 _ = overview.tick() => self.show_overview(),
                 _ = report.tick() => self.report(),
             }
         }
-    }
-
-    fn people(&self) -> usize {
-        self.outboxes.keys().filter(|&&id| id != DROVER).count()
     }
 
     fn now(&self) -> f64 {
@@ -295,11 +258,6 @@ impl Room {
         match command {
             Command::Join { name, seat, reply } => {
                 if let Err(Some((id, _))) = reply.send(self.join(&name, seat)) {
-                    self.leave(id);
-                }
-            }
-            Command::Drive { reply } => {
-                if let Err(Some((id, _))) = reply.send(self.drive()) {
                     self.leave(id);
                 }
             }
@@ -322,20 +280,11 @@ impl Room {
 
     fn join(&mut self, name: &str, seat: OwnedSemaphorePermit) -> Option<(PlayerId, Inbox)> {
         let welcome = self.scenario.join(name, self.now())?;
-        Some(self.settle(welcome, Some(seat)))
-    }
-
-    fn drive(&mut self) -> Option<(PlayerId, Inbox)> {
-        let welcome = self.scenario.drive(self.now())?;
-        Some(self.settle(welcome, None))
-    }
-
-    fn settle(&mut self, welcome: Welcome, seat: Option<OwnedSemaphorePermit>) -> (PlayerId, Inbox) {
         let id = welcome.id;
         let (outbox, inbox) = mailbox(seat);
         self.outboxes.insert(id, outbox);
         self.tell(id, ServerMessage::Welcome(welcome).encode().into());
-        (id, inbox)
+        Some((id, inbox))
     }
 
     fn leave(&mut self, id: PlayerId) {
@@ -357,7 +306,6 @@ impl Room {
                     for witness in self.scenario.world().witnesses(id) {
                         self.hint(witness, bytes.clone());
                     }
-                    self.hint(DROVER, bytes);
                 }
             }
             letters.extend(self.scenario.mail());
@@ -394,11 +342,7 @@ impl Room {
         let time = self.now();
         for (&id, outbox) in &mut self.outboxes {
             let world = self.scenario.world();
-            let neighbors = if id == DROVER {
-                world.crowd(time)
-            } else {
-                world.neighbors(id, time)
-            };
+            let neighbors = world.neighbors(id, time);
             let alone = neighbors.is_empty();
             if !(alone && outbox.alone) {
                 let snapshot = ServerMessage::Snapshot(Snapshot { time, neighbors });
@@ -411,11 +355,10 @@ impl Room {
     /// Рассылка медленнее TICK_MS значит, что сервер не успевает.
     fn report(&mut self) {
         let slowest_ms = std::mem::take(&mut self.slowest).as_millis() as u64;
-        let online = self.people();
+        let online = self.outboxes.len();
         if online > 0 {
             let game = if self.closes.is_some() { "бой" } else { "город" };
-            let driven = self.outboxes.contains_key(&DROVER);
-            info!(game, online, driven, slowest_ms, "за минуту");
+            info!(game, online, slowest_ms, "за минуту");
         }
     }
 

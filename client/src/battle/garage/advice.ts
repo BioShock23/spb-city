@@ -1,6 +1,6 @@
 import { nextCircle } from '../zone/circle.ts';
 import type { Circle } from '../../net/protocol.ts';
-import type { Point } from '../bots/ground.ts';
+import type { Point } from '../../shared/point.ts';
 import type { BattleRound } from '../round.ts';
 
 const NEARBY = 70;

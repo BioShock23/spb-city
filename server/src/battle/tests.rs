@@ -1,7 +1,7 @@
 use super::*;
 use crate::arenas::{ARENAS, Kind};
 use crate::crates::{BATTLE_CELL, cell_at};
-use crate::protocol::{Bag, Harm, Module, Ram, Ray, Ready, Stance, Stock};
+use crate::protocol::{Bag, Harm, Module, Ray, Ready, Stance, Stock};
 use crate::wire::Angle;
 
 const LIMITS: Limits = Limits {
@@ -20,6 +20,7 @@ impl Stand {
     fn new(fighters: usize) -> Self {
         let settings = Settings {
             fighters,
+            bots_think: false,
             ..Settings::default()
         };
         Self {
@@ -94,7 +95,6 @@ impl Stand {
         }
     }
 
-    /// Ходит и за бота: его движение присылает ведущий.
     fn go(&mut self, id: PlayerId, mode: Mode, x: f32) {
         self.carry(id, Weapon::Empty, mode, x);
     }
@@ -104,13 +104,13 @@ impl Stand {
             weapon,
             ..self.motion(mode, x)
         };
-        match self.battle.fighters[&id].leader {
-            0 => self.say(id, ClientMessage::Move(motion)),
-            leader => {
-                let bots = vec![crate::protocol::BotStep { id, motion }];
-                self.say(leader, ClientMessage::Lead(Lead { bots }));
-            }
-        }
+        self.battle.travel(id, motion, self.now);
+        self.letters.extend(self.battle.mail());
+    }
+
+    fn act(&mut self, act: Act) {
+        self.battle.act(act, self.now);
+        self.letters.extend(self.battle.mail());
     }
 
     fn land(&mut self, id: PlayerId, x: f32) {
@@ -156,13 +156,6 @@ impl Stand {
     fn placed(&mut self) -> Vec<(PlayerId, u8, u8)> {
         self.told(|_, message| match message {
             ServerMessage::Placed(Placed { id, place, kills }) => Some((id, place, kills)),
-            _ => None,
-        })
-    }
-
-    fn herds(&mut self) -> Vec<(PlayerId, Vec<PlayerId>)> {
-        self.told(|to, message| match (to, message) {
-            (To::One(id), ServerMessage::Herd(herd)) => Some((id, herd.bots.iter().map(|bot| bot.id).collect())),
             _ => None,
         })
     }
@@ -309,11 +302,11 @@ fn takeoff_adds_bots_and_closes_the_door() {
     // Act
     stand.pass(GATHERING);
     let round = stand.battle.round(stand.now);
-    let herds = stand.herds();
+    let bots = stand.battle.fighters.values().filter(|fighter| fighter.bot);
 
     // Assert
     assert_eq!((round.phase, round.fighters, round.left), (Phase::Flight, 20, 20));
-    assert_eq!(herds.iter().map(|(_, bots)| bots.len()).collect::<Vec<_>>(), [9, 9]);
+    assert_eq!(bots.count(), 18);
     assert!(stand.battle.world.dots().is_empty());
     assert_eq!(stand.join(), None);
 }
@@ -483,101 +476,36 @@ fn dead_is_gone_for_others_but_keeps_looking() {
 }
 
 #[test]
-fn leaver_takes_his_place_and_his_bots_go_to_another() {
+fn leaver_takes_his_place() {
     // Arrange
     let mut stand = Stand::flying(2, 6);
-    let led_by = |stand: &Stand, id| stand.battle.fighters.values().filter(|one| one.leader == id).count();
-    let before = [led_by(&stand, 1), led_by(&stand, 2)];
-    stand.letters.clear();
 
     // Act
     stand.leave(1);
-    let herds = stand.letters.clone();
 
     // Assert
-    assert_eq!(before, [2, 2]);
     assert_eq!(stand.placed(), [(1, 6, 0)]);
-    assert_eq!(led_by(&stand, 2), 4);
-    let full = |letter: &Letter| {
-        matches!(&letter.message, ServerMessage::Herd(herd) if herd.bots.len() == 4) && letter.to == To::One(2)
-    };
-    assert!(herds.iter().any(full));
-}
-
-#[test]
-fn bot_obeys_only_its_leader_and_flies_until_led() {
-    // Arrange
-    let mut stand = Stand::flying(2, 4);
-    let leader = stand.battle.fighters[&3].leader;
-    let stranger = 3 - leader;
-    let glide = |stand: &Stand| {
-        let motion = stand.motion(Mode::Glide, 5.0);
-        ClientMessage::Lead(Lead {
-            bots: vec![crate::protocol::BotStep { id: 3, motion }],
-        })
-    };
-    stand.pass(1000.0);
-    let flown = stand.battle.world.motion(3).unwrap().clone();
-
-    // Act
-    let message = glide(&stand);
-    stand.say(stranger, message.clone());
-    let after_stranger = stand.battle.mode(3);
-    stand.say(leader, message);
-
-    // Assert
-    let line = stand.battle.round(stand.now).flight;
-    assert!((flown.x - line.x - line.vx).abs() < 0.5 && (flown.y - line.y - line.vy).abs() < 0.5);
-    assert_eq!((after_stranger, stand.battle.mode(3)), (Mode::Plane, Mode::Glide));
 }
 
 #[test]
 fn bot_shoots_opens_crates_and_wins_places_like_people() {
     // Arrange
     let mut stand = Stand::fighting(2, 3);
-    let leader = stand.battle.fighters[&3].leader;
-
-    // Act
-    let shoot = |id| {
-        ClientMessage::BotShoot(BotShot {
-            id: 3,
-            shot: shot_at(id),
-        })
-    };
-    stand.say(3 - leader, shoot(leader));
-    let ignored = stand.battle.alive().len();
     stand.put_crate(3, pack(&[Weapon::Rifle], 1, &[]));
     let lift = Lift {
         number: 1,
         pack: pack(&[], 1, &[]),
         left: Weapon::Empty,
     };
-    stand.say(leader, ClientMessage::BotLift(BotLift { id: 3, lift }));
-    stand.say(leader, shoot(3 - leader));
-
-    // Assert
-    assert_eq!(ignored, 3);
-    assert_eq!(stand.battle.fighters[&3].supplies, 1);
-    assert_eq!(stand.placed(), [(3 - leader, 3, 0)]);
-    assert_eq!(stand.battle.fighters[&3].kills, 1);
-}
-
-#[test]
-fn dead_leader_gives_bots_to_the_living_and_the_last_one_keeps_them() {
-    // Arrange
-    let mut stand = Stand::fighting(2, 5);
 
     // Act
-    stand.harm(1, 0);
-    let first = stand.battle.fighters[&4].leader;
-    stand.now += 500.0;
-    stand.go(1, Mode::Plane, 0.0);
-    stand.harm(2, 0);
+    stand.act(Act::Lift(3, lift));
+    stand.act(Act::Shoot(3, shot_at(1)));
 
     // Assert
-    assert_eq!(first, 2);
-    let leaders = [3, 4, 5].map(|bot| stand.battle.fighters[&bot].leader);
-    assert!(leaders.iter().all(|&leader| leader == 1 || leader == 2), "{leaders:?}");
+    assert_eq!(stand.battle.fighters[&3].supplies, 1);
+    assert_eq!(stand.placed(), [(1, 3, 0)]);
+    assert_eq!(stand.battle.fighters[&3].kills, 1);
 }
 
 #[test]
@@ -841,28 +769,6 @@ fn medkit_from_a_bag_heals() {
 }
 
 #[test]
-fn bot_pack_is_told_by_its_leader_and_follows_the_bot() {
-    // Arrange
-    let mut stand = Stand::fighting(2, 3);
-    let leader = stand.battle.fighters[&3].leader;
-    let stranger = 3 - leader;
-    let found = pack(&[Weapon::Mp9], 1, &[Module::Angled]);
-    let tell = |pack| ClientMessage::BotPack(BotPack { id: 3, pack });
-
-    // Act
-    stand.say(leader, tell(found.clone()));
-    stand.say(stranger, tell(Pack::default()));
-    stand.leave(leader);
-    let packs = stand.told(|to, message| match message {
-        ServerMessage::Herd(herd) if to == To::One(stranger) => Some(herd.bots[0].pack.clone()),
-        _ => None,
-    });
-
-    // Assert
-    assert_eq!(packs, [found]);
-}
-
-#[test]
 fn unarmed_leave_nothing() {
     let mut stand = Stand::fighting(3, 3);
     stand.harm(2, 0);
@@ -1001,65 +907,32 @@ fn refused_driver_alone_learns_who_has_the_car_and_parking_is_told_to_all() {
 }
 
 #[test]
-fn bot_boards_and_parks_by_the_word_of_its_leader_who_also_feels_its_rams() {
+fn bot_boards_and_parks_like_people() {
     // Arrange
     let mut stand = Stand::fighting(2, 3);
-    let leader = stand.battle.fighters[&3].leader;
     let car = stand.battle.garage.find(1).unwrap().clone();
-    let shift = car.x - stand.battle.arena.center.0;
-    let go = |stand: &mut Stand, id, mode| {
-        let motion = Motion {
-            y: car.y,
-            ..stand.motion(mode, shift)
-        };
-        let bots = vec![crate::protocol::BotStep {
-            id,
-            motion: motion.clone(),
-        }];
-        let message = if id == 3 {
-            ClientMessage::Lead(Lead { bots })
-        } else {
-            ClientMessage::Move(motion)
-        };
-        stand.say(if id == 3 { leader } else { id }, message);
-    };
-    let board = || ClientMessage::BotBoard(BotBoard { id: 3, number: 1 });
-    let ram = Ram {
-        car: 0,
-        target: 3,
-        officer: 0,
-        x: 3.0,
-        y: 0.0,
-        spin: 0.0,
-    };
     let place = Park {
         x: car.x,
         y: car.y,
         height: car.height,
         yaw: car.yaw,
     };
-    go(&mut stand, 3, Mode::Walk);
+    let shift = car.x - stand.battle.arena.center.0;
+    let beside = |mode| Motion {
+        y: car.y,
+        ..stand.motion(mode, shift)
+    };
+    let (walk, drive) = (beside(Mode::Walk), beside(Mode::Car));
 
     // Act
-    stand.say(3 - leader, board());
-    stand.say(leader, board());
-    go(&mut stand, 3, Mode::Car);
-    go(&mut stand, 3 - leader, Mode::Car);
-    stand.say(3 - leader, ClientMessage::Ram(ram));
-    stand.say(leader, ClientMessage::BotPark(BotPark { id: 3, place }));
-    let letters = std::mem::take(&mut stand.letters);
+    stand.act(Act::Travel(3, walk));
+    stand.act(Act::Board(3, 1));
+    stand.act(Act::Travel(3, drive));
+    stand.act(Act::Park(3, place));
 
     // Assert
-    let drivers = letters.iter().filter_map(|letter| match &letter.message {
-        ServerMessage::Cars(Cars { cars }) => Some(cars[0].driver),
-        _ => None,
-    });
-    let rammed = letters.iter().filter_map(|letter| match &letter.message {
-        ServerMessage::Rammed(rammed) => Some((letter.to, rammed.by, rammed.target)),
-        _ => None,
-    });
-    assert_eq!(Vec::from_iter(drivers), [3, 0]);
-    assert_eq!(Vec::from_iter(rammed), [(To::One(leader), 3 - leader, 3)]);
+    let drivers = Vec::from_iter(stand.cars().iter().map(|car| car.driver));
+    assert_eq!(drivers, [3, 0]);
 }
 
 #[test]
@@ -1095,41 +968,33 @@ fn arenas_have_enough_places_and_scattered_cars_and_scooters() {
 }
 
 #[test]
-fn drover_takes_all_bots_and_people_get_them_only_while_it_is_silent() {
+fn bots_play_the_battle_to_the_end_by_themselves() {
     // Arrange
-    let mut stand = Stand::new(6);
-    stand.join();
-    stand.battle.drive(0.0);
-    stand.pass(GATHERING);
-    let awake = |stand: &mut Stand| stand.say(DROVER, ClientMessage::Lead(Lead { bots: Vec::new() }));
-    awake(&mut stand);
-    let count = |stand: &mut Stand| Vec::from_iter(stand.herds().into_iter().map(|(id, bots)| (id, bots.len())));
-
-    // Act
-    stand.pass(REVISION);
-    let silent = {
-        count(&mut stand);
-        stand.pass(REVISION);
-        count(&mut stand)
+    let settings = Settings {
+        fighters: 20,
+        ..Settings::default()
     };
-    awake(&mut stand);
-    stand.pass(REVISION);
-    let back = count(&mut stand);
-
-    // Assert
-    assert_eq!(silent, [(1, 5), (DROVER, 0)]);
-    assert_eq!(back, [(1, 0), (DROVER, 5)]);
-}
-
-#[test]
-fn second_drover_is_not_welcome() {
-    // Arrange
-    let mut stand = Stand::new(6);
-    stand.join();
+    let mut battle = Battle::new(5, &ARENAS[0], 0.0, settings, LIMITS, 50);
+    let person = battle.join("", 0.0).unwrap().id;
+    let mut now = GATHERING;
+    battle.step(now);
+    battle.leave(person, now);
 
     // Act
-    let welcomes = [0.0, 0.0].map(|now| stand.battle.drive(now).map(|welcome| welcome.id));
+    while battle.is_on() && now < 1e6 {
+        now += 1000.0 / 60.0;
+        battle.step(now);
+    }
+    let letters = battle.mail();
 
     // Assert
-    assert_eq!(welcomes, [Some(DROVER), None]);
+    let count = |suits: fn(&ServerMessage) -> bool| letters.iter().filter(|letter| suits(&letter.message)).count();
+    let shot = letters
+        .iter()
+        .filter(|letter| matches!(&letter.message, ServerMessage::Died(died) if died.by != 0));
+    assert_eq!((battle.phase, battle.alive().len()), (Phase::Over, 1));
+    assert!(shot.count() >= 10);
+    assert!(count(|message| matches!(message, ServerMessage::Fired(_))) > 500);
+    assert!(count(|message| matches!(message, ServerMessage::Lifted(_))) > 20);
+    assert!((200_000.0..450_000.0).contains(&(now - GATHERING)), "{now}");
 }

@@ -3,8 +3,7 @@ use std::io::IsTerminal;
 use anyhow::{Context, Result};
 use axum::serve::ListenerExt;
 use spb_server::config::Config;
-use spb_server::drover;
-use spb_server::http::{Doors, doors};
+use spb_server::http::router;
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
 use tracing::{info, warn};
@@ -25,17 +24,9 @@ async fn main() -> Result<()> {
             warn!(%error, "не выключить задержку отправки");
         }
     });
-    let Doors { play, drive } = doors(&config);
-    if let Some(program) = config.drover {
-        let private = TcpListener::bind(config.drove)
-            .await
-            .with_context(|| format!("не занять {}", config.drove))?;
-        tokio::spawn(async move { axum::serve(private, drive).await });
-        tokio::spawn(drover::keep(program, config.drove));
-    }
     let mut terminate = signal(SignalKind::terminate())?;
     tokio::select! {
-        result = axum::serve(listener, play) => result?,
+        result = axum::serve(listener, router(&config)) => result?,
         _ = tokio::signal::ctrl_c() => {}
         _ = terminate.recv() => {}
     }

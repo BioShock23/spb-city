@@ -14,6 +14,11 @@ impl Dice {
         mixed ^ (mixed >> 31)
     }
 
+    /// Зерно для другой случайности.
+    pub fn seed(&mut self) -> u64 {
+        self.roll()
+    }
+
     /// Число от 0 до 1, единица не выпадает.
     pub fn share(&mut self) -> f32 {
         (self.roll() >> 40) as f32 / (1_u64 << 24) as f32
@@ -21,6 +26,15 @@ impl Dice {
 
     pub fn between(&mut self, from: f32, to: f32) -> f32 {
         from + (to - from) * self.share()
+    }
+
+    pub fn happens(&mut self, share: f32) -> bool {
+        self.share() < share
+    }
+
+    /// 1 или -1.
+    pub fn side(&mut self) -> f32 {
+        if self.happens(0.5) { -1.0 } else { 1.0 }
     }
 
     pub fn index(&mut self, count: usize) -> usize {

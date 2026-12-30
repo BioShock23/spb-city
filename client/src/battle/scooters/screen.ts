@@ -1,7 +1,7 @@
 import { createMeter } from '../../ui/meter.ts';
 import { createMapPlace } from '../../shared/map-place.ts';
 import type { Viewer } from '../../shared/map-place.ts';
-import type { Point } from '../bots/ground.ts';
+import type { Point } from '../../shared/point.ts';
 
 const COLOR = '#5fd9e6';
 const LOW = 0.2;

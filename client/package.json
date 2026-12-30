@@ -4,8 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.ts",
-    "build:drover": "node scripts/build-drover.ts",
-    "bake": "node --import ./scripts/glsl-hook.ts scripts/bake-obstacles.ts",
+    "bake": "node --import ./scripts/glsl-hook.ts scripts/bake-fields.ts",
     "serve": "node scripts/serve.ts",
     "start": "npm run build && npm run serve",
     "check": "tsc",

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { inviteLink, otherSide } from '../../src/battle/story/passage.ts';
 import { campPlace, chooseScreen, describeNews, describeTable, formatClock, lookAt, plural, wayBack } from '../../src/battle/story/rules.ts';
-import type { Point } from '../../src/battle/bots/ground.ts';
+import type { Point } from '../../src/shared/point.ts';
 import type { ScreenFacts, ScreenName } from '../../src/battle/story/rules.ts';
 import type { Phase, Round } from '../../src/net/protocol.ts';
 

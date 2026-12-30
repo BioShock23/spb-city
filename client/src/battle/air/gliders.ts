@@ -4,7 +4,7 @@ import { headingOf } from '../../shared/heading.ts';
 import { clamp } from '../../shared/math.ts';
 import { approach } from '../../shared/smoothing.ts';
 import type { Mover } from '../../shared/heading.ts';
-import type { Point } from '../bots/ground.ts';
+import type { Point } from '../../shared/point.ts';
 
 /** кто рядом: игрок, сосед или бот */
 export interface Flyer extends Point, Mover {

@@ -1,4 +1,4 @@
-// Создано из данных города командой node client/scripts/arenas.ts, руками не править.
+// Создано из данных города командой node client/scripts/arenas.ts, руками не править. После неё нужна npm run bake.
 #![allow(clippy::approx_constant)]
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -10,10 +10,11 @@ pub enum Kind {
 }
 
 /// Место боя. y растёт на север, курс считается от севера по часовой стрелке.
-#[derive(Debug)]
 pub struct Arena {
     pub name: &'static str,
     pub kind: Kind,
+    /// Карта места для ботов, её читает battle/bots/field.rs.
+    pub field: &'static [u8],
     pub center: (f32, f32),
     /// Радиус первого круга.
     pub radius: f32,
@@ -29,6 +30,7 @@ pub const ARENAS: &[Arena] = &[
     Arena {
         name: "Сенная площадь",
         kind: Kind::Center,
+        field: include_bytes!("../fields/00.bin"),
         center: (151.0, -1287.0),
         radius: 600.0,
         spots: &[
@@ -193,6 +195,7 @@ pub const ARENAS: &[Arena] = &[
     Arena {
         name: "Невский и Казанский",
         kind: Kind::Center,
+        field: include_bytes!("../fields/01.bin"),
         center: (569.0, -507.0),
         radius: 600.0,
         spots: &[
@@ -357,6 +360,7 @@ pub const ARENAS: &[Arena] = &[
     Arena {
         name: "Литейный проспект",
         kind: Kind::Center,
+        field: include_bytes!("../fields/02.bin"),
         center: (1823.0, 50.0),
         radius: 600.0,
         spots: &[
@@ -521,6 +525,7 @@ pub const ARENAS: &[Arena] = &[
     Arena {
         name: "Петроградская сторона",
         kind: Kind::Center,
+        field: include_bytes!("../fields/03.bin"),
         center: (-351.0, 2724.0),
         radius: 600.0,
         spots: &[
@@ -685,6 +690,7 @@ pub const ARENAS: &[Arena] = &[
     Arena {
         name: "Васильевский остров",
         kind: Kind::Center,
+        field: include_bytes!("../fields/04.bin"),
         center: (-2108.0, 384.0),
         radius: 600.0,
         spots: &[
@@ -849,6 +855,7 @@ pub const ARENAS: &[Arena] = &[
     Arena {
         name: "Коломна",
         kind: Kind::Center,
+        field: include_bytes!("../fields/05.bin"),
         center: (-1439.0, -1844.0),
         radius: 600.0,
         spots: &[
@@ -1013,6 +1020,7 @@ pub const ARENAS: &[Arena] = &[
     Arena {
         name: "Владимирская площадь",
         kind: Kind::Center,
+        field: include_bytes!("../fields/06.bin"),
         center: (1796.0, -1287.0),
         radius: 600.0,
         spots: &[
@@ -1177,6 +1185,7 @@ pub const ARENAS: &[Arena] = &[
     Arena {
         name: "Исаакиевская площадь",
         kind: Kind::Center,
+        field: include_bytes!("../fields/07.bin"),
         center: (-491.0, -897.0),
         radius: 600.0,
         spots: &[
@@ -1341,6 +1350,7 @@ pub const ARENAS: &[Arena] = &[
     Arena {
         name: "Комендантская площадь",
         kind: Kind::District,
+        field: include_bytes!("../fields/08.bin"),
         center: (-3167.0, 7682.0),
         radius: 600.0,
         spots: &[
@@ -1505,6 +1515,7 @@ pub const ARENAS: &[Arena] = &[
     Arena {
         name: "Проспект Просвещения",
         kind: Kind::District,
+        field: include_bytes!("../fields/09.bin"),
         center: (1015.0, 12529.0),
         radius: 600.0,
         spots: &[
@@ -1669,6 +1680,7 @@ pub const ARENAS: &[Arena] = &[
     Arena {
         name: "Мурино",
         kind: Kind::District,
+        field: include_bytes!("../fields/10.bin"),
         center: (6480.0, 13309.0),
         radius: 600.0,
         spots: &[
@@ -1833,6 +1845,7 @@ pub const ARENAS: &[Arena] = &[
     Arena {
         name: "Приморская",
         kind: Kind::District,
+        field: include_bytes!("../fields/11.bin"),
         center: (-5398.0, 607.0),
         radius: 600.0,
         spots: &[
@@ -1997,6 +2010,7 @@ pub const ARENAS: &[Arena] = &[
     Arena {
         name: "Московская площадь",
         kind: Kind::District,
+        field: include_bytes!("../fields/12.bin"),
         center: (346.0, -9755.0),
         radius: 600.0,
         spots: &[
@@ -2161,6 +2175,7 @@ pub const ARENAS: &[Arena] = &[
     Arena {
         name: "Купчино",
         kind: Kind::District,
+        field: include_bytes!("../fields/13.bin"),
         center: (4193.0, -10590.0),
         radius: 600.0,
         spots: &[
@@ -2325,6 +2340,7 @@ pub const ARENAS: &[Arena] = &[
     Arena {
         name: "Кудрово",
         kind: Kind::District,
+        field: include_bytes!("../fields/14.bin"),
         center: (10495.0, -4351.0),
         radius: 600.0,
         spots: &[
@@ -2489,6 +2505,7 @@ pub const ARENAS: &[Arena] = &[
     Arena {
         name: "Петропавловская крепость",
         kind: Kind::Tight,
+        field: include_bytes!("../fields/15.bin"),
         center: (39.0, 1242.0),
         radius: 210.0,
         spots: &[
@@ -2558,6 +2575,7 @@ pub const ARENAS: &[Arena] = &[
     Arena {
         name: "Апраксин двор",
         kind: Kind::Tight,
+        field: include_bytes!("../fields/16.bin"),
         center: (736.0, -953.0),
         radius: 200.0,
         spots: &[
@@ -2627,6 +2645,7 @@ pub const ARENAS: &[Arena] = &[
     Arena {
         name: "Новая Голландия",
         kind: Kind::Tight,
+        field: include_bytes!("../fields/17.bin"),
         center: (-1522.0, -1064.0),
         radius: 180.0,
         spots: &[
@@ -2696,6 +2715,7 @@ pub const ARENAS: &[Arena] = &[
     Arena {
         name: "Красный треугольник",
         kind: Kind::Tight,
+        field: include_bytes!("../fields/18.bin"),
         center: (-2052.0, -3292.0),
         radius: 210.0,
         spots: &[
@@ -2765,6 +2785,7 @@ pub const ARENAS: &[Arena] = &[
     Arena {
         name: "Кресты",
         kind: Kind::Tight,
+        field: include_bytes!("../fields/19.bin"),
         center: (2799.0, 1777.0),
         radius: 200.0,
         spots: &[

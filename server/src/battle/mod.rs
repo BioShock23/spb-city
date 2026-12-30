@@ -1,6 +1,6 @@
 mod bags;
+mod bots;
 mod garage;
-mod herds;
 mod names;
 mod plane;
 mod ring;
@@ -11,27 +11,26 @@ mod tests;
 mod tour;
 
 pub use crate::battle::tour::Tour;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use crate::arenas::Arena;
 use crate::battle::bags::Bags;
+use crate::battle::bots::{Act, Bots, View};
 use crate::battle::garage::Garage;
-use crate::battle::herds::{Fit, Shepherd, choose};
 use crate::battle::names::NAMES;
 use crate::battle::plane::{Route, passenger};
 use crate::battle::ring::{Ring, circle_at};
 use crate::battle::scooters::Scooters;
 use crate::protocol::{
-    Bags as BagList, Board, Bot, BotBoard, BotLift, BotPack, BotPark, BotShot, Cars, Circle, City, ClientMessage,
-    Crates as CrateList, Daytime, Died, Fired, Heal, Healed, Herd, Lead, Left, Lift, Lifted, Mode, Motion, Mount, Pack,
-    Park, Parked, Person, Phase, Placed, PlayerId, Rammed, Round, Scene, Scooter, Scooters as ScooterList,
-    ServerMessage, Shot, Struck, Weapon, Weather, Welcome,
+    Bags as BagList, Board, Cars, Circle, City, ClientMessage, Crates as CrateList, Daytime, Died, Fired, Heal, Healed,
+    Left, Lift, Lifted, Mode, Motion, Mount, Pack, Park, Parked, Person, Phase, Placed, PlayerId, Rammed, Round, Scene,
+    Scooter, Scooters as ScooterList, ServerMessage, Shot, Struck, Weapon, Weather, Welcome, Zone,
 };
 use crate::random::Dice;
-use crate::scenario::{DROVER, Letter, Mail, Scenario, To};
+use crate::scenario::{Letter, Mail, Scenario, To};
 use crate::world::{Limits, World};
 
-/// В бою видно всех: ведущий обязан слышать своих ботов на другом краю круга.
+/// В бою видно всех.
 const ACROSS: f32 = 5000.0;
 const GATHERING: f64 = 300_000.0;
 const NEWCOMER: f64 = 30_000.0;
@@ -43,8 +42,6 @@ const CAMP: f32 = 25.0;
 const PLANE_MERCY: f64 = 15_000.0;
 const GLIDE_MERCY: f64 = 120_000.0;
 const BITE: f64 = 1000.0;
-const REVISION: f64 = 2000.0;
-const SILENT: f64 = 3000.0;
 const PAST: f64 = 1000.0;
 const HEALING: u8 = 50;
 const HEALING_REST: f64 = 2500.0;
@@ -75,6 +72,8 @@ pub struct Settings {
     /// Во сколько раз быстрее летит самолёт.
     pub haste: f64,
     pub fighters: usize,
+    /// Без этого боты стоят на месте: так проверяют правила боя.
+    pub bots_think: bool,
 }
 
 impl Default for Settings {
@@ -83,6 +82,7 @@ impl Default for Settings {
             pace: 1.0,
             haste: 1.0,
             fighters: 20,
+            bots_think: true,
         }
     }
 }
@@ -100,8 +100,6 @@ struct Fighter {
     supplies: u16,
     healed: u16,
     rested: f64,
-    /// Кто ведёт бота, 0 у людей и у выбывших.
-    leader: PlayerId,
 }
 
 impl Fighter {
@@ -117,7 +115,6 @@ impl Fighter {
             supplies: 0,
             healed: 0,
             rested: 0.0,
-            leader: 0,
         }
     }
 }
@@ -148,9 +145,7 @@ pub struct Battle {
     opened: f64,
     finished: f64,
     bite: f64,
-    revision: f64,
-    /// Когда погонщик в последний раз отзывался.
-    drover: Option<f64>,
+    bots: Option<Bots>,
     /// Сколько бойцов вылетело. Ушедшие потом не вычитаются.
     total: usize,
     told: Option<Round>,
@@ -193,8 +188,7 @@ impl Battle {
             opened: 0.0,
             finished: 0.0,
             bite: 0.0,
-            revision: 0.0,
-            drover: None,
+            bots: None,
             total: 0,
             told: None,
             mail: Mail::default(),
@@ -280,7 +274,15 @@ impl Battle {
         self.total = self.fighters.len();
         self.opened = flight.until;
         self.phase = Phase::Flight;
-        self.revise_herds(at);
+        if self.settings.bots_think {
+            let ids = self
+                .fighters
+                .iter()
+                .filter(|(_, fighter)| fighter.bot)
+                .map(|(&id, _)| id);
+            let seed = self.dice.seed();
+            self.bots = Some(Bots::new(self.arena, &self.bags.crates(), ids, at, seed));
+        }
     }
 
     fn call_bots(&mut self) {
@@ -298,14 +300,58 @@ impl Battle {
         }
     }
 
-    /// Боты, которые ещё не прыгнули, летят вместе с самолётом.
-    fn carry_bots(&mut self, now: f64) {
+    /// Круг, каким его видят боты: до перестрелки он ещё не сжимается.
+    fn view(&self, now: f64) -> View<'_> {
         let flight = self.route.flight(self.opened - self.route.lasts());
-        for (&id, _) in self.fighters.iter().filter(|(_, fighter)| fighter.bot && !fighter.out) {
-            if self.is_aboard(id) {
-                self.world.put(id, passenger(&flight, now, now - PAST));
+        let zone = if self.phase == Phase::Fight {
+            self.ring.zone(self.opened, now)
+        } else {
+            let zone = self.ring.calm(flight.until);
+            Zone {
+                to: zone.from.clone(),
+                ..zone
             }
+        };
+        let people = self.fighters.iter().filter(|(_, fighter)| !fighter.bot && !fighter.out);
+        View {
+            now,
+            flight,
+            circle: circle_at(&zone, now),
+            zone,
+            cars: self.garage.cars(),
+            people: people
+                .filter_map(|(&id, _)| Some((id, self.world.motion(id)?)))
+                .collect(),
         }
+    }
+
+    fn move_bots(&mut self, now: f64) {
+        let Some(mut bots) = self.bots.take() else { return };
+        let acts = bots.step(&self.view(now));
+        self.bots = Some(bots);
+        for act in acts {
+            self.act(act, now);
+        }
+    }
+
+    /// Боты живут по тем же правилам, что и люди.
+    fn act(&mut self, act: Act, now: f64) {
+        match act {
+            Act::Travel(id, motion) => self.travel(id, motion, now),
+            Act::Shoot(id, shot) => self.shoot(id, shot, now),
+            Act::Lift(id, lift) => self.lift(id, &lift, now),
+            Act::Board(id, number) => self.board(id, number, now),
+            Act::Park(id, place) => self.park(id, &place),
+        }
+    }
+
+    /// Боты слышат выстрел и смотрят, кто стрелял.
+    fn alarm_bots(&mut self, id: PlayerId, shot: &Shot, now: f64) {
+        let Some(mut bots) = self.bots.take() else { return };
+        if let Some(motion) = self.world.motion(id) {
+            bots.hear(&self.view(now), id, motion.into(), shot);
+        }
+        self.bots = Some(bots);
     }
 
     fn mode(&self, id: PlayerId) -> Mode {
@@ -368,6 +414,7 @@ impl Battle {
         let Some(harmed) = self.world.shoot(id, &shot, now) else {
             return;
         };
+        self.alarm_bots(id, &shot, now);
         let Shot { weapon, quiet, rays } = shot;
         if let Some(fighter) = self.fighters.get_mut(&id) {
             fighter.weapon = weapon;
@@ -390,6 +437,9 @@ impl Battle {
     }
 
     fn strike(&mut self, victim: PlayerId, by: PlayerId, left: u8) {
+        if let Some(bots) = &mut self.bots {
+            bots.wound(victim, left);
+        }
         self.mail
             .send(To::One(victim), ServerMessage::Struck(Struck { by, left }));
     }
@@ -436,13 +486,16 @@ impl Battle {
         now - self.opened < mercy / self.settings.pace
     }
 
-    /// Боец выбывает: место, оружие на земле, машина на дороге, а его боты достаются другим.
+    /// Боец выбывает: место, оружие на земле, машина на дороге.
     fn fall(&mut self, id: PlayerId, by: PlayerId, weapon: Weapon, now: f64) {
         let place = self.alive().len() as u8;
         let Some(fighter) = self.fighters.get_mut(&id).filter(|fighter| !fighter.out) else {
             return;
         };
         fighter.out = true;
+        if let Some(bots) = &mut self.bots {
+            bots.drop(id);
+        }
         let kills = fighter.kills;
         let mut pack = std::mem::take(&mut fighter.pack);
         if pack.weapons.is_empty() && fighter.weapon != Weapon::Empty {
@@ -470,7 +523,6 @@ impl Battle {
         if let [winner] = self.alive()[..] {
             self.crown(winner, now);
         }
-        self.revise_herds(now);
     }
 
     fn crown(&mut self, winner: PlayerId, now: f64) {
@@ -532,11 +584,14 @@ impl Battle {
             fighter.pack.weapons.retain(|&weapon| weapon != left);
             fighter.supplies += u16::from(got.kits);
         }
-        let to = if got.is_empty() {
-            To::One(self.owner(id))
-        } else {
-            To::All
-        };
+        let carried = self
+            .bots
+            .as_mut()
+            .and_then(|bots| bots.lifted(id, *number, &got, left, now));
+        if let Some(pack) = carried {
+            self.carry(id, pack);
+        }
+        let to = if got.is_empty() { To::One(id) } else { To::All };
         self.mail.send(
             to,
             ServerMessage::Lifted(Lifted {
@@ -554,7 +609,7 @@ impl Battle {
         if let Some(car) = place.and_then(|place| self.garage.board(id, number, place)) {
             self.show_car(To::All, car);
         } else if let Some(car) = self.garage.find(number).cloned() {
-            self.show_car(To::One(self.owner(id)), car);
+            self.show_car(To::One(id), car);
         }
     }
 
@@ -578,86 +633,6 @@ impl Battle {
         if let Some(scooter) = self.scooters.dismount(id, place) {
             self.show_scooter(To::All, scooter);
         }
-    }
-
-    fn leads(&self, id: PlayerId, bot: PlayerId) -> bool {
-        id != 0 && self.fighters.get(&bot).is_some_and(|bot| bot.leader == id)
-    }
-
-    /// Чей браузер двигает этого бойца.
-    fn owner(&self, id: PlayerId) -> PlayerId {
-        self.fighters
-            .get(&id)
-            .filter(|fighter| fighter.bot)
-            .map_or(id, |bot| bot.leader)
-    }
-
-    fn shepherds(&self, now: f64) -> Vec<Shepherd> {
-        let people = self.fighters.iter().filter(|(_, fighter)| !fighter.bot);
-        people
-            .map(|(&id, fighter)| {
-                let (x, y) = self
-                    .world
-                    .motion(id)
-                    .map_or(self.arena.center, |motion| (motion.x, motion.y));
-                let fit = match (self.world.silence(id, now) > SILENT, fighter.out) {
-                    (true, _) => Fit::Silent,
-                    (false, true) => Fit::Watching,
-                    (false, false) => Fit::Playing,
-                };
-                Shepherd { id, x, y, fit, bots: 0 }
-            })
-            .collect()
-    }
-
-    fn is_driven(&self, now: f64) -> bool {
-        self.drover.is_some_and(|heard| now - heard <= SILENT)
-    }
-
-    /// Всех ботов ведёт погонщик, а пока его нет, ближайшие люди. Рассказывает всем, у кого список изменился.
-    fn revise_herds(&mut self, now: f64) {
-        self.revision = now + REVISION;
-        let mut people = self.shepherds(now);
-        let driven = self.is_driven(now);
-        let mut changed = BTreeSet::new();
-        let bots = self.fighters.iter().filter(|(_, fighter)| fighter.bot);
-        for bot in Vec::from_iter(bots.map(|(&id, _)| id)) {
-            let place = self.world.motion(bot).filter(|motion| motion.mode != Mode::Plane);
-            let place = place.map(|motion| (motion.x, motion.y));
-            let Fighter { out, leader, .. } = self.fighters[&bot];
-            let next = match (out, driven) {
-                (true, _) => None,
-                (false, true) => Some(DROVER),
-                (false, false) => choose(place, leader, &people),
-            };
-            let next = next.unwrap_or(0);
-            if let Some(person) = people.iter_mut().find(|person| person.id == next) {
-                person.bots += 1;
-            }
-            if next != leader {
-                changed.extend([leader, next]);
-                self.fighters.entry(bot).and_modify(|fighter| fighter.leader = next);
-            }
-        }
-        for id in changed {
-            if self.fighters.contains_key(&id) || (id == DROVER && self.drover.is_some()) {
-                self.tell_herd(id, now);
-            }
-        }
-    }
-
-    fn tell_herd(&mut self, id: PlayerId, now: f64) {
-        let led = self.fighters.iter().filter(|(_, fighter)| fighter.leader == id);
-        let bots = led.filter_map(|(&bot, _)| {
-            Some(Bot {
-                id: bot,
-                health: self.world.level(bot, now),
-                motion: self.world.motion(bot)?.clone(),
-                pack: self.fighters[&bot].pack.clone(),
-            })
-        });
-        let herd = Herd { bots: bots.collect() };
-        self.mail.send(To::One(id), ServerMessage::Herd(herd));
     }
 
     /// Что стоит на поле: машины, самокаты и ящики.
@@ -688,6 +663,11 @@ impl Battle {
 }
 
 impl Scenario for Battle {
+    /// Боты ходят чаще, чем уходят снимки: так ровнее их шаги и точнее стрельба.
+    fn beats(&self) -> u32 {
+        3
+    }
+
     fn join(&mut self, name: &str, now: f64) -> Option<Welcome> {
         if self.phase != Phase::Gathering {
             return None;
@@ -705,27 +685,7 @@ impl Scenario for Battle {
         Some(self.welcome(id, people, now))
     }
 
-    fn drive(&mut self, now: f64) -> Option<Welcome> {
-        if self.drover.replace(now).is_some() {
-            return None;
-        }
-        let round = self.round(now);
-        self.mail.send(To::One(DROVER), ServerMessage::Round(round));
-        self.show_field(DROVER);
-        if self.is_on() {
-            self.revise_herds(now);
-        }
-        Some(self.welcome(DROVER, self.world.people(), now))
-    }
-
     fn leave(&mut self, id: PlayerId, now: f64) {
-        if id == DROVER {
-            self.drover = None;
-            if self.is_on() {
-                self.revise_herds(now);
-            }
-            return;
-        }
         if self.is_on() {
             self.fall(id, 0, Weapon::Empty, now);
         }
@@ -736,8 +696,6 @@ impl Scenario for Battle {
         self.mail.send(To::All, ServerMessage::Left(Left { id }));
         if self.phase == Phase::Gathering {
             self.hurry_up(now);
-        } else {
-            self.revise_herds(now);
         }
         self.tell_round(now);
     }
@@ -749,9 +707,11 @@ impl Scenario for Battle {
             ClientMessage::Harm(harm) => self.harm(id, harm.left, now),
             ClientMessage::Ram(ram) => {
                 if self.is_on() && self.world.rams(id, &ram, now) {
-                    let owner = self.owner(ram.target);
-                    self.mail
-                        .send(To::One(owner), ServerMessage::Rammed(Rammed::from(id, ram)));
+                    let rammed = Rammed::from(id, ram);
+                    if let Some(bots) = &mut self.bots {
+                        bots.shove(&rammed);
+                    }
+                    self.mail.send(To::One(rammed.target), ServerMessage::Rammed(rammed));
                 }
             }
             ClientMessage::Ready(ready) if self.phase == Phase::Gathering => {
@@ -767,23 +727,6 @@ impl Scenario for Battle {
             ClientMessage::Heal(Heal { amount }) if self.is_on() => self.heal(id, amount, now),
             ClientMessage::Lift(lift) => self.lift(id, &lift, now),
             ClientMessage::Pack(pack) => self.carry(id, pack),
-            ClientMessage::Lead(Lead { bots }) => {
-                if id == DROVER && self.drover.is_some() {
-                    self.drover = Some(now);
-                }
-                for step in bots {
-                    if self.leads(id, step.id) {
-                        self.travel(step.id, step.motion, now);
-                    }
-                }
-            }
-            ClientMessage::BotShoot(BotShot { id: bot, shot }) if self.leads(id, bot) => self.shoot(bot, shot, now),
-            ClientMessage::BotLift(BotLift { id: bot, lift }) if self.leads(id, bot) => self.lift(bot, &lift, now),
-            ClientMessage::BotPack(BotPack { id: bot, pack }) if self.leads(id, bot) => self.carry(bot, pack),
-            ClientMessage::BotBoard(BotBoard { id: bot, number }) if self.leads(id, bot) => {
-                self.board(bot, number, now);
-            }
-            ClientMessage::BotPark(BotPark { id: bot, place }) if self.leads(id, bot) => self.park(bot, &place),
             _ => {}
         }
         self.tell_round(now);
@@ -802,10 +745,7 @@ impl Scenario for Battle {
             self.bite += BITE;
         }
         if self.is_on() {
-            self.carry_bots(now);
-            if now >= self.revision {
-                self.revise_herds(now);
-            }
+            self.move_bots(now);
         }
         self.tell_round(now);
     }

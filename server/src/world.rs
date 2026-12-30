@@ -246,11 +246,6 @@ impl World {
         self.players.get(&id)?.motion.as_ref()
     }
 
-    /// Давно ли игрок рассказывал о себе.
-    pub fn silence(&self, id: PlayerId, now: f64) -> f64 {
-        self.players.get(&id).map_or(f64::INFINITY, |player| now - player.heard)
-    }
-
     /// Ставит игрока туда, куда решил сервер.
     pub fn put(&mut self, id: PlayerId, motion: Motion) {
         if let Some(player) = self.players.get_mut(&id) {
@@ -380,15 +375,6 @@ impl World {
         near.truncate(self.limits.neighbors);
         near.into_iter()
             .map(|(_, id, motion)| self.neighbor(id, motion, now))
-            .collect()
-    }
-
-    /// Все, кого можно увидеть, где бы они ни были.
-    pub fn crowd(&self, now: f64) -> Vec<Neighbor> {
-        self.players
-            .iter()
-            .filter_map(|(&id, player)| Some((id, player.visible().or_else(|| player.body(now))?)))
-            .map(|(id, motion)| self.neighbor(id, motion, now))
             .collect()
     }
 

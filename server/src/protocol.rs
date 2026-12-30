@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 19;
+pub const VERSION: u16 = 20;
 
 pub type PlayerId = u16;
 
@@ -195,32 +195,6 @@ record!(
         left: Weapon
     }
 );
-record!(BotStep {
-    id: PlayerId,
-    motion: Motion
-});
-record!(Lead { bots: Vec<BotStep> });
-record!(BotShot {
-    id: PlayerId,
-    shot: Shot
-});
-record!(BotLift {
-    id: PlayerId,
-    lift: Lift
-});
-record!(BotPack {
-    id: PlayerId,
-    pack: Pack
-});
-record!(BotBoard {
-    id: PlayerId,
-    number: u8
-});
-record!(BotPark {
-    id: PlayerId,
-    place: Park
-});
-
 record!(Person {
     id: PlayerId,
     name: String,
@@ -398,16 +372,6 @@ record!(
     }
 );
 record!(Crates { crates: Vec<Stock> });
-record!(Bot {
-    id: PlayerId,
-    health: u8,
-    motion: Motion,
-    pack: Pack
-});
-record!(
-    /// Полный список ботов, которых ведёт этот браузер.
-    Herd { bots: Vec<Bot> }
-);
 record!(Healed { left: u8 });
 record!(Refused { reason: Reason });
 
@@ -450,13 +414,7 @@ messages!(ClientMessage {
     14 => Park(Park),
     15 => Heal(Heal),
     16 => Lift(Lift),
-    17 => Lead(Lead),
-    18 => BotShoot(BotShot),
-    19 => BotLift(BotLift),
-    20 => BotBoard(BotBoard),
-    21 => BotPark(BotPark),
     22 => Pack(Pack),
-    23 => BotPack(BotPack),
     24 => Mount(Mount),
     25 => Dismount(Park),
 });
@@ -482,7 +440,6 @@ messages!(ServerMessage {
     18 => Placed(Placed),
     19 => Cars(Cars),
     20 => Bags(Bags),
-    21 => Herd(Herd),
     22 => Healed(Healed),
     23 => Lifted(Lifted),
     24 => Scooters(Scooters),

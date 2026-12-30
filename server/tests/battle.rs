@@ -4,10 +4,10 @@ use std::time::Duration;
 use futures_util::{SinkExt, StreamExt};
 use spb_server::battle::Settings;
 use spb_server::config::Config;
-use spb_server::http::{Doors, doors};
+use spb_server::http::router;
 use spb_server::protocol::{
-    Board, BotStep, ClientMessage, Game, Hello, Lead, Mode, Motion, Parked, Phase, PlayerId, Ray, Ready, Reason, Round,
-    ServerMessage, Shot, Stance, VERSION, Weapon, Welcome,
+    Board, ClientMessage, Game, Hello, Mode, Motion, Parked, Phase, PlayerId, Ray, Ready, Reason, Round, ServerMessage,
+    Shot, Stance, VERSION, Weapon, Welcome,
 };
 use spb_server::wire::Angle;
 use spb_server::world::Limits;
@@ -21,13 +21,10 @@ const PATIENCE: Duration = Duration::from_secs(5);
 
 /// Сбор проходит за доли секунды, самолёт пролетает за полсекунды.
 async fn start(players: usize, fighters: usize) -> SocketAddr {
-    start_driven(players, fighters).await.0
+    start_battles(players, fighters, false).await
 }
 
-/// Второй адрес для погонщика.
-async fn start_driven(players: usize, fighters: usize) -> (SocketAddr, SocketAddr) {
-    let private = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let drove = private.local_addr().unwrap();
+async fn start_battles(players: usize, fighters: usize, bots_think: bool) -> SocketAddr {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     let config = Config {
@@ -43,14 +40,11 @@ async fn start_driven(players: usize, fighters: usize) -> (SocketAddr, SocketAdd
             pace: 20.0,
             haste: 60.0,
             fighters,
+            bots_think,
         },
-        drover: None,
-        drove,
     };
-    let Doors { play, drive } = doors(&config);
-    tokio::spawn(async move { axum::serve(listener, play).await });
-    tokio::spawn(async move { axum::serve(private, drive).await });
-    (address, drove)
+    tokio::spawn(async move { axum::serve(listener, router(&config)).await });
+    address
 }
 
 struct Client {
@@ -60,13 +54,7 @@ struct Client {
 
 impl Client {
     async fn greet(address: SocketAddr, game: Game) -> (Self, ServerMessage) {
-        let mut client = Self::knock(format!("ws://{address}/play"), game).await;
-        let answer = client.next().await;
-        (client, answer)
-    }
-
-    async fn knock(url: String, game: Game) -> Self {
-        let (socket, _) = connect_async(url).await.unwrap();
+        let (socket, _) = connect_async(format!("ws://{address}/play")).await.unwrap();
         let mut client = Self { socket, id: 0 };
         let hello = Hello {
             version: VERSION,
@@ -74,17 +62,8 @@ impl Client {
             game,
         };
         client.send(ClientMessage::Hello(hello)).await;
-        client
-    }
-
-    /// Погонщик: ждёт боя, поэтому приветствие приходит не сразу.
-    async fn drover(drove: SocketAddr) -> Self {
-        Self::knock(format!("ws://{drove}/drive"), Game::Battle).await
-    }
-
-    async fn welcome(&mut self) {
-        self.find(|message| matches!(message, ServerMessage::Welcome(_)).then_some(()))
-            .await;
+        let answer = client.next().await;
+        (client, answer)
     }
 
     async fn enter(address: SocketAddr, game: Game) -> (Self, Welcome) {
@@ -174,16 +153,6 @@ impl Client {
     async fn place(&mut self, player: PlayerId) -> (u8, u8) {
         self.find(|message| match message {
             ServerMessage::Placed(placed) if placed.id == player => Some((placed.place, placed.kills)),
-            _ => None,
-        })
-        .await
-    }
-
-    async fn herd(&mut self, count: usize) -> Vec<PlayerId> {
-        self.find(|message| match message {
-            ServerMessage::Herd(herd) if herd.bots.len() == count => {
-                Some(herd.bots.into_iter().map(|bot| bot.id).collect())
-            }
             _ => None,
         })
         .await
@@ -291,106 +260,24 @@ async fn crowd_limit_is_one_for_all_rooms() {
 }
 
 #[tokio::test]
-async fn bots_of_the_leaver_are_led_by_the_one_who_stays() {
+async fn bots_jump_by_themselves_and_battle_closes_after_the_last_person() {
     // Arrange
-    let address = start(10, 20).await;
-    let mut first = Client::battle(address).await;
-    let mut second = Client::battle(address).await;
-    first.ready().await;
-    second.ready().await;
-    first.herd(9).await;
-    second.herd(9).await;
-    let leaver = first.id;
-
-    // Act
-    drop(first);
-    let place = second.place(leaver).await;
-    let bots = second.herd(18).await;
-    let step = |mode| {
-        ClientMessage::Lead(Lead {
-            bots: bots
-                .iter()
-                .map(|&id| BotStep {
-                    id,
-                    motion: motion(mode, 0.0, 0.0),
-                })
-                .collect(),
-        })
-    };
-    second.send(ClientMessage::Move(motion(Mode::Glide, 5.0, 0.0))).await;
-    second.send(step(Mode::Glide)).await;
-
-    // Assert
-    assert_eq!(place, (20, 0));
-    second.sees(bots[17], Mode::Glide).await;
-}
-
-#[tokio::test]
-async fn drover_leads_every_bot_and_everyone_sees_them_move() {
-    // Arrange
-    let (address, drove) = start_driven(10, 20).await;
-    let mut drover = Client::drover(drove).await;
-    let mut person = Client::battle(address).await;
-    drover.welcome().await;
+    let address = start_battles(10, 20, true).await;
+    let (mut person, _) = Client::enter(address, Game::Battle).await;
 
     // Act
     person.ready().await;
-    let bots = drover.herd(19).await;
-    let steps = bots.iter().map(|&id| BotStep {
-        id,
-        motion: motion(Mode::Glide, 0.0, 0.0),
-    });
-    drover.send(ClientMessage::Lead(Lead { bots: steps.collect() })).await;
-    person.send(ClientMessage::Move(motion(Mode::Glide, 5.0, 0.0))).await;
-
-    // Assert
-    person.sees(bots[18], Mode::Glide).await;
-    drover.sees(person.id, Mode::Glide).await;
-    assert_eq!(health(address).await, "{\"online\":1,\"battles\":1}");
-}
-
-#[tokio::test]
-async fn lost_drover_gives_bots_to_people_and_the_next_one_takes_them_back() {
-    // Arrange
-    let (address, drove) = start_driven(10, 20).await;
-    let mut drover = Client::drover(drove).await;
-    let mut person = Client::battle(address).await;
-    drover.welcome().await;
-    person.ready().await;
-    drover.herd(19).await;
-
-    // Act
-    drop(drover);
-    person.herd(19).await;
-    let mut next = Client::drover(drove).await;
-
-    // Assert
-    next.herd(19).await;
-    person.herd(0).await;
-}
-
-#[tokio::test]
-async fn battle_without_people_closes_and_frees_the_drover() {
-    // Arrange
-    let (address, drove) = start_driven(10, 20).await;
-    let mut drover = Client::drover(drove).await;
-    let person = Client::battle(address).await;
-    drover.welcome().await;
-
-    // Act
+    let flight = person.phase(Phase::Flight).await;
+    let bot = person.id + 19;
+    person.sees(bot, Mode::Fall).await;
+    let busy = health(address).await;
     drop(person);
-    let farewell = timeout(PATIENCE, async {
-        while let Some(Ok(message)) = drover.socket.next().await {
-            if message.is_close() {
-                return;
-            }
-        }
-    })
-    .await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
 
     // Assert
-    assert!(farewell.is_ok());
-    assert_eq!(health(address).await, "{\"online\":0,\"battles\":0}");
+    assert_eq!(flight.fighters, 20);
+    assert_eq!(busy, r#"{"online":1,"battles":1}"#);
+    assert_eq!(health(address).await, r#"{"online":0,"battles":0}"#);
 }
 
 /// Место боя случайное, а в тесных машин нет.

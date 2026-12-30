@@ -2,7 +2,7 @@ import { nearestInside } from './circle.ts';
 import type { CityMapKit } from '../../engine-hooks.ts';
 import type { Vec2 } from '../../engine/shared/math/vec3.ts';
 import type { Circle, Flight } from '../../net/protocol.ts';
-import type { Point } from '../bots/ground.ts';
+import type { Point } from '../../shared/point.ts';
 import type { PlanePlace } from '../round.ts';
 
 interface Stroke {

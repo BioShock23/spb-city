@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { decode, encode } from '../../src/net/protocol.ts';
-import type { Herd, Patrol, Snapshot } from '../../src/net/protocol.ts';
+import type { Patrol, Snapshot } from '../../src/net/protocol.ts';
 
 const examples = JSON.parse(readFileSync(new URL('../golden/net-protocol.json', import.meta.url), 'utf8'));
 const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString('hex');
@@ -43,12 +43,6 @@ test('Encode_BattleMessages_MatchServerBytes', () => {
     heal: { amount: 50 },
     lift: { number: 513, pack: PACK, left: 'mp9' },
     pack: PACK,
-    botpack: { id: 9, pack: PACK },
-    lead: { bots: [{ id: 9, motion: MOTION }] },
-    botshoot: { id: 9, shot: { weapon: 'mp9', rays: [RAY] } },
-    botlift: { id: 9, lift: { number: 513, pack: PACK, left: 'empty' } },
-    botboard: { id: 9, number: 3 },
-    botpark: { id: 9, place: { x: 12.5, y: -8, height: 0.15, yaw: 1.5 } },
   };
 
   // Act
@@ -64,16 +58,14 @@ test('Decode_BattleMessages_ReturnsWhatServerWrote', () => {
   const zone = { stage: 1, from: { x: 0, y: 40, radius: 600 }, to: { x: 20, y: 40, radius: 350 }, since: 100000.5, until: 150000.5, harm: 3 };
 
   // Act
-  const [round, placed, bags, healed, herd] = ['round', 'placed', 'bags', 'healed', 'herd'].map((name) => decode(buffer(name)));
+  const [round, placed, bags, healed] = ['round', 'placed', 'bags', 'healed'].map((name) => decode(buffer(name)));
 
   // Assert
   assert.deepEqual(round, { type: 'round', phase: 'flight', until: 90000.5, place: 'Сенная', camp: { x: 10, y: 40, radius: 30 }, flight, zone, fighters: 20, left: 17, waiting: 2 });
   assert.deepEqual(placed, { type: 'placed', id: 300, place: 1, kills: 6 });
   assert.deepEqual(bags, { type: 'bags', bags: [{ number: 513, pack: PACK, x: 12.5, y: -8, height: 0.25 }] });
   assert.deepEqual(decode(buffer('lifted')), { type: 'lifted', number: 513, by: 300, pack: PACK, left: 'mp9' });
-  assert.deepEqual((herd as Herd).bots[0].pack, PACK);
   assert.deepEqual(healed, { type: 'healed', left: 90 });
-  assert.deepEqual([(herd as Herd).bots[0].id, (herd as Herd).bots[0].health, (herd as Herd).bots[0].motion.mode], [9, 40, 'car']);
 });
 
 test('браузер читает сообщения сервера', () => {

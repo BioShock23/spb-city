@@ -1,6 +1,6 @@
 import type { RideSpot } from '../../engine/page/player/ride-mode.ts';
 import type { Mark } from '../../net/map.ts';
-import type { Point } from '../bots/ground.ts';
+import type { Point } from '../../shared/point.ts';
 
 /** за кем можно смотреть */
 type Watched = Mark & { height?: number };

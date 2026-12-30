@@ -1,6 +1,6 @@
 import { clamp } from '../../shared/math.ts';
 import type { FlightState } from '../../engine/page/player/glide/flight.ts';
-import type { Point } from '../bots/ground.ts';
+import type { Point } from '../../shared/point.ts';
 
 const NEAR = 60;
 const HEARD = 1100;

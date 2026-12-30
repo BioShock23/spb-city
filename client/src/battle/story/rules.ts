@@ -1,6 +1,6 @@
 import { wrapAngle } from '../../shared/angles.ts';
 import type { Circle, Phase, Reason, Round, Zone } from '../../net/protocol.ts';
-import type { Point } from '../bots/ground.ts';
+import type { Point } from '../../shared/point.ts';
 import type { Result } from '../round.ts';
 
 export type ScreenName = 'seek' | 'lost' | 'offline' | 'full' | 'outdated' | 'gathering' | 'plane' | 'air' | 'fight' | 'fall' | 'victory' | 'defeat' | 'over' | 'watch';

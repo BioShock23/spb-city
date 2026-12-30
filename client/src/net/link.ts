@@ -1,5 +1,5 @@
 import { decode, encode, VERSION } from './protocol.ts';
-import type { BotStep, Change, Game, Lift, Motion, Officer, Pack, Park, Ram, Reply, ServerMessage, Shot, Take, Weapon } from './protocol.ts';
+import type { Change, Game, Motion, Officer, Pack, Park, Ram, Reply, ServerMessage, Shot, Take, Weapon } from './protocol.ts';
 
 interface LinkOptions {
   url: string;
@@ -71,12 +71,6 @@ export const createLink = ({ url, name, game = 'city', open = (address: string) 
     heal: (amount: number) => ready && socket!.send(encode.heal({ amount })),
     lift: (number: number, pack: Pack, left: Weapon) => ready && socket!.send(encode.lift({ number, pack, left })),
     pack: (pack: Pack) => ready && socket!.send(encode.pack(pack)),
-    lead: (bots: BotStep[]) => ready && socket!.bufferedAmount < CLOGGED && socket!.send(encode.lead({ bots })),
-    botShoot: (id: number, shot: Shot) => ready && socket!.send(encode.botshoot({ id, shot })),
-    botLift: (id: number, lift: Lift) => ready && socket!.send(encode.botlift({ id, lift })),
-    botPack: (id: number, pack: Pack) => ready && socket!.send(encode.botpack({ id, pack })),
-    botBoard: (id: number, number: number) => ready && socket!.send(encode.botboard({ id, number })),
-    botPark: (id: number, place: Park) => ready && socket!.send(encode.botpark({ id, place })),
     /** Отключается и сразу здоровается заново: так игрок попадает в следующий бой. */
     again() {
       const current = socket;

@@ -13,7 +13,7 @@ import type { Link } from '../../net/link.ts';
 import type { Park } from '../../net/protocol.ts';
 import type { Footwork } from '../../player/footwork.ts';
 import type { DrawKit } from '../../world/instances.ts';
-import type { Point } from '../bots/ground.ts';
+import type { Point } from '../../shared/point.ts';
 import type { BattleRound } from '../round.ts';
 import type { ShownScooter } from './layer.ts';
 import type { Offer } from './screen.ts';

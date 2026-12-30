@@ -1,6 +1,6 @@
 import type { Circle } from '../../net/protocol.ts';
 import type { BattleRound } from '../round.ts';
-import type { Point } from '../bots/ground.ts';
+import type { Point } from '../../shared/point.ts';
 
 /** что нужно от боя, чтобы узнать следующий круг */
 interface CircleRound {

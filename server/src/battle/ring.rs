@@ -169,6 +169,7 @@ mod tests {
     const FIELD: Arena = Arena {
         name: "Поле",
         kind: Kind::Center,
+        field: &[],
         center: (0.0, 0.0),
         radius: 600.0,
         spots: &[(100.0, 0.0)],
