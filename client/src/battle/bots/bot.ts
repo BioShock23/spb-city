@@ -2,10 +2,11 @@ import { isInAir } from '../../shared/air-mode.ts';
 import { wrapAngle } from '../../shared/angles.ts';
 import { characterOf } from './characters.ts';
 import { createGun, isGun } from './gun.ts';
-import type { Mode, Motion, Weapon } from '../../net/protocol.ts';
+import type { Mode, Motion, Stance, Weapon } from '../../net/protocol.ts';
 import type { Bot as SentBot } from '../../net/protocol.ts';
 import type { Chance } from './chance.ts';
 import type { Character } from './characters.ts';
+import type { Cover } from './cover.ts';
 import type { GunCrate } from './crates.ts';
 import type { Point } from './ground.ts';
 import type { BotGun } from './gun.ts';
@@ -59,6 +60,13 @@ export interface Bot extends Point {
   /** куда шагает в бою */
   footing: Point | null;
   shifts: number;
+  stance: Stance;
+  /** за чем прячется в перестрелке */
+  cover: Cover | null;
+  /** сейчас сидит в укрытии, а не выглядывает */
+  hiding: boolean;
+  /** когда снова искать укрытие */
+  searches: number;
   /** место, откуда услышал выстрел */
   alert: (Point & { until: number }) | null;
   angry: number;
@@ -79,6 +87,8 @@ export interface Bot extends Point {
   boards: number;
   /** до какого времени не садится за руль */
   walks: number;
+  /** до какого времени бросил перестрелку и бежит к машине, чтобы давить */
+  raids: number;
   ride: Ride | null;
   /** точка пути и ближе всего к ней */
   leg?: { point: Point; best: number };
@@ -101,8 +111,8 @@ export const createBot = ({ id, health, motion }: SentBot, chance: Chance): Bot 
     character: { ...character, skill: character.skill * chance.between(0.88, 1.12) },
     side: chance.side(), gun: arm(weapon), told: null,
     goal: null, path: [], ticket: null, stuck: 0, waits: 0, pace: 0, avoided: new Set(), asked: 0,
-    target: 0, seen: 0, ready: 0, clear: false, last: null, decided: false, footing: null, shifts: 0,
-    alert: null, angry: 0, deaf: 0, look: yaw, thinks: 0, off: Infinity, moving: 0, owed: 0, spot: null, jumps: 0, car: 0, boards: 0, walks: 0, ride: null,
+    target: 0, seen: 0, ready: 0, clear: false, last: null, decided: false, footing: null, shifts: 0, stance: 'stand', cover: null, hiding: false, searches: 0,
+    alert: null, angry: 0, deaf: 0, look: yaw, thinks: 0, off: Infinity, moving: 0, owed: 0, spot: null, jumps: 0, car: 0, boards: 0, walks: 0, raids: 0, ride: null,
   };
 };
 
@@ -117,10 +127,10 @@ export const equip = (bot: Bot, weapon: Weapon, now: number) => {
 
 /** Что рассказать серверу: место и скорость с прошлого раза. */
 export const motionOf = (bot: Bot, at: number) => {
-  const { mode, weapon, x, y, height, yaw, pitch, told } = bot;
+  const { mode, stance, weapon, x, y, height, yaw, pitch, told } = bot;
   const seconds = told && (told.mode === mode || (isInAir(told.mode) && isInAir(mode))) ? (at - told.at) / 1000 : 0;
   const speed = (now: number, before: number) => (seconds > 0 && seconds < 1 ? Math.max(-FASTEST, Math.min(FASTEST, (now - before) / seconds)) : 0);
-  const motion: Motion = { at, mode, stance: 'stand', weapon, x, y, height, yaw, pitch, vx: speed(x, told?.x as number), vy: speed(y, told?.y as number), spin: speed(wrapAngle(yaw - (told?.yaw ?? yaw)), 0) };
+  const motion: Motion = { at, mode, stance: mode === 'walk' ? stance : 'stand', weapon, x, y, height, yaw, pitch, vx: speed(x, told?.x as number), vy: speed(y, told?.y as number), spin: speed(wrapAngle(yaw - (told?.yaw ?? yaw)), 0) };
   bot.told = motion;
   return motion;
 };

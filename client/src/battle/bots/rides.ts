@@ -1,4 +1,5 @@
 import { createRoads } from '../../road/roads.ts';
+import { isInView } from './senses.ts';
 import { createRide, createWheel } from './wheel.ts';
 import type { Game } from '../../engine/page/boot/startup/game-object.ts';
 import type { Road } from '../../engine/shared/city/decode/roads-and-water.ts';
@@ -6,6 +7,7 @@ import type { Circle, Park, Parked, Rammed } from '../../net/protocol.ts';
 import type { Bot, Goal } from './bot.ts';
 import type { Fighter } from './fighters.ts';
 import type { Ground, Point } from './ground.ts';
+import type { Ride } from './wheel.ts';
 
 export type Rides = ReturnType<typeof createRides>;
 
@@ -32,6 +34,10 @@ const WORTH = 3;
 const LONGEST_ROUTE = 1200;
 const FARTHEST_CAR = 100;
 const SHORTEST = 70;
+/** На охоту за человеком садятся охотнее. */
+const HUNT = { shortest: 45, worth: -4 };
+/** Машина под боком, чтобы давить прямо из перестрелки. */
+const RAID = { car: 22, nearest: 14, farthest: 55 };
 /** дальше от улицы цель на машине не достать */
 const ROADSIDE = 55;
 /** машину под рукой у человека не уводит */
@@ -45,6 +51,8 @@ const LOOK = 45;
 const SIZE = { car: 1.2, walker: 0.5 };
 /** смелее этого людей на дороге не объезжает */
 const RECKLESS = 0.5;
+/** Таран: кто на него решится, на каком расстоянии, сколько мс гонится и отдыхает. */
+const RAMS = { boldness: 0.2, nearest: 6, farthest: 70, lasts: 9000, rests: 2000 };
 
 const { abs, cos, hypot, sin } = Math;
 const distance = (a: Point, b: Point) => hypot(a.x - b.x, a.y - b.y);
@@ -58,7 +66,7 @@ const isNear = ({ points }: Road, { x, y, radius }: Circle) => {
 export const createRides = ({ game, ground, cars, board, park }: RidesParts) => {
   const streets = [...(game.city?.roads ?? [])].filter((road) => road.roadClass <= WIDEST_CLASS && road.w >= NARROWEST && isNear(road, ground.middle) && !game.shut(road));
   const roads = createRoads(streets);
-  const wheel = createWheel({ game, roads });
+  const wheel = createWheel({ game, roads, isOpen: ground.isOpen });
 
   const freeCar = (number: number) => {
     const car = cars.get(number);
@@ -101,24 +109,57 @@ export const createRides = ({ game, ground, cars, board, park }: RidesParts) => 
     return { solid, obstacles: [...solid.map(({ x, y }) => ({ x, y, size: SIZE.car })), ...walkers.map(({ x, y }) => ({ x, y, size: SIZE.walker }))] };
   };
 
+  /** Человек, которого бот давит, пока до него прямая дорога. */
+  const preyOf = (bot: Bot, ride: Ride, fighters: Fighter[], now: number) => {
+    if (!ride.prey) return null;
+    const prey = fighters.find(({ id }) => id === ride.prey);
+    if (prey?.mode === 'walk' && now < ride.charges && ride.tries < 2 && distance(bot, prey) < RAMS.farthest * 1.2 && ground.isClear(bot, prey)) return prey;
+    Object.assign(ride, { prey: 0, rests: now + RAMS.rests, tries: 0, jam: null });
+    return null;
+  };
+
   return {
+    isCharging: ({ ride }: Bot) => Boolean(ride?.prey),
+    /** Едет давить. False: не решился, далеко или мешает забор, дом, вода. */
+    charge(bot: Bot, fighters: Fighter[], now: number) {
+      const { ride, character } = bot;
+      if (!ride || ride.halts || now < ride.rests || character.boldness < RAMS.boldness) return false;
+      const suits = (fighter: Fighter) => {
+        const away = distance(bot, fighter);
+        return fighter.human && fighter.mode === 'walk' && away > RAMS.nearest && away < RAMS.farthest && abs(fighter.height - bot.height) < 1.5 && isInView(bot, fighter) && ground.isClear(bot, fighter);
+      };
+      const prey = fighters.find(suits);
+      if (!prey) return false;
+      Object.assign(ride, { prey: prey.id, charges: now + RAMS.lasts, stuck: 0, tries: 0, jam: null });
+      return true;
+    },
     /** Номер машины, на которой до цели быстрее, или 0. */
     choose(bot: Bot, goal: Pick<Goal, 'kind' | 'x' | 'y'>, { others, fighters }: { others: Bot[]; fighters: Fighter[] }, now: number) {
-      if (goal.kind === 'hunt' || now < bot.walks || !streets.length || distance(bot, goal) < SHORTEST || !isByRoad(goal)) return 0;
+      const { shortest, worth } = goal.kind === 'hunt' ? HUNT : { shortest: SHORTEST, worth: WORTH };
+      if (now < bot.walks || !streets.length || distance(bot, goal) < shortest || !isByRoad(goal)) return 0;
       const claimed = new Set(others.filter((other) => other !== bot).map(({ car }) => car));
       const suits = (car: Parked) =>
-        !car.driver && !claimed.has(car.number) && distance(bot, car) < FARTHEST_CAR && distance(car, goal) > SHORTEST && gain(bot, car, goal, distance(car, goal)) > WORTH &&
+        !car.driver && !claimed.has(car.number) && distance(bot, car) < FARTHEST_CAR && distance(car, goal) > shortest && gain(bot, car, goal, distance(car, goal)) > worth &&
         !fighters.some((fighter) => fighter.human && distance(fighter, car) < HUMAN_ROOM);
       const nearby = [...cars.values()].filter(suits);
       const route = nearby.length ? roads.lead(goal.x, goal.y, LONGEST_ROUTE) : null;
       if (!route) return 0;
-      let [best, most] = [0, WORTH];
+      let [best, most] = [0, worth];
       for (const car of nearby) {
         const start = roads.nearest(car.x, car.y, 2);
         const saved = start ? gain(bot, car, goal, roads.distance(route, start)) : 0;
         if (saved > most) [best, most] = [car.number, saved];
       }
       return best;
+    },
+    /** Машина рядом, на которой можно сразу поехать на человека, или 0. */
+    chooseForRaid(bot: Bot, enemy: Fighter, others: Bot[], now: number) {
+      if (now < bot.walks || !enemy.human || enemy.mode !== 'walk' || bot.character.boldness < RAMS.boldness) return 0;
+      const suits = (car: Parked) => {
+        const away = distance(car, enemy);
+        return !car.driver && distance(bot, car) < RAID.car && away > RAID.nearest && away < RAID.farthest && !others.some((other) => other !== bot && other.car === car.number) && ground.isClear(car, enemy);
+      };
+      return [...cars.values()].find(suits)?.number ?? 0;
     },
     /** Где стоит машина, к которой идёт бот, или null, если её уже заняли. */
     placeOf: (bot: Bot): Point | null => freeCar(bot.car),
@@ -153,10 +194,10 @@ export const createRides = ({ game, ground, cars, board, park }: RidesParts) => 
       }
       for (const bot of bots.values()) if (bot.mode === 'car' && !driving.has(bot.id)) Object.assign(bot, { mode: 'walk', car: 0, ride: null });
     },
-    step(bot: Bot, dt: number, fighters: Fighter[]) {
+    step(bot: Bot, dt: number, fighters: Fighter[], now: number) {
       bot.ride ??= createRide({ vx: bot.told?.vx, vy: bot.told?.vy });
       const { solid, obstacles } = around(bot, fighters);
-      return wheel.step(bot, bot.ride, dt, obstacles, solid);
+      return wheel.step(bot, bot.ride, dt, obstacles, solid, preyOf(bot, bot.ride, fighters, now));
     },
     /** Выходит рядом с машиной. False: выйти некуда. */
     leave(bot: Bot, now: number) {

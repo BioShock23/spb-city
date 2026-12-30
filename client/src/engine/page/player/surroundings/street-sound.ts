@@ -1,5 +1,5 @@
 import { vectorLength } from '../../../shared/math/vector-length.ts';
-import { movingCars, streetTrafficState } from '../../traffic/street-traffic.ts';
+import { movingCars, standingCars, streetTrafficState } from '../../traffic/street-traffic.ts';
 import { isMobile } from '../../render/webgl-renderer.ts';
 import { showToast } from '../../ui/hud.ts';
 import { currentSky, weather } from '../../weather/day-state.ts';
@@ -7,15 +7,15 @@ import { boatModeState } from '../boat-mode.ts';
 import { flyVelocity, placementState, player } from '../placement.ts';
 import { soundPan } from './sound-pan.ts';
 import type { CitySound } from '../../audio/city-sound.ts';
-import type { StreetCar } from '../../traffic/cars/car-record.ts';
 import type { SoundLevels } from './sound-levels.ts';
 
 const VOICES = isMobile ? 3 : 6;
 const HEARD = 90;
+const SLOWEST = 0.5;
 
 /** Машина рядом, какой её слышит звук города. */
 interface NearCar {
-  car: StreetCar;
+  car: object;
   isBig: boolean;
   distance: number;
   speed: number;
@@ -24,15 +24,18 @@ interface NearCar {
   pan?: number;
 }
 
+/** Поток города и машины других игроков: движок держит их среди стоящих, но они едут. */
+const drivenCars = () => [...movingCars, ...standingCars.filter((car) => (car.speed ?? 0) > SLOWEST)];
+
 /** ближайшие машины, которые слышно */
 const findNearCars = () => {
-  const nearCars = movingCars
+  const nearCars = drivenCars()
     .filter((car) => Math.abs(car.x - player.x) < HEARD && Math.abs(car.y - player.y) < HEARD)
     .map((car): NearCar => ({
       car,
-      isBig: Boolean(car.bus || car.big),
+      isBig: Boolean(('bus' in car && car.bus) || car.big),
       distance: vectorLength(car.x - player.x, car.y - player.y),
-      speed: car.speed,
+      speed: car.speed ?? 0,
       x: car.x,
       y: car.y,
     }))

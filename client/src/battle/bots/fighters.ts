@@ -70,7 +70,7 @@ export const createFighters = (game: Pick<Game, 'mode' | 'player' | 'carState'>,
     place: (id: number): Motion | null => near.get(id)?.motion ?? null,
     /** bots: свои боты, их места известны точнее, чем в снимках. */
     all(bots: Map<number, Bot>, now: number) {
-      const list: Fighter[] = [...bots.values()].filter(({ mode }) => !HIDDEN.has(mode)).map((bot) => ({ id: bot.id, human: false, mode: bot.mode, x: bot.x, y: bot.y, height: bot.height, vx: bot.told?.vx ?? 0, vy: bot.told?.vy ?? 0 }));
+      const list: Fighter[] = [...bots.values()].filter(({ mode }) => !HIDDEN.has(mode)).map((bot) => ({ id: bot.id, human: false, mode: bot.mode, stance: bot.stance, x: bot.x, y: bot.y, height: bot.height, vx: bot.told?.vx ?? 0, vy: bot.told?.vy ?? 0 }));
       for (const [id, neighbor] of near) {
         const { mode, at } = neighbor.motion;
         if (bots.has(id) || id === round.own || !neighbor.health || HIDDEN.has(mode) || round.isOut(id) || now - at > SILENT) continue;

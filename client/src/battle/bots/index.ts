@@ -10,6 +10,7 @@ import { createGround } from './ground.ts';
 import { chooseSpot, fall, glide, jumpMoment } from './landing.ts';
 import { aimRays, chestOf, hitChance } from './marksmanship.ts';
 import { createPaths } from './paths.ts';
+import { createCovers } from './cover.ts';
 import { createRides } from './rides.ts';
 import { createAim, isInSight } from './senses.ts';
 import { createWalk, headingTo, turnTo } from './walk.ts';
@@ -114,7 +115,7 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
     const rides = createRides({ game, ground, cars, board: ({ id }, number) => send('botBoard', id, number), park: ({ id }, { x, y, height, yaw }) => send('botPark', id, { x, y, height, yaw }) });
     town = {
       ground, paths, crates, flow, rides,
-      brain: createBrain({ ground, paths, flow, chance, crates, rides, take }),
+      brain: createBrain({ ground, paths, flow, chance, crates, rides, take, covers: createCovers({ ground, slide: game.collideWithParkedCars, cars: () => parked, chance }) }),
       walk: createWalk({ ground, slide: game.collideWithParkedCars, cars: () => parked }),
     };
     for (const bot of bots.values()) Object.assign(bot, { goal: null, path: [], ticket: null, spot: null, car: 0, boards: 0 });
@@ -186,7 +187,7 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
     if (bot.mode === 'plane') return ride(bot, now);
     if (isInAir(bot.mode)) return fly(bot, dt);
     if (bot.mode === 'car') {
-      const leg = town!.rides.step(bot, dt, scene.fighters);
+      const leg = town!.rides.step(bot, dt, scene.fighters, now);
       if (leg !== 'driving') town!.brain.alight(bot, leg, now);
       return;
     }
@@ -205,7 +206,7 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
   /** Точный луч дорогой, поэтому за кадр бывает не больше одного: free заканчивается на первом. */
   const shoot = (bot: Bot, places: Places, now: number, free: boolean) => {
     const target = places.get(bot.target);
-    if (!bot.gun || bot.mode !== 'walk' || !target || now < bot.ready || now - bot.seen > 700 || bot.off > AIMED || isReloading(bot.gun, now) || now < bot.gun.next) return false;
+    if (!bot.gun || bot.mode !== 'walk' || !target || bot.stance !== 'stand' || now < bot.ready || now - bot.seen > 700 || bot.off > AIMED || isReloading(bot.gun, now) || now < bot.gun.next) return false;
     if (!isInSight(town!.ground, bot, target)) return false;
     let traced = false;
     if (startsBurst(bot.gun, now)) {

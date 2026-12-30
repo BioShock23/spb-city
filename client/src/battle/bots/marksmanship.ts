@@ -37,8 +37,10 @@ interface Volley {
 
 /** Сколько здоровья в секунду снимает средняя очередь вблизи по неподвижному. Разное оружие опасно примерно одинаково. */
 const POWER = 34;
-const WARMING = 2200;
-const COLD = 0.3;
+/** Бег мешает попасть: чем больше, тем сильнее. */
+const DODGE = 0.16;
+/** По человеку стреляют заметно лучше, но пристреливаются не сразу. */
+const HUMAN = { power: 60, dodge: 0.09, warming: 1200, cold: 0.45 };
 /** По другим ботам стреляют хуже, иначе бой кончится раньше последнего круга. */
 const RIVAL = 0.62;
 const BEYOND = 14;
@@ -52,10 +54,10 @@ export const hitChance = ({ weapon, skill, distance, speed, pace, aimed, human }
   const { damage, pellets = 1 } = WEAPONS[weapon];
   const { reach, most } = handlingOf(weapon)!;
   const close = clamp(1.2 - (distance / reach) * 1.05, 0.12, 1);
-  const moving = 1 / (1 + speed * 0.16);
+  const moving = 1 / (1 + speed * (human ? HUMAN.dodge : DODGE));
   const steady = 1 / (1 + pace * 0.07);
-  const warm = human ? COLD + (1 - COLD) * clamp(aimed / WARMING, 0, 1) : RIVAL;
-  return clamp((POWER * skill * close * moving * steady * warm * intervalOf(weapon)) / (damage * pellets), 0.01, most);
+  const power = human ? HUMAN.power * (HUMAN.cold + (1 - HUMAN.cold) * clamp(aimed / HUMAN.warming, 0, 1)) : POWER * RIVAL;
+  return clamp((power * skill * close * moving * steady * intervalOf(weapon)) / (damage * pellets), 0.01, most);
 };
 
 /** Куда ушли пули одного выстрела. Мимо летят рядом с целью и дальше неё, чтобы было видно, во что попали. */

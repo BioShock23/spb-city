@@ -2,6 +2,7 @@ import { clamp } from '../../shared/math.ts';
 import { dodge, drive, follow, keepOnRoad, speeds } from '../../road/driver.ts';
 import { UNREACHABLE } from '../../road/roads/route.ts';
 import type { Game } from '../../engine/page/boot/startup/game-object.ts';
+import type { Order } from '../../road/driver.ts';
 import type { Obstacle } from '../../road/driver/dodge.ts';
 import type { Roads } from '../../road/roads.ts';
 import type { Route } from '../../road/roads/route.ts';
@@ -29,13 +30,23 @@ export interface Ride {
   jam: Point | null;
   /** останавливается, чтобы выйти */
   halts: boolean;
+  /** кого давит, до какого времени и когда можно снова */
+  prey: number;
+  charges: number;
+  rests: number;
+  /** съехал с дороги ради тарана и ещё не вернулся: заборы его не пустят */
+  loose: boolean;
 }
 
 /** чем кончился шаг: едет, пора выходить или дальше не проехать */
 export type Leg = 'driving' | 'arrived' | 'stuck';
 
+/** кого можно задавить */
+export type Prey = Point & { vx: number; vy: number };
+
 interface WheelParts {
   game: Pick<Game, 'ground' | 'isInsideBuilding'>;
+  isOpen: (x: number, y: number) => boolean;
   roads: Roads;
 }
 
@@ -54,14 +65,17 @@ const STUCK = 0.9;
 const REVERSE = 1.3;
 const TRIES = 2;
 const ESCAPED = 15;
+/** Таран: не быстрее, чем нужно, чтобы здоровый человек пережил один удар. */
+const RAM = { calm: 10, bold: 5, runUp: 15, slow: 8, lead: 0.8, longest: 1.2 };
+const NOSE = 2.4;
 const BODY = { length: 4.3, width: 1.9 };
 
 const { abs, cos, hypot, max, min, sin, sqrt } = Math;
 
-export const createRide = ({ vx = 0, vy = 0 } = {}): Ride => ({ vx, vy, w: 0, goal: null, route: null, offset: LANE, started: false, stuck: 0, back: 0, tries: 0, jam: null, halts: false });
+export const createRide = ({ vx = 0, vy = 0 } = {}): Ride => ({ vx, vy, w: 0, goal: null, route: null, offset: LANE, started: false, stuck: 0, back: 0, tries: 0, jam: null, halts: false, prey: 0, charges: 0, rests: 0, loose: false });
 
 /** Ведёт машину бота по улицам к его цели. */
-export const createWheel = ({ game, roads }: WheelParts) => {
+export const createWheel = ({ game, isOpen, roads }: WheelParts) => {
   const routeOf = (ride: Ride, goal: Point) => {
     if (ride.goal?.x !== goal.x || ride.goal.y !== goal.y) Object.assign(ride, { goal: { x: goal.x, y: goal.y }, route: roads.lead(goal.x, goal.y, LONGEST) });
     return ride.route;
@@ -78,6 +92,17 @@ export const createWheel = ({ game, roads }: WheelParts) => {
     ride.offset += clamp(offset - ride.offset, -WEAVE * dt, WEAVE * dt);
     const ceiling = min(SPEED.calm + SPEED.bold * bot.character.boldness, 2 + sqrt(2 * BRAKES * max(0, left - SPARE)));
     return { left, order: follow({ ...ride, x: bot.x, y: bot.y, yaw: bot.yaw }, points, ride.offset, ceiling), outside: here!.outside };
+  };
+
+  /** Прямо на человека, с упреждением. Проскочил: сначала отъезжает для разгона, потом разворачивается. */
+  const orderToRam = (bot: Bot, prey: Prey): Order => {
+    const [s, c] = [sin(bot.yaw), cos(bot.yaw)];
+    const [dx, dy] = [prey.x - bot.x, prey.y - bot.y];
+    const away = hypot(dx, dy);
+    if (dx * s + dy * c < 0 && away < RAM.runUp) return { aim: [bot.x + s * 9, bot.y + c * 9], speed: RAM.slow };
+    const speed = RAM.calm + RAM.bold * bot.character.boldness;
+    const later = min(RAM.longest, away / speed) * RAM.lead;
+    return { aim: [prey.x + prey.vx * later, prey.y + prey.vy * later], speed };
   };
 
   /** Застрявшая машина сдаёт назад, а если не помогает, её бросают. */
@@ -104,11 +129,23 @@ export const createWheel = ({ game, roads }: WheelParts) => {
   const move = (bot: Bot, ride: Ride, dt: number, cars: Point[]) => {
     const [x, y] = [bot.x + ride.vx * dt, bot.y + ride.vy * dt];
     const height = game.ground(x, y, bot.height + STEP_UP);
-    if (height === null || abs(height - bot.height) > STEP_UP || game.isInsideBuilding(x, y) || isBlocked(bot, x, y, cars)) {
+    const nose = sin(bot.yaw) * ride.vx + cos(bot.yaw) * ride.vy < 0 ? -NOSE : NOSE;
+    const fenced = ride.loose && isOpen(bot.x, bot.y) && !isOpen(x + sin(bot.yaw) * nose, y + cos(bot.yaw) * nose);
+    if (fenced || height === null || abs(height - bot.height) > STEP_UP || game.isInsideBuilding(x, y) || isBlocked(bot, x, y, cars)) {
       Object.assign(ride, { vx: 0, vy: 0, w: 0 });
       return;
     }
     Object.assign(bot, { x, y, height, yaw: bot.yaw + ride.w * dt });
+  };
+
+  const ram = (bot: Bot, ride: Ride, dt: number, prey: Prey, cars: Point[]): Leg => {
+    const body = { ...ride, x: bot.x, y: bot.y, yaw: bot.yaw };
+    const order = orderToRam(bot, prey);
+    const back = escape(bot, ride, abs(speeds(body).along), order.speed, dt);
+    const { vx, vy, w } = drive(body, { ...order, back }, dt);
+    Object.assign(ride, { vx, vy, w, started: false, loose: true });
+    move(bot, ride, dt, cars);
+    return 'driving';
   };
 
   const step = (bot: Bot, ride: Ride, dt: number, obstacles: Obstacle[], cars: Point[]): Leg => {
@@ -123,16 +160,17 @@ export const createWheel = ({ game, roads }: WheelParts) => {
     const { vx, vy, w } = drive(body, { ...order, back }, dt);
     Object.assign(ride, { vx, vy, w });
     ride.started ||= Boolean(found && found.outside <= 0);
+    if (ride.started) ride.loose = false;
     if (ride.started) Object.assign(ride, keepOnRoad({ ...body, vx, vy, w }, (px, py) => roads.nearest(px, py), dt));
     move(bot, ride, dt, cars);
     return 'driving';
   };
 
   return {
-    /** obstacles: что объезжать, cars: сквозь кого не проехать. */
-    step(bot: Bot, ride: Ride, dt: number, obstacles: Obstacle[], cars: Point[]): Leg {
+    /** obstacles: что объезжать, cars: сквозь кого не проехать, prey: на кого ехать вместо дороги. */
+    step(bot: Bot, ride: Ride, dt: number, obstacles: Obstacle[], cars: Point[], prey: Prey | null = null): Leg {
       for (let left = dt; left > 0; left -= LONGEST_STEP) {
-        const leg = step(bot, ride, min(left, LONGEST_STEP), obstacles, cars);
+        const leg = prey ? ram(bot, ride, min(left, LONGEST_STEP), prey, cars) : step(bot, ride, min(left, LONGEST_STEP), obstacles, cars);
         if (leg !== 'driving') return leg;
       }
       return 'driving';

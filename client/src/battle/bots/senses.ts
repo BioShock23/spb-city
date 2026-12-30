@@ -23,7 +23,7 @@ const FOCUS = 0.45;
 const SENSE = 7;
 const LOW_GLIDER = 14;
 const TALL_GAP = 3;
-const CROWD = 2;
+const CROWD = 3;
 const CROWDED = 45;
 const KEEP = 0.75;
 
