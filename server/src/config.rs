@@ -15,6 +15,9 @@ pub struct Config {
     pub limits: Limits,
     pub tick: Duration,
     pub battle: Settings,
+    /// Программа, которая ведёт ботов. Без неё их ведут браузеры.
+    pub drover: Option<String>,
+    pub drove: SocketAddr,
 }
 
 impl Config {
@@ -37,6 +40,8 @@ impl Config {
                 pace,
                 ..Settings::default()
             },
+            drover: env::var("DROVER").ok().filter(|path| !path.is_empty()),
+            drove: read("DROVE", "127.0.0.1:5191")?,
         })
     }
 }

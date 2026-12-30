@@ -48,6 +48,30 @@ pub async fn serve(mut socket: WebSocket, hub: Hub) {
     info!(id, ending, "вышел");
 }
 
+/// Погонщик ждёт боя, ведёт его ботов до конца и приходит за следующим.
+pub async fn serve_drover(mut socket: WebSocket, hub: Hub) {
+    if greet(&mut socket).await.is_none() {
+        return;
+    }
+    let (mut sink, mut stream) = socket.split();
+    let entrance = tokio::select! {
+        entrance = hub.drive() => entrance,
+        _ = stream.next() => None,
+    };
+    let Some(Entrance { door, id, inbox }) = entrance else {
+        return;
+    };
+    info!("погонщик взял бой");
+    let ending = tokio::select! {
+        ending = listen(&mut stream, &door, id, BATTLE_PACE) => ending,
+        ending = speak(&mut sink, inbox) => ending,
+    };
+    door.leave(id).await;
+    hub.offer(door);
+    let _ = timeout(FAREWELL, say_goodbye(sink, stream)).await;
+    info!(ending, "погонщик отпустил бой");
+}
+
 async fn greet(socket: &mut WebSocket) -> Option<Hello> {
     let Ok(Some(Ok(Message::Binary(bytes)))) = timeout(GREETING, socket.recv()).await else {
         return None;

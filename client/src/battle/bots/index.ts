@@ -47,6 +47,8 @@ interface BotParts {
   health?: { state: Pick<Health['state'], 'value'> } | null;
   random?: () => number;
   grid?: BotGrid;
+  /** раз в сколько миллисекунд рассказывать серверу о движении */
+  tellEvery?: number;
 }
 
 /** карта вокруг боя и всё, что по ней работает */
@@ -83,7 +85,7 @@ const emptyScene: Scene = { fighters: [], others: [], claimed: new Set(), noises
  * Боты, которых ведёт этот браузер. Список присылает сервер (herd), остальные игроки видят ботов как обычных людей.
  * random и grid подменяют тесты и сборка: генератор случайных чисел и сетку ящиков.
  */
-export const startBots = (game: Game, { round, net, now: clock, weapon, health, random = Math.random, grid }: BotParts) => {
+export const startBots = (game: Game, { round, net, now: clock, weapon, health, random = Math.random, grid, tellEvery = TELL_EVERY }: BotParts) => {
   const chance = createChance(random);
   const fighters = createFighters(game, { round, health });
   const aim = createAim(weapon?.world);
@@ -308,7 +310,7 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
   };
 
   const tell = (now: number) => {
-    if (now - told < TELL_EVERY) return;
+    if (now - told < tellEvery) return;
     told = now;
     send('lead', [...bots.values()].map((bot) => ({ id: bot.id, motion: motionOf(bot, now) })));
   };

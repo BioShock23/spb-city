@@ -1043,3 +1043,43 @@ fn arenas_have_enough_places_and_scattered_cars_and_scooters() {
         }
     }
 }
+
+#[test]
+fn drover_takes_all_bots_and_people_get_them_only_while_it_is_silent() {
+    // Arrange
+    let mut stand = Stand::new(6);
+    stand.join();
+    stand.battle.drive(0.0);
+    stand.pass(GATHERING);
+    let awake = |stand: &mut Stand| stand.say(DROVER, ClientMessage::Lead(Lead { bots: Vec::new() }));
+    awake(&mut stand);
+    let count = |stand: &mut Stand| Vec::from_iter(stand.herds().into_iter().map(|(id, bots)| (id, bots.len())));
+
+    // Act
+    stand.pass(REVISION);
+    let silent = {
+        count(&mut stand);
+        stand.pass(REVISION);
+        count(&mut stand)
+    };
+    awake(&mut stand);
+    stand.pass(REVISION);
+    let back = count(&mut stand);
+
+    // Assert
+    assert_eq!(silent, [(1, 5), (DROVER, 0)]);
+    assert_eq!(back, [(1, 0), (DROVER, 5)]);
+}
+
+#[test]
+fn second_drover_is_not_welcome() {
+    // Arrange
+    let mut stand = Stand::new(6);
+    stand.join();
+
+    // Act
+    let welcomes = [0.0, 0.0].map(|now| stand.battle.drive(now).map(|welcome| welcome.id));
+
+    // Assert
+    assert_eq!(welcomes, [Some(DROVER), None]);
+}

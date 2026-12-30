@@ -21,16 +21,36 @@ struct Door {
     places: Arc<Semaphore>,
 }
 
+/// Две двери одного сервера: play для людей и drive для погонщика, которую наружу не выставляют.
+pub struct Doors {
+    pub play: Router,
+    pub drive: Router,
+}
+
 pub fn router(config: &Config) -> Router {
+    doors(config).play
+}
+
+pub fn doors(config: &Config) -> Doors {
     let door = Door {
         hub: Hub::start(config.limits, config.tick, config.battle),
         origins: config.origins.clone().into(),
         places: Arc::new(Semaphore::new(config.limits.players + SPARE_CONNECTIONS)),
     };
-    Router::new()
-        .route("/health", get(health))
-        .route("/play", any(play))
-        .with_state(door)
+    Doors {
+        drive: Router::new().route("/drive", any(drive)).with_state(door.hub.clone()),
+        play: Router::new()
+            .route("/health", get(health))
+            .route("/play", any(play))
+            .with_state(door),
+    }
+}
+
+async fn drive(State(hub): State<Hub>, upgrade: WebSocketUpgrade) -> Response {
+    upgrade
+        .max_message_size(LARGEST_MESSAGE)
+        .max_frame_size(LARGEST_MESSAGE)
+        .on_upgrade(|socket| connection::serve_drover(socket, hub))
 }
 
 async fn health(State(door): State<Door>) -> Response {

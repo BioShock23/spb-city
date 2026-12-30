@@ -1,6 +1,9 @@
 use crate::protocol::{ClientMessage, PlayerId, ServerMessage, Welcome};
 use crate::world::World;
 
+/// Погонщик: программа рядом с сервером, которая ведёт всех ботов боя. Среди людей его нет.
+pub const DROVER: PlayerId = PlayerId::MAX;
+
 /// Кому доставить сообщение.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum To {
@@ -35,6 +38,10 @@ impl Mail {
 pub trait Scenario: Send {
     /// None: новых не берём.
     fn join(&mut self, name: &str, now: f64) -> Option<Welcome>;
+    /// Пускает погонщика. None: здесь он не нужен.
+    fn drive(&mut self, _now: f64) -> Option<Welcome> {
+        None
+    }
     fn leave(&mut self, id: PlayerId, now: f64);
     fn receive(&mut self, id: PlayerId, message: ClientMessage, now: f64);
     fn step(&mut self, now: f64);

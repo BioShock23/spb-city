@@ -3,13 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { build } from 'esbuild';
-
-import { glslFiles } from '../../scripts/glsl.ts';
+import { bundleForNode } from '../../scripts/node-engine.ts';
 
 const root = new URL('../../', import.meta.url);
 
 const ENTRY = `
+export { forgetBrowser } from './src/drover/browser.ts';
 export { decodeCity } from './src/engine/shared/city/decode.ts';
 export { tileStreamingState } from './src/engine/page/tiles/tile-streaming.ts';
 export { indexRoads } from './src/engine/page/boot/startup/index-roads.ts';
@@ -21,47 +20,12 @@ export { groundHeightAt, isWaterAt, streetNameAt } from './src/engine/page/city/
 export { tileIndexAt } from './src/engine/shared/city/grid.ts';
 `;
 
-const HOOKS = 'export const hooks = { battle: true, crash: { block: () => null }, player: { carry: () => null, boost: () => 1, pace: 1, lowered: 0, jump: () => true, land() {}, cadence: () => 0 }, car: {}, police: {} };';
-
-const BROWSER = ['document', 'location', 'window', 'localStorage', 'matchMedia', 'devicePixelRatio', 'innerWidth', 'innerHeight', 'addEventListener', 'screen', 'requestAnimationFrame'];
-
-/** Отвечает на любое обращение самим собой: модулям движка при загрузке нужен браузер, а нам от них только расчёты. */
-const createDummy = () => {
-  const dummy: unknown = new Proxy(function () {} as unknown as new () => object, {
-    get: (_, name) => (name === Symbol.toPrimitive ? () => 0 : name === Symbol.iterator ? [][Symbol.iterator] : dummy),
-    set: () => true,
-    apply: () => dummy,
-    construct: () => dummy as object,
-  });
-  return dummy;
-};
-
-const withBrowser = async <Result>(work: () => Promise<Result>) => {
-  const missing = BROWSER.filter((name) => !(name in globalThis));
-  for (const name of missing) Object.defineProperty(globalThis, name, { value: createDummy(), configurable: true });
-  try {
-    return await work();
-  } finally {
-    for (const name of missing) delete (globalThis as Record<string, unknown>)[name];
-  }
-};
-
-/** Настоящие модули движка в Node: вместо нашей половины игры пустые hooks. */
+/** Настоящие модули движка в Node. */
 const loadEngine = async () => {
-  const { outputFiles } = await build({
-    stdin: { contents: ENTRY, resolveDir: fileURLToPath(root) },
-    bundle: true, format: 'esm', platform: 'node', target: 'es2022', write: false, logLevel: 'error',
-    define: { 'globalThis.__SPB_CITY__': 'true', __SPB_MODELS__: '{}' },
-    plugins: [glslFiles, {
-      name: 'no-game',
-      setup(context) {
-        context.onLoad({ filter: /[\\/]src[\\/]game\.ts$/ }, () => ({ contents: HOOKS }));
-      },
-    }],
-  });
+  const code = await bundleForNode(root, { stdin: { contents: ENTRY, resolveDir: fileURLToPath(root) } });
   const folder = mkdtempSync(join(tmpdir(), 'spb-town-'));
   const file = join(folder, 'engine.mjs');
-  writeFileSync(file, outputFiles[0].contents);
+  writeFileSync(file, code);
   try {
     return await import(pathToFileURL(file) as unknown as string);
   } finally {
@@ -71,7 +35,8 @@ const loadEngine = async () => {
 
 /** Настоящий город без рисования: дома, вода, мосты и улицы. Памятников и стоящих машин нет: их строит воркер. */
 export const openTown = async () => {
-  const engine = await withBrowser(loadEngine);
+  const engine = await loadEngine();
+  engine.forgetBrowser();
   const read = (path: string) => readFileSync(new URL(path, root));
   const { tileStreamingState, collisionState, hudState } = engine;
   tileStreamingState.city = engine.decodeCity(new Uint8Array(Buffer.concat([read('data/city.bin'), read('data/roads/routes.json')])), false);

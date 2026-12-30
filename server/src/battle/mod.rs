@@ -24,11 +24,11 @@ use crate::battle::scooters::Scooters;
 use crate::protocol::{
     Bags as BagList, Board, Bot, BotBoard, BotLift, BotPack, BotPark, BotShot, Cars, Circle, City, ClientMessage,
     Crates as CrateList, Daytime, Died, Fired, Heal, Healed, Herd, Lead, Left, Lift, Lifted, Mode, Motion, Mount, Pack,
-    Park, Parked, Phase, Placed, PlayerId, Rammed, Round, Scene, Scooter, Scooters as ScooterList, ServerMessage, Shot,
-    Struck, Weapon, Weather, Welcome,
+    Park, Parked, Person, Phase, Placed, PlayerId, Rammed, Round, Scene, Scooter, Scooters as ScooterList,
+    ServerMessage, Shot, Struck, Weapon, Weather, Welcome,
 };
 use crate::random::Dice;
-use crate::scenario::{Letter, Mail, Scenario, To};
+use crate::scenario::{DROVER, Letter, Mail, Scenario, To};
 use crate::world::{Limits, World};
 
 /// В бою видно всех: ведущий обязан слышать своих ботов на другом краю круга.
@@ -149,6 +149,8 @@ pub struct Battle {
     finished: f64,
     bite: f64,
     revision: f64,
+    /// Когда погонщик в последний раз отзывался.
+    drover: Option<f64>,
     /// Сколько бойцов вылетело. Ушедшие потом не вычитаются.
     total: usize,
     told: Option<Round>,
@@ -192,6 +194,7 @@ impl Battle {
             finished: 0.0,
             bite: 0.0,
             revision: 0.0,
+            drover: None,
             total: 0,
             told: None,
             mail: Mail::default(),
@@ -597,17 +600,26 @@ impl Battle {
             .collect()
     }
 
-    /// Раздаёт ботов людям и рассказывает всем, у кого список изменился.
+    fn is_driven(&self, now: f64) -> bool {
+        self.drover.is_some_and(|heard| now - heard <= SILENT)
+    }
+
+    /// Всех ботов ведёт погонщик, а пока его нет, ближайшие люди. Рассказывает всем, у кого список изменился.
     fn revise_herds(&mut self, now: f64) {
         self.revision = now + REVISION;
         let mut people = self.shepherds(now);
+        let driven = self.is_driven(now);
         let mut changed = BTreeSet::new();
         let bots = self.fighters.iter().filter(|(_, fighter)| fighter.bot);
         for bot in Vec::from_iter(bots.map(|(&id, _)| id)) {
             let place = self.world.motion(bot).filter(|motion| motion.mode != Mode::Plane);
             let place = place.map(|motion| (motion.x, motion.y));
             let Fighter { out, leader, .. } = self.fighters[&bot];
-            let next = if out { None } else { choose(place, leader, &people) };
+            let next = match (out, driven) {
+                (true, _) => None,
+                (false, true) => Some(DROVER),
+                (false, false) => choose(place, leader, &people),
+            };
             let next = next.unwrap_or(0);
             if let Some(person) = people.iter_mut().find(|person| person.id == next) {
                 person.bots += 1;
@@ -618,7 +630,7 @@ impl Battle {
             }
         }
         for id in changed {
-            if self.fighters.contains_key(&id) {
+            if self.fighters.contains_key(&id) || (id == DROVER && self.drover.is_some()) {
                 self.tell_herd(id, now);
             }
         }
@@ -637,6 +649,32 @@ impl Battle {
         let herd = Herd { bots: bots.collect() };
         self.mail.send(To::One(id), ServerMessage::Herd(herd));
     }
+
+    /// Что стоит на поле: машины, самокаты и ящики.
+    fn show_field(&mut self, id: PlayerId) {
+        let cars = self.garage.all();
+        let scooters = self.scooters.all();
+        let crates = self.bags.crates();
+        self.mail.send(To::One(id), ServerMessage::Cars(Cars { cars }));
+        self.mail
+            .send(To::One(id), ServerMessage::Scooters(ScooterList { scooters }));
+        self.mail.send(To::One(id), ServerMessage::Crates(CrateList { crates }));
+    }
+
+    fn welcome(&self, id: PlayerId, people: Vec<Person>, now: f64) -> Welcome {
+        Welcome {
+            id,
+            time: now,
+            tick: self.tick,
+            people,
+            city: vec![City {
+                by: 0,
+                scene: self.scene.clone(),
+                salute: 0.0,
+            }],
+            crates: Vec::new(),
+        }
+    }
 }
 
 impl Scenario for Battle {
@@ -653,39 +691,31 @@ impl Scenario for Battle {
         self.hurry_up(now);
         self.mail.send(To::Others(id), ServerMessage::Joined(person));
         self.tell_round(now);
-        self.mail.send(
-            To::One(id),
-            ServerMessage::Cars(Cars {
-                cars: self.garage.all(),
-            }),
-        );
-        self.mail.send(
-            To::One(id),
-            ServerMessage::Scooters(ScooterList {
-                scooters: self.scooters.all(),
-            }),
-        );
-        self.mail.send(
-            To::One(id),
-            ServerMessage::Crates(CrateList {
-                crates: self.bags.crates(),
-            }),
-        );
-        Some(Welcome {
-            id,
-            time: now,
-            tick: self.tick,
-            people,
-            city: vec![City {
-                by: 0,
-                scene: self.scene.clone(),
-                salute: 0.0,
-            }],
-            crates: Vec::new(),
-        })
+        self.show_field(id);
+        Some(self.welcome(id, people, now))
+    }
+
+    fn drive(&mut self, now: f64) -> Option<Welcome> {
+        if self.drover.replace(now).is_some() {
+            return None;
+        }
+        let round = self.round(now);
+        self.mail.send(To::One(DROVER), ServerMessage::Round(round));
+        self.show_field(DROVER);
+        if self.is_on() {
+            self.revise_herds(now);
+        }
+        Some(self.welcome(DROVER, self.world.people(), now))
     }
 
     fn leave(&mut self, id: PlayerId, now: f64) {
+        if id == DROVER {
+            self.drover = None;
+            if self.is_on() {
+                self.revise_herds(now);
+            }
+            return;
+        }
         if self.is_on() {
             self.fall(id, 0, Weapon::Empty, now);
         }
@@ -728,6 +758,9 @@ impl Scenario for Battle {
             ClientMessage::Lift(lift) => self.lift(id, &lift, now),
             ClientMessage::Pack(pack) => self.carry(id, pack),
             ClientMessage::Lead(Lead { bots }) => {
+                if id == DROVER && self.drover.is_some() {
+                    self.drover = Some(now);
+                }
                 for step in bots {
                     if self.leads(id, step.id) {
                         self.travel(step.id, step.motion, now);

@@ -379,17 +379,27 @@ impl World {
         near.sort_by(|a, b| a.0.total_cmp(&b.0));
         near.truncate(self.limits.neighbors);
         near.into_iter()
-            .map(|(_, id, motion)| Neighbor {
-                id,
-                health: if self.players[&id].out {
-                    0
-                } else {
-                    self.players[&id].level(now)
-                },
-                stars: self.players[&id].stars,
-                motion: motion.clone(),
-            })
+            .map(|(_, id, motion)| self.neighbor(id, motion, now))
             .collect()
+    }
+
+    /// Все, кого можно увидеть, где бы они ни были.
+    pub fn crowd(&self, now: f64) -> Vec<Neighbor> {
+        self.players
+            .iter()
+            .filter_map(|(&id, player)| Some((id, player.visible().or_else(|| player.body(now))?)))
+            .map(|(id, motion)| self.neighbor(id, motion, now))
+            .collect()
+    }
+
+    fn neighbor(&self, id: PlayerId, motion: &Motion, now: f64) -> Neighbor {
+        let player = &self.players[&id];
+        Neighbor {
+            id,
+            health: if player.out { 0 } else { player.level(now) },
+            stars: player.stars,
+            motion: motion.clone(),
+        }
     }
 
     pub fn dots(&self) -> Vec<Dot> {

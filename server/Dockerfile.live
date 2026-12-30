@@ -1,6 +1,8 @@
-FROM debian:stable-slim
+FROM node:22-trixie-slim
 COPY spb-server /usr/local/bin/
+COPY drover /drover
 ENV ADDRESS=0.0.0.0:5190
+ENV DROVER=/drover/drover.mjs
 EXPOSE 5190
 USER nobody
 CMD ["spb-server"]
