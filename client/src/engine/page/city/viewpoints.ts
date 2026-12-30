@@ -1,7 +1,10 @@
+import { projectLonLat } from '../../shared/city/grid.ts';
+import { isPetersburg } from '../../shared/city/place.ts';
+
 /** видовые точки: название, координаты, направление */
 export type Viewpoint = [name: string, x: number, y: number, heading: number, pitch?: number, searchWords?: string];
 
-export const VIEWPOINTS: Viewpoint[] = [
+const PETERSBURG: Viewpoint[] = [
   ['Александровский сад', -580, -352, 35],
   ['Дворцовая площадь', 52, -60, 318],
   ['Невский у Дома книги', 588, -425, 333, 0.17],
@@ -72,3 +75,16 @@ export const VIEWPOINTS: Viewpoint[] = [
   ['Гостиница «Прибалтийская»', -5490, 38, 242, 0.14],
   ['Гостиница «Москва»', 3925, -1722, 8, 0.14],
 ];
+
+const IZHEVSK: Viewpoint[] = (
+  [
+    ['Центральная площадь', 56.8515, 53.2121, 250],
+    ['Набережная пруда', 56.85257, 53.19544, 270],
+    ['Михайловская колонна', 56.84402, 53.1986, 0],
+    ['Музей Калашникова', 56.8502, 53.2064, 0],
+    ['Цирк', 56.8411, 53.2106, 0],
+    ['Железнодорожный вокзал', 56.80139, 53.18661, 60],
+  ] as [name: string, lat: number, lon: number, heading: number][]
+).map(([name, lat, lon, heading]) => [name, ...projectLonLat(lon, lat), heading]);
+
+export const VIEWPOINTS = isPetersburg ? PETERSBURG : IZHEVSK;

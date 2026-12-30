@@ -1,5 +1,6 @@
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from '../../../shared/city/grid.ts';
+import { isPetersburg, placeName } from '../../../shared/city/place.ts';
 import { timeOfDayPresets } from '../../render/time-of-day.ts';
 import { VIEWPOINTS } from '../../city/viewpoints.ts';
 import { queryElement } from '../../boot/page-context.ts';
@@ -21,6 +22,9 @@ export interface SavedPlace {
   n: string;
 }
 
+/** у каждого города своё сохранённое место */
+const PLACE_KEY = isPetersburg ? 'spbp' : `spbp-${placeName}`;
+
 const isFiniteNumber = (candidate: number) => typeof candidate == 'number' && isFinite(candidate);
 
 /** можно ли вернуть игрока на место: оно внутри города и не у точки начала */
@@ -38,7 +42,7 @@ export const canReturnTo = (lastWalk: SavedPlace | null) =>
 export function setupSavedWalk() {
   let lastWalk: SavedPlace = null!;
   try {
-    lastWalk = JSON.parse(localStorage.getItem('spbp')!);
+    lastWalk = JSON.parse(localStorage.getItem(PLACE_KEY)!);
   } catch {}
   if (canReturnTo(lastWalk)) {
     if (!isFiniteNumber(lastWalk.a)) {
@@ -73,7 +77,7 @@ export function setupSavedWalk() {
     if (!(!placementState.hasEntered || placementState.playerMode == 'intro' || isMapOpen)) {
       try {
         localStorage.setItem(
-          'spbp',
+          PLACE_KEY,
           JSON.stringify({
             x: Math.round(player.x),
             y: Math.round(player.y),
