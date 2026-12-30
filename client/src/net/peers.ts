@@ -1,3 +1,4 @@
+import { createBody } from './body/motion.ts';
 import { walk } from './gait.ts';
 import { createTrack } from './track.ts';
 import type { Push } from '../car/shove.ts';
@@ -50,7 +51,7 @@ export const createPeers = () => {
     const present = new Set(neighbors.map(({ id }) => id));
     for (const id of near.keys()) if (!present.has(id)) near.delete(id);
     for (const { id, health, stars, motion } of neighbors) {
-      if (!near.has(id)) near.set(id, { track: createTrack(), phase: 0, shown: null, health, dead: health ? 0 : LONG_AGO });
+      if (!near.has(id)) near.set(id, { track: createTrack(), phase: 0, shown: null, body: createBody(motion.yaw), health, dead: health ? 0 : LONG_AGO });
       const peer = near.get(id)!;
       peer.track.push(motion);
       Object.assign(peer, { health, stars });
@@ -109,7 +110,7 @@ export const createPeers = () => {
       [...near].map(([id, peer]) => {
         const place = peer.track.show(now, dt);
         walk(peer, place, dt);
-        return { ...place, id, name: names.get(id) ?? '', phase: peer.phase, pace: peer.pace, health: peer.health, dead: peer.dead, kick: peer.kick, prone: peer.prone, sink: peer.sink, crouched: peer.crouched, sliding: peer.sliding, lowered: peer.lowered } as Peer;
+        return { ...place, id, name: names.get(id) ?? '', phase: peer.phase, pace: peer.pace, health: peer.health, dead: peer.dead, kick: peer.kick, prone: peer.prone, sink: peer.sink, crouched: peer.crouched, sliding: peer.sliding, lowered: peer.lowered, body: peer.body } as Peer;
       }),
     /** Для карты: рядом точно, вдали по редкой сводке. */
     marks: (): Mark[] => dots.map((dot) => ({ ...dot, ...near.get(dot.id)?.shown, id: dot.id })),

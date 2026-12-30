@@ -100,9 +100,9 @@ test('Figures_PlayerDies_LiesBleedsOnceAndIsNoTarget', () => {
   const figures = createFigures(game, { onFall: ({ id }) => falls.push(id) });
   showOne(game, figures, peer(2));
   assert.deepEqual(figures.targets().map(({ id, bottom }) => [id, bottom]), [[2, 0]]);
-  showOne(game, figures, peer(2, { health: 0, dead: 0.6 }));
+  showOne(game, figures, peer(2, { health: 0, dead: 1.3 }));
   assert.deepEqual([falls, figures.targets()], [[2], []]);
-  assert.equal((game.sceneManager.entries[0].stage as unknown as FakeScene).people[2].posed.tilt, -90);
+  assert.ok(Math.abs((game.sceneManager.entries[0].stage as unknown as FakeScene).people[2].posed.tilt + 90) < 1);
   showOne(game, figures, peer(2));
   showOne(game, figures, peer(2, { health: 0, dead: 60 }));
   assert.deepEqual(falls, [2]);

@@ -13,7 +13,12 @@ export interface Actor extends StandingFigure {
   /** секунд после смерти, 0 у живого */
   dead: number;
   lowered?: number;
+  /** насколько тело повёрнуто от взгляда вправо, в радианах */
+  turn?: number;
 }
+
+/** Тело стоит по тазу, а yaw остаётся взглядом: по нему летят пули. */
+const placed = <One extends Actor>(actor: One) => (actor.turn ? { ...actor, yaw: actor.yaw + actor.turn } : actor);
 
 interface TroupeOptions<One> {
   place: StagePlace;
@@ -47,7 +52,7 @@ export const createTroupe = <One extends Actor>(game: Game, { place, slots, pose
   };
 
   const show = (slot: number, actor: One) => {
-    stage.show(slot, actor, poseOf(actor));
+    stage.show(slot, placed(actor), poseOf(actor));
     dress(slot, actor);
   };
 
@@ -93,7 +98,7 @@ export const createTroupe = <One extends Actor>(game: Game, { place, slots, pose
     /** Переставляет одного из показанных, не трогая остальных. */
     move(actor: One) {
       const slot = owners.indexOf(actor.id);
-      if (slot >= 0 && shown.has(actor.id) && stage.man(slot)) stage.show(slot, actor, poseOf(actor));
+      if (slot >= 0 && shown.has(actor.id) && stage.man(slot)) stage.show(slot, placed(actor), poseOf(actor));
     },
     /** Рисует ли движок фигуры сейчас: с большой высоты он их убирает. */
     drawn: () => Boolean(stage.scene()?.sceneMesh?.userData.on),

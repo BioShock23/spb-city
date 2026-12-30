@@ -1,15 +1,14 @@
-import { fallAmount } from '../people/body.ts';
-import { lyingPose } from '../people/scene-pose.ts';
-import { aimPose } from '../shared/aim-pose.ts';
+import { Vector3 } from 'three';
 import { isInAir } from '../shared/air-mode.ts';
 import { fallShape } from '../shared/fall-shape.ts';
 import { headingOf } from '../shared/heading.ts';
 import { ridePose } from '../shared/ride-pose.ts';
 import { DECK } from '../shared/stance.ts';
-import { lowPose } from '../shared/low-pose.ts';
 import { mixPose } from '../shared/mix-pose.ts';
 import { NEVER, UNDERGROUND } from '../shared/stage.ts';
-import { walkPose } from '../shared/walk-pose.ts';
+import { deathPose } from './body/death.ts';
+import { createBody } from './body/motion.ts';
+import { bodyPose } from './body/pose.ts';
 import { barrelOf, createGuns } from './guns.ts';
 import { createTroupe } from './troupe.ts';
 import type { Game } from '../engine/page/boot/startup/game-object.ts';
@@ -17,6 +16,8 @@ import type { Pose } from '../engine/page/people/pose-library.ts';
 import type { Stage } from '../engine/page/places/scene-engine/stage.ts';
 import type { Fall } from '../shared/fall-shape.ts';
 import type { Stance, Weapon } from './protocol.ts';
+import type { Held } from './body/arms.ts';
+import type { Body } from './body/motion.ts';
 import type { Actor } from './troupe.ts';
 
 /** фигура игрока: чужого или своего, когда его видно со стороны */
@@ -34,15 +35,16 @@ export interface Figure extends Actor {
   sink?: number;
   crouched?: number;
   sliding?: number;
+  body?: Body | undefined;
 }
 
 export type Figures = ReturnType<typeof createFigures>;
 
 const SLOTS = 16;
-const RUNNING = 3.5;
+const CHEST = 1;
+/** Пальцы сжаты вокруг оружия. */
+const FISTS = { leftHandPose: 1, rightHandPose: 1 };
 const DEGREES = 180 / Math.PI;
-const CARRY = { rightArm: [38, -22, 0], rightElbow: 62, leftArm: [48, -34, 0], leftElbow: 58 };
-const CARRIED = { turn: -50, lift: 25 };
 const LOOKS = [
   { height: 1.8, top: '#c8452f', pants: '#23262d', hair: '#3a2a1e' },
   { height: 1.7, isFemale: 1, top: '#2f7d6b', pants: '#1d2433', hair: '#7a5530' },
@@ -70,7 +72,7 @@ const SIDE_ROLL = 38;
 const isGliding = ({ mode, dead }: Pick<Figure, 'mode' | 'dead'>) => isInAir(mode) && !dead;
 const isArmed = ({ weapon, dead, mode }: Pick<Figure, 'weapon' | 'mode' | 'dead'>) => !dead && !isInAir(mode) && weapon !== 'empty';
 const isRiding = ({ stance, dead }: Pick<Figure, 'stance' | 'dead'>) => stance === 'ride' && !dead;
-const isRunning = ({ pace, stance }: Pick<Figure, 'pace' | 'stance'>) => pace > RUNNING && stance !== 'slide' && stance !== 'ride';
+const STILL = createBody();
 
 const fallPose = (peer: Fall) => {
   const { reach, aside, dive } = fallShape(peer);
@@ -78,31 +80,41 @@ const fallPose = (peer: Fall) => {
   return { ...pose, roll: aside * SIDE_ROLL };
 };
 
-const poseOf = (peer: Figure): Pose => {
+/** Поза и то, как в руках лежит оружие. */
+const describe = (peer: Figure): { pose: Pose; held: Held | null } => {
   const pitch = peer.pitch * DEGREES;
-  if (peer.dead) return lyingPose(walkPose({ phase: 0, pace: 0 }), { sign: -1, amount: fallAmount(peer.dead) });
-  if (isGliding(peer)) return { ...mixPose({ ...GLIDE, roll: 0 }, fallPose({ sink: 0, ...peer }), peer.prone ?? 0), head: [-pitch * 0.5, 0, 0] };
-  if (isRiding(peer)) return isArmed(peer) ? aimPose({ ...peer, pace: 0, pitch }) : ridePose(pitch);
-  if (isArmed(peer) && !isRunning(peer)) return lowPose(aimPose({ ...peer, pitch }), peer);
-  const pose = walkPose(peer);
-  return lowPose({ ...pose, ...(isArmed(peer) && CARRY), head: [pose.head[0] - pitch, 0, 0] }, peer);
+  const { body = STILL } = peer;
+  if (peer.dead) return { pose: deathPose(peer.dead, peer.id, body.falls), held: null };
+  if (isGliding(peer)) return { pose: { ...mixPose({ ...GLIDE, roll: 0 }, fallPose({ sink: 0, ...peer }), peer.prone ?? 0), head: [-pitch * 0.5, 0, 0] }, held: null };
+  const riding = isRiding(peer);
+  if (riding && !isArmed(peer)) return { pose: ridePose(pitch), held: null };
+  return bodyPose(body, { weapon: peer.weapon, pitch, kick: peer.kick, crouched: peer.crouched ?? 0, sliding: peer.sliding ?? 0, riding });
 };
 
 /** В полёте и на самокате без оружия смотрит туда, куда движется. На самокате стоит выше земли. */
 const alongWay = (peer: Figure) => {
   if (isGliding(peer)) return { ...peer, yaw: headingOf(peer) };
-  if (!isRiding(peer)) return peer;
-  return { ...peer, height: peer.height + DECK, yaw: isArmed(peer) ? peer.yaw : headingOf(peer) };
+  const turn = peer.body?.turn ?? 0;
+  if (!isRiding(peer)) return { ...peer, turn };
+  return isArmed(peer) ? { ...peer, height: peer.height + DECK, turn } : { ...peer, height: peer.height + DECK, yaw: headingOf(peer) };
 };
 
 /** Фигуры других игроков с оружием в руках. */
 export const createFigures = (game: Game, { onFall, slots = SLOTS }: { onFall?: (figure: Figure) => void; slots?: number } = {}) => {
   let guns: ReturnType<typeof createGuns>[] = [];
+  const holds = new Map<number, Held | null>();
+  const grip = new Vector3();
+
+  const poseOf = (peer: Figure) => {
+    const { pose, held } = describe(peer);
+    holds.set(peer.id, held);
+    return pose;
+  };
 
   const build = (scene: Stage) => {
     guns = Array.from({ length: slots }, (_, i) => {
       const look = LOOKS[i % LOOKS.length];
-      scene.man({ ...look, shoes: '#15161a', solid: false, y: UNDERGROUND, x: i });
+      scene.man({ ...look, ...FISTS, shoes: '#15161a', solid: false, y: UNDERGROUND, x: i });
       return createGuns(scene);
     });
     return {};
@@ -113,10 +125,10 @@ export const createFigures = (game: Game, { onFall, slots = SLOTS }: { onFall?: 
     slots,
     poseOf,
     dress(slot: number, peer: Figure | null) {
-      if (!peer || !isArmed(peer)) return guns[slot]('empty');
-      const { x, y, z } = troupe.man(slot)!.hand('R');
-      const [turn, lift] = isRunning(peer) ? [CARRIED.turn, CARRIED.lift] : [0, peer.pitch * DEGREES + peer.kick * 9];
-      return guns[slot](peer.weapon, { x, y, z, a: peer.yaw * DEGREES + turn, pitch: -lift });
+      const held = peer && holds.get(peer.id);
+      if (!held) return guns[slot]('empty');
+      const { x, y, z } = grip.fromArray(held.at).applyMatrix4(troupe.man(slot)!.boneMatrices[CHEST]);
+      return guns[slot](peer.weapon, { x, y, z, a: peer.yaw * DEGREES + held.turn, pitch: -held.lift });
     },
     onFall,
   });

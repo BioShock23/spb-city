@@ -1,3 +1,4 @@
+import { Matrix4 } from 'three';
 import type { GameDouble } from './game.ts';
 import type { Scene } from '../../src/engine/page/places/scene-engine.ts';
 import type { Pose } from '../../src/engine/page/people/pose-library.ts';
@@ -48,6 +49,11 @@ class Figure {
   pose(pose: Pose) {
     this.posed = pose;
     return this;
+  }
+
+  /** Все кости там же, где ступни. */
+  get boneMatrices() {
+    return Array.from({ length: 15 }, () => new Matrix4().makeTranslation(this.x, this.height, this.z));
   }
 
   hand() {

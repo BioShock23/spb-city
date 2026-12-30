@@ -1,5 +1,7 @@
 import { approach, lerp } from '../shared/smoothing.ts';
 import { LOWERED } from '../shared/stance.ts';
+import { stepBody } from './body/motion.ts';
+import type { Body } from './body/motion.ts';
 import type { Motion } from './protocol.ts';
 
 /** как движется тот, кого ведёт другая игра; доли от 0 до 1 */
@@ -17,9 +19,13 @@ export interface Walking {
   sliding?: number;
   lowered?: number;
   kick?: number;
+  /** подробное движение тела, есть у игроков */
+  body?: Body;
 }
 
 const TOP_PACE = 9;
+/** Быстрее не бегают: это игрока переставили. */
+const LEAP = 25;
 const RUNNING = 3;
 const KICK_FADE = 12;
 const TURN_OVER = 6;
@@ -38,6 +44,11 @@ export const walk = (peer: Walking, place: Motion, dt: number) => {
   peer.crouched = lerp(peer.crouched ?? 0, Number(place.stance === 'crouch' || place.stance === 'slide'), approach(dt, SINK));
   peer.sliding = lerp(peer.sliding ?? 0, Number(place.stance === 'slide'), approach(dt, SINK));
   peer.lowered = peer.crouched * lerp(LOWERED.crouch, LOWERED.slide, peer.sliding);
+  if (peer.body && peer.health) {
+    const known = shown && dt > 0 && pace < LEAP;
+    const { yaw, mode, stance } = place;
+    stepBody(peer.body, { vx: known ? (place.x - shown.x) / dt : 0, vy: known ? (place.y - shown.y) / dt : 0, sink: known ? sink : 0, yaw, mode, stance, kick: peer.kick ?? 0, health: peer.health }, dt);
+  }
   peer.shown = place;
   peer.dead = peer.health ? 0 : peer.dead + dt;
   peer.kick = (peer.kick ?? 0) * Math.exp(-dt * KICK_FADE);
