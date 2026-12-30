@@ -1,6 +1,6 @@
 #include "./vertex-shadow.glsl"
 
-in vec4 vA,vE,vG;in vec3 vS_;in vec2 vU;flat in vec3 fN;flat in vec4 fW,fG,fO,fB,fR,fX;flat in vec3 fL;out vec4 O;
+in vec4 vA,vG;in vec3 vS_;in vec2 vU;flat in vec3 fN;flat in vec4 fW,fG,fO,fB,fR,fX;flat in vec3 fL;out vec4 O;
 vec3 bpal(float h){return h<.3?vec3(.5,.49,.46):h<.45?vec3(.2,.3,.38):h<.58?vec3(.24,.33,.24):h<.7?vec3(.5,.42,.26):h<.8?vec3(.38,.2,.14):h<.9?vec3(.6,.6,.58):vec3(.3,.31,.32);}
 void main(){float v=vU.y-fG.z;vec2 g=vec2(vU.x/fG.x,v/fG.y),id=floor(g),c=vec2((g.x-id.x-.5)*fG.x,(g.y-id.y)*fG.y),e=fwidth(vU)+.01;
  vec3 w=id.y<1.?fL:fW.rgb;float in_=step(0.,id.y)*step(id.y,fG.w-1.);
@@ -13,4 +13,4 @@ void main(){float v=vU.y-fG.z;vec2 g=vec2(vU.x/fG.x,v/fG.y),id=floor(g),c=vec2((
  if(uNight>.5&&fW.a!=0.){float cs;if(fW.a>0.){cs=cos(3.14159*vU.x/fG.x);cs*=cs;cs=1.5*mix(cs*cs*cs*cs,cs,smoothstep(1.,15.,vU.y));l+=vec3(1.,.72,.4)*uNight*fW.a*(.14+cs)*(exp(-vU.y*.085)+.07)*vG.a;}else{cs=.5+.5*cos(vU.x*.63);l+=vec3(1.,.7,.42)*uNight*.42*(.3+cs*cs)*(exp(-vU.y*.17)+.12)*vG.a;}}
  vec3 q=w*(uSunC*(vA.w*S)+l),gl=vG.rgb;
  if(uNight>.05&&k>.0){float r=h2(vec2(id.x+fX.y*71.,id.y+fX.x*131.)),r2=fract(r*37.7);gl+=mix(vec3(1.,.5,.17),mix(vec3(1.,.7,.38),vec3(.72,.85,1.),step(.9,r2)),fract(r*3.3))*(uNight*2.*(.35+.8*r2)*.95*vG.a*step(liv(r),uLit*.95));}
- O=vec4(mix(q,mix(gl,fr_*(uSunC*(vA.w*S)+l),fk),k)+vE.rgb,1);}
+ O=vec4(mix(q,mix(gl,fr_*(uSunC*(vA.w*S)+l),fk),k),1);}

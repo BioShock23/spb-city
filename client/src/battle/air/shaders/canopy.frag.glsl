@@ -9,4 +9,4 @@ void main(){float k=vK.x;vec3 N=normalize(vN),V=normalize(uCam-vP);if(dot(N,V)<0
   glow=c*uSunC*max(dot(-N,uSun),0.)*.42+c*(uAmbT*.35+.012*uNight);
  }else if(IS_LINE)c=mix(vA,vec3(.5),.55)*.55;
  else if(IS_PILOT)c=vK.y<.5?vA*.7:vK.y<1.5?vec3(.55,.33,.22):vec3(.03,.035,.05);
- O=vec4(fog(lit(c,N,vP,1.,1.)+glow,vP),1.);}
+ O=vec4(lit(c,N,vP,1.,1.)+glow,1.);}

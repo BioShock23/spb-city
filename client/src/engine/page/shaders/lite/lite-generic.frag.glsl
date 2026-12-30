@@ -25,4 +25,4 @@ int m=vM;
 #ifdef LM
  a+=c*uNight*uNight*vec3(1.,.73,.42)*(.7*exp(-max(h,0.)*.045)+.14+.4*smoothstep(24.,55.,h));c*=.35+.65*clamp(vO,0.,1.);
 #endif
- O=vec4(fog(l1(c,N,1.)+a,vP),1);}
+ O=vec4(l1(c,N,1.)+a,1);}

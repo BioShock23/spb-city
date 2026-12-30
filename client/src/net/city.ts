@@ -13,7 +13,7 @@ interface CityParts {
 
 const SETTLE = 300;
 const LAST_MOMENT = 1;
-const WEATHER = { clear: 'ясно', cloud: 'облачно', rain: 'дождь', storm: 'гроза', fog: 'туман', snow: 'снегопад', aurora: 'северное сияние' };
+const WEATHER = { clear: 'ясно', cloud: 'облачно', rain: 'дождь', storm: 'гроза', snow: 'снегопад', aurora: 'северное сияние' };
 
 const sameScene = (a: Scene, b: Scene) => (['daytime', 'weather', 'flooded', 'raised'] as const).every((part) => a[part] === b[part]);
 const same = (a: Change | null | undefined, b: Change | null | undefined) => !!a && !!b && a.salute === b.salute && sameScene(a.scene, b.scene);

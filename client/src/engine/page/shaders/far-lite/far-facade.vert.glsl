@@ -7,7 +7,7 @@ vec4 vD,vF;
 #include "./facade-window.glsl"
 
 in vec4 aE,aY,aC,aF;uniform mat4 modelMatrix;uniform mat4 uVP;
-out vec4 vA,vE,vG;out vec3 vS_;out vec2 vU;flat out vec3 fN;flat out vec4 fW,fG,fO,fB,fR,fX;flat out vec3 fL;
+out vec4 vA,vG;out vec3 vS_;out vec2 vU;flat out vec3 fN;flat out vec4 fW,fG,fO,fB,fR,fX;flat out vec3 fL;
 void main(){vec4 e=aE*.05;float y0=aY.x*.05,y1=aY.y*.05;int id=gl_VertexID;vec2 d=e.zw-e.xy;L=length(d);d/=L;vec3 N=vec3(-d.y,0.,d.x);float s=(id==1||id==2)?1.:0.,t=id>1?1.:0.;vec2 q2=mix(e.xy,e.zw,s);float y=mix(y0<.5?-.3:y0,y1,t),z_=fract(aY.w*.618)*.05;q2+=N.xz*z_+d*(s*2.-1.)*z_;vec3 P=vec3(q2.x,y,q2.y)+modelMatrix[3].xyz;gl_Position=uVP*vec4(P,1);
  vD=vec4(L,y0,y1,aY.w);vF=vec4(aF.x,aF.y/255.,aF.z,aF.w);H=y1-y0;st=aC.w;sd=vF.y;vec3 V=normalize(uCam-P);
  if(st==2.||st==3.||st==8.){ty=vF.z;bay=vF.w>1.5;tw=vF.w==1.;}else{ty=0.;bay=tw=false;}int fl=int(vF.x);en=(fl&128)!=0;if(st==10.){st=6.;arc=true;}street=(fl&4)!=0;shop=(fl&8)!=0;yard=(fl&16)!=0;if(ty==7.)v7=floor(sd*5.+.004);bool part=(fl&32)!=0,gold=(fl&64)!=0;old=st==0.||st==1.||st==6.;bool bm=old&&en;
@@ -33,8 +33,8 @@ void main(){vec4 e=aE*.05;float y0=aY.x*.05,y1=aY.y*.05;int id=gl_VertexID;vec2 
  if(st!=11.&&!(st==4.&&k_==2.)&&ty!=7.){float gr=st==6.?.15:old?(street?.2+.6*pow(fract(sd*83.1),1.5):1.):.8;if(old&&street)w*=1.12;lm=dot(w,vec3(.3,.59,.11));w=mix(w,vec3(lm)*vec3(1.12,1.07,.98),gr*.16)*(1.-.05*gr);}
  w*=.95*(1.-uWet*.16);w0=w;if(y0<1.){if(old&&street&&!part){float q=fract(sd*5.31);if(q<.22)w0=lin(vec3(.56,.52,.49))*.9;else if(q<.5)w0=w*vec3(.74,.72,.72);}if(ty==7.)w0=vec3(.13);if(st==3.&&ty<.5)w0=lin(vec3(.35,.34,.34));w0*=.88;}
  if(gold){w=w0=vec3(1.,.68,.24);hh=0.;}
- // свет и дымка
- amb_(P,N);vec3 l0=lamps0(P,N),A=ambL(N)+l0,Fc,rv=env(reflect(-V,N));float f=fogK(P,Fc),nl=max(dot(N,uSun),0.)*cSh(P);if(y0<1.)A+=uSunC*max(.3-.7*dot(uSun,N),0.)*vec3(.135,.106,.073)*(old?1.:.45);if(gold)A=rv*1.4;
- float gl=.17+.55*pow(1.-max(dot(V,N),0.),4.5);vG=vec4(mix(vec3(.05,.047,.042)*(uAmbT*1.5+uSunC*.12),rv,gl)*f,(1.-gl)*f);
- vA=vec4(A*f,nl*f);vE=vec4(Fc*(1.-f),0.);vS_=P;fN=N;fS=off_();vU=vec2(s*L,y-(y0<1.?0.:y0));
+ // свет
+ amb_(P,N);vec3 l0=lamps0(P,N),A=ambL(N)+l0,rv=env(reflect(-V,N));float nl=max(dot(N,uSun),0.)*cSh(P);if(y0<1.)A+=uSunC*max(.3-.7*dot(uSun,N),0.)*vec3(.135,.106,.073)*(old?1.:.45);if(gold)A=rv*1.4;
+ float gl=.17+.55*pow(1.-max(dot(V,N),0.),4.5);vG=vec4(mix(vec3(.05,.047,.042)*(uAmbT*1.5+uSunC*.12),rv,gl),1.-gl);
+ vA=vec4(A,nl);vS_=P;fN=N;fS=off_();vU=vec2(s*L,y-(y0<1.?0.:y0));
  fW=vec4(w,old&&street&&!yard?(st==6.?.55:shop?.36:sd>.7?.16:.05):st==11.?-1.:0.);fL=w0;fG=vec4(bw,fh,bs,nf);fO=vec4(wh,sy+hh*.5,hh*.5,wa);fX=vec4(sd,ehs,y0<1.?(street||!old?.86:.66):1.,ty<2.5&&ty>.5&&!tw&&!bay&&sd>.1&&L>14.?(en?2.:1.):0.);if(hh<=0.)fO.w=0.;}

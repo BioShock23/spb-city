@@ -54,4 +54,4 @@ void main(){vec3 V=uCam-vP;float d=length(V);V/=d;vec2 p=vec2(vP.x,-vP.z);float 
   vec2 ig=r1*.14+(jg*.5+r2*.3)*rd;vec3 In=normalize(vec3(-ig.x,1.,ig.y));vec3 q=litS(al,In,1.,Sh,LM);q=mix(q,rf,(1.-bl)*(.04+.4*pow(1.-max(V.y,0.),5.)));c=mix(c,q,max(ic,s_*.75)*uWinter);fm*=1.-ic;}
  if(fm>.003)c=mix(c,litS(fa,normalize(vec3(-g.x*.6,1.,g.y*.6)),1.,Sh,LM),min(fm,.93));
  /* отблеск салюта (night) */if(uFwC.x+uFwC.y+uFwC.z>.004){vec3 nq=normalize(vec3(-g.x*1.4,1.,g.y*1.4)),w=reflect(-V,nq),q=normalize(uFwP-vP);w.y=abs(w.y);float k=max(dot(normalize(w*vec3(1,.4,1)),normalize(q*vec3(1,.4,1))),0.);k*=k;k*=k;k*=k;float m=k*k;m*=m;c+=uFwC*(m*.8*(.27+.7*pow(1.-max(dot(nq,V),0.),5.))+k*.025+.012*uWinter);}
- O=vec4(fog(c,vP),1);}
+ O=vec4(c,1);}

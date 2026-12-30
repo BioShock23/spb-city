@@ -23,12 +23,12 @@ void main(){vec3 c=vK.rgb;vec2 z=vP.xz;int m=vM&63;float ny=vN.y;dX_=dFdx(z);dY_
 #ifdef PHL
   /* дождь: небо в мокрой мостовой, рядом с полным шейдером (wet) */if(uWet>.01){vec3 V=normalize(uCam-P);float pu=smoothstep(.5,.6,nz(z*.13).r);c=mix(c,env(vec3(-V.x,max(V.y,.02),-V.z)),clamp((.02+.98*pow(1.-max(V.y,0.),5.))*mix(.62,1.,pu)+.1*pu,0.,1.)*(1.-g)*uWet);}
 #endif
-  O=vec4(fog(c,P),1);return;}
+  O=vec4(c,1);return;}
  if(m==3||m==4){vec4 b=nz(z*.22),b2=nz(z*.04+4.);
   if(m==3){float nw=step(vK.a,.97),rs=smoothstep(.49,.68,b2.b*.55+b.r*.35+.12-nw*.35);c*=.77*(.55+.75*b.r)*.92;c=mix(c,mix(vec3(.2,.075,.03),vec3(.1,.05,.032),b.g)*.95,rs*.85);c=mix(c,vec3(.86,.9,.98)*(.9+.15*b.r),uWinter*smoothstep(.25,.5,ny+(b.r-.5)*.3));}
   else{c*=.42*(.5+.75*b.r)*1.13;c=mix(c,c*vec3(1.9,1.8,1.65)+.012,smoothstep(.52,.6,b2.r+(b.g-.5)*.25)*.6);c*=1.-.45*smoothstep(.56,.62,b2.g+(b.r-.5)*.3);c=mix(c,vec3(.86,.9,.98)*(.8+.3*b.r),uWinter*.95);}}
  else if(m==0){bool sl=vK.r>.13;c=sl?vec3(.19,.182,.175):vec3(.112,.112,.111)*(.7+.6*nz(z*.09).r);if(px<.12)c*=mix(1.,.62+.76*nz(z*2.3).b,smoothstep(.12,.04,px)*(1.-.7*smoothstep(.05,.02,px)));
-  if(ny>.7){/* свет по точкам: у проезжей треугольники длиннее фонарного пятна */if(!sl)c*=gr3(z,px)*as3(px);if(uWinter>0.)c=mix(c,vec3(.55,.58,.66)*(.8+.4*nz(z*1.7).b),uWinter*(sl?.88:sn3(z)));c*=1.-.22*uWet;vec3 P=vP,N=vec3(0,1,0);O=vec4(fog(litS(c,N,1.,shF(P,N)*cSh(P),lamps(P,N)),P),1);return;}}
+  if(ny>.7){/* свет по точкам: у проезжей треугольники длиннее фонарного пятна */if(!sl)c*=gr3(z,px)*as3(px);if(uWinter>0.)c=mix(c,vec3(.55,.58,.66)*(.8+.4*nz(z*1.7).b),uWinter*(sl?.88:sn3(z)));c*=1.-.22*uWet;vec3 P=vP,N=vec3(0,1,0);O=vec4(litS(c,N,1.,shF(P,N)*cSh(P),lamps(P,N)),1);return;}}
  else if(m==8){c=mix(vec3(.07,.088,.03),vec3(.085,.066,.043)*.95,smoothstep(-.75,-1.25,vP.y));c=mix(c,vec3(.7,.75,.84),uWinter*.6);}
  else if(uWinter>0.&&(m==9||m==14||m==15||m==2))c=mix(c,vec3(.83,.87,.95),uWinter*smoothstep(.55,.8,ny));
  /* 64 — крышка вместо крыши: она ниже настоящей и лежала бы в её тени */float S=vA.w+vE.w>0.?(vM>63?1.:shF(vP,vN)):0.;O=vec4(c*(uSunC*(vA.w*S)+vA.rgb)+uSunC*(vE.w*S)+vE.rgb,1);}

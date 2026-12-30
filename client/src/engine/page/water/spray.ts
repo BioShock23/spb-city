@@ -1,14 +1,10 @@
 import type { buildPropGeometry } from '../props/prop-geometries.ts';
 import type { addDynamicInstances } from '../boot/startup/instanced-meshes.ts';
-import { BufferAttribute, BufferGeometry } from 'three';
-import { gs } from '../ui/graphics-settings.ts';
 import { createBowWave } from './spray/bow-wave.ts';
 import { createDebris } from './spray/debris.ts';
 import { createDrops } from './spray/drops.ts';
 import { createFountains } from './spray/fountains.ts';
 import { createPointsAdder } from './spray/points.ts';
-import { seaMistVertex } from './spray/shaders.ts';
-import seaMistFragment from './spray/shaders/sea-mist.frag.glsl';
 import { createSurf } from './spray/surf.ts';
 import { sea } from './waves.ts';
 import type { CreateMaterial } from '../render/materials.ts';
@@ -18,7 +14,7 @@ import type { Scene } from 'three';
 import type { SharedUniforms } from '../render/shared-uniforms.ts';
 import type { WaterEffects } from './surface-effects.ts';
 
-/** фонтаны, пар, буруны катера, прибой, мусор при наводнении */
+/** фонтаны, буруны катера, прибой, мусор при наводнении */
 export type WaterSpray = ReturnType<typeof createWaterSpray>;
 
 interface WaterSprayParts {
@@ -57,14 +53,6 @@ export function createWaterSpray({
 }: WaterSprayParts) {
   const addPoints = createPointsAdder({ makeShader, scene });
   const { drops, addDrop, burst, areFlying, upload } = createDrops({ addPoints });
-  const mistGeometry = new BufferGeometry().setAttribute(
-    'position',
-    new BufferAttribute(
-      new Float32Array(270).map(() => Math.random()),
-      3,
-    ),
-  );
-  const seaMist = addPoints(mistGeometry, seaMistVertex, seaMistFragment, 3);
   const { fountainPoints, pools, refreshFountains } = createFountains({
     fountains,
     getFountainJets,
@@ -90,20 +78,17 @@ export function createWaterSpray({
     burst,
     show() {
       drops.visible = !!drops.on;
-      seaMist.visible = !!seaMist.on;
       fountainPoints.visible = pools.visible = !!fountainPoints.on;
       bowWave.visible = !!bowWave.on;
     },
     step(dt: number, waterLevel: number, mode: string, boatSpeed: number) {
-      drops.visible = seaMist.visible = fountainPoints.visible = pools.visible = bowWave.visible = false;
+      drops.visible = fountainPoints.visible = pools.visible = bowWave.visible = false;
       fountainPoints.on = false;
       if (globalUniforms.uWinter.value < 0.6 && sea.floodAmount < 0.5 && player.eyeHeight < 200) {
         refreshFountains();
         fountainPoints.on = fountainPoints.any;
       }
       const isFlood = sea.floodAmount > 0.75 && player.eyeHeight < 60;
-      seaMist.on = globalUniforms.uWinter.value > 0.4 && player.eyeHeight < 70;
-      mistGeometry.setDrawRange(0, gs.water > 0 ? 90 : 48);
       drops.on = areFlying();
       if (isFlood) {
         stepFlood(dt, waterLevel);

@@ -28,7 +28,7 @@ export type SharedUniforms = {
   uHr2: Uniform<Vector3>;
   uCt: Uniform<Texture | null>;
   uCtO: Uniform<Vector4>;
-  uHz: Uniform<Vector4>;
+  uGi: Uniform<number>;
   uShm: Uniform<number>;
   uCam: Uniform<Vector3>;
   uNight: Uniform<number>;
@@ -41,7 +41,6 @@ export type SharedUniforms = {
   uTime: Uniform<number>;
   uWl: Uniform<number>;
   uCab: Uniform<Vector4>;
-  uFog: Uniform<number>;
   uClip: Uniform<number>;
   uLit: Uniform<number>;
   uS0: Uniform<Texture | null>;
@@ -109,7 +108,7 @@ export function startSharedUniforms() {
     uHr2: makeUniform(new Vector3()),
     uCt: makeUniform(null),
     uCtO: makeUniform(new Vector4(0, 0, 1, 0)),
-    uHz: makeUniform(new Vector4(0, 0.02, 0, 1)),
+    uGi: makeUniform(1),
     uShm: makeUniform(1),
     uCam: makeUniform(new Vector3()),
     uNight: makeUniform(0),
@@ -122,7 +121,6 @@ export function startSharedUniforms() {
     uTime: makeUniform(0),
     uWl: makeUniform(-2.2),
     uCab: makeUniform(new Vector4(0, 0, 0, 0)),
-    uFog: makeUniform(0.00005),
     uClip: makeUniform(0),
     uLit: makeUniform(0),
     uS0: makeUniform(null),

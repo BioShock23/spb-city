@@ -8,5 +8,5 @@ void main(){
     float edge=pow(1.-clamp(dot(n,eye),0.,1.),4.);
     col=mix(col,env(reflect(-eye,n)),vGloss*(.48+edge));
   }
-  O=vec4(fog(col+vLight,vP),1.);
+  O=vec4(col+vLight,1.);
 }

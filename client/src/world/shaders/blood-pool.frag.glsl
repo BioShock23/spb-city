@@ -7,4 +7,4 @@ void main(){vec2 q=vS.z<0.?vQ:(vQ-vec2(0,.45))*1.9;float a=atan(q.y,q.x),r=lengt
  vec3 N=vN,V=normalize(uCam-vP);
  vec3 c=lit(mix(vec3(.13,.004,.004),vec3(.2,.008,.006),smoothstep(edge-.25,edge,r)),N,vP,1.,1.);
  c+=env(reflect(-V,N))*(.02+.12*pow(1.-max(dot(N,V),0.),5.));
- O=vec4(fog(c,vP),cover*.94);}
+ O=vec4(c,cover*.94);}

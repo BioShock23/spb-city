@@ -23,8 +23,8 @@ void main(){vec2 q=(vU-.5)/.49;float r2=dot(q,q);if(r2>1.06){O=vec4(0);return;}v
     if(uK1.x>.1||uK1.w>.1){float up=dn(p+vec3(0,260,0),false)*300.+dn(p+vec3(0,760,0),false)*650.;am*=mix(1.,.5+2.1*exp(-up*.042),max(uK1.x,uK1.w)*.95);}
     su*=1.-uK1.w*.75;float x=exp(-e*ds);L+=Tr*(1.-x)*(su+am*1.05);tm+=t*Tr*(1.-x);tw+=Tr*(1.-x);Tr*=x;}
    t+=ds;}}
- // даль: облака тонут в дымке у горизонта
- if(tw>0.){float k=1.-exp(-tm/tw*(3.1e-5+uFog*.12));L=mix(L,sky(d)*(1.-Tr),k);}
+ // даль: облака у горизонта сливаются с небом
+ if(tw>0.){float k=1.-exp(-tm/tw*3.1e-5);L=mix(L,sky(d)*(1.-Tr),k);}
  // дальний край слоя сходит на нет, иначе над горизонтом тёмный пунктир
  {float w=smoothstep(far*.8,far*mix(.3,.08,uK1.x),t0);L*=w;Tr=mix(1.,Tr,w);}
  // перистые: тонкий слой на 8 км

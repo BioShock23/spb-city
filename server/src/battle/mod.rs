@@ -56,14 +56,13 @@ const DAYTIMES: [Daytime; 5] = [
     Daytime::Dawn,
 ];
 /// Чем чаще погода в списке, тем чаще она бывает.
-const WEATHERS: [Weather; 8] = [
+const WEATHERS: [Weather; 7] = [
     Weather::Clear,
     Weather::Clear,
     Weather::Clear,
     Weather::Cloud,
     Weather::Cloud,
     Weather::Cloud,
-    Weather::Fog,
     Weather::Rain,
 ];
 

@@ -1,8 +1,5 @@
-// цвет неба и дымка с туманом
+// цвет неба, тени и рассеянный свет
 vec3 sky(vec3 d){float y=max(d.y,0.),s=max(dot(d,uSun),0.),w=smoothstep(.0,1.,.5+.5*dot(d.xz,uSun.xz)/(length(uSun.xz)+.001));vec3 c=mix(mix(uHr2,uHor,w*w),uZen,1.-exp(-y*4.2));return c+uGlow*(pow(s,6.)*.42*exp(-y*2.6)+pow(s,56.)*.6);}
-// дымка: общая по расстоянию и туман у земли, который редеет с высотой; к солнцу светится
-vec3 fog(vec3 c,vec3 P){vec3 v=P-uCam;float d=length(v);v/=d;float o=d*uFog*exp(-max(uCam.y,0.)/1300.),a=max(uCam.y,-3.)*uHz.y,b=max(P.y,-3.)*uHz.y,q=b-a;o+=o*o*.3+d*uHz.x*smoothstep(0.,90.,d)*(abs(q)<.02?exp(-a):(exp(-a)-exp(-b))/q);
- return mix(c,sky(normalize(vec3(v.x,max(v.y,.015),v.z)))+uSunC*uHz.z*pow(max(dot(v,uSun),0.),8.),1.-exp(-o));}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 // k — сколько картинки приходится на метр. Мягкие тени: по трём отступам в глубину узнаём, далеко ли то, что заслоняет, и во столько же раз шире край
 // Почти везде точка целиком на солнце или целиком в тени: это видно по первым пробам, остальные нужны только на краю
@@ -44,10 +41,10 @@ float sk_=1.,sp_=0.;vec3 gi_=vec3(0);
 void amb_(vec3 P,vec3 N){vec2 u=(P.xz-uCtO.xy)/uCtO.z;float e=max(abs(u.x-.5),abs(u.y-.5));vec4 f=vec4(.1,.1,.4,.55),m=f;if(e<.5)m=mix(texture(uCt,u),f,smoothstep(.4,.49,e));
  float x=max((m.r*.5+m.g*.9)*64.-P.y,0.)*.1;
 #if !defined(PHL)&&!defined(S1)
- if(uHz.w>1.5&&e<.4){ // точнее: смотрим, что стоит с четырёх сторон от нормали
+ if(uGi>1.5&&e<.4){ // точнее: смотрим, что стоит с четырёх сторон от нормали
   float a=0.;vec2 g=vec2(0);vec2 n=normalize(N.xz+vec2(.001,0)),t=vec2(-n.y,n.x);float s=1.-.8*abs(N.y);for(int i=0;i<4;i++){float w=float(i)-1.5;vec2 d=normalize(n*s+t*w*mix(1.6,.9,s))*(i==0||i==3?11.:17.);if(N.y>.7)d=(i<2?n:t)*(float(i&1)*2.-1.)*13.;vec4 z=texture(uCt,u+d/uCtO.z);a+=max(z.r*64.*1.35-P.y,0.);g+=z.ba;}x=mix(x,a*.25*.12,.65);m.ba=mix(m.ba,g*.25,.7);}
 #endif
  sk_=mix(1./(1.+x*(.5+.3*x)),1.,.3*uNight); // ночью двор не чёрный
- float up=N.y*.5+.5,cl=1.-sk_;vec2 L=uSun.xz;gi_=uHz.w<.5?vec3(0):uSunC*(mix(vec3(.2,.185,.16),vec3(.6,.62,.68),uWinter)*uSun.y*m.b*(1.-up)*1.1+vec3(.3,.235,.165)*(m.a*cl*(.16+.55*max(dot(N.xz,-L),0.)+.12*up)));
+ float up=N.y*.5+.5,cl=1.-sk_;vec2 L=uSun.xz;gi_=uGi<.5?vec3(0):uSunC*(mix(vec3(.2,.185,.16),vec3(.6,.62,.68),uWinter)*uSun.y*m.b*(1.-up)*1.1+vec3(.3,.235,.165)*(m.a*cl*(.16+.55*max(dot(N.xz,-L),0.)+.12*up)));
  vec3 V=normalize(uCam-P);float nv=1.-max(dot(N,V),0.),bk=max(-dot(V,uSun),0.);nv*=nv;gi_+=uGlow*(bk*bk*bk*nv*sk_*1.3); // контровой: края против солнца светятся заревом
  sp_=pow(max(dot(reflect(-V,N),uSun),0.),48.)*(.02+.06*nv*nv);}

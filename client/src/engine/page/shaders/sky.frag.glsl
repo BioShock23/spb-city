@@ -15,6 +15,4 @@ void main(){vec3 d=normalize(vD);vec3 c=sky(d);vec4 q=clD(d);float up=smoothstep
  if(uWx.y>.001){float a=acos(clamp(dot(normalize(vec3(d.x,d.y*.7,d.z)),normalize(vec3(uBolt.x,.18,uBolt.z))),-1.,1.));c+=vec3(.62,.72,1.)*uWx.y*(exp(-a*5.5)*1.9+.12)*(.08+q.a*2.2*min(1.6,dot(q.rgb,vec3(.33))/(dot(uHor,vec3(.33))*.7+.004))*.55);}
  // радуга напротив солнца
  if(uWx.z>.001){float a=degrees(acos(clamp(-s,-1.,1.))),x=(42.6-a)/2.3,y=(a-50.2)/3.2;vec3 b=bow(x)*smoothstep(-.12,.1,x)*smoothstep(1.25,.95,x)+bow(y)*smoothstep(-.12,.1,y)*smoothstep(1.25,.95,y)*.32+.09*smoothstep(43.,39.,a);c+=b*uWx.z*(uSunC*.06+uHor*.2)*smoothstep(-.01,.05,d.y);}
- // туман у земли закрывает и небо над улицей, если стоять внутри слоя
- if(uHz.x>.002&&d.y>0.){float o=uHz.x/uHz.y*exp(-max(uCam.y,0.)*uHz.y)/max(d.y,.012);c=mix(c,sky(normalize(vec3(d.x,.015,d.z)))+uSunC*uHz.z*pow(max(s,0.),8.),1.-exp(-o));}
  O=vec4(c,1);}

@@ -1,7 +1,7 @@
 import type { PerspectiveCamera } from 'three';
 import type { PostUniforms } from './uniforms.ts';
 
-/** ближние фонари, чей свет виден в тумане */
+/** ближние фонари, чей свет виден в воздухе */
 interface LampCandidate {
   lampIndex: number;
   /** квадрат расстояния до камеры */

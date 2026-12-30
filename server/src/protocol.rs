@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 22;
+pub const VERSION: u16 = 23;
 
 pub type PlayerId = u16;
 
@@ -79,7 +79,6 @@ choice!(Weather {
     Cloud,
     Rain,
     Storm,
-    Fog,
     Snow,
     Aurora
 });

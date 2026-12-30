@@ -6,4 +6,4 @@ void main(){float a,r=length(vU);
  else if(vM<4.5){// искра: белая точка, рваные лучи и слабый ореол; каждый миг другая
   float g=max(0.,1.-r),k=floor(uTime*38.);a=g*g*g*g*.22+pow(max(0.,1.-r*7.),2.)*3.;for(int i=0;i<5;i++){float w=fract(sin(k*3.1+float(i)*17.3)*437.)*6.283,l=.35+.65*fract(sin(k*5.7+float(i)*9.1)*291.);vec2 e=vec2(cos(w),sin(w));float t=dot(vU,e),h=abs(dot(vU,vec2(-e.y,e.x)));a+=step(0.,t)*max(0.,1.-t/l)*smoothstep(.035*(1.-t/l)+.012,0.,h)*1.3;}}
  else{a=smoothstep(1.,.15,r)*(.55+.45*n2(vU*2.4+vC.a*9.));}
- if(a<=.002)discard;float d=distance(vP,uCam),k=exp(-d*uFog*1.2);O=vC*a*k;}
+ if(a<=.002)discard;O=vC*a;}

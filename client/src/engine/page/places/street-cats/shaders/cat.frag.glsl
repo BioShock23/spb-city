@@ -5,7 +5,7 @@ void main(){
  O=vec4(1);
 #else
  vec3 N=normalize(vN),V=normalize(uCam-vP),c=vK.rgb;float k=vI.x,s=vI.y;
- if(vK.w>.5){float g=pow(max(dot(N,V),0.),2.);O=vec4(fog(lit(c,N,vP,1.,1.)+c*uNight*1.2*g,vP),vG>.5?2.+vG:1.);return;}
+ if(vK.w>.5){float g=pow(max(dot(N,V),0.),2.);O=vec4(lit(c,N,vP,1.,1.)+c*uNight*1.2*g,vG>.5?2.+vG:1.);return;}
  if(k<8.5){float w=vK.r,l=vK.g,px=length(uCam-vP);
   // l — вдоль тела для полос, w — низ, лапы и морда
   float st=smoothstep(.1,.5,sin(l*1.+n2(vR.xz*26.+s*9.)*2.6)*(1.-smoothstep(14.,40.,px)));vec3 a,b,u;
@@ -17,6 +17,6 @@ void main(){
   else{a=b=vec3(.16,.165,.18);u=vec3(.7,.68,.65);w=w>.6?w:0.;}
   c=mix(mix(a,b,st),u,w);c*=.88+.24*n2(vR.xz*90.+vR.y*70.);}
  else if(k>9.5)c=mix(c,c*1.7,step(.5,s));
- vec3 q=lit(c,N,vP,1.,1.);q+=c*pow(1.-max(dot(N,V),0.),3.)*(uAmbT*.5);O=vec4(fog(q,vP),vG>.5?2.+vG:1.);/* номер бегущего для сглаживания, post.js */
+ vec3 q=lit(c,N,vP,1.,1.);q+=c*pow(1.-max(dot(N,V),0.),3.)*(uAmbT*.5);O=vec4(q,vG>.5?2.+vG:1.);/* номер бегущего для сглаживания, post.js */
 #endif
 }

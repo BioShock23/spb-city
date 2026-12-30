@@ -175,7 +175,7 @@ void main(){
  if(dot(N,uSun)>0.)S=shadow(vP,N);
 #endif
  vec3 L0=lamps(vP,N);
- // небо в отражении и дымка — по одной вставке на весь шейдер
+ // небо в отражении — одна вставка на весь шейдер
  vec3 r0=reflect(-V,N),envN=env(gold?normalize(r0+N*.05):r0),col;float gk=0.;/* доля отражения в стекле: уходит в альфу с минусом, post.js кладёт поверх улицу из кадра */
  if(gold)col=metalE(vec3(1.,.68,.24),N,r0,envN,S,L0);else{
  vec3 base=lin(vC.rgb);
@@ -187,7 +187,7 @@ void main(){
    if(street&&t>-.55&&t<-.33&&px<.14){ // модульоны: между ними настоящая глубина, луч идёт до боковины, потолка или стены
     float x=fract(vU.x/.46)*.46,w=.2;if(x>w){vec3 d=-vec3(dot(V,T),V.y,dot(V,vN));float z=(t+.55)*1.55*k,tz=z/max(-d.z,.02),ty=d.y>0.?(-.33-t)/d.y:9.,tx=(d.x>0.?.46-x:x-w)/max(abs(d.x),.01);float q=min(tz,min(tx,ty));vec3 n=q==tz?vN:q==tx?-sign(d.x)*T:vec3(0,-1,0);N=normalize(mix(N,n,f));ca=mix(.8,q==ty?.3:q==tz?.38:.55,f);if(q!=tx)N=normalize(mix(N,vec3(0,-1,0)+vN*.2,.6*f));}
     else ca=mix(.8,.95,f);}}}
- if(uWinter>0.)cc=mix(cc,vec3(.9,.93,1.),uWinter*smoothstep(.6,.9,N.y));L0+=uSunC*max(-dot(vN,uSun),0.)*vec3(.13,.1,.07);{float S_=0.;if(dot(N,uSun)>0.)S_=shadow(vP,N);O=vec4(fog(litS(cc,N,ca,S_,L0),vP),1);}return;
+ if(uWinter>0.)cc=mix(cc,vec3(.9,.93,1.),uWinter*smoothstep(.6,.9,N.y));L0+=uSunC*max(-dot(vN,uSun),0.)*vec3(.13,.1,.07);{float S_=0.;if(dot(N,uSun)>0.)S_=shadow(vP,N);O=vec4(litS(cc,N,ca,S_,L0),1);}return;
 #endif
  float fh0=st==0.?3.7:st==1.?3.5:st==2.?2.8:st==3.?3.:st==4.?3.6:st==5.?5.:st==6.?4.6:3.;co=old?1.:st==7.?.1:.7;bs=y0<1.?(old?.6:st==2.||st==8.?.9:.3):0.;if(H<4.){co=.2;bs=.1;}
  nf=max(1.,floor((H-co-bs)/fh0+.5));fh=(H-co-bs)/nf;float b0=st==0.?2.35+sd*.75:st==1.?3.3:st==2.?3.2:st==3.?3.4:st==4.?1.5+sd*2.:st==5.?4.5:st==6.?4.:st==7.?3.:3.;nb=max(1.,floor(L/b0+.35));bw=L/nb;
@@ -374,6 +374,6 @@ matK(wall,gK,rK,p,c,px,d);
  }
  if(uWl>-1.){float h=vP.y-uWl-.25*n2(vec2(dot(vP.xz,vec2(1.3)),uTime*.4))-.12;col*=mix(.42,1.,smoothstep(0.,.35,h));}
  }
- O=vec4(fog(col,vP),uSsr>.5&&gk>.03?-min(gk,.95):1.);
+ O=vec4(col,uSsr>.5&&gk>.03?-min(gk,.95):1.);
 #endif
 }

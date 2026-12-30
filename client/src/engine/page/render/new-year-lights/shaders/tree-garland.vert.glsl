@@ -11,4 +11,4 @@ void main(){gl_Position=vec4(2,2,2,1);gl_PointSize=1.;vC=vec3(0);if(uOn<.02)retu
  vec3 v=p-uCam;float d=length(v);if(d>9000.)return;vec3 c=k<.5?vec3(1.,.66,.32):k<1.5?vec3(.78,.88,1.):k<2.5?vec3(.1,.32,1.):k<3.5?vec3(1.,.06,.05):k<4.5?vec3(1.,.5,.08):k<5.5?vec3(.1,1.,.3):k<6.5?vec3(.1,.85,.95):vec3(1.,.25,.6);
  float m=floor(aL.z*255.+.5),t=uTime,b=m<.5?.92+.08*sin(t*2.+ph*40.):m<1.5?.3+.9*pow(.5+.5*cos((ph-t*.22)*6.283),4.):m<2.5?.35+.9*step(.55,fract(ph*7.+t*.5)):.25+1.1*smoothstep(.0,.25,fract(ph+t*.35))*smoothstep(1.,.35,fract(ph+t*.35));
  float R=.05+.11*aL.w,px=uRes.y*R/d*1.7,mn=max(uRes.y/900.,.8)*1.7;vec4 q=uVP*vec4(p,1);gl_Position=q;gl_Position.z-=.0003*min(1.,30./d);gl_PointSize=clamp(px,mn,26.);
- vC=c*b*uOn*5.*min(1.,pow(px/mn,.9))*exp(-d*uFog*.5);}
+ vC=c*b*uOn*5.*min(1.,pow(px/mn,.9));}

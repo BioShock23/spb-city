@@ -6,10 +6,10 @@ void main(){if(uClip>.5&&vP.y<uClip-9.)discard;vec3 c=vK.rgb;float w=vK.w;if(vT.
 #ifdef DEPTH
  if(w>1.5)discard;O=vec4(1);
 #elif defined(AIR)
- vec3 N=normalize(vN),V=normalize(uCam-vP);if(dot(N,V)<0.)N=-N;/* красный +4 — клуб: край тает, форма рваная; +8 — кружево пены на воде */if(c.r>7.){c.r-=8.;w*=.12+1.15*smoothstep(.36,.66,n2(vP.xz*.55+uTime*.1)*.6+n2(vP.xz*1.7-uTime*.17)*.4);}else if(c.r>3.){c.r-=4.;float d=dot(N,V),k=smoothstep(.05,.95,d)*smoothstep(.3,.85,n2(vR.xy*2.3+vR.z*1.7)*.45+n2(vR.yz*4.7-vR.x*3.)*.25+d*.42);w=w>1.?1.+(w-1.)*k:w*k;N=normalize(N+vec3(0,1.1,0));}O=w>1.?vec4(fog(c*mix(1.2,3.2,uNight),vP),w-1.):vec4(fog(lit(c,N,vP,1.,1.)+c*uNight*.12,vP),w);if(O.a<.004)discard;
+ vec3 N=normalize(vN),V=normalize(uCam-vP);if(dot(N,V)<0.)N=-N;/* красный +4 — клуб: край тает, форма рваная; +8 — кружево пены на воде */if(c.r>7.){c.r-=8.;w*=.12+1.15*smoothstep(.36,.66,n2(vP.xz*.55+uTime*.1)*.6+n2(vP.xz*1.7-uTime*.17)*.4);}else if(c.r>3.){c.r-=4.;float d=dot(N,V),k=smoothstep(.05,.95,d)*smoothstep(.3,.85,n2(vR.xy*2.3+vR.z*1.7)*.45+n2(vR.yz*4.7-vR.x*3.)*.25+d*.42);w=w>1.?1.+(w-1.)*k:w*k;N=normalize(N+vec3(0,1.1,0));}O=w>1.?vec4(c*mix(1.2,3.2,uNight),w-1.):vec4(lit(c,N,vP,1.,1.)+c*uNight*.12,w);if(O.a<.004)discard;
 #else
 /* номер едущей фигуры для сглаживания по кадрам, post.js */float A=vG>.5?2.+vG:1.; vec3 N=normalize(vN),V=normalize(uCam-vP);if(dot(N,V)<0.)N=-N;
- vec3 q=vec3(0),ad=vec3(0);float lk=1.,ek=0.;bool un=false;/* свет и дымка в коде по одному разу */
+ vec3 q=vec3(0),ad=vec3(0);float lk=1.,ek=0.;bool un=false;/* свет в коде один раз */
  if(vT.x<-1.5){q=hum(c,floor(-vT.x-1.5),vR,vP,N,vK.w,vec2(fract(vT.y),step(1.5,vT.y)));ad=vK.rgb*uNight*(.1+.08*max(N.y*.4+.6,0.));lk=0.;}
  else if(w>1.5){ad=c*mix(1.9,.8,uNight);lk=0.;}
  else if(w>.85){ad=c*mix(1.4,5.,uNight);lk=0.;}
@@ -20,6 +20,6 @@ void main(){if(uClip>.5&&vP.y<uClip-9.)discard;vec3 c=vK.rgb;float w=vK.w;if(vT.
  // зимой площадка сцены под снегом с протоптанными местами, неподвижные полки и крыши — тоже; людей и предметы на костях, рисунки и блестящее не трогаем
  if(un&&uWinter*uSn>0.&&w<.05&&vT.x<-.5&&vH<8.){float s=uWinter*smoothstep(.96,.99,N.y),n=n2(vP.xz*1.1)*.7+n2(vP.xz*5.3)*.3;c=mix(c,vec3(.72,.77,.84),s*(vH<.2?.55+.45*smoothstep(.3,.5,n):.95));}
  if(un){ad=c*uNight*(.1+.08*max(N.y*.4+.6,0.));if(w>.05&&w<.2)ek=.05+.5*pow(1.-max(dot(N,V),0.),5.);}
- if(lk>0.)q=lit(c,N,vP,1.,1.)*lk;q+=ad;if(ek>0.)q+=env(reflect(-V,N))*ek*(abs(w-.12)<.005?vec3(1.25,.80,.46):vec3(1));/* .12 — бронза: отражает тёплым */O=vec4(fog(q,vP),A);
+ if(lk>0.)q=lit(c,N,vP,1.,1.)*lk;q+=ad;if(ek>0.)q+=env(reflect(-V,N))*ek*(abs(w-.12)<.005?vec3(1.25,.80,.46):vec3(1));/* .12 — бронза: отражает тёплым */O=vec4(q,A);
 #endif
 }

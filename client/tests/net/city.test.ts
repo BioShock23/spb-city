@@ -53,10 +53,10 @@ test('Enter_CityHasWeather_TakesItSilentlyAndWaterIsAlreadyHigh', () => {
 
 test('Enter_EmptyCity_BringsOwnWeather', () => {
   const stand = createStand();
-  stand.game.weather.now = 'fog';
+  stand.game.weather.now = 'snow';
   stand.city.enter([]);
   stand.wait();
-  assert.deepEqual(stand.sent, [{ scene: { ...SCENE, weather: 'fog' }, salute: false }]);
+  assert.deepEqual(stand.sent, [{ scene: { ...SCENE, weather: 'snow' }, salute: false }]);
 });
 
 test('Step_PlayerFlipsThroughTimes_SendsOnlyTheLast', () => {
@@ -78,12 +78,12 @@ test('Receive_SomeoneChangesWeather_AppliesTellsAndDoesNotEcho', () => {
 });
 
 test('Receive_ChangeRefused_ReturnsSharedWeatherAndExplains', () => {
-  const { game, city, sent, news, wait } = entered(cityOf(ANYA, { weather: 'fog' }));
+  const { game, city, sent, news, wait } = entered(cityOf(ANYA, { weather: 'snow' }));
   game.weather.now = 'rain';
   wait();
-  city.receive(cityOf(ANYA, { weather: 'fog' }));
+  city.receive(cityOf(ANYA, { weather: 'snow' }));
   wait();
-  assert.deepEqual([game.weather.now, sent.length, news], ['fog', 1, ['Погоду сейчас меняет Аня, подожди немного']]);
+  assert.deepEqual([game.weather.now, sent.length, news], ['snow', 1, ['Погоду сейчас меняет Аня, подожди немного']]);
 });
 
 test('Receive_OwnChangeAccepted_SaysNothing', () => {
@@ -110,7 +110,7 @@ test('Step_SaluteEndsByItself_IsNotSentButStoppedByHandIs', () => {
 test('Step_WeatherChangesAfterSharedSaluteIsOver_DoesNotStartItAgain', () => {
   const stand = entered(cityOf(ANYA, {}, 130_000));
   stand.time = 140_000;
-  stand.game.weather.now = 'fog';
+  stand.game.weather.now = 'snow';
   stand.wait();
   assert.deepEqual([stand.game.saluteLeft, stand.sent[0].salute], [30, false]);
 });

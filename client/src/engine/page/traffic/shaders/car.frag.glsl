@@ -121,6 +121,6 @@ void main(){if(uClip>.5&&vP.y<uClip-9.)discard;
   q=mix(q+em,street(r,.02),.04+.8*fr)+uSunC*sun*8.;q=mix(q,litS(dc,N,1.,S,L),dt*.4);}
  else if(w>.6){float e=uNight>.3?7.:.9;if(abs(w-.8)<.03){float t=fract(uTime*1.7+(c.b>c.r?.5:0.));e=vS>.5&&fract(t*4.)<.6&&t<.5?mix(5.,14.,uNight):.3;}else if(w<.75)e=mix(.9,5.,uNight);if(fl<.5||snowy)e=.5;q=c*e;}
  else{c=mix(c,dc,dt*.6);if(sn>0.)c=mix(c,vec3(.8,.84,.9),sn);q=litS(c,N,1.,S,L)+street(r,.35)*(.02+.12*fr);}
- O=vec4(fog(q,vP),1);
+ O=vec4(q,1);
 #endif
 }

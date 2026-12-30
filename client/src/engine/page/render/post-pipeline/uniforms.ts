@@ -53,7 +53,6 @@ export const createPostUniforms = (sharedUniforms: SharedUniforms) => {
     uHr2: sharedUniforms.uHr2,
     uHor: sharedUniforms.uHor,
     uGlow: sharedUniforms.uGlow,
-    uHz: sharedUniforms.uHz,
     uSp: makeUniform(new Vector3()),
     uFd3: makeUniform(new Vector3()),
     uFdx: makeUniform(new Vector3()),

@@ -87,7 +87,7 @@ mod tests {
     fn first_player_brings_weather_and_others_may_change_it_at_once() {
         let mut city = SharedCity::default();
         assert_eq!(city.show(), None);
-        city.change(1, wish(Weather::Fog, false), 0.0);
+        city.change(1, wish(Weather::Snow, false), 0.0);
         assert_eq!(city.change(2, wish(Weather::Storm, false), 1.0), Outcome::Changed);
         assert_eq!(weather(&city), (2, Weather::Storm));
     }
@@ -97,11 +97,11 @@ mod tests {
         let mut city = SharedCity::default();
         city.change(1, wish(Weather::Clear, false), 0.0);
         city.change(1, wish(Weather::Rain, false), 100.0);
-        assert_eq!(city.change(2, wish(Weather::Fog, false), 5000.0), Outcome::Kept);
+        assert_eq!(city.change(2, wish(Weather::Snow, false), 5000.0), Outcome::Kept);
         assert_eq!(city.change(1, wish(Weather::Storm, false), 9000.0), Outcome::Changed);
         assert_eq!(weather(&city), (1, Weather::Storm));
-        assert_eq!(city.change(2, wish(Weather::Fog, false), 10_100.0), Outcome::Changed);
-        assert_eq!(weather(&city), (2, Weather::Fog));
+        assert_eq!(city.change(2, wish(Weather::Snow, false), 10_100.0), Outcome::Changed);
+        assert_eq!(weather(&city), (2, Weather::Snow));
     }
 
     #[test]
@@ -119,12 +119,12 @@ mod tests {
         city.change(1, wish(Weather::Clear, false), 0.0);
         city.change(1, wish(Weather::Clear, true), 1000.0);
         assert_eq!(end(&city), 63_000.0);
-        city.change(1, wish(Weather::Fog, true), 20_000.0);
+        city.change(1, wish(Weather::Snow, true), 20_000.0);
         assert_eq!(end(&city), 63_000.0);
-        assert_eq!(city.change(1, wish(Weather::Fog, false), 64_000.0), Outcome::Kept);
-        city.change(1, wish(Weather::Fog, true), 70_000.0);
+        assert_eq!(city.change(1, wish(Weather::Snow, false), 64_000.0), Outcome::Kept);
+        city.change(1, wish(Weather::Snow, true), 70_000.0);
         assert_eq!(end(&city), 132_000.0);
-        city.change(1, wish(Weather::Fog, false), 80_000.0);
+        city.change(1, wish(Weather::Snow, false), 80_000.0);
         assert_eq!(end(&city), 0.0);
     }
 }

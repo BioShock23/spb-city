@@ -8,7 +8,7 @@ void main(){
 #ifdef DEPTH
  O=vec4(1);
 #else
- // свет, небо в отражении и дымка вставлены в код по одному разу: каждая копия — лишние доли секунды сборки шейдера. Ветки только готовят слагаемые: (свет·qk + ad) + небо·ew
+ // свет и небо в отражении вставлены в код по одному разу: каждая копия — лишние доли секунды сборки шейдера. Ветки только готовят слагаемые: (свет·qk + ad) + небо·ew
  vec3 N=normalize(vN),V=normalize(uCam-vP),c=vK.rgb,ad=vec3(0),ew=vec3(0);float ao=1.,qk=1.,ro=0.;bool lt=true,un=true;
 #if !defined(TREE)&&!defined(MAN)&&!defined(CAR)&&!defined(HOME)
  float tr_=0.;if(abs(vK.w-.23)<.01){c=vec3(floor(vS/65536.),floor(mod(vS,65536.)/256.),mod(vS,256.))/255.;c*=c;vec4 m=mtP(0.,vP,N,2.,.6);c*=(1.+.5*(m.w-.5))*1.22*mix(1.,m.z,.45);c*=mix(1.,.72,max(-vN.y,0.));if(vN.y>.7)c*=.85;tr_=1.;}
@@ -31,6 +31,6 @@ void main(){
 #endif
 if(abs(vK.w-.48)<.01){qk=.8;ew=vec3(.13,.11,.08)*(.4+.6*smoothstep(-.3,.4,reflect(-V,N).y));}if(abs(vK.w-.55)<.02)ad+=c*vec3(1.,.8,.55)*uNight*(.1+.1*N.y+.12*max(0.,-N.y));}
  vec3 q_=ad;if(lt){float S=dot(N,uSun)>0.?shadow(vP,N):0.;q_+=litS(c,N,ao,S,lamps(vP,N))*qk;if(ro>0.)q_+=uSunC*(glS(N,V,ro,.045)*S);if(ew.r>0.)q_+=env(normalize(reflect(-V,N)+N*ro*ro))*ew;}
- O=vec4(fog(q_,vP),1.-min(Rk,.95));
+ O=vec4(q_,1.-min(Rk,.95));
 #endif
 }

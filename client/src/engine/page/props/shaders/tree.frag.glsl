@@ -27,7 +27,7 @@ void main(){float sp=vS.x,s=vS.y,al=1.,sn=0.;
 #ifdef DEPTH
  O=vec4(1);
 #else
- vec3 N=normalize(vN);float ao=vK.z,b=x.b,lf=0.;vec3 c;int md=0;/* 1 — лист на земле, 2 — летящий, 3 — капля; свет, небо и дымка — в конце, один раз на весь шейдер */
+ vec3 N=normalize(vN);float ao=vK.z,b=x.b,lf=0.;vec3 c;int md=0;/* 1 — лист на земле, 2 — летящий, 3 — капля; свет и небо — в конце, один раз на весь шейдер */
 #ifndef BAKE
  if(vK.w>2.4){N=normalize(vec3(x.r-.5,1.1,x.g-.5));float q=fract(s*17.+floor(b*13.)*.37);c=(sp==1.?mix(vec3(.55,.17,.03),vec3(.62,.36,.04),q):sp==2.?vec3(.5,.36,.05):mix(vec3(.6,.4,.045),vec3(.42,.24,.04),q*q))*(.35+.8*b)*(1.-.3*uWet);ao=.9;md=1;}
 #endif
@@ -60,7 +60,7 @@ void main(){float sp=vS.x,s=vS.y,al=1.,sn=0.;
  if(!cd){c*=1.-.45*uWet;if(sp!=2.&&sp<5.5&&uWinter<.5)c=mix(c,vec3(.05,.075,.02),.7*smoothstep(1.4,.1,vP.y+n2(vP.xz*5.+vP.y*4.)*1.2)*smoothstep(.0,.7,-N.z+.3));}
  ao=cd?.3+.7*ao:.75;}
  vec3 q=md==3?vec3(0):tlit(c,lf,N,V,vP,vP+uSun*(md<1&&cd&&sp<4.5?1.9:0.),ao);float ek=md==3?.8:md<1&&uWet>.05?uWet*(.03+.12*pow(1.-max(dot(N,V),0.),3.)):0.;if(ek>0.)q+=env(reflect(-V,N))*ek;
- O=vec4(fog(q,vP),md>0?(md==1?al:1.):uMs>.5?al:1.+uLv*smoothstep(70.,6.,distance(uCam,vP)));
+ O=vec4(q,md>0?(md==1?al:1.):uMs>.5?al:1.+uLv*smoothstep(70.,6.,distance(uCam,vP)));
 #endif
 #endif
 }

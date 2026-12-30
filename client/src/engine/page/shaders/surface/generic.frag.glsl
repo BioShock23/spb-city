@@ -75,17 +75,17 @@ if(m==31){if(px>.06)discard;float q=vT.x/.12,i=floor(q),r=h1(i+floor(vP.x+vP.z)*
  O=vec4(1);
 #else
 #ifdef DECAL
- if(m==25){O=vec4(fog(vec3(.012,.013,.016)+uAmbT*.02,vP),min(1.,vT.x*1.5)*clamp((1.-abs(vT.y))/max(fwidth(vT.y),1e-4),0.,1.));return;}
+ if(m==25){O=vec4(vec3(.012,.013,.016)+uAmbT*.02,min(1.,vT.x*1.5)*clamp((1.-abs(vT.y))/max(fwidth(vT.y),1e-4),0.,1.));return;}
 #endif
 // каждый вариант собирает только свои материалы: DECAL — разметка и провода, WETR — земля, LM — памятники, без метки — город
 #ifdef DECAL
  if(m==35){ // люк с паром
   if(N.y>.5){float d=length(vT)*.55;if(d>.5)discard;vec2 z=abs(fract(vP.xz*9.)-.5);c=mix(vec3(.02),vec3(.12,.108,.1),smoothstep(.16,.24,min(z.x,z.y)))*smoothstep(.0,.02,abs(d-.33));A=smoothstep(.4+px,.39,d);A=max(A,.5*smoothstep(.5,.4,d));wg=false;}
-  else{float y=vT.y,t=uTime*.55+vK.r*40.;float n=fbm(vec2(vP.x+vP.z+(y*y)*.8*sin(t*.3),y*2.1-t)*1.5),w=(.3+.6*y);float xx=(vT.x+.3*sin(y*3.+t*.7)*y+(n-.5)*.5*y)/w;float a=exp(-xx*xx*2.2)*smoothstep(1.,.8,abs(vT.x))*(.15+.85*smoothstep(.25,.7,n))*smoothstep(0.,.12,y)*smoothstep(1.,.35,y)*abs(dot(N,V))*(.06+.08*uNight+.4*uWinter+.2*uWet)*smoothstep(.8,3.,length(uCam-vP));if(a<.004)discard;O=vec4(fog(uAmbT*.9+uSunC*.12+lamps(vP,vec3(0,1,0))*.55,vP),a);return;}}
+  else{float y=vT.y,t=uTime*.55+vK.r*40.;float n=fbm(vec2(vP.x+vP.z+(y*y)*.8*sin(t*.3),y*2.1-t)*1.5),w=(.3+.6*y);float xx=(vT.x+.3*sin(y*3.+t*.7)*y+(n-.5)*.5*y)/w;float a=exp(-xx*xx*2.2)*smoothstep(1.,.8,abs(vT.x))*(.15+.85*smoothstep(.25,.7,n))*smoothstep(0.,.12,y)*smoothstep(1.,.35,y)*abs(dot(N,V))*(.06+.08*uNight+.4*uWinter+.2*uWet)*smoothstep(.8,3.,length(uCam-vP));if(a<.004)discard;O=vec4(uAmbT*.9+uSunC*.12+lamps(vP,vec3(0,1,0))*.55,a);return;}}
  else if(m==5){float hw=abs(vK.r*255./10.*3.4)*.5;float ln=floor(vK.r*25.5+.5),W=0.;float s=vT.x,o=vT.y;bool ow=vK.g>.5;float w=.075+px*.3;float full=hw;float x=o;
   float rw=max(ln,1.);int bt=int(vK.g*255.+.5);float lw=((bt&16)!=0?vK.b*255./(8.*rw):3.4),lq;vec4 rq=road5(s,o,vK.b*255./16.,rw,lw,px,(o>0.?(bt&64):(bt&32))!=0,lq);rq*=vK.a;float pos=x/lw+rw*.5;float e=abs(pos-floor(pos+.5))*lw;float id=floor(pos+.5);
   if(id>.5&&id<rw-.5){bool mid=!ow&&abs(id-((bt&16)!=0?float(bt&15):rw*.5))<.3;int mode=int(vK.r*255.+.5)%10;bool customLine=mode==2||(mode==1&&mid);float dsh=customLine?0.:step(fract(s/(mid?9.:12.)),mid?.66:.33);W=smoothstep(w+px*.4,w-px*.4,e)*dsh;}
-  W*=.55+.45*n2(vP.xz*3.);W*=smoothstep(.35,.12,px);W*=.75+.3*n2(vP.xz*.7);W*=1.-uWinter*.7*fbm(vP.xz*.4);if(W<.03&&lq<.01){if(rq.a<.02)discard;O=vec4(vec3(0),rq.a*(1.-.6*uWet)*exp(-length(uCam-vP)*uFog*2.));return;}ov(rq,vec3(.5,.5,.48),W);if(rq.a<.02)discard;c=rq.rgb/rq.a;A=rq.a;wg=false;}
+  W*=.55+.45*n2(vP.xz*3.);W*=smoothstep(.35,.12,px);W*=.75+.3*n2(vP.xz*.7);W*=1.-uWinter*.7*fbm(vP.xz*.4);if(W<.03&&lq<.01){if(rq.a<.02)discard;O=vec4(vec3(0),rq.a*(1.-.6*uWet));return;}ov(rq,vec3(.5,.5,.48),W);if(rq.a<.02)discard;c=rq.rgb/rq.a;A=rq.a;wg=false;}
  else if(m==60){c=vec3(.86,.86,.82);A=.96*(1.-smoothstep(125.,275.,length(uCam-vP)))*(1.-uWinter*.35);wg=false;}
  else if(m==61){float f=abs(fract(vT.y)-.5);
   c=vT.x>.5 && mod(floor(vT.y),2.)>.5 ? vec3(.79,.55,.09) : vec3(.85,.85,.82);
@@ -190,6 +190,6 @@ if(m==31){if(px>.06)discard;float q=vT.x/.12,i=floor(q),r=h1(i+floor(vP.x+vP.z)*
 #ifndef DECAL
  if(m==25){q=vec3(.012,.013,.016)+uAmbT*.02;A=min(1.,vT.x*1.5)*clamp((1.-abs(vT.y))/max(fwidth(vT.y),1e-4),0.,1.);Rk=0.;}/* провод: без раннего выхода, он дорог при сборке */
 #endif
- O=vec4(fog(q,vP),min(A,1.-min(Rk,.95)));
+ O=vec4(q,min(A,1.-min(Rk,.95)));
 #endif
 }

@@ -12,4 +12,4 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);if(dot(N,V)<0.)N=-N;vec3 c
  if(vK>4.5){c*=1.-.1*line(fract(vL.x*2.2),.5,.03);gl=.03;}
  if(glass>.0){c=mix(c,vec3(.012,.018,.026),glass);}
  vec3 o=lit(c,N,vP,1.,1.)+env(reflect(-V,N))*mix(gl*(.4+pow(1.-max(dot(N,V),0.),4.)),.42,glass)+vec3(1.,.72,.38)*glass*uNight*.55*step(vK,1.5);
- O=vec4(fog(o,vP),1.);}
+ O=vec4(o,1.);}

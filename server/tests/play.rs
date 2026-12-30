@@ -354,7 +354,7 @@ async fn weather_is_one_for_all_and_newcomers_get_it() {
     for client in [&mut first, &mut second] {
         assert_eq!(city(client).await, (met.id, Weather::Storm));
     }
-    first.send(weather(Weather::Fog)).await;
+    first.send(weather(Weather::Snow)).await;
     assert_eq!(city(&mut first).await, (met.id, Weather::Storm));
 }
 

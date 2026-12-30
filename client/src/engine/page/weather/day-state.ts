@@ -50,7 +50,7 @@ export function startDayState() {
   currentSky.autumn ??= 0;
 }
 
-/** отдаёт текущее небо и туман шейдерам */
+/** отдаёт текущее небо шейдерам */
 const applySky = () => {
   const sky = currentSky;
   const azimuth = (sky.azimuthDegrees * Math.PI) / 180;
@@ -58,15 +58,13 @@ const applySky = () => {
   sharedUniforms.uSun.value.set(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), -Math.cos(azimuth) * Math.cos(elevation));
   skyUniformNames.forEach((uniformName, colorIndex) => sharedUniforms[uniformName].value.fromArray(sky[skyPresetColorKeys[colorIndex]]));
   const clearCity = cityGraphics && !gs.clouds && (!weather || weather.now === 'clear');
-  const haze = clearCity ? 0 : gs.haze;
-  sharedUniforms.uHz.value.set(sky.mist * haze, 1 / sky.mistHeight, sky.scat * haze, gs.gi);
+  sharedUniforms.uGi.value = gs.gi;
   sharedUniforms.uShm.value = gs.shadow;
   if (shadowMapsState.hasSimpleShadowMaterials && !useSimpleShadows()) {
     upgradeSimpleShadows();
   }
   sharedUniforms.uNight.value = sky.night;
   sharedUniforms.uLit.value = sky.lit;
-  sharedUniforms.uFog.value = sky.fog * gs.haze;
   sharedUniforms.uCloud.value = clearCity ? 0 : sky.cloud;
   sharedUniforms.uWinter.value = sky.win;
   sharedUniforms.uAut.value = sky.autumn || 0;
@@ -85,7 +83,7 @@ export function stepSky(dt: number) {
     if (field == 'title') {
       continue;
     }
-    const currentValue = currentSky[field as 'sun' | 'fog'];
+    const currentValue = currentSky[field as 'sun' | 'night'];
     if (typeof currentValue == 'object') {
       const goalValue = goal[field as 'sun'];
       for (let i = 0; i < currentValue.length; i++) {
@@ -94,7 +92,7 @@ export function stepSky(dt: number) {
     } else if (field == 'azimuthDegrees') {
       currentSky.azimuthDegrees = lerp(currentSky.azimuthDegrees, goal.azimuthDegrees, mixPart);
     } else {
-      currentSky[field as 'fog'] = lerp(currentSky[field as 'fog'], goal[field as 'fog'], mixPart);
+      currentSky[field as 'night'] = lerp(currentSky[field as 'night'], goal[field as 'night'], mixPart);
     }
   }
   if (Math.abs(currentSky.win - goal.win) < 0.01) {

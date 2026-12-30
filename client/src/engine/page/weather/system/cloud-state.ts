@@ -11,7 +11,7 @@ export const CLOUD_WIND = [7.5, -3.2];
 /** свои копии света: облака считаются несколько кадров и не должны мигать */
 type CloudLight = Pick<
   SharedUniforms,
-  'uSun' | 'uSunC' | 'uAmbT' | 'uAmbB' | 'uZen' | 'uHor' | 'uHr2' | 'uGlow' | 'uNight' | 'uFog' | 'uWinter'
+  'uSun' | 'uSunC' | 'uAmbT' | 'uAmbB' | 'uZen' | 'uHor' | 'uHr2' | 'uGlow' | 'uNight' | 'uWinter'
 >;
 
 export interface CloudUniforms extends CloudLight {
@@ -44,7 +44,7 @@ export function createCloudState({ three, uniforms }: { three: ThreeLibrary; uni
     uAc: uniform(new Vector4()),
     uPv: uniform<Texture | null>(null),
   } as CloudUniforms;
-  const lightUniformNames = ['uSun', 'uSunC', 'uAmbT', 'uAmbB', 'uZen', 'uHor', 'uHr2', 'uGlow', 'uNight', 'uFog', 'uWinter'] as const;
+  const lightUniformNames = ['uSun', 'uSunC', 'uAmbT', 'uAmbB', 'uZen', 'uHor', 'uHr2', 'uGlow', 'uNight', 'uWinter'] as const;
   for (const key of lightUniformNames) {
     if (uniforms[key as 'uSun']) {
       cloudUniforms[key as 'uSun'] = uniform((uniforms[key as 'uSun'].value as { clone?: unknown }).clone ? uniforms[key as 'uSun'].value.clone() : uniforms[key as 'uSun'].value);

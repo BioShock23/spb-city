@@ -1,4 +1,4 @@
-// общие функции: шум, небо, свет, туман
+// общие функции: шум, небо, свет
 #include "../clouds/cloud-shadow.glsl"
 
 float h1(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
@@ -12,7 +12,7 @@ float fbm(vec2 p){return texture(uMt,vec3(p*.0625,13.)).r;} // тот же шу�
 float fbm(vec2 p){float a=.5,s=0.;int n_=uTime<-1.?1:4;for(int i=0;i<n_;i++){s+=a*n2(p);p=p*2.03+17.3;a*=.5;}return s;}
 #endif
 vec3 lin(vec3 c){return c*c*(c*.3+.7);}
-#include "../sky-fog.glsl"
+#include "../sky-light.glsl"
 
 // треть окон живёт: у каждого свой миг, раз в полторы минуты свет может зажечься или погаснуть
 float liv(float r){return fract(r*7.13+step(fract(r*37.7),.33)*.618*floor(uTime*.011+r*91.));}

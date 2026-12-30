@@ -4,7 +4,7 @@ vec3 mlit(vec3 c,vec3 N,vec3 vP){int m=abs(vP.x)>9.7-uSh&&uOut<2.?20:12;vec2 vT=
 #include <stationLamps>
  return c*L;}
 #undef lit
-vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);}float sp_=0.;float shadow(vec3 P,vec3 N){return 1.;}vec3 lamps(vec3 P,vec3 N){return mlit(vec3(1),N,P);}vec3 litS(vec3 c,vec3 N,float ao,float S,vec3 L){return c*L*(.35+.65*ao);}vec3 env(vec3 v){return vec3(.30,.26,.20)*(.6+.4*v.y);}vec3 fog(vec3 c,vec3 P){return c;}
+vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);}float sp_=0.;float shadow(vec3 P,vec3 N){return 1.;}vec3 lamps(vec3 P,vec3 N){return mlit(vec3(1),N,P);}vec3 litS(vec3 c,vec3 N,float ao,float S,vec3 L){return c*L*(.35+.65*ao);}vec3 env(vec3 v){return vec3(.30,.26,.20)*(.6+.4*v.y);}
 #define uSunC (uSunC*uOut)
 #define uAmbT mix(vec3(.26,.22,.17),uAmbT,uOut)
 #define uWinter 0.

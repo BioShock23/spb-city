@@ -3,7 +3,6 @@ export const weatherKinds = [
   ['cloud', 'Облачно'],
   ['rain', 'Дождь'],
   ['storm', 'Гроза'],
-  ['fog', 'Туман'],
   ['snow', 'Снегопад'],
   ['aurora', 'Сияние'],
 ];

@@ -4,7 +4,7 @@ import type { GradeSettings } from '../render-frame/main-pass.ts';
 import type { PerspectiveCamera } from 'three';
 import type { PostParts } from '../post-pipeline.ts';
 
-/** лучи солнца и свет фонарей в дымке */
+/** лучи солнца и ореолы ближних фонарей */
 export function createShaftsPass({
   frame,
   targets,
@@ -19,7 +19,7 @@ export function createShaftsPass({
 }: PostParts) {
   return (camera: PerspectiveCamera, frameParams: GradeSettings) => {
     const isUnderground = frameParams.sub;
-    effects.useShafts = frame.isHalfFloat && !isUnderground && gs.shafts > 0 && !!frameParams.shOn && gs.haze > 0;
+    effects.useShafts = frame.isHalfFloat && !isUnderground && gs.shafts > 0 && !!frameParams.shOn;
     if (effects.useShafts) {
       const shaftMaterial = programs.lightShafts();
       const shaftBlur = programs.lightShaftsBlur();
@@ -52,13 +52,13 @@ export function createShaftsPass({
         uniforms.uSz.value.set(
           targets.shaft.width,
           targets.shaft.height,
-          frameParams.shaftStrength * 0.6 * shaftBoost * gs.haze * (1 - frameParams.night),
+          frameParams.shaftStrength * 0.6 * shaftBoost * (1 - frameParams.night),
           0,
         );
         uniforms.uSS.value
           .copy(sharedUniforms.uSunC.value)
-          .multiplyScalar(frameParams.shaftStrength * shaftBoost * gs.haze * Math.min(1, (3 / sharedUniforms.uSunC.value.x) ** 1.6));
-        uniforms.uSN.value.set(1, 0.62, 0.32).multiplyScalar(0.04 * frameParams.night * shaftBoost * gs.haze * frameParams.lampK);
+          .multiplyScalar(frameParams.shaftStrength * shaftBoost * Math.min(1, (3 / sharedUniforms.uSunC.value.x) ** 1.6));
+        uniforms.uSN.value.set(1, 0.62, 0.32).multiplyScalar(0.04 * frameParams.night * shaftBoost * frameParams.lampK);
       }
     }
   };

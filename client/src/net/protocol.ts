@@ -2,7 +2,7 @@
 import { angle, bool, choice, createDecoder, createEncoder, f32, f64, list, record, text, u16, u8 } from './wire.ts';
 import type { MessageOf, ValueOf } from './wire.ts';
 
-export const VERSION = 22;
+export const VERSION = 23;
 
 const Game = choice(['city', 'battle']);
 export type Game = ValueOf<typeof Game>;
@@ -26,7 +26,7 @@ const Harm = record({ left: u8 });
 export type Harm = ValueOf<typeof Harm>;
 const Daytime = choice(['dawn', 'day', 'dusk', 'autumn', 'white', 'night', 'winter', 'frost']);
 export type Daytime = ValueOf<typeof Daytime>;
-const Weather = choice(['clear', 'cloud', 'rain', 'storm', 'fog', 'snow', 'aurora']);
+const Weather = choice(['clear', 'cloud', 'rain', 'storm', 'snow', 'aurora']);
 export type Weather = ValueOf<typeof Weather>;
 const Scene = record({ daytime: Daytime, weather: Weather, flooded: bool, raised: bool });
 export type Scene = ValueOf<typeof Scene>;

@@ -7,6 +7,6 @@ void main(){if(uClip>.5&&vP.y<uClip-9.)discard;
 #ifdef DEPTH
  O=vec4(1);
 #else
- vec3 N=normalize(vN);if(dot(N,uCam-vP)<0.)N=-N;O=vec4(fog(hum(vK.rgb,vS.z,vR,vP,N,vK.w,vS.xy),vP),vG>.5?2.+vG:1.);
+ vec3 N=normalize(vN);if(dot(N,uCam-vP)<0.)N=-N;O=vec4(hum(vK.rgb,vS.z,vR,vP,N,vK.w,vS.xy),vG>.5?2.+vG:1.);
 #endif
 }

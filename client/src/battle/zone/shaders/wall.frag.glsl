@@ -9,4 +9,4 @@ void main(){vec3 v=vP-uCam;float d=length(v);vec2 out_=normalize(vP.xz-vO.xy);
  float a=(body+thread*mix(.16,.3,near))*rise+foot*.16*(.6+.8*veil);
  a*=smoothstep(.4,5.,d);if(a<.004)discard;
  float day=1.-uNight;vec3 c=mix(vec3(.05,.36,.95),vec3(.4,.7,1.),clamp(thread*.9+foot*.4+veil*.25,0.,1.))*(mix(.95,.5,near)+day*mix(.62,1.05,near));
- O=vec4(mix(fog(c,vP),c,.65),min(a,.62));}
+ O=vec4(mix(c,c,.65),min(a,.62));}

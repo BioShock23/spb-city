@@ -1,1 +1,0 @@
-in vec2 vA;out vec4 O;void main(){vec2 q=gl_PointCoord-.5;float d=length(q*vec2(1.,1.5))*2.,n=n2(gl_PointCoord*3.+vA.y*40.+uTime*.12)*.6+n2(gl_PointCoord*7.-uTime*.1+vA.y*9.)*.4;float lo=smoothstep(.27,.02,q.y)/* у самой воды тает, без среза */;O=vec4(uHor*.7+uAmbT*.35+uSunC*.14*(1.-uNight),smoothstep(1.,.0,d)*smoothstep(.25,.75,n)*vA.x*lo*.85);}
