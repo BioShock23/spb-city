@@ -157,7 +157,7 @@ test('DrawMap_FindsAround_ShowsOnlyNearerThanSeventyMetres', async () => {
   const rig = await startWithBag();
   rig.weapon.bags.add({ ...BAG, number: 8, y: 80 });
   let marks = 0;
-  const canvas = { beginPath() {}, rect: () => marks++, arc: () => marks++, fill() {}, stroke() {} };
+  const canvas = { beginPath() {}, roundRect: () => marks++, moveTo() {}, lineTo() {}, closePath() {}, fill() {}, stroke() {} };
 
   // Act
   rig.weapon.drawMap(canvas as unknown as CanvasRenderingContext2D, 1, 130);
@@ -333,7 +333,7 @@ test('DrawMap_CrateWithNothingNew_IsNotShown', async () => {
   standAt(rig, places[0]);
   const countMarks = () => {
     let marks = 0;
-    const canvas = { beginPath() {}, rect: () => marks++, arc: () => marks++, fill() {}, stroke() {} };
+    const canvas = { beginPath() {}, roundRect: () => marks++, moveTo() {}, lineTo() {}, closePath() {}, fill() {}, stroke() {} };
     rig.weapon.drawMap(canvas as unknown as CanvasRenderingContext2D, 1, 200);
     return marks;
   };

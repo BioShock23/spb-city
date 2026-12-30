@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { nearestInside, nextCircle } from '../../src/battle/zone/circle.ts';
+import { nearestInside, nextCircle, wayInside } from '../../src/battle/zone/circle.ts';
 import { createMiniPlace, flightEnds } from '../../src/battle/zone/maps.ts';
 import type { Circle } from '../../src/net/protocol.ts';
 
@@ -14,6 +14,14 @@ test('NearestInside_OutsideAndInside_GoesToTheEdgeOrStays', () => {
 
   // Assert
   assert.deepEqual(places, [{ x: 50, y: 0 }, { x: 90, y: 5 }]);
+});
+
+test('WayInside_OutsideAndInside_LeadsToTheEdgeOrNowhere', () => {
+  // Act
+  const ways = [wayInside({ x: 0, y: 0 }, circle), wayInside({ x: 90, y: 5 }, circle)];
+
+  // Assert
+  assert.deepEqual(ways, [{ x: 50, y: 0 }, null]);
 });
 
 test('NextCircle_CurrentHasReachedIt_ReturnsNull', () => {

@@ -220,6 +220,6 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
     /** Сам игрок в том же виде, что и остальные. */
     pilot: () => pilot,
     hurt: send.harm,
-    drawMap: (canvas: CanvasRenderingContext2D, scale: number, edge: number) => drawPeers(canvas, game.player, secrecy.marks(game.player, clock.now()), scale, edge, battle ? Infinity : undefined),
+    drawMap: (canvas: CanvasRenderingContext2D, scale: number, edge: number) => drawPeers(canvas, game.player, secrecy.marks(game.player, clock.now()), scale, edge, battle),
   };
 };

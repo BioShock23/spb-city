@@ -19,6 +19,9 @@ export const nearestInside = ({ x, y }: Point, circle: Circle) => {
   return { x: circle.x + dx * share, y: circle.y + dy * share };
 };
 
+/** Куда идти, чтобы оказаться в круге, или null, если игрок уже в нём. */
+export const wayInside = (player: Point, circle: Circle) => (hypot(player.x - circle.x, player.y - circle.y) > circle.radius ? nearestInside(player, circle) : null);
+
 const isSame = (one: Circle, two: Circle) => hypot(one.x - two.x, one.y - two.y) < 1 && Math.abs(one.radius - two.radius) < 1;
 
 /** Следующий круг или null, когда нынешний уже дошёл до него. */

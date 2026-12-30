@@ -1,5 +1,5 @@
 import { createChill } from './chill.ts';
-import { isShown, nextCircle } from './circle.ts';
+import { isShown, nextCircle, wayInside } from './circle.ts';
 import { drawBig, drawMini } from './maps.ts';
 import { createWall } from './wall.ts';
 import type { CityMapKit } from '../../engine-hooks.ts';
@@ -16,8 +16,10 @@ export const startZone = (game: Pick<Game, 'player'>, { round, now }: { round: B
   const describe = (): ZoneView | null => {
     const time = now();
     const circle = isShown(round) ? round.circle(time) : null;
-    const outside = !round.result && round.isOutside(game.player, time);
-    return circle && { player: game.player, circle, next: nextCircle(round, time), outside, plane: round.plane(time), flight: round.data!.flight };
+    if (!circle) return null;
+    const [next, plane] = [nextCircle(round, time), round.plane(time)];
+    const way = round.result || plane ? null : wayInside(game.player, next ?? circle);
+    return { player: game.player, circle, next, way, plane, flight: round.data!.flight };
   };
 
   return {

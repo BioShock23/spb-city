@@ -1,5 +1,6 @@
 import { markPlace, toClip } from '../shared/clip.ts';
 import { createMapPlace, fillMark } from '../shared/map-place.ts';
+import { drawTile } from '../shared/map-tile.ts';
 import { WEAPONS } from './catalog.ts';
 import { isPacked } from './crates.ts';
 import { keyOf, MEDKIT, MODULE } from './crates/grid.ts';
@@ -13,6 +14,7 @@ import type { Bags, LyingBag } from './bags.ts';
 import type { WeaponName } from './catalog.ts';
 import type { Cell, Crate, CrateKind, PackedCrate } from './crates/grid.ts';
 import type { Rounds } from './magazine.ts';
+import type { TileName } from '../shared/map-tile.ts';
 import type { Kits } from './crates/kits.ts';
 import type { Crates } from './crates.ts';
 import type { Hud } from './hud.ts';
@@ -69,6 +71,7 @@ const [HOLD, TAP] = [600, 120];
 
 const [YELLOW, ORANGE] = ['#ffce54', '#ff8a3c'];
 const DOTS: Record<string, string> = { [MEDKIT]: '#2fc774', [MODULE]: '#4aa8ff' };
+const TILES: Record<string, TileName> = { [MEDKIT]: 'kit', [MODULE]: 'module' };
 
 /** mark и map: как далеко видна метка ящика и точка на миникарте. */
 const RULES = {
@@ -302,7 +305,8 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, off
   const isUseful = (bag: LyingBag) => things(bag).length > 0;
 
   /** У ящика точка квадратная, у рюкзака круглая. */
-  const drawDot = (canvas: CanvasRenderingContext2D, [x, y]: number[], kind?: CrateKind) => {
+  const drawFind = (canvas: CanvasRenderingContext2D, [x, y]: number[], kind?: CrateKind) => {
+    if (battle) return drawTile(canvas, [x, y], kind ? TILES[kind] ?? 'gun' : 'bag');
     canvas.beginPath();
     if (kind) canvas.rect(x - DOT, y - DOT, DOT * 2, DOT * 2);
     else canvas.arc(x, y, DOT, 0, Math.PI * 2);
@@ -353,7 +357,7 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, off
       const place = createMapPlace(game.player, scale, edge);
       const draw = (find: { x: number; y: number; height: number }, kind?: CrateKind) => {
         const distance = crates.distance(find);
-        if (distance * scale <= edge && distance <= rules.map) drawDot(canvas, place(find), kind);
+        if (distance * scale <= edge && distance <= rules.map) drawFind(canvas, place(find), kind);
       };
       for (const crate of access.shown ? crates.all() : []) {
         const kind = usefulIn(crate);

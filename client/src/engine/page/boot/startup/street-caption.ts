@@ -97,7 +97,9 @@ export function stepCaptions() {
   }
   if (placementState.hasEntered) {
     showPlaceCaption();
-    drawMinimap();
+    if (!hooks.battle) {
+      drawMinimap();
+    }
     if (isMapOpen && hooks.battle) {
       drawCityMap();
     }

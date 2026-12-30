@@ -1,4 +1,3 @@
-import { nearestInside } from './circle.ts';
 import type { CityMapKit } from '../../engine-hooks.ts';
 import type { Vec2 } from '../../engine/shared/math/vec3.ts';
 import type { Circle, Flight } from '../../net/protocol.ts';
@@ -16,7 +15,8 @@ export interface ZoneView {
   player: Point & { yaw: number };
   circle: Circle;
   next: Circle | null;
-  outside: boolean;
+  /** куда идти, чтобы круг не догнал, null: игрок уже там */
+  way: Point | null;
   plane: PlanePlace | null;
   flight: Flight;
 }
@@ -64,14 +64,14 @@ export const createMiniPlace = (player: ZoneView['player'], scale: number) => {
   };
 };
 
-export const drawMini = (canvas: Canvas, { player, circle, next, outside }: Pick<ZoneView, 'player' | 'circle' | 'next' | 'outside'>, scale: number, edge: number) => {
+export const drawMini = (canvas: Canvas, { player, circle, next, way }: Pick<ZoneView, 'player' | 'circle' | 'next' | 'way'>, scale: number, edge: number) => {
   const place = createMiniPlace(player, scale);
   const reach = edge * 1.6;
   canvas.save();
   shadeOutside(canvas, place(circle), circle.radius * scale, [-reach, -reach, reach * 2, reach * 2]);
   ring(canvas, place(circle), circle.radius * scale, { color: EDGE, width: 5 });
   if (next) ring(canvas, place(next), next.radius * scale, { color: NEXT, width: 2.5 });
-  if (outside) line(canvas, [0, 0], place(nearestInside(player, next ?? circle)), { color: NEXT, width: 3, dash: [9, 7] });
+  if (way) line(canvas, [0, 0], place(way), { color: NEXT, width: 3, dash: [9, 7] });
   canvas.restore();
 };
 
@@ -94,7 +94,7 @@ export const flightEnds = ({ x, y, vx, vy, since, until }: Omit<Flight, 'height'
   return [{ x, y }, { x: x + vx * seconds, y: y + vy * seconds }];
 };
 
-export const drawBig = ({ canvas, toMap, scale }: CityMapKit, { player, circle, next, outside, flight, plane }: ZoneView) => {
+export const drawBig = ({ canvas, toMap, scale }: CityMapKit, { player, circle, next, way, flight, plane }: ZoneView) => {
   const { width, height } = canvas.canvas;
   const dot = Math.max(1, globalThis.devicePixelRatio ?? 1);
   const place = ({ x, y }: Point) => toMap(x, y);
@@ -103,7 +103,7 @@ export const drawBig = ({ canvas, toMap, scale }: CityMapKit, { player, circle, 
   shadeOutside(canvas, place(circle), circle.radius * scale, [0, 0, width, height]);
   ring(canvas, place(circle), circle.radius * scale, { color: EDGE, width: 3 * dot });
   if (next) ring(canvas, place(next), next.radius * scale, { color: NEXT, width: 2 * dot });
-  if (outside) line(canvas, place(player), place(nearestInside(player, next ?? circle)), { color: NEXT, width: 2 * dot, dash: [7 * dot, 6 * dot] });
+  if (way) line(canvas, place(player), place(way), { color: NEXT, width: 2 * dot, dash: [7 * dot, 6 * dot] });
   if (plane) {
     const [start, end] = flightEnds(flight);
     line(canvas, place(start), place(plane), { color: 'rgba(255,255,255,.4)', width: 2 * dot });

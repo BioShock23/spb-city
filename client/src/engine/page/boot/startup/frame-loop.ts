@@ -18,7 +18,7 @@ import {
 import { isMobile, mustCompileInSequence } from '../../render/webgl-renderer.ts';
 import { streamTiles, tiles } from '../../tiles/tile-streaming.ts';
 import { VIEWPOINTS } from '../../city/viewpoints.ts';
-import { isMapOpen } from '../../ui/city-map.ts';
+import { drawMinimap, isMapOpen } from '../../ui/city-map.ts';
 import { gs } from '../../ui/graphics-settings.ts';
 import { weather } from '../../weather/day-state.ts';
 import { isContextLost, isVeilUp, liftVeil } from '../enter-city.ts';
@@ -38,6 +38,9 @@ import type { FramePacing } from './frame-pacing.ts';
 import type { Loading } from './loading.ts';
 import type { Viewpoint } from '../../city/viewpoints.ts';
 
+/** Как часто рисовать миникарту в бою, мс: она поворачивается вместе со взглядом. */
+const MINIMAP_STEP = 30;
+
 /** Состояние цикла кадра. */
 export type LoopState = ReturnType<typeof createLoopState>;
 
@@ -49,6 +52,7 @@ export function createLoopState() {
     isCanvasShown: false,
     lastFrameAt: performance.now(),
     lastSlowTickAt: 0,
+    lastMinimapAt: 0,
     startSpot: resumeState ? (['', resumeState.x, resumeState.y, resumeState.a] as Viewpoint) : VIEWPOINTS[0],
   };
 }
@@ -157,6 +161,10 @@ export function createFrameLoop(loading: Loading, loop: LoopState, pacing: Frame
     drawCity(dt);
     if (!loop.isCityReady) {
       finishLoading(loading, loop);
+    }
+    if (hooks.battle && placementState.hasEntered && !isMapOpen && now - loop.lastMinimapAt > MINIMAP_STEP) {
+      loop.lastMinimapAt = now;
+      drawMinimap();
     }
     if (now - loop.lastSlowTickAt > 220) {
       loop.lastSlowTickAt = now;

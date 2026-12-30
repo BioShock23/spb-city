@@ -74,6 +74,19 @@ test('DrawPeers_FarPlayer_IsPressedToTheEdge', () => {
   assert.deepEqual(dots.map((dot) => dot.map(Math.round)), [[0, -90], [40, 0]]);
 });
 
+test('DrawPeers_BattleBeyondTheEdge_ShowsOnlyShotsAsArrows', () => {
+  // Arrange
+  const [dots, arrows]: number[][][] = [[], []];
+  const canvas = { beginPath() {}, closePath() {}, lineTo() {}, fill() {}, stroke() {}, arc: (x: number, y: number) => dots.push([x, y]), moveTo: (x: number, y: number) => arrows.push([x, y]) };
+  const marks = [{ id: 1, x: 0, y: 900 }, { id: 2, x: 900, y: 0, loud: true }, { id: 3, x: 20, y: 0, loud: true }];
+
+  // Act
+  drawPeers(canvas as unknown as CanvasRenderingContext2D, { x: 0, y: 0, yaw: 0 }, marks, 2, 90, true);
+
+  // Assert
+  assert.deepEqual([dots, arrows].map((places) => places.map((place) => place.map((value) => Math.round(value) + 0))), [[[40, 0]], [[105, 0]]]);
+});
+
 const showOne = (game: GameDouble, figures: Figures, state: Peer) => {
   for (let i = 0; i < 3; i++) {
     figures.show([state]);

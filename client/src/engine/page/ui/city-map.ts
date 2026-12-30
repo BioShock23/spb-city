@@ -12,6 +12,8 @@ import { roadsByTile } from '../city/ground-height.ts';
 import { floodState } from '../water/flood.ts';
 import { hudState } from './hud.ts';
 import { metroModeState } from '../player/metro-mode.ts';
+import { backSize, BATTLE_PALETTE, battleReach, CITY_PALETTE, minimapSize, northPlace } from './minimap-look.ts';
+import type { MapPalette } from './minimap-look.ts';
 import type { Flag } from '../../shared/math/scalar.ts';
 import type { Road } from '../../shared/city/decode/roads-and-water.ts';
 import type { Scene } from '../places/scene-engine.ts';
@@ -79,6 +81,38 @@ const releaseCityMapLater = () => {
   );
 };
 
+/** этажи, которые висят над землёй: карте они не нужны, четверти метра */
+const HANGING = 9;
+
+/** Дома с дворами и обводкой. Дом записан в одной плитке, а стоять может и в соседней. */
+function paintCourtyardHouses(context: MapContext, minColumn: number, minRow: number, maxColumn: number, maxRow: number, palette: MapPalette) {
+  const { firstInTile, countInTile, baseHeightQuarters, firstRing, ring, pointX, pointY } = tileStreamingState.city.buildings;
+  context.fillStyle = palette.buildings;
+  context.strokeStyle = palette.outline!;
+  context.lineWidth = 1;
+  for (let row = Math.max(0, minRow); row <= Math.min(TILE_ROWS - 1, maxRow); row++) {
+    for (let column = Math.max(0, minColumn); column <= Math.min(TILE_COLUMNS - 1, maxColumn); column++) {
+      const tileIndex = row * TILE_COLUMNS + column;
+      const first = firstInTile[tileIndex];
+      for (let building = first; first >= 0 && building < first + countInTile[tileIndex]; building++) {
+        if (baseHeightQuarters[building] > HANGING) {
+          continue;
+        }
+        context.beginPath();
+        for (let ringIndex = firstRing[building]; ringIndex < firstRing[building + 1]; ringIndex++) {
+          context.moveTo(pointX[ring[ringIndex]], pointY[ring[ringIndex]]);
+          for (let pointIndex = ring[ringIndex] + 1; pointIndex < ring[ringIndex + 1]; pointIndex++) {
+            context.lineTo(pointX[pointIndex], pointY[pointIndex]);
+          }
+          context.closePath();
+        }
+        context.fill('evenodd');
+        context.stroke();
+      }
+    }
+  }
+}
+
 /** рисует дома, воду и дороги заданных плиток */
 function paintMapTiles(
   context: MapContext,
@@ -87,11 +121,12 @@ function paintMapTiles(
   maxColumn: number,
   maxRow: number,
   isWholeCity?: Flag,
+  palette: MapPalette = CITY_PALETTE,
 ) {
   const buildings = tileStreamingState.city.buildings;
   const waterShapes = [];
   const roads = new Set<Road>();
-  context.fillStyle = '#34383d';
+  context.fillStyle = palette.buildings;
   context.beginPath();
   for (let row = Math.max(0, minRow); row <= Math.min(TILE_ROWS - 1, maxRow); row++) {
     for (let column = Math.max(0, minColumn); column <= Math.min(TILE_COLUMNS - 1, maxColumn); column++) {
@@ -106,7 +141,7 @@ function paintMapTiles(
           roads.add(road);
         }
       }
-      if (firstBuilding >= 0) {
+      if (firstBuilding >= 0 && !palette.outline) {
         for (let buildingIndex = firstBuilding; buildingIndex < firstBuilding + buildings.countInTile[tileIndex]; buildingIndex++) {
           const ringStart = buildings.ring[buildings.firstRing[buildingIndex]];
           const ringEnd = buildings.ring[buildings.firstRing[buildingIndex] + 1];
@@ -121,7 +156,10 @@ function paintMapTiles(
     }
   }
   context.fill();
-  context.fillStyle = '#41698a';
+  if (palette.outline) {
+    paintCourtyardHouses(context, minColumn - 1, minRow - 1, maxColumn + 1, maxRow + 1, palette);
+  }
+  context.fillStyle = palette.water;
   for (const waterShape of waterShapes) {
     context.beginPath();
     for (const waterRing of waterShape) {
@@ -132,13 +170,13 @@ function paintMapTiles(
       context.closePath();
     }
     context.fill('evenodd');
-    context.strokeStyle = '#41698a';
+    context.strokeStyle = palette.water;
     context.lineWidth = 2;
     context.stroke();
   }
   for (const roadClass of [3, 2, 1, 0]) {
-    context.strokeStyle = ['#d9a441', '#d8c9a0', '#8d8877', '#5b5e62'][roadClass];
-    context.lineWidth = [22, 16, 11, 7][roadClass];
+    context.strokeStyle = palette.roads[roadClass];
+    context.lineWidth = palette.roadWidths[roadClass];
     context.beginPath();
     for (const road of isWholeCity ? tileStreamingState.city.roads : roads) {
       if (road.roadClass == roadClass) {
@@ -360,7 +398,7 @@ let minimapCenterX = 1000000000;
 
 let minimapCenterY = 0;
 
-const MINIMAP_BACK_SIZE = 520;
+const CITY_BACK_SIZE = 520;
 
 const badgeCache: Record<string, HTMLCanvasElement> = {};
 
@@ -393,39 +431,58 @@ const paintBadge = (context: MapContext, x: number, y: number, radius: number, s
   context.fillText(symbol, x, y + radius * 0.08);
 };
 
+const drawNorth = (context: MapContext, [x, y]: number[]) => {
+  context.font = '800 24px system-ui';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.strokeStyle = '#14171a';
+  context.lineWidth = 6;
+  context.lineJoin = 'round';
+  context.strokeText('С', x, y);
+  context.fillStyle = '#fff';
+  context.fillText('С', x, y);
+};
+
 /** миникарта: город, вода, находки, полиция, стрелка игрока */
 export function drawMinimap() {
   const miniCanvas = queryElement<HTMLCanvasElement>('#mini');
   const context = miniCanvas.getContext('2d', snapshotCanvasOptions)!;
+  const { battle } = hooks;
+  if (battle && miniCanvas.clientWidth && miniCanvas.width != minimapSize(miniCanvas.clientWidth)) {
+    miniCanvas.width = miniCanvas.height = minimapSize(miniCanvas.clientWidth);
+  }
   const canvasSize = miniCanvas.width;
-  const pixelScale =
-    1.6 *
-    (player.eyeHeight > 200 ? 0.4 : hooks.police.wanted ? (placementState.playerMode == 'car' ? 1.5 : 2.4) : 1) *
-    2 *
-    mapPixelsPerMeter;
+  const minimapBackSize = battle ? backSize(canvasSize) : CITY_BACK_SIZE;
+  const palette = battle ? BATTLE_PALETTE : CITY_PALETTE;
+  const pixelScale = battle
+    ? canvasSize / 2 / battleReach(placementState.playerMode, player.eyeHeight)
+    : 1.6 *
+      (player.eyeHeight > 200 ? 0.4 : hooks.police.wanted ? (placementState.playerMode == 'car' ? 1.5 : 2.4) : 1) *
+      2 *
+      mapPixelsPerMeter;
   if (
     pixelScale != minimapScale ||
-    Math.max(Math.abs(player.x - minimapCenterX), Math.abs(player.y - minimapCenterY)) > (MINIMAP_BACK_SIZE - canvasSize) / 2 / pixelScale
+    Math.max(Math.abs(player.x - minimapCenterX), Math.abs(player.y - minimapCenterY)) > (minimapBackSize - canvasSize) / 2 / pixelScale
   ) {
     minimapScale = pixelScale;
     minimapCenterX = player.x;
     minimapCenterY = player.y;
-    const halfSpan = MINIMAP_BACK_SIZE / 2 / pixelScale;
-    if (!minimapBackCanvas) {
-      minimapBackCanvas = document.createElement('canvas');
-      minimapBackCanvas.width = minimapBackCanvas.height = MINIMAP_BACK_SIZE;
+    const halfSpan = minimapBackSize / 2 / pixelScale;
+    minimapBackCanvas ??= document.createElement('canvas');
+    if (minimapBackCanvas.width != minimapBackSize) {
+      minimapBackCanvas.width = minimapBackCanvas.height = minimapBackSize;
     }
     const backContext = minimapBackCanvas.getContext('2d', snapshotCanvasOptions)!;
     backContext.setTransform(1, 0, 0, 1, 0, 0);
-    backContext.fillStyle = '#23262a';
-    backContext.fillRect(0, 0, MINIMAP_BACK_SIZE, MINIMAP_BACK_SIZE);
+    backContext.fillStyle = palette.ground;
+    backContext.fillRect(0, 0, minimapBackSize, minimapBackSize);
     backContext.setTransform(
       pixelScale,
       0,
       0,
       -pixelScale,
-      MINIMAP_BACK_SIZE / 2 - minimapCenterX * pixelScale,
-      MINIMAP_BACK_SIZE / 2 + minimapCenterY * pixelScale,
+      minimapBackSize / 2 - minimapCenterX * pixelScale,
+      minimapBackSize / 2 + minimapCenterY * pixelScale,
     );
     paintMapTiles(
       backContext,
@@ -435,6 +492,8 @@ export function drawMinimap() {
         minimapCenterX + halfSpan - CITY_MIN_X,
         minimapCenterY + halfSpan - CITY_MIN_Y,
       ].map((edge) => Math.floor(edge / TILE_SIZE)) as [number, number, number, number]),
+      0,
+      palette,
     );
   }
   context.setTransform(1, 0, 0, 1, 0, 0);
@@ -444,8 +503,8 @@ export function drawMinimap() {
   context.rotate(-player.yaw);
   context.drawImage(
     minimapBackCanvas,
-    -MINIMAP_BACK_SIZE / 2 - (player.x - minimapCenterX) * pixelScale,
-    -MINIMAP_BACK_SIZE / 2 + (player.y - minimapCenterY) * pixelScale,
+    -minimapBackSize / 2 - (player.x - minimapCenterX) * pixelScale,
+    -minimapBackSize / 2 + (player.y - minimapCenterY) * pixelScale,
   );
   if (floodState.waterLevel > 0) {
     context.setTransform(1, 0, 0, 1, 0, 0);
@@ -481,9 +540,15 @@ export function drawMinimap() {
       drawBadge(context, (nearestFind[0] / nearestFind[2]) * innerRadius, (nearestFind[1] / nearestFind[2]) * innerRadius, 15, '?');
     }
   }
+  if (battle) {
+    drawNorth(context, northPlace(player.yaw, canvasSize / 2 - 18));
+  }
   hooks.police.drawMap(context, pixelScale, canvasSize / 2 - 14);
-  context.fillStyle = '#ff5a3c';
-  context.strokeStyle = '#fff';
+  if (battle) {
+    context.scale(1.4, 1.4);
+  }
+  context.fillStyle = battle ? '#fff' : '#ff5a3c';
+  context.strokeStyle = battle ? '#14171a' : '#fff';
   context.lineWidth = 2.5;
   context.beginPath();
   context.moveTo(0, -13);

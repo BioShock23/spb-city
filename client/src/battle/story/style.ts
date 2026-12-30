@@ -57,6 +57,7 @@ export const STYLE = `#btop{position:fixed;z-index:2;left:50%;top:calc(18px + en
 .br-victory #bcard h2{font-size:72px;color:#ffce54}
 @keyframes bcard{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){#bback,#bcard{animation:none}}
+.battle .play #mini{width:200px;height:200px}
 .battle :is(#death,#metro,#tram,#edge,#note){display:none!important}
 .battle .play #toast{top:auto;bottom:190px}.br-card #toast{display:none}
 ${CLEAR} :is(#tips,#arms,#aim,#gun,#crate,#loot,#board,#carmark,#hp,#breath,#charge,#scooter,#joy,#eye,#jump,#down,.ped){display:none!important}
@@ -65,6 +66,7 @@ ${CLEAR} :is(#tips,#arms,#aim,#gun,#crate,#loot,#board,#carmark,#hp,#breath,#cha
 .br-gathering #carmark{display:none!important}
 body:is(.menu,.mapon,.bare) :is(#btop,#bhint,#bwatch),body:has(#top.m) :is(#btop,#bhint,#bwatch),body:not(.play) :is(#btop,#bhint,#bwatch,#bcard){display:none}
 @media(pointer:coarse){:is(#btop,#bhint,#bcard,#bwatch) kbd{display:none}
+.battle .play #mini{width:124px;height:124px}
 #btop{top:calc(70px + env(safe-area-inset-top))}
 #btable{padding:8px 4px}#btable b{font-size:20px}#btable .main b{font-size:26px}#btable .cells div{min-width:78px;padding:0 9px}#btable .main{min-width:124px}
 #bback{font-size:18px;padding:8px 14px}
@@ -78,7 +80,8 @@ body:is(.menu,.mapon,.bare) :is(#btop,#bhint,#bwatch),body:has(#top.m) :is(#btop
 :is(.br-plane,.br-air,.br-watch) #hint{display:none!important}
 #bcard .sheet{padding:22px 18px}
 #bwatch{flex-direction:column;gap:10px;bottom:calc(126px + env(safe-area-inset-bottom))}}
-@media(pointer:coarse) and (max-height:500px){#btop{top:calc(12px + env(safe-area-inset-top))}#bhint{top:32%}
+@media(pointer:coarse) and (max-height:500px){.battle .play #mini{width:112px;height:112px}.battle .play #bhid{top:138px;right:calc(49px + env(safe-area-inset-right))}.battle .play #top:not(.m){right:140px}
+#btop{top:calc(12px + env(safe-area-inset-top))}#bhint{top:32%}
 .battle #top:not(.m) #mm{position:static}.battle #kills{top:calc(74px + env(safe-area-inset-top))}:is(.br-plane,.br-air,.br-watch) #pl{display:none}
 .br-plane #jump{bottom:24px;width:84px;height:84px;margin-left:-42px!important}
 .br-air #jump{bottom:24px;width:84px;height:84px;margin-left:-42px!important}.br-air #bhint{bottom:118px}
