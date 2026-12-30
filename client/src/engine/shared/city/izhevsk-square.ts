@@ -22,6 +22,9 @@ export const GOVERNMENT: Site = { x: 46379.75, y: 121.45, turn: -79.7 };
 export const THEATRE: Site = { x: 46196.5, y: 40.3, turn: 186.2 };
 export const PALACE: Site = { x: 46590.4, y: 82, turn: 9.1 };
 export const MONUMENT: Site = { x: 45466, y: 20, turn: 95 };
+/** Свято-Михайловский собор: здесь начало в середине, а не у фасада. */
+export const CATHEDRAL: Site = { x: 45956.9, y: -269.9, turn: 5.4 };
+export const TV_TOWER: Site = { x: 46436.1, y: -77.5, turn: 8 };
 export const PERGOLA: Site = { x: 45908, y: 76, turn: 4 };
 export const FOUNTAIN = { x: 46185, y: 93, turn: 5.5, width: 31, depth: 19 };
 
@@ -53,12 +56,12 @@ export const KIOSKS = [
 
 /** Дома с карты, вместо которых стоят модели. */
 export const REPLACED_HOUSES = new Set([
-  152841852, 1447620569, 63071820, 591657268, 63071824, 1394872055, 1394872056, 1394872057, 1394872058, 1395958630, 1423162132, 1423162133, 1423162134,
+  28988606, 152841852, 1447620569, 63071820, 591657268, 63071824, 1394872055, 1394872056, 1394872057, 1394872058, 1395958630, 1423162132, 1423162133, 1423162134,
   1423162135, 1423162136, 1423162137, 1423162138, 1423162139, 1423162140, 1423162141, 1423162142, 1447619855, 1447619856, 1447619857, 1447620568,
 ]);
 
 /** Высоту земли знает только страница: воркеру памятников она шлёт готовые ступени по этому списку. */
-const STANDING: Site[] = [GOVERNMENT, THEATRE, PALACE, MONUMENT, ...KIOSKS];
+const STANDING: Site[] = [GOVERNMENT, THEATRE, PALACE, MONUMENT, CATHEDRAL, TV_TOWER, ...KIOSKS];
 
 export const squareLevels = () => (getHills() ? STANDING.map(({ x, y }) => levelFor(hillAt(x, y))) : []);
 
@@ -100,6 +103,8 @@ const PLAZA = [
 ];
 const PROMENADE = [45560, 27, 45690, 28, 45783, 35, 45816, 38, 45815, 69, 45795, 67, 45689, 57, 45560, 53];
 const MONUMENT_YARD = [45444, 8, 45496, 11, 45526, 15, 45538, 26, 45524, 34, 45495, 32, 45443, 28];
+/** Площадь у собора; газоны на ней игра берёт с карты. */
+const CATHEDRAL_SQUARE = [45886, -212, 45960, -208, 46004, -212, 46012, -262, 46016, -295, 45977, -297, 45975, -358, 45910, -356, 45882, -290, 45882, -240];
 const PALACE_YARD = [46571, 46, 46618, 53, 46614, 78, 46570, 72];
 const GOVERNMENT_YARD = [46366, 158, 46381, 83, 46387, 84, 46373, 159];
 
@@ -113,8 +118,15 @@ const FOOTPRINTS: PavedArea[] = (
     [GOVERNMENT, 0, 22, 78, 54],
     [THEATRE, -7, 50, 78, 108],
     [PALACE, 0.6, 7, 126, 28],
+    [TV_TOWER, 0, 0, 16, 16],
   ] as [site: Site, along: number, behind: number, width: number, depth: number][]
 ).map(([site, along, behind, width, depth]) => area(rectangle(site, along, behind, width, depth), 1, 'rgb(0,0,0)'));
+
+const octagon = ({ x, y, turn }: Site, reach: number) =>
+  Array.from({ length: 8 }, (_, i) => ((turn + 22.5 + i * 45) * Math.PI) / 180).flatMap((angle) => [x + (Math.cos(angle) * reach) / Math.cos(Math.PI / 8), y + (Math.sin(angle) * reach) / Math.cos(Math.PI / 8)]);
+
+/** Площадка вокруг собора и сам собор на ней. */
+const CATHEDRAL_YARD = [area(octagon(CATHEDRAL, 32), 1, SLABS), area(octagon(CATHEDRAL, 23), 1, 'rgb(0,0,0)')];
 
 const GARDEN = [46083, 67, 46126, 71, 46123, 102, 46080, 99];
 const GARDEN_PATHS: Vec2[][] = [
@@ -126,7 +138,7 @@ const GARDEN_PATHS: Vec2[][] = [
 ];
 
 /** В центре дорожки мощёные, грунтовые остаются в остальном городе. */
-export const isPavedPath = (path: ArrayLike<number>) => path[0]! > 45300 && path[0]! < 46800 && path[1]! > -280 && path[1]! < 430;
+export const isPavedPath = (path: ArrayLike<number>) => path[0]! > 45300 && path[0]! < 46800 && path[1]! > -700 && path[1]! < 430;
 
 /** Поперечные полосы вдоль южного края площади. */
 const stripes = (from: Vec2, to: Vec2, step: number) => {
@@ -136,9 +148,10 @@ const stripes = (from: Vec2, to: Vec2, step: number) => {
 };
 
 export const squarePavedAreas: PavedArea[] = [
-  ...[PLAZA, PROMENADE, MONUMENT_YARD].map((outline) => area(outline, 0, SLABS)),
+  ...[PLAZA, PROMENADE, MONUMENT_YARD, CATHEDRAL_SQUARE].map((outline) => area(outline, 0, SLABS)),
   ...[PALACE_YARD, GOVERNMENT_YARD].map((outline) => area(outline, 1, SLABS)),
   ...FOOTPRINTS,
+  ...CATHEDRAL_YARD,
   area(GARDEN, 1, LAWN),
   ...GARDEN_PATHS.flatMap((points) => path(points, 1.7)),
   ...LAWNS.flatMap((along) => [-9.5, 9.5].map((across) => area(rectangle(PROMENADE_AXIS, along, across, 28, 6), 1, LAWN))),
