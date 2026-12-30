@@ -20,6 +20,7 @@ interface StoryLog {
   glides: FlightStart[];
   salutes: number;
   again: number;
+  finishes: number;
   resets: number;
   opened?: number;
   toggled?: number;
@@ -29,9 +30,9 @@ const OWN = 5;
 const RIVAL = 7;
 
 const createStand = ({ touch = false } = {}) => {
-  const { document, clock } = createWorld({ touch, html: '<canvas id="c"></canvas><div id="top"></div><button id="jump"></button>' });
+  const { document, clock } = createWorld({ touch, html: '<canvas id="c"></canvas><div id="top"></div><div id="ma"></div><button id="jump"></button>' });
   document.body.classList.add('play');
-  const log: StoryLog = { votes: [], rides: [], glides: [], salutes: 0, again: 0, resets: 0 };
+  const log: StoryLog = { votes: [], rides: [], glides: [], salutes: 0, again: 0, finishes: 0, resets: 0 };
   const game = createGame({
     jump: (x: number, y: number, done: () => void) => done(),
     ride(place: () => RideSpot | null) {
@@ -48,7 +49,7 @@ const createStand = ({ touch = false } = {}) => {
     playSalute: () => log.salutes++,
     toggleMap() {},
   });
-  const link = { ready: true, vote: (ready: boolean) => log.votes.push(ready), again: () => log.again++ };
+  const link = { ready: true, vote: (ready: boolean) => log.votes.push(ready), again: () => log.again++, finish: () => log.finishes++ };
   const marks: Mark[] = [{ id: RIVAL, x: 30, y: 0, mode: 'walk' }];
   const peers = { marks: () => marks, name: (id: number) => (id === RIVAL ? 'Боря' : 'Ты') };
   const round = createRound();
@@ -256,6 +257,50 @@ test('Over_OwnVictory_ShowsVictoryAndSalute', () => {
   assert.ok(isOn('victory'));
   assert.equal(log.salutes, 1);
 });
+
+test('Over_NobodyWon_ShowsCardWithKillsAndNoSalute', () => {
+  // Arrange
+  const { enter, receive, isOn, log, document } = createStand();
+  enter('fight');
+  receive({ type: 'died', id: RIVAL, by: OWN, weapon: 'rifle' });
+
+  // Act
+  enter('over');
+
+  // Assert
+  assert.ok(isOn('over') && isOn('card'));
+  assert.equal(document.querySelector('#bcard .stat b')!.textContent, '1');
+  assert.equal(log.salutes, 0);
+});
+
+for (const [name, phase, shown] of [['Gathering', 'gathering', false], ['Flight', 'flight', true], ['Fight', 'fight', true], ['Over', 'over', false]] as [string, Phase, boolean][])
+  test(`Finish_${name}_${shown ? 'IsOffered' : 'IsHidden'}`, () => {
+    // Arrange
+    const { enter, document } = createStand();
+
+    // Act
+    enter(phase);
+
+    // Assert
+    assert.equal(!document.querySelector<HTMLElement>('#bfinish')!.hidden, shown);
+  });
+
+for (const [name, held, finishes] of [['ShortPress_DoesNothing', 300, 0], ['Held_AsksServerOnce', 900, 1]] as [string, number, number][])
+  test(`Finish_${name}`, () => {
+    // Arrange
+    const { enter, document, log, clock } = createStand();
+    enter('fight');
+    const button = document.querySelector('#bfinish')!;
+
+    // Act
+    button.dispatchEvent(new Event('pointerdown'));
+    clock.frame(held);
+    button.dispatchEvent(new Event('pointerup'));
+    clock.frame(2000);
+
+    // Assert
+    assert.equal(log.finishes, finishes);
+  });
 
 test('Again_AfterDefeat_AsksForNewBattleAndForgetsOldOne', () => {
   // Arrange

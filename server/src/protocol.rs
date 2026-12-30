@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 21;
+pub const VERSION: u16 = 22;
 
 pub type PlayerId = u16;
 
@@ -162,6 +162,10 @@ record!(Change {
 record!(
     /// Можно начинать, не дожидаясь остальных.
     Ready { ready: bool }
+);
+record!(
+    /// Закончить бой прямо сейчас и для всех. Просить может любой, даже выбывший.
+    Finish {}
 );
 record!(
     /// Сесть в машину с этим номером.
@@ -429,6 +433,7 @@ messages!(ClientMessage {
     22 => Pack(Pack),
     24 => Mount(Mount),
     25 => Dismount(Park),
+    26 => Finish(Finish),
 });
 
 messages!(ServerMessage {

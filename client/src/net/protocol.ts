@@ -2,7 +2,7 @@
 import { angle, bool, choice, createDecoder, createEncoder, f32, f64, list, record, text, u16, u8 } from './wire.ts';
 import type { MessageOf, ValueOf } from './wire.ts';
 
-export const VERSION = 21;
+export const VERSION = 22;
 
 const Game = choice(['city', 'battle']);
 export type Game = ValueOf<typeof Game>;
@@ -60,6 +60,8 @@ const Lift = record({ number: u16, pack: Pack, left: Weapon });
 export type Lift = ValueOf<typeof Lift>;
 const Mount = record({ number: u8 });
 export type Mount = ValueOf<typeof Mount>;
+const Finish = record({  });
+export type Finish = ValueOf<typeof Finish>;
 const Person = record({ id: u16, name: text, bot: bool, kills: u8 });
 export type Person = ValueOf<typeof Person>;
 const City = record({ by: u16, scene: Scene, salute: f64 });
@@ -151,6 +153,7 @@ const CLIENT = {
   pack: [22, Pack],
   mount: [24, Mount],
   dismount: [25, Park],
+  finish: [26, Finish],
 } as const;
 const SERVER = {
   welcome: [1, Welcome],

@@ -75,6 +75,7 @@ export const chooseScreen = (facts: ScreenFacts): ScreenName => {
   if (!phase) return 'seek';
   if (phase === 'gathering') return 'gathering';
   if (result) return chooseForOut(facts);
+  if (phase === 'over') return 'over';
   if (phase === 'flight' && !jumped) return 'plane';
   return mode === 'glide' ? 'air' : 'fight';
 };

@@ -80,6 +80,7 @@ export const createLink = ({ url, name, game = 'city', open = (address: string) 
     take: (cell: Take) => ready && socket!.send(encode.take(cell)),
     harm: (left: number) => ready && socket!.send(encode.harm({ left })),
     vote: (go: boolean) => ready && socket!.send(encode.ready({ ready: go })),
+    finish: () => ready && socket!.send(encode.finish({})),
     board: (number: number) => ready && socket!.send(encode.board({ number })),
     park: (place: Park) => ready && socket!.send(encode.park(place)),
     mount: (number: number) => ready && socket!.send(encode.mount({ number })),

@@ -1,7 +1,7 @@
 use super::*;
 use crate::arenas::{ARENAS, Kind};
 use crate::crates::{BATTLE_CELL, cell_at};
-use crate::protocol::{Bag, Harm, Module, Ray, Ready, Stance, Stock};
+use crate::protocol::{Bag, Finish, Harm, Module, Ray, Ready, Stance, Stock};
 use crate::wire::Angle;
 
 const LIMITS: Limits = Limits {
@@ -1048,4 +1048,46 @@ fn killed_while_away_learns_who_did_it() {
 
     // Assert
     assert_eq!(struck, [(2, 0)]);
+}
+
+#[test]
+fn anyone_even_dead_ends_the_battle_for_all_without_a_winner() {
+    // Arrange
+    let mut stand = Stand::fighting(3, 4);
+    stand.harm(2, 0);
+    stand.letters.clear();
+
+    // Act
+    stand.say(2, ClientMessage::Finish(Finish {}));
+    stand.shoot(1, 3);
+    stand.pass(60_000.0);
+
+    // Assert
+    let news = stand.told(|to, message| match message {
+        ServerMessage::Round(round) => Some((to, Some((round.phase, round.left)))),
+        ServerMessage::Placed(_) => Some((to, None)),
+        _ => None,
+    });
+    assert_eq!(news, [(To::All, Some((Phase::Over, 3)))]);
+    assert_eq!(stand.battle.alive(), [1, 3, 4]);
+}
+
+#[test]
+fn battle_ends_on_request_in_flight_but_not_while_gathering() {
+    // Arrange
+    let mut gathering = Stand::new(4);
+    gathering.join().unwrap();
+    let mut flying = Stand::flying(1, 4);
+
+    // Act
+    for stand in [&mut gathering, &mut flying] {
+        stand.say(1, ClientMessage::Finish(Finish {}));
+        stand.pass(1.0);
+    }
+
+    // Assert
+    assert_eq!(
+        (gathering.battle.phase, flying.battle.phase),
+        (Phase::Gathering, Phase::Over)
+    );
 }

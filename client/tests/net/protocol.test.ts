@@ -38,6 +38,7 @@ test('Encode_BattleMessages_MatchServerBytes', () => {
   const cell = { column: 1994, row: 1996 };
   const messages = {
     ready: { ready: true },
+    finish: {},
     board: { number: 4 },
     park: { x: 12.5, y: -8, height: 0.25, yaw: 1.5 },
     heal: { amount: 50 },

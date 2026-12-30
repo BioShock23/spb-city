@@ -105,18 +105,19 @@ const TROUBLES: Record<string, Card> = {
   outdated: { big: 'Вышла новая версия', text: 'Обнови страницу, и можно в бой', list: [{ label: 'Обновить', key: 'Enter', main: true, action: 'reload' }, LEAVE] },
 };
 
-const statsOf = ({ result, rival, cause }: Facts) => [
-  { label: plural(result!.kills, 'Убийство', 'Убийства', 'Убийств'), value: result!.kills },
+const statsOf = ({ kills, rival, cause }: Facts) => [
+  { label: plural(kills, 'Убийство', 'Убийства', 'Убийств'), value: kills },
   rival ? { label: 'Кто выбил', rival } : cause ? { label: 'Что случилось', value: cause } : null,
 ].filter(Boolean) as Stat[];
 
 const describeCard = (screen: string, facts: Facts): Card | null => {
   const { result, data, winner } = facts;
   if (TROUBLES[screen]) return TROUBLES[screen];
-  const place = result && { title: `${result.place} место из ${data!.fighters}`, stats: statsOf(facts) };
-  if (screen === 'victory') return { ...place, big: 'Победа!', stats: place!.stats.slice(0, 1), list: [AGAIN, LEAVE] };
-  if (screen === 'over') return { ...place, big: winner ? `Побеждает ${winner}` : 'Бой окончен', list: [AGAIN, LEAVE] };
-  if (screen === 'defeat') return { title: 'Бой для тебя окончен', big: `${result!.place} место`, text: `из ${data!.fighters}`, stats: place!.stats, list: [AGAIN, WATCH, LEAVE] };
+  const stats = statsOf(facts);
+  const place = result && { title: `${result.place} место из ${data!.fighters}`, stats };
+  if (screen === 'victory') return { ...place, big: 'Победа!', stats: stats.slice(0, 1), list: [AGAIN, LEAVE] };
+  if (screen === 'over') return { stats, ...place, big: winner ? `Побеждает ${winner}` : 'Бой завершили досрочно', list: [AGAIN, LEAVE] };
+  if (screen === 'defeat') return { title: 'Бой для тебя окончен', big: `${result!.place} место`, text: `из ${data!.fighters}`, stats, list: [AGAIN, WATCH, LEAVE] };
   return null;
 };
 

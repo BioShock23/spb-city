@@ -1,5 +1,6 @@
 import { everyFrame } from '../../shared/frame.ts';
 import { createLesson } from '../../shared/lesson.ts';
+import { createFinish } from './finish.ts';
 import { listenKeys } from './keys.ts';
 import { describe } from './model.ts';
 import { crossOver, inviteLink } from './passage.ts';
@@ -19,7 +20,7 @@ import type { ScreenName } from './rules.ts';
 
 interface StoryParts {
   round: BattleRound;
-  net: { link?: Pick<Link, 'ready' | 'vote' | 'again'> | null; peers: Pick<Peers, 'marks' | 'name'> };
+  net: { link?: Pick<Link, 'ready' | 'vote' | 'again' | 'finish'> | null; peers: Pick<Peers, 'marks' | 'name'> };
   now: () => number;
   weapon?: { reset?: () => void } | null;
   health: { state: Pick<Health['state'], 'dead' | 'out' | 'cause'>; reset?: () => void };
@@ -106,11 +107,11 @@ export const startStory = (game: Game, { round, net, now, weapon, health }: Stor
     leap();
   };
 
-  const begin: Record<Phase, () => void> = {
+  const begin: Record<Phase, () => unknown> = {
     gathering: gather,
     flight: boardPlane,
     fight: () => leapLate(),
-    over: () => game.playSalute(SALUTE),
+    over: () => round.winner && game.playSalute(SALUTE),
   };
 
   const receive = (message: ServerMessage) => {
@@ -174,6 +175,7 @@ export const startStory = (game: Game, { round, net, now, weapon, health }: Stor
     reload: () => location.reload(),
   };
   const page = createScreen(actions);
+  const finish = createFinish(() => net.link?.finish());
 
   const keys: Record<string, Record<string, () => unknown>> = {
     gathering: { Enter: actions.vote, KeyI: actions.invite },
@@ -231,12 +233,13 @@ export const startStory = (game: Game, { round, net, now, weapon, health }: Stor
     const falling = health.state.dead > 0 || (!health.state.out && performance.now() - state.placedAt < FALL);
     const screen = chooseScreen({ ...state, ready, phase, result, falling, waited: time - state.silentSince, mode: game.mode });
     if (screen !== state.screen) change(screen);
+    finish.show(ready && (phase === 'flight' || phase === 'fight'));
     if (ready && result && result.place > 1 && screen !== 'fall') spectate(time);
     const { target } = watch;
     page.show(describe(screen, {
       data, result, now: now(),
       kills: result?.kills ?? state.kills,
-      winner: round.winner ? peers.name(round.winner) : '',
+      winner: round.winner ? peers.name(round.winner) || 'другой игрок' : '',
       rival: state.rival,
       cause: health.state.cause,
       voted: state.voted,

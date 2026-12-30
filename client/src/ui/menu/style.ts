@@ -49,6 +49,8 @@ export const STYLE = `
 .battle #menu #bq::after{content:attr(aria-label)}
 .battle #menu #bq:hover{background:rgba(255,255,255,.1);color:#fff}
 .battle #menu .g{grid-column:span 2}
+.battle #menu:has(#bfinish:not([hidden])){grid-template-columns:repeat(4,1fr)}
+.battle #menu:has(#bfinish:not([hidden])) .g{grid-column:span 3}
 .battle #menu #vol{grid-column:1/-1;order:1;padding:0 6px 0 0;background:none}
 .battle #menu .keys{order:2}
 .battle #menu .keys{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:9px 16px;margin-top:6px;padding:14px 6px 4px}

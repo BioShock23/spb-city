@@ -541,6 +541,11 @@ impl Battle {
             self.mail
                 .send(To::All, ServerMessage::Placed(Placed { id, place: 1, kills }));
         }
+        self.finish(now);
+    }
+
+    /// Без победителя бой кончается, когда об этом попросил игрок: живые места не получают.
+    fn finish(&mut self, now: f64) {
         self.phase = Phase::Over;
         self.finished = now + FAREWELL;
     }
@@ -774,6 +779,7 @@ impl Scenario for Battle {
             ClientMessage::Heal(Heal { amount }) if self.is_on() => self.heal(id, amount, now),
             ClientMessage::Lift(lift) => self.lift(id, &lift, now),
             ClientMessage::Pack(pack) => self.carry(id, pack),
+            ClientMessage::Finish(_) if self.is_on() => self.finish(now),
             _ => {}
         }
         self.tell_round(now);

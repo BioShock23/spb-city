@@ -33,6 +33,7 @@ const ICONS = {
   '#bconv': '<path d="M5 21V4M5 4h13l-3 4 3 4H5"/>',
   '#bgame': '<path d="M3 11a9 8 0 0 1 18 0zM3 11l9 8 9-8M9 11l3 8 3-8M12 3v8"/><circle cx="12" cy="20.500" r="1"/>',
   '#bgame.out': '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>',
+  '#bfinish': '<circle cx="12" cy="12" r="9"/><path d="M9 9h6v6H9z"/>',
   '[data-car=classic]': `<path d="${UNDER}M5.300 16.500H2.500V12l4-.5L8 7.500h7.500l2 4 4 .5v4.500h-2.800M6.500 11.500h11M12 7.500v4"/>${WHEELS}`,
   '[data-car=tagaz]': `<path d="${UNDER}M5.300 16.500H2.500v-3.500l4-1.500L9 8h6l3 3.500 3.500 1v4h-2.800M6.500 11.500H18M12 8v3.500"/>${WHEELS}`,
   '[data-car=bmw330i]': `<path d="${UNDER}M5.300 16.500H2v-3l4.500-1.800C8.500 9.200 9.800 8.300 12 8.300s4 .9 6 3.200l4 .8v4.200h-3.300M6.500 11.700l11.500-.2"/>${WHEELS}`,

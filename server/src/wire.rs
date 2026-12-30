@@ -119,6 +119,8 @@ macro_rules! record {
         #[derive(Debug, Clone, PartialEq)]
         pub struct $name { $(pub $field: $type),* }
 
+        // У сообщения без полей читать и писать нечего.
+        #[allow(unused_variables)]
         impl $crate::wire::Wire for $name {
             fn write(&self, out: &mut Vec<u8>) {
                 $($crate::wire::Wire::write(&self.$field, out);)*

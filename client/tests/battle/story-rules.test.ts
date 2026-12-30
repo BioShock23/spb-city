@@ -28,6 +28,7 @@ for (const [name, facts, screen] of [
   ['OutForAWhile', OUT, 'defeat'],
   ['OutAndWatching', { ...OUT, watching: true }, 'watch'],
   ['WatchingWhenBattleEnds', { ...OUT, watching: true, phase: 'over' }, 'over'],
+  ['AliveWhenBattleIsEnded', { phase: 'over' }, 'over'],
   ['Won', { result: { place: 1, kills: 3 }, phase: 'over', falling: true }, 'victory'],
 ] as [name: string, facts: Partial<ScreenFacts>, screen: ScreenName][]) {
   test(`ChooseScreen_${name}_Is${screen[0].toUpperCase()}${screen.slice(1)}`, () => {
