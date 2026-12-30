@@ -1,10 +1,12 @@
-// @ts-nocheck
 import { BufferAttribute, BufferGeometry, DynamicDrawUsage } from 'three';
 import { sea } from '../waves.ts';
 import { sprayFragment, sprayVertex } from './shaders.ts';
+import type { AddPoints } from './points.ts';
 
 /** капли и всплески: до 3600 капель, новые вытесняют старые */
-export function createDrops({ addPoints }) {
+export type Drops = ReturnType<typeof createDrops>;
+
+export function createDrops({ addPoints }: { addPoints: AddPoints }) {
   const dropPositions = new Float32Array(14400).fill(-9000);
   const dropVelocities = new Float32Array(3600 * 4);
   const dropGeometry = new BufferGeometry()

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_SIZE, tileIndexAt } from '../../../shared/city/grid.ts';
 import { groundHeightAt, groundHeightState, isWaterAt, roadDeckHeightAt, roadsNear } from '../../city/ground-height.ts';
 import { crowdFragment, crowdVertex } from '../../people/crowd/create-crowd.ts';
@@ -87,13 +86,13 @@ export function setUpPlayerMovement() {
     collideWithParkedCars,
     pushFromTrams: collideWithTrams,
     getScenes: () => hudState.placeScenes,
-    wet: (x, y) => groundHeightState.isInsidePier(x, y),
+    wet: (x: number, y: number) => groundHeightState.isInsidePier(x, y),
     things: () => movementState.looseProps,
     hulls: boatObstacles,
   };
   movementState.locomotion = createPlayerMovement(worldContext);
   movementState.looseProps = createLooseProps(worldContext);
-  movementState.effects.ring = (x, y, strength) =>
+  movementState.effects!.ring = (x: number, y: number, strength: number) =>
     renderFrameState.waterEffects && renderFrameState.waterEffects.splash && renderFrameState.waterEffects.splash(x, y, strength);
 }
 

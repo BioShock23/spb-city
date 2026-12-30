@@ -143,7 +143,7 @@ export const gostinkaPoliceScene: Scene = {
         [-1.12, [0.7, 0.7, 0.68, 0], 0.14, 0.4],
         [-0.88, [0.7, 0.7, 0.68, 0], 0.14, 0.4],
         [-0.35, [0.6, 0.04, 0.05, 0], 0.44, 0.4],
-      ]) {
+      ] as [number, number[], number, number][]) {
         campMesh.box(x, 2.35 - clothHeight, -1.3, clothWidth, clothHeight, 0.03, color);
         if (clothWidth > 0.5) {
           for (const side of [1, -1]) {

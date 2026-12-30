@@ -1,5 +1,5 @@
-// @ts-nocheck
 import { clamp } from '../../../shared/math/scalar.ts';
+import type { Space } from '../space.ts';
 
 const SILENT_HEIGHT = 250;
 /** даже вдали от дорог слышно, что вокруг город, а на площади кто-то гуляет */
@@ -10,7 +10,20 @@ const STROLLERS = 0.4;
  * Какой фон слышен в этом месте, громкость каждой записи от 0 до 1.
  * water, green, road: сколько вокруг воды, деревьев и дороги; speed: своя скорость в полёте и на катере, м/с; space: на что похоже место, см. space.ts.
  */
-export const bedLevels = ({ water = 0, green = 0, road = 0, rain = 0, winter = false, night = false, height = 0, speed = 0, space }) => {
+/** что вокруг игрока: доли воды, зелени и дорог, погода, высота и скорость */
+export interface SoundPlace {
+  water?: number;
+  green?: number;
+  road?: number;
+  rain?: number;
+  winter?: boolean;
+  night?: boolean;
+  height?: number;
+  speed?: number;
+  space: Space;
+}
+
+export const bedLevels = ({ water = 0, green = 0, road = 0, rain = 0, winter = false, night = false, height = 0, speed = 0, space }: SoundPlace) => {
   const low = 1 - clamp(height / SILENT_HEIGHT, 0, 1);
   const enclosed = space.yard;
   const busy = road * (1 - 0.85 * enclosed) * (night ? 0.35 : 1);

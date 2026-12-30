@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE, tileIndexAt } from '../../shared/city/grid.ts';
 import { quality } from '../boot/quality.ts';
@@ -12,19 +11,46 @@ import { pendingTileJobs } from '../../shared/tiles/tile-streaming.ts';
 import { isAirborne } from '../player/air-modes.ts';
 import { placementState, player } from '../player/placement.ts';
 import { landmarkLodState } from '../landmarks/landmark-lod.ts';
+import type { City } from '../../shared/city/decode.ts';
+import type { DetailTile, Tile } from './tile-assembly/kit.ts';
+import type { createGreenery } from '../props/greenery.ts';
 
-export const tileStreamingState = {
-  city: undefined,
-  treeField: undefined,
+/** Поток, который строит плитки; считает взятые задания. */
+export interface TileWorker extends Worker {
+  pendingTasks: number;
+}
+
+/** номер плитки и 1, если нужна подробная */
+export type TileJob = number[];
+
+/** сколько плиток заказано и ещё не поставлено; getCount: сколько из них уже приехало */
+export interface QueuedPayloadCount {
+  (): number;
+  getCount?(): number;
+}
+
+export type TreeField = ReturnType<typeof createGreenery>;
+
+interface TileStreamingState {
+  city: City;
+  treeField: TreeField;
+  /** x, y, дальность обычных и подробных плиток, прибавка к очереди */
+  extraStreamCenters: number[][];
+  queuedPayloadCount: QueuedPayloadCount;
+}
+
+export const tileStreamingState: TileStreamingState = {
+  city: undefined!,
+  treeField: undefined!,
   extraStreamCenters: [],
-  queuedPayloadCount: undefined,
+  queuedPayloadCount: undefined!,
 };
 
-export const idleWorkers = [];
+export const idleWorkers: TileWorker[] = [];
 
-export const tiles = new Map();
+export const tiles = new Map<number, Tile>();
 
-export const detailTiles = new Map();
+export const detailTiles = new Map<number, DetailTile>();
 
 const tileCenterX = (tileIndex: number) => CITY_MIN_X + ((tileIndex % TILE_COLUMNS) + 0.5) * TILE_SIZE;
 
@@ -45,19 +71,25 @@ const detailRadius = () =>
 
 export const isWeakAndLow = () => quality.weak && !qualityLevel;
 
-let motionTracker;
+let motionTracker: ReturnType<typeof createMotionTracker>;
 
 let jobsBusySince = 0;
 
 let nextJobNotBefore = 0;
 
 /** убирает дальние плитки и просит у воркеров нужные */
+/** Счётчики, которые живут на самой функции. */
+interface StreamCounters {
+  lastExtraCenters?: number[][] | null;
+  callCount: number;
+}
+
 export function streamTiles() {
   (motionTracker ||= createMotionTracker(player)).step();
-  if (!missingTileCount && streamTiles.lastExtraCenters === tileStreamingState.extraStreamCenters && ++streamTiles.callCount % 8) {
+  if (!missingTileCount && (streamTiles as unknown as StreamCounters).lastExtraCenters === tileStreamingState.extraStreamCenters && ++(streamTiles as unknown as StreamCounters).callCount % 8) {
     return;
   }
-  streamTiles.lastExtraCenters = tileStreamingState.extraStreamCenters;
+  (streamTiles as unknown as StreamCounters).lastExtraCenters = tileStreamingState.extraStreamCenters;
   const centers = [
     [player.x, player.y, viewDistance(), detailRadius(), placementState.pendingJump && !isVeilUp ? 4000 : 0],
     ...tileStreamingState.extraStreamCenters,
@@ -87,13 +119,13 @@ export function streamTiles() {
     }
   }
   if (ranOutOfTime) {
-    streamTiles.lastExtraCenters = null;
+    (streamTiles as unknown as StreamCounters).lastExtraCenters = null;
   }
-  if (!idleWorkers.length || (isMobile && tileStreamingState.queuedPayloadCount.getCount() > 1) || quality.hold) {
+  if (!idleWorkers.length || (isMobile && tileStreamingState.queuedPayloadCount.getCount!() > 1) || quality.hold) {
     return;
   }
-  const candidates = [];
-  const queuedKeys = new Set();
+  const candidates: number[][] = [];
+  const queuedKeys = new Set<number>();
   for (const [centerX, centerY, farRadius, nearRadius, priorityPenalty] of centers) {
     const column = Math.floor((centerX - CITY_MIN_X) / TILE_SIZE);
     const row = Math.floor((centerY - CITY_MIN_Y) / TILE_SIZE);
@@ -170,7 +202,7 @@ export function streamTiles() {
 }
 
 /** загружены ли все плитки вокруг точки */
-export const areTilesReady = (x: number, y: number, farRadius: number, nearRadius) => {
+export const areTilesReady = (x: number, y: number, farRadius: number, nearRadius: number) => {
   const radiusTiles = Math.ceil(farRadius / TILE_SIZE);
   const column = Math.floor((x - CITY_MIN_X) / TILE_SIZE);
   const row = Math.floor((y - CITY_MIN_Y) / TILE_SIZE);
@@ -192,8 +224,8 @@ export const areTilesReady = (x: number, y: number, farRadius: number, nearRadiu
 
 export const quickReadyRadii = [520, 250];
 
-export const tilesAround = (x: number, y: number, farRadius: number, nearRadius) => {
-  const jobs = [];
+export const tilesAround = (x: number, y: number, farRadius: number, nearRadius: number) => {
+  const jobs: number[][] = [];
   for (let tileIndex = 0; tileIndex < TILE_COLUMNS * TILE_ROWS; tileIndex++) {
     const dx = Math.abs(tileCenterX(tileIndex) - x);
     const dy = Math.abs(tileCenterY(tileIndex) - y);
@@ -213,7 +245,7 @@ export let missingTileCount = 99;
 tileStreamingState.queuedPayloadCount = () => 0;
 
 export function startTileStreaming() {
-  streamTiles.callCount = 0;
+  (streamTiles as unknown as StreamCounters).callCount = 0;
   tileStreamingState.queuedPayloadCount.getCount = () => 0;
 }
 
@@ -227,7 +259,7 @@ const viewDistance = () =>
       : 0.75
     : isMobile && isAirborne(placementState.playerMode)
       ? 0.82
-      : isMobile && !(navigator.deviceMemory > 4) && player.eyeHeight < 40
+      : isMobile && !(navigator.deviceMemory! > 4) && player.eyeHeight < 40
         ? 0.75
         : 1);
 

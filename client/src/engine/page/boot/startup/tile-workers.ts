@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { pendingTileJobs } from '../../../shared/tiles/tile-streaming.ts';
 import { inflateRaw } from '../../city/binary-format.ts';
 import { landmarkLodState, landmarkStreamer } from '../../landmarks/landmark-lod.ts';
@@ -15,13 +14,16 @@ import { suspendWhenHidden } from '../page-lifecycle.ts';
 import { quality } from '../quality.ts';
 import { reportStage } from '../telemetry.ts';
 import { steadyWorkerCount } from './loading.ts';
+import type { Loading } from './loading.ts';
+import type { TileWorker } from '../../tiles/tile-streaming.ts';
+import type { ArrivedTile, DetailTile, Tile } from '../../tiles/tile-assembly/kit.ts';
 
-const hasTileArrived = (loading, [tileIndex, tileKind]) =>
+const hasTileArrived = (loading: Loading, [tileIndex, tileKind]: number[]) =>
   (tileKind ? detailTiles : tiles).has(tileIndex) ||
   loading.arrivedTiles.some((arrivedTile) => arrivedTile.tileIndex == tileIndex && !arrivedTile.kind == !tileKind);
 
 /** город и места, где плитка должна оставить свободное место и вид на сценку */
-function describeCityForWorker(workerCityBytes) {
+function describeCityForWorker(workerCityBytes: Uint8Array<ArrayBuffer>) {
   return {
     raw: workerCityBytes.buffer,
     sub: packedMetroData,
@@ -41,7 +43,10 @@ function describeCityForWorker(workerCityBytes) {
   };
 }
 
-function receiveTile(loading, worker: Worker, payload) {
+/** Ответ потока: готов к работе, ошибка или построенная плитка. */
+type TileWorkerReply = ArrivedTile & { ready?: boolean | number; error?: string };
+
+function receiveTile(loading: Loading, worker: TileWorker, payload: TileWorkerReply) {
   if (payload.ready) {
     loading.onWorkerReady?.();
   } else {
@@ -54,7 +59,7 @@ function receiveTile(loading, worker: Worker, payload) {
         originY: 0,
         meshes: [],
         lamps: [],
-      });
+      } as unknown as Tile & DetailTile);
     } else {
       loading.arrivedTiles.push(payload);
     }
@@ -77,8 +82,8 @@ function receiveTile(loading, worker: Worker, payload) {
   }
 }
 
-function startTileWorker(loading, workerCityBytes) {
-  const worker = new Worker(loading.workerUrl);
+function startTileWorker(loading: Loading, workerCityBytes: Uint8Array<ArrayBuffer>) {
+  const worker = new Worker(loading.workerUrl) as TileWorker;
   worker.onerror = (errorEvent) => {
     console.error('worker', errorEvent.message);
     if (!enterCityState.isWorldReady) {
@@ -93,7 +98,7 @@ function startTileWorker(loading, workerCityBytes) {
 }
 
 /** ещё один воркер плиток: ему нужна своя копия данных города */
-function addTileWorker(loading) {
+function addTileWorker(loading: Loading) {
   loading.liveWorkerCount++;
   inflateRaw(loading.packedCity).then(
     (cityBytes) => startTileWorker(loading, cityBytes.length < cityBytes.buffer.byteLength ? cityBytes.slice() : cityBytes),
@@ -102,8 +107,8 @@ function addTileWorker(loading) {
 }
 
 /** первые воркеры и раздача им плиток вокруг места старта */
-export function startFirstTileWorkers(loading, cityBytes) {
-  const firstWorkers = [];
+export function startFirstTileWorkers(loading: Loading, cityBytes: Uint8Array<ArrayBuffer>) {
+  const firstWorkers: TileWorker[] = [];
   for (let workerIndex = 0; workerIndex < loading.startWorkerCount; workerIndex++) {
     firstWorkers.push(startTileWorker(loading, cityBytes.slice()));
   }
@@ -127,8 +132,8 @@ export function startFirstTileWorkers(loading, cityBytes) {
 }
 
 /** на слабом Android память вкладки освобождается сразу при уходе со страницы */
-export function releaseMemoryOnExit(loading) {
-  if (isMobile && /Android/.test(navigator.userAgent) && (quality.weak || navigator.deviceMemory <= 4)) {
+export function releaseMemoryOnExit(loading: Loading) {
+  if (isMobile && /Android/.test(navigator.userAgent) && (quality.weak || navigator.deviceMemory! <= 4)) {
     addEventListener('pagehide', () => {
       document.addEventListener('webglcontextlost', (lostEvent) => lostEvent.stopPropagation(), true);
       for (const worker of loading.tileWorkers) {
@@ -141,7 +146,7 @@ export function releaseMemoryOnExit(loading) {
 }
 
 /** на телефоне в скрытой вкладке воркеры останавливаются, при возврате поднимаются заново */
-export function pauseWorkersWhenHidden(loading) {
+export function pauseWorkersWhenHidden(loading: Loading) {
   let wasLandmarkWorkerStopped = false;
   suspendWhenHidden(
     () => {
@@ -175,7 +180,7 @@ export function pauseWorkersWhenHidden(loading) {
 }
 
 /** держит столько воркеров плиток, сколько нужно готовому городу, и уступает память памятникам */
-export function adjustTileWorkers(loading, now: number, isCityReady) {
+export function adjustTileWorkers(loading: Loading, now: number, isCityReady: boolean) {
   if (
     isCityReady &&
     loading.liveWorkerCount > steadyWorkerCount() &&
@@ -183,7 +188,7 @@ export function adjustTileWorkers(loading, now: number, isCityReady) {
     (steadyWorkerCount() > 1 || (!missingTileCount && !loading.arrivedTiles.length && idleWorkers.length > 1))
   ) {
     loading.liveWorkerCount--;
-    const spareWorker = idleWorkers.pop();
+    const spareWorker = idleWorkers.pop()!;
     loading.tileWorkers.delete(spareWorker);
     spareWorker.terminate();
   } else if (

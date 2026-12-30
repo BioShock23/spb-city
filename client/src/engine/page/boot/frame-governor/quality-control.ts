@@ -1,15 +1,15 @@
-// @ts-nocheck
 import { isUserChanged } from '../../ui/graphics-settings.ts';
 import { discardSamples, median } from './frame-samples.ts';
 import { mobileResolutionSteps, MOBILE_SLOW_STEP, MOBILE_START_STEP } from './quality-steps.ts';
+import type { Governor, GovernorHost } from './governor-state.ts';
 
 /** чёткость выбирает регулятор, а не игрок */
 export const isResolutionAuto = () => !isUserChanged('res');
 
-export const isWeakDevice = (host) => !!host.slow?.() || !!host.low?.();
+export const isWeakDevice = (host: GovernorHost) => !!host.slow?.() || !!host.low?.();
 
 /** ступень чёткости, с которой начинает устройство */
-export const startStep = ({ host, isMobile }) =>
+export const startStep = ({ host, isMobile }: Governor) =>
   isMobile && !host.qualityLevel() && !isUserChanged('res')
     ? host.low?.()
       ? mobileResolutionSteps.length - 1
@@ -18,17 +18,17 @@ export const startStep = ({ host, isMobile }) =>
         : MOBILE_START_STEP
     : 0;
 
-export const applyResolution = ({ host, resolutionSteps, quality }) => host.size(resolutionSteps[host.qualityLevel()][quality.step] ?? 1);
+export const applyResolution = ({ host, resolutionSteps, quality }: Governor) => host.size(resolutionSteps[host.qualityLevel()][quality.step] ?? 1);
 
 /** показывать каждый второй кадр */
-export const setHalfRate = ({ host, quality }, isOn: number) => {
+export const setHalfRate = ({ host, quality }: Governor, isOn: number) => {
   quality.isHalfRate = isOn;
   quality.halfRateSince = performance.now();
   host.half(!!isOn);
 };
 
 /** меняет уровень качества и даёт картинке время устояться */
-export const switchLevel = (governor, level: number, stepIndex: number) => {
+export const switchLevel = (governor: Governor, level: number, stepIndex: number) => {
   const { host, resolutionSteps, samples, quality } = governor;
   if (level > host.qualityLevel()) {
     samples.baselineMs = median(samples.recent) || 17;
@@ -42,7 +42,7 @@ export const switchLevel = (governor, level: number, stepIndex: number) => {
 };
 
 /** меняет чёткость на телефоне */
-export const setStep = (governor, stepIndex: number, pauseMs: number) => {
+export const setStep = (governor: Governor, stepIndex: number, pauseMs: number) => {
   const { quality, phone } = governor;
   phone.busySamples.length = phone.busySlowCount = 0;
   if (stepIndex != quality.step) {
@@ -53,7 +53,7 @@ export const setStep = (governor, stepIndex: number, pauseMs: number) => {
   discardSamples(governor, pauseMs);
 };
 
-export const setEco = (governor, level: number) => {
+export const setEco = (governor: Governor, level: number) => {
   const { host, quality } = governor;
   quality.economyLevel = level;
   host.economyLevel(level);
@@ -61,4 +61,4 @@ export const setEco = (governor, level: number) => {
 };
 
 /** чёткость сейчас можно менять незаметно для игрока */
-export const mayResize = ({ host, isMobile }) => !isMobile || !host.calm || host.calm();
+export const mayResize = ({ host, isMobile }: Governor) => !isMobile || !host.calm || host.calm();

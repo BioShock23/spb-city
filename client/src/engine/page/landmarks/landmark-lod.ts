@@ -1,4 +1,3 @@
-// @ts-nocheck
 import * as THREE from 'three';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Matrix4, Mesh, Points, Vector3, Vector4 } from 'three';
 import { vectorLength } from '../../shared/math/vector-length.ts';
@@ -33,20 +32,37 @@ import { towerLightSpots } from '../render/street-lights.ts';
 import { camera } from '../render/render-frame.ts';
 import { horizonOcclusion } from '../render/draw-pass.ts';
 import { riverFestivalState } from '../places/river-festival.ts';
+import type { GeneratorQueue } from '../boot/frame-scheduler.ts';
+import type { LandmarkCell, LandmarkEntry, LandmarkStreamer } from '../render/landmark-streaming/create-landmark-streamer.ts';
+import type { PackedGeometry } from '../../shared/geometry/mesh-builder.ts';
+import type { RequestLandmarks } from '../render/landmark-streaming/create-landmark-streamer/requests.ts';
+import type { UniformMap } from '../render/three-internals.ts';
+import type { Vec2 } from '../../shared/math/vec3.ts';
+import type { PalaceBridge } from '../city/ground-height.ts';
+import type { EngineMesh } from '../render/draw-batching.ts';
+import type { PackedTops } from '../../shared/landmarks/tops.ts';
 
-export const landmarkLodState = {
-  requestLandmarks: undefined,
+interface LandmarkLodState {
+  requestLandmarks: RequestLandmarks;
+  isFullDetailForced: number;
+  isCoarsestForced: number;
+  currentLandmarkWorker: () => Worker | null;
+  stopLandmarkWorker: () => boolean;
+}
+
+export const landmarkLodState: LandmarkLodState = {
+  requestLandmarks: undefined!,
   isFullDetailForced: 0,
   isCoarsestForced: 0,
-  currentLandmarkWorker: undefined,
-  stopLandmarkWorker: undefined,
+  currentLandmarkWorker: undefined!,
+  stopLandmarkWorker: undefined!,
 };
 
-export let buildQueue;
+export let buildQueue: GeneratorQueue;
 
 export let stepTowerLods = () => {};
 
-export const landmarkEntries = [];
+export const landmarkEntries: LandmarkEntry[] = [];
 
 const landmarkFarLimits = [2200, 3800, 6000];
 
@@ -63,7 +79,7 @@ export function startLandmarkLod() {
   ].map((distances) => distances.map((distance) => distance * quality.landmarkDistanceScale));
 }
 
-export const setLandmarkLevel = (landmark, level: number) => {
+export const setLandmarkLevel = (landmark: LandmarkEntry, level: number) => {
   for (level = Math.min(level, landmark.g.length - 1); level < 3 && landmark.z && landmark.g[level] === undefined;) {
     level++;
   }
@@ -124,14 +140,14 @@ export function updateLandmarkLevels() {
     landmark.mesh.userData.z = distance;
     const isShown = (landmark.on =
       setLandmarkLevel(landmark, level) && (!landmark.maxDistances || distance < landmark.maxDistances[qualityLevel]));
-    landmark.mesh.userData.on = isShown && !(level > 2 && landmark.mesh.userData.cut && !landmark.mesh.userData.cut());
+    landmark.mesh.userData.on = isShown && !(level > 2 && landmark.mesh.userData.cut && !(landmark.mesh.userData.cut as () => boolean)());
   }
   if (landmarkStreamer) {
     landmarkStreamer.step();
   }
 }
 
-export let landmarkStreamer = null;
+export let landmarkStreamer: LandmarkStreamer | null = null;
 
 landmarkLodState.currentLandmarkWorker = () => null;
 
@@ -140,7 +156,7 @@ landmarkLodState.stopLandmarkWorker = () => false;
 /** данные города для воркера: Зимний дворец, мост, ЗСД, метро */
 export function collectLandmarkContext() {
   const buildings = tileStreamingState.city.buildings;
-  const palaceIndex = ((x, y, maxDistance) => {
+  const palaceIndex = ((x: number, y: number, maxDistance: number) => {
     let nearestIndex = -1;
     let nearestDistance = maxDistance;
     for (let rowOffset = -1; rowOffset < 2; rowOffset++) {
@@ -170,7 +186,7 @@ export function collectLandmarkContext() {
     }
     return nearestIndex;
   })(-106.8, 155, 60);
-  const palaceWalls = [];
+  const palaceWalls: number[][] = [];
   if (palaceIndex >= 0) {
     const ringStart = buildings.ring[buildings.firstRing[palaceIndex]];
     const ringEnd = buildings.ring[buildings.firstRing[palaceIndex] + 1];
@@ -190,7 +206,7 @@ export function collectLandmarkContext() {
   const bridgeStart = [-507, 342.5];
   const bridgeEnd = [-353, 134.5];
   const bridgeLength = vectorLength(bridgeEnd[0] - bridgeStart[0], bridgeEnd[1] - bridgeStart[1]);
-  const bridgeProfile = [];
+  const bridgeProfile: number[][] = [];
   if (bridgeRoad) {
     for (let pointIndex = 0; pointIndex < bridgeRoad.points.length / 2; pointIndex++) {
       bridgeProfile.push([
@@ -198,7 +214,7 @@ export function collectLandmarkContext() {
           (bridgeRoad.points[pointIndex * 2 + 1] - bridgeStart[1]) * (bridgeEnd[1] - bridgeStart[1])) /
           bridgeLength /
           bridgeLength,
-        bridgeRoad.z[pointIndex],
+        bridgeRoad.z![pointIndex],
       ]);
     }
   }
@@ -213,7 +229,7 @@ export function collectLandmarkContext() {
       : {
           diameterSections: tileStreamingState.city.roads
             .filter((road) => road.z && road.w >= 14 && tileStreamingState.city.names[road.nameIndex - 1] == 'ЗСД')
-            .map((road) => [[...road.points], [...road.z], road.w]),
+            .map((road) => [[...road.points], [...road.z!], road.w]),
         }),
     at: [player.x, player.y],
     needsOcclusion: 1,
@@ -227,8 +243,34 @@ export function collectLandmarkContext() {
 }
 
 /** ставит готовые памятники, створки моста, бриг, салют и столкновения */
-export function addLandmarks(payload) {
-  const wrapShape = (shape) => ({
+/** Готовая фигура памятника от воркера. */
+interface LandmarkShape {
+  g: PackedGeometry;
+  solids: number[][];
+  ch?: unknown;
+}
+
+interface LabelTop {
+  topHeight: number;
+  topX: number;
+  topZ: number;
+}
+
+/** Первая посылка с памятниками: преграды, метки, клетки и половины Дворцового моста. */
+export interface LandmarksPayload {
+  solids: number[][][];
+  tops: PackedTops;
+  tags: LabelTop[];
+  cells: LandmarkCell[];
+  palaceBridge: PalaceBridge;
+  fixedSpan: LandmarkShape;
+  startLeaf: LandmarkShape;
+  endLeaf: LandmarkShape;
+  ship: LandmarkShape;
+}
+
+export function addLandmarks(payload: LandmarksPayload) {
+  const wrapShape = (shape: LandmarkShape) => ({
     positions: shape.g.positions,
     indices: shape.g.indices,
     solids: shape.solids,
@@ -241,7 +283,7 @@ export function addLandmarks(payload) {
   collisionState.landmarkSegments = firstShape.solids;
   collisionState.landmarkOutlines = firstShape.solids.slice();
   collisionState.landmarkTops.add(payload.tops);
-  payload.tags.forEach((labelPoint, labelIndex: number) => {
+  payload.tags.forEach((labelPoint, labelIndex) => {
     landmarkLabels[labelIndex].topHeight = labelPoint.topHeight;
     landmarkLabels[labelIndex].worldX = labelPoint.topX;
     landmarkLabels[labelIndex].worldZ = labelPoint.topZ;
@@ -252,7 +294,7 @@ export function addLandmarks(payload) {
     uMat: makeUniform(tileMatrix),
     uS: makeUniform(1),
   };
-  const addLandmarkMesh = (wrappedShape, extraUniforms?) => {
+  const addLandmarkMesh = (wrappedShape: ReturnType<typeof wrapShape>, extraUniforms?: UniformMap) => {
     const packedShape = wrappedShape.packGeometry();
     const indexCount = packedShape.indices.length;
     const geometry = new BufferGeometry();
@@ -290,7 +332,7 @@ export function addLandmarks(payload) {
       yield;
       const propTools = {
         proto: buildPropGeometry,
-        mesh: (towerGeometry, capacity: number) =>
+        mesh: (towerGeometry: BufferGeometry, capacity: number) =>
           addMesh(
             instancedGeometry(towerGeometry, new Float32Array(capacity * 4), new Float32Array(capacity * 4), 0),
             instancedVertex,
@@ -315,7 +357,7 @@ export function addLandmarks(payload) {
               floorCount < 9 ? 0.24 + floorCount * 0.05 : 0.72 + ((craneIndex * 7) % 10) * 0.045,
             ],
         )
-        .filter((spot) => spot);
+        .filter((spot) => spot) as number[][];
       craneSpots.forEach((crane) => towerLightSpots.push([crane[0], crane[1], 72.8 * crane[3]]));
       for (const { isHighVoltage, path: linePoints } of districtData.powerLines) {
         linePoints.forEach((point, pointIndex) => {
@@ -392,7 +434,7 @@ export function addLandmarks(payload) {
             up: 0,
             z: 0,
           };
-          uploadQueue.push(uploadMesh);
+          uploadQueue.push(uploadMesh as unknown as EngineMesh);
         }
       },
       put: (geometry, origin) =>
@@ -413,13 +455,13 @@ export function addLandmarks(payload) {
   groundHeightState.palaceBridge = payload.palaceBridge;
   const [centerX, centerY, axisX, axisY] = groundHeightState.palaceBridge.at;
   groundHeightState.palaceBridge.fixedSpan = {
-    w: (along: number, across: number) => [centerX + along * axisX + across * axisY, -centerY - along * axisY + across * axisX],
+    w: (along: number, across: number): Vec2 => [centerX + along * axisX + across * axisY, -centerY - along * axisY + across * axisX],
   };
   addLandmarkMesh(wrapShape(payload.fixedSpan));
   for (const [leafShape, hinge, side] of [
     [wrapShape(payload.startLeaf), groundHeightState.palaceBridge.startHinge, 1],
     [wrapShape(payload.endLeaf), groundHeightState.palaceBridge.endHinge, -1],
-  ]) {
+  ] as [ReturnType<typeof wrapShape>, number[], number][]) {
     const leafMatrix = new Matrix4();
     const leafMesh = addLandmarkMesh(leafShape, {
       uMat: makeUniform(leafMatrix),
@@ -433,9 +475,9 @@ export function addLandmarks(payload) {
   riverFestivalState.shipMesh = addLandmarkMesh(wrapShape(payload.ship), {
     uMat: makeUniform(riverFestivalState.shipMatrix),
   });
-  riverFestivalState.shipMesh.userData.on = false;
+  riverFestivalState.shipMesh!.userData.on = false;
   if (!isMobile) {
-    riverFestivalState.shipMesh.userData.casterKind = 1;
+    riverFestivalState.shipMesh!.userData.casterKind = 1;
   }
   {
     const fireworkGeometry = new BufferGeometry();
@@ -460,7 +502,7 @@ export function addLandmarks(payload) {
       fireworkGeometry.setAttribute('aD', new BufferAttribute(directions, 4)).setAttribute('aI', new BufferAttribute(burstIndexes, 2));
       fireworkGeometry.setDrawRange(0, 21000);
     };
-    const makeBurstVectors = (w) => [...Array(14)].map(() => new Vector4(0, 0, 0, w));
+    const makeBurstVectors = (w: number) => [...Array(14)].map(() => new Vector4(0, 0, 0, w));
     riverFestivalState.fireworkUniforms = {
       uBig: makeUniform(0),
       uA: makeUniform(makeBurstVectors(-1)),
@@ -468,15 +510,15 @@ export function addLandmarks(payload) {
     };
     riverFestivalState.fireworkPoints = new Points(
       fireworkGeometry,
-      createMaterial(fireworkVertex, fireworkFragment, riverFestivalState.fireworkUniforms, {
+      createMaterial(fireworkVertex, fireworkFragment, riverFestivalState.fireworkUniforms as unknown as UniformMap, {
         transparent: true,
         depthWrite: false,
         blending: AdditiveBlending,
       }),
     );
-    riverFestivalState.fireworkPoints.frustumCulled = false;
-    riverFestivalState.fireworkPoints.renderOrder = 4;
-    riverFestivalState.fireworkPoints.visible = false;
+    riverFestivalState.fireworkPoints!.frustumCulled = false;
+    riverFestivalState.fireworkPoints!.renderOrder = 4;
+    riverFestivalState.fireworkPoints!.visible = false;
     scene.add(riverFestivalState.fireworkPoints);
   }
 }

@@ -127,7 +127,7 @@ export const lakhtaScene: Scene = {
         const returnProgress = smoothStepPose(cycleTime, 25, 30);
         const squash = isPoking * (0.1 + 0.1 * Math.abs(Math.sin((cycleTime - 2) * 2.24)));
         const jiggle = cycleTime > 9 && cycleTime < 10.4 ? Math.sin((cycleTime - 9) * 14) * (1 - (cycleTime - 9) / 1.4) * 0.16 : 0;
-        const driftDistance = driftAway * 260 * 1 + (cycleTime > 25, 0);
+        const driftDistance = driftAway * 260 * 1 + ((cycleTime > 25) as boolean, 0);
         const cloudShift = cycleTime < 25 ? driftDistance : -330 * (1 - returnProgress);
         cloudBone.set({
           x: towerX - unusedSideVector[0] * 0 + cloudShift * -Math.cos(faceHeading * DEG_TO_RAD),

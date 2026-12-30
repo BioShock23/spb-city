@@ -298,14 +298,14 @@ export const bar1703Scene: Scene = {
         );
       },
     );
-    const spectators = [
+    const spectators = ([
       [-2.6, -1.5, 48, '#3d5a80', 0],
       [-1.75, -2.5, 28, '#6a4a7a', 1],
       [-0.7, -3, 10, '#4a5a3a', 0],
       [0.75, -3, -10, '#b0763a', 1],
       [1.75, -2.5, -28, '#33415c', 0],
       [2.65, -1.6, -48, '#8a3a3a', 0],
-    ].map(([x, z, heading, topColor, isWoman], spectatorIndex) =>
+    ] as [number, number, number, string, number][]).map(([x, z, heading, topColor, isWoman], spectatorIndex) =>
       scene.man({
         x,
         z,

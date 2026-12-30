@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { PerspectiveCamera } from 'three';
 import { reportStage } from '../boot/telemetry.ts';
 import { TopDownAmbientMap } from './ambient-map.ts';
@@ -26,14 +25,19 @@ import { chooseInlineGrade, stepGpuProfiler, updateVisibleWorld } from './render
 import { stepSea, placeBoatMesh, stepWaterEffects } from './render-frame/water-step.ts';
 import { stepReflection } from './render-frame/reflection-step.ts';
 import { drawInlineGraded, drawPostProcessed, gradeSettings, fillGrade } from './render-frame/main-pass.ts';
+import type { createWaterEffects } from '../water/surface-effects.ts';
+import type { createWaterSpray } from '../water/spray.ts';
+import type { EngineMesh } from './draw-batching.ts';
+import type { GpuProfiler } from '../boot/gpu-profile.ts';
+import type { OcclusionProbe } from './occlusion-queries.ts';
 
 export { gradeSettings, targetFov };
 
 export const renderFrameState = {
-  waterEffects: undefined,
-  waterSpray: undefined,
-  waterMesh: undefined,
-  skyMesh: undefined,
+  waterEffects: undefined as unknown as ReturnType<typeof createWaterEffects>,
+  waterSpray: undefined as unknown as ReturnType<typeof createWaterSpray>,
+  waterMesh: undefined! as EngineMesh,
+  skyMesh: undefined! as EngineMesh,
   framesSinceReset: 0,
   shouldSnapFov: 1,
 };
@@ -42,11 +46,11 @@ export const camera = new PerspectiveCamera(68, 1, 0.2, 30000);
 
 export let reflectionCamera: PerspectiveCamera;
 
-export let waterProbe;
+export let waterProbe: OcclusionProbe;
 
 let ambientMap: TopDownAmbientMap;
 
-export let gpuProfiler;
+export let gpuProfiler: GpuProfiler | null;
 
 export function startRenderFrame() {
   reflectionCamera = camera.clone();
@@ -102,7 +106,7 @@ export function renderFrame(dt: number) {
   stepWaterEffects(dt);
   weather.car = placementState.playerMode == 'car';
   weather.step(dt, pose.position);
-  weather.lit();
+  weather.lit!();
   sharedUniforms.uFast.value = qualityLevel ? 0 : 1;
   sharedUniforms.uCam.value.copy(pose.position);
   sharedUniforms.uClip.value = 0;
@@ -122,7 +126,7 @@ export function renderFrame(dt: number) {
   if (placementState.playerMode == 'car') {
     playerCar.updateViewProjection();
   }
-  weather.show(true);
+  weather.show!(true);
   if (renderFrameState.waterSpray) {
     renderFrameState.waterSpray.show();
   }

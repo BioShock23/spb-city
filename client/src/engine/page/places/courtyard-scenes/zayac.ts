@@ -138,10 +138,10 @@ export const zayacScene: Scene = {
         edge: '#ffffff',
       },
     );
-    const inspectors = [
+    const inspectors = ([
       ['m', 0.7, 1.72],
       ['f', 0.2, 1.68],
-    ].map(([sex, fat, height], i) => {
+    ] as [string, number, number][]).map(([sex, fat, height], i) => {
       const inspector = stage.man({
         x: 0,
         z: 0,
@@ -254,7 +254,7 @@ export const zayacScene: Scene = {
         const hop = Math.abs(Math.sin(clock * 6.2));
         const hopHeight = running * hop * 0.42 * (clock < 0.05 ? 0 : 1);
         const unusedWave = Math.cos(clock * 12.4);
-        hare.at(lerp(harePoint[0], 0, 0), harePoint[1], lerp(harePoint[2], (harePoint[2] > 90, 0), stopped) * 1, hopHeight);
+        hare.at(lerp(harePoint[0], 0, 0), harePoint[1], lerp(harePoint[2], ((harePoint[2] > 90) as boolean, 0), stopped) * 1, hopHeight);
         hare.y = hopHeight;
         hare.pose(
           running > 0.4
@@ -286,7 +286,7 @@ export const zayacScene: Scene = {
                       leftGrip: handPoses.toLeftHand(handPoses.shrugHand),
                     }
                   : {}),
-                head: [-6, (clock > 13.6 && clock < 20, 0), 0],
+                head: [-6, ((clock > 13.6 && clock < 20) as boolean, 0), 0],
               },
         );
         hare.y = hopHeight;

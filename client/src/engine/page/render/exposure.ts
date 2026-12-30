@@ -1,12 +1,21 @@
-// @ts-nocheck
 import { GLSL3, HalfFloatType, NearestFilter, RawShaderMaterial, Vector4, WebGLRenderTarget } from 'three';
+import type { Material, Texture } from 'three';
 
 const exposureVertex =
   'precision highp float;in vec3 position;out vec2 vU;void main(){vU=position.xy*.5+.5;gl_Position=vec4(position.xy,0,1);}';
 
 /** плавная подстройка экспозиции по яркости кадра */
+/** Рисует прямоугольник во весь экран данным материалом в данную цель. */
+export type ScreenPass = (material: Material, target: WebGLRenderTarget | null) => void;
+
 export class ExposureAdapter {
-  constructor(pass) {
+  /** рисует материалом во весь экран */
+  declare pass: ScreenPass;
+  declare r: WebGLRenderTarget[];
+  declare targetIndex: number;
+  declare material: RawShaderMaterial;
+
+  constructor(pass: ScreenPass) {
     this.pass = pass;
     const targetOptions = {
       type: HalfFloatType,
@@ -39,7 +48,7 @@ export class ExposureAdapter {
   get texture() {
     return this.r[this.targetIndex].texture;
   }
-  step(sceneTexture, keyA, keyB: number, dt: number, isInstant: boolean) {
+  step(sceneTexture: Texture, keyA: number, keyB: number, dt: number, isInstant: boolean) {
     const uniforms = this.material.uniforms;
     uniforms.tC.value = sceneTexture;
     uniforms.tP.value = this.texture;

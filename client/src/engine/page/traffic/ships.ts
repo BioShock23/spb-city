@@ -907,7 +907,7 @@ const shipExclusionZones = [
   [360, -1730, 190],
 ];
 
-export function registerShips(fleet, makeMesh) {
+export function registerShips(fleet: PropGeometries, makeMesh) {
   [
     buildExcursionBoat,
     buildCruiseShip,

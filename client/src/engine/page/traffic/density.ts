@@ -38,7 +38,7 @@ const busyStreetBoost = {
   'Каменноостровский проспект': 1.25,
 };
 
-const busynessAt = (city, x: number, y) => {
+const busynessAt = (city: City, x: number, y: number) => {
   const mix = usageAround(city, x, y);
   return (
     Math.max(0.035, Math.min(1, mix.pop / 1.5)) *
@@ -47,7 +47,7 @@ const busynessAt = (city, x: number, y) => {
   );
 };
 
-const roadActivity = (city, road) => {
+const roadActivity = (city: City, road: Road) => {
   if (road.activity) {
     return road.activity;
   }
@@ -70,7 +70,7 @@ export const carWeight = (city, road) => {
   );
 };
 
-export const walkerWeight = (city, road) => {
+export const walkerWeight = (city: City, road: Road) => {
   if (road.roadClass < 1 || road.roadClass > 4) {
     return 0;
   }
@@ -197,7 +197,7 @@ export function createSpawnSampler(radius: number, weightOf, nearRadius?) {
   return updateSampler;
 }
 
-export const crowdFactor = (kind: string, conditions) =>
+export const crowdFactor = (kind: string, conditions: Sky) =>
   (1 - (1 - crowdDamping.night) * Math.min(1, conditions.night)) *
   (1 - (1 - crowdDamping[kind].win) * Math.min(1, conditions.win || 0)) *
   (1 - (1 - crowdDamping[kind].wet) * Math.min(1, (conditions.wet || 0) * 1.6));

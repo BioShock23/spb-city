@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DepthTexture,
   GLSL3,
@@ -11,13 +10,38 @@ import {
   Vector2,
   WebGLRenderTarget,
 } from 'three';
+import type { Camera, WebGLRenderer } from 'three';
+import type { ScreenPass } from './exposure.ts';
+import type { SharedUniforms } from './shared-uniforms.ts';
+import type { UniformMap } from './three-internals.ts';
+import type { PassCamera } from './draw-pass.ts';
 
 const topDownQuadVertex =
   'precision highp float;in vec3 position;out vec2 vU;void main(){vU=position.xy*.5+.5;gl_Position=vec4(position.xy,0,1);}';
 
 /** карта сверху: высоты и освещённость для отражённого света */
+/** Рисует город одним проходом: 'm' основной, 'd' глубина для теней, 'r' отражение. */
+export type DrawScene = (pass: string, camera: PassCamera, cascadeIndex?: number) => void;
+
 export class TopDownAmbientMap {
-  constructor(renderer: WebGLRenderer, uniforms, pass, drawScene, isLite: boolean) {
+  declare renderer: WebGLRenderer;
+  declare sharedUniforms: SharedUniforms;
+  declare pass: ScreenPass;
+  declare draw: DrawScene;
+  declare mapSize: number;
+  declare worldSize: number;
+  declare lastStepFrame: number;
+  declare x: number;
+  declare y: number;
+  declare lastLightKey: number;
+  declare heightTarget: WebGLRenderTarget;
+  declare rawTarget: WebGLRenderTarget;
+  declare blurredTarget: WebGLRenderTarget;
+  declare camera: OrthographicCamera;
+  declare a: RawShaderMaterial;
+  declare b: RawShaderMaterial;
+
+  constructor(renderer: WebGLRenderer, uniforms: SharedUniforms, pass: ScreenPass, drawScene: DrawScene, isLite: boolean) {
     Object.assign(this, {
       renderer,
       sharedUniforms: uniforms,
@@ -46,7 +70,7 @@ export class TopDownAmbientMap {
     });
     this.camera = new OrthographicCamera(-this.worldSize / 2, this.worldSize / 2, this.worldSize / 2, -this.worldSize / 2, 1, 430);
     this.camera.up.set(0, 0, -1);
-    const makeMaterial = (fragment: string, materialUniforms) =>
+    const makeMaterial = (fragment: string, materialUniforms: UniformMap) =>
       new RawShaderMaterial({
         glslVersion: GLSL3,
         vertexShader: topDownQuadVertex,

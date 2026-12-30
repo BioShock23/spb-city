@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { AdditiveBlending, BufferGeometry, Camera, GLSL3, Points, RawShaderMaterial, Scene, WebGLRenderTarget } from 'three';
 import * as THREE from 'three';
 import { groundHeightAt } from '../../city/ground-height.ts';

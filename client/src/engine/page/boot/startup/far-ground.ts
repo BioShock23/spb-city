@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { BufferAttribute, BufferGeometry, DataTexture, LinearFilter, RedFormat, Vector4 } from 'three';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from '../../../shared/city/grid.ts';
 import { releaseBuffer } from '../../../shared/geometry/mesh-unpack.ts';
@@ -17,7 +16,7 @@ function drawWaterMask() {
   const maskCanvas = new OffscreenCanvas(MASK_WIDTH, MASK_HEIGHT);
   const maskContext = maskCanvas.getContext('2d', {
     willReadFrequently: true,
-  });
+  })!;
   maskContext.setTransform(0.04, 0, 0, -0.04, -CITY_MIN_X * 0.04, (CITY_MIN_Y + TILE_ROWS * TILE_SIZE) * 0.04);
   maskContext.fillStyle = '#f00';
   for (const waterShape of tileStreamingState.city.waterByTile.values()) {
@@ -41,7 +40,7 @@ function drawWaterMask() {
 }
 
 /** проверка воды по копии карты с запасом в две точки */
-function createWaterMaskTest(waterMask) {
+function createWaterMaskTest(waterMask: Uint8Array) {
   const waterMaskCopy = waterMask.slice();
   return (x: number, y: number) => {
     const maskX = ((x - CITY_MIN_X) * 0.04) | 0;
@@ -69,7 +68,7 @@ function createWaterMaskTest(waterMask) {
   };
 }
 
-function createSeaTexture(waterMask) {
+function createSeaTexture(waterMask: Uint8Array) {
   const seaTexture = new DataTexture(
     buildSeaMap(waterMask, MASK_WIDTH, MASK_HEIGHT, tileStreamingState.city.waterLines),
     MASK_WIDTH / 2,

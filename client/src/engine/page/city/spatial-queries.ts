@@ -1,5 +1,4 @@
-// @ts-nocheck
-export function countPointsNear(points, offsetX: number, offsetY: number) {
+export function countPointsNear(points: ArrayLike<number>, offsetX: number, offsetY: number) {
   let count = 0;
   for (let i = 0; i < points.length; i += 2) {
     const dx = points[i] + offsetX;
@@ -11,7 +10,7 @@ export function countPointsNear(points, offsetX: number, offsetY: number) {
   return count;
 }
 
-export function distanceToPolyline(path, px: number, py: number, maxDistance: number) {
+export function distanceToPolyline(path: ArrayLike<number>, px: number, py: number, maxDistance: number) {
   let bestSq = maxDistance * maxDistance;
   for (let i = 0; i < path.length - 2; i += 2) {
     const startX = path[i];
@@ -29,7 +28,7 @@ export function distanceToPolyline(path, px: number, py: number, maxDistance: nu
   return Math.sqrt(bestSq);
 }
 
-export function unpackTrees(packed) {
+export function unpackTrees(packed: Float32Array) {
   const count = packed.length >> 2;
   const positions = new Float32Array(count * 2);
   const heights = new Float32Array(count);

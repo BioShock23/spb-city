@@ -1,9 +1,8 @@
-// @ts-nocheck
 export const viewDistanceForAltitude = (altitude: number) =>
   altitude <= 25 ? 4200 : altitude >= 300 ? 9500 : 4200 + 5300 * Math.pow((altitude - 25) / 275, 0.6);
 
 /** скорость и направление игрока для очерёдности плиток */
-export function createMotionTracker(player) {
+export function createMotionTracker(player: { x: number; y: number; eyeHeight: number }) {
   let lastX = 0;
   let lastY = 0;
   let lastAltitude = 0;

@@ -1,12 +1,19 @@
-// @ts-nocheck
-let wakeBoats = [];
+/** Судно, от которого расходятся волны. */
+export interface WakeBoat {
+  x: number;
+  y: number;
+  heading: number;
+  speed: number;
+}
 
-export const setWakeBoats = (boats) => {
+let wakeBoats: WakeBoat[] = [];
+
+export const setWakeBoats = (boats: WakeBoat[]) => {
   wakeBoats = boats;
 };
 
 /** высота кильватерных волн катеров в точке */
-export function getWakeHeight(x: number, y: number, unusedArg?) {
+export function getWakeHeight(x: number, y: number, unusedArg?: number) {
   let waveHeight = 0;
   for (let i = 0; i < wakeBoats.length; i++) {
     const boat = wakeBoats[i];

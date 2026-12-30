@@ -19,10 +19,33 @@ import { createStationStyle } from './metro-ride/station-style.ts';
 import { createTrainDriver, createTrains } from './metro-ride/trains.ts';
 import { createMetroView } from './metro-ride/view.ts';
 
+/** Где игрок в метро: станция, ветка, место в зале или в вагоне. */
+interface MetroPlace {
+  on: boolean;
+  lineIndex: number;
+  stationIndex: number;
+  lineDirection: number;
+  /** в каком поезде едет: 1, -1 или 0 */
+  in: number;
+  x: number;
+  y: number;
+  z: number;
+  carPosition: number[];
+  elapsed: number;
+  trains: ReturnType<typeof createTrains> | null;
+  name: string;
+  speed: number;
+  ready: boolean;
+  /** 1: станция наверху, под открытым небом */
+  out?: number;
+  /** 1: эскалатор довёз, выход уже начат */
+  lift?: number;
+}
+
 /** режим метро: станции, поезда, пассажиры, ходьба и переходы */
 export function createMetro(context) {
   const { renderer, player, toast } = context;
-  const metro = {
+  const metro: MetroPlace = {
     on: false,
     lineIndex: 0,
     stationIndex: 0,
@@ -69,7 +92,7 @@ export function createMetro(context) {
     passengers.createAll();
   }
 
-  function enter(stationName: string, line: number, startZ) {
+  function enter(stationName: string, line?: number, startZ?: number) {
     build();
     const lineIndex = line ?? metroLines.findIndex((names) => names.includes(stationName));
     if (lineIndex < 0) {

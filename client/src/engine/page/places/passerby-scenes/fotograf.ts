@@ -171,7 +171,7 @@ export const fotografScene: Scene = {
         for (const [lift, color] of [
           [0, bronze],
           [-0.018, darkBronze],
-        ]) {
+        ] as [number, number[]][]) {
           painter.loft(
             [
               canopyRing(0.74, 2.2 + lift, 1),

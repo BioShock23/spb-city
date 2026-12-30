@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   BufferAttribute,
   CustomBlending,
@@ -27,6 +26,8 @@ import { addTramModels } from '../../traffic/transit-models.ts';
 import { createVehicleRenderer } from '../../traffic/vehicle-render.ts';
 import { currentSky } from '../../weather/day-state.ts';
 import { addDynamicInstances, addVehicleInstances } from './instanced-meshes.ts';
+import type { BufferGeometry } from 'three';
+import type { EngineMaterial } from '../../render/materials.ts';
 
 function createCarLightsMesh() {
   const carLightsMesh = new Mesh(
@@ -57,7 +58,7 @@ function createCarLightsMesh() {
     ),
   );
   carLightsMesh.frustumCulled = false;
-  carLightsMesh.material.fxc = 1;
+  (carLightsMesh.material as EngineMaterial).fxc = 1;
   return carLightsMesh;
 }
 
@@ -71,7 +72,7 @@ export function setUpVehicleDrawing() {
     far: true,
     weak: () => isWeakAndLow(),
     rows: isMobile ? 0 : () => renderHeight,
-    addInstances: (geometry, capacity: number) => addVehicleInstances(geometry, capacity, 1),
+    addInstances: (geometry: BufferGeometry, capacity: number) => addVehicleInstances(geometry, capacity, 1),
     lightsMesh: carLightsMesh,
     player,
     isOnTramTrack: isOnTramRails,
@@ -79,7 +80,7 @@ export function setUpVehicleDrawing() {
     roll: packColorAndWheelRoll,
     winter: () => currentSky.win,
   });
-  streetTrafficState.vehicleMeshes = streetTrafficState.vehicleRenderer.meshes;
+  streetTrafficState.vehicleMeshes = streetTrafficState.vehicleRenderer!.meshes;
 }
 
 /** двери и салон трамвая */
@@ -94,5 +95,5 @@ export function setUpTramDrawing() {
 /** лодка игрока */
 export function setUpBoat() {
   boatModeState.boatMesh = addDynamicInstances(propGeometries.boat, 1, '');
-  boatModeState.boatMesh.geometry.instanceCount = 1;
+  boatModeState.boatMesh!.geometry.instanceCount = 1;
 }

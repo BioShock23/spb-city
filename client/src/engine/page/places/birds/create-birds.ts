@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { gullCounts, pigeonCounts } from './bird-protos.ts';
 
 /** все птицы: каждой достаются три подряд идущие кости, тушка и два крыла */

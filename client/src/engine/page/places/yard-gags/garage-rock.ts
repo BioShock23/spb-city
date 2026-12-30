@@ -26,6 +26,8 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
+import type { PosedPerson } from '../../people/figure.ts';
 
 /** сценка «Гаражный рок с бабушкой»: соседка стала гитаристкой */
 export const garageRockGag: Scene = {
@@ -443,10 +445,10 @@ export const garageRockGag: Scene = {
           head: [isPlaying ? 18 * beat : -4, isPlaying ? 10 * sway : 0, 0],
           torso: [10, 0, 0],
         });
-        for (const [handIndex, hand] of [
+        for (const [handIndex, hand] of ([
           ['L', 0],
           ['R', 1],
-        ].map(([side, i]) => [i, drummer.hand(side)])) {
+        ] as [string, number][]).map(([side, i]) => [i, drummer.hand(side)])) {
           placeBone(
             drumsticks[handIndex],
             hand.x,

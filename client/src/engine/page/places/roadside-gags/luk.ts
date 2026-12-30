@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { HIDDEN_PLACE, addSphereShape, addTubePath, createThoughtSign, linearColor, loopTime, rampUpDown } from '../scene-kit.ts';
 import { addHardHat, addTrafficCone, clampNonNegative } from './kit.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';

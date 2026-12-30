@@ -1,17 +1,20 @@
-// @ts-nocheck
+import type { Vector3 } from 'three';
 import { aerialCloudFragment, aerialCloudVertex } from '../../shaders/clouds.ts';
 import { clamp } from '../../../shared/math/scalar.ts';
 import { CLOUD_WIND } from './cloud-state.ts';
+import type { Data3DTexture } from 'three';
+import type { Uniform } from '../../render/shared-uniforms.ts';
+import type { WeatherParts } from '../system.ts';
 
 /** слой облаков под игроком на большой высоте */
-export function createAerialClouds({ three, makeMaterial, qualityLevel, scene, weather, cloudUniforms, cloudParams, clouds, meshes }) {
-  const uniform = (value) => ({
+export function createAerialClouds({ three, makeMaterial, qualityLevel, scene, weather, cloudUniforms, cloudParams, clouds, meshes }: WeatherParts) {
+  const uniform = <T>(value: T): Uniform<T> => ({
     value,
   });
   const Vector3 = three.Vector3;
   const Vector4 = three.Vector4;
   const aerialUniforms = {
-    uN3: uniform(null),
+    uN3: uniform<Data3DTexture | null>(null),
     uK0: uniform(new Vector4()),
     uK1: uniform(new Vector4()),
     uO: uniform(new Vector3()),
@@ -19,7 +22,7 @@ export function createAerialClouds({ three, makeMaterial, qualityLevel, scene, w
     uUn: uniform(0),
     uJt: uniform(0),
   };
-  return (dt: number, eye) => {
+  return (dt: number, eye: Vector3) => {
     const cloudProximity = clamp((eye.y - 1430) / 350, 0, 1);
     weather.cloudProximity = cloudProximity;
     if (eye.y > 1150 && !meshes.aerial) {

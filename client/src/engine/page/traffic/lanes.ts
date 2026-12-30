@@ -2,7 +2,7 @@
 import { roadNet } from '../../shared/driving/roads.ts';
 import { parkingSide } from '../../shared/traffic/lanes.ts';
 
-export const lanesPerDirection = (road) => {
+export const lanesPerDirection = (road: Road) => {
   const parking = parkingSide(road);
   const nominalLanes = Math.max(1, ((road.laneCount || Math.round(road.w / 3.5)) / (road.isOneWay ? 1 : 2)) | 0);
   return parking
@@ -17,7 +17,7 @@ export const lanesPerDirection = (road) => {
 };
 
 /** боковое смещение полосы от оси дороги */
-export const laneOffset = (road, direction: number, laneIndex: number) => {
+export const laneOffset = (road: Road, direction: number, laneIndex: number) => {
   const parking = parkingSide(road);
   const halfWidth = road.w / 2;
   if (road.rules?.forward != null && !parking) return roadNet.offset(road, direction, laneIndex);

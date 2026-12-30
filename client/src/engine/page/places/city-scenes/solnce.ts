@@ -107,11 +107,11 @@ export const solnceScene: Scene = {
         ctx.fillText('В ГОРОДЕ', width / 2, 455, 370);
       }),
     );
-    const paleVisitors = [
+    const paleVisitors = ([
       ['#5a6a7a', 0],
       ['#4a5560', 1],
       ['#6a5a6a', 0],
-    ].map(([color, isFemale]) =>
+    ] as [string, number][]).map(([color, isFemale]) =>
       scene.man({
         isFemale,
         long: 1,
@@ -125,11 +125,11 @@ export const solnceScene: Scene = {
         height: isFemale ? 1.66 : 1.78,
       }),
     );
-    const tannedVisitors = [
+    const tannedVisitors = ([
       ['#f2c21a', 0, '#2f8fd8'],
       ['#e0307a', 1, '#e0307a'],
       ['#3fae5a', 0, '#f2701a'],
-    ].map(([color, isFemale, pantsColor]) =>
+    ] as [string, number, string][]).map(([color, isFemale, pantsColor]) =>
       scene.man({
         isFemale,
         long: 1,

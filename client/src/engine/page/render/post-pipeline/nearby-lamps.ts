@@ -1,10 +1,18 @@
-// @ts-nocheck
+import type { PerspectiveCamera } from 'three';
+import type { PostUniforms } from './uniforms.ts';
+
 /** ближние фонари, чей свет виден в тумане */
-export function createNearbyLamps(uniforms) {
+interface LampCandidate {
+  lampIndex: number;
+  /** квадрат расстояния до камеры */
+  r: number;
+}
+
+export function createNearbyLamps(uniforms: PostUniforms) {
   const lampPositions = new Float32Array(9000);
   let lampCount = 0;
-  const lampCandidates = [];
-  const selectNearLamps = (camera) => {
+  const lampCandidates: LampCandidate[] = [];
+  const selectNearLamps = (camera: PerspectiveCamera) => {
     const elements = camera.matrixWorld.elements;
     const camX = elements[12];
     const camY = elements[13];
@@ -18,7 +26,7 @@ export function createNearbyLamps(uniforms) {
       if (distSq > 22500 || -(dx * elements[8] + dy * elements[9] + dz * elements[10]) < -8) {
         continue;
       }
-      const candidate = lampCandidates[candidateCount] || (lampCandidates[candidateCount] = {});
+      const candidate = lampCandidates[candidateCount] || (lampCandidates[candidateCount] = {} as LampCandidate);
       candidateCount++;
       candidate.lampIndex = i;
       candidate.r = distSq;
@@ -41,7 +49,7 @@ export function createNearbyLamps(uniforms) {
       );
     }
   };
-  const setLamps = (lampData: number[], count: number) => {
+  const setLamps = (lampData: ArrayLike<number>, count: number) => {
     let offset = 0;
     for (let i = 0; i < count; i++) {
       lampPositions[offset++] = lampData[i * 5];

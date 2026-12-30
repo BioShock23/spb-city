@@ -395,7 +395,7 @@ export function buildCarBody(mesh, spec, isLow: number, isMedium?) {
         [0, 0.6, 0],
         0.006,
       ),
-    archB: (side: number, axleZ: number, innerGap, outerGap, material, inflate = 0.006, segments = byDetail(18, 12, 6), overshoot = -0.06) =>
+    archB: (side: number, axleZ: number, innerGap: number, outerGap: number, material, inflate = 0.006, segments = byDetail(18, 12, 6), overshoot = -0.06) =>
       addLoftSurface(
         mesh,
         linspace(overshoot, PI - overshoot, segments),

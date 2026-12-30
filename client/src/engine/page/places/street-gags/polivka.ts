@@ -366,7 +366,7 @@ export const polivkaScene: Scene = {
               ? lerp(0, 170, smoothStepPose(time, 1.6, 2))
               : time < 9
                 ? lerp(170, 0, smoothStepPose(time, 5.6, 6.2))
-                : (time > 16.6 && time < 22, 0),
+                : ((time > 16.6 && time < 22) as boolean, 0),
         );
         passerby.pose(
           time < 9.8 || time > 27.4

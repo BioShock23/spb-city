@@ -1,7 +1,8 @@
-// @ts-nocheck
 import { WebGLRenderTarget } from 'three';
+import type { Object3D, WebGLRenderer } from 'three';
+import type { TimerQueryExtension } from './frame-governor/gpu-timer.ts';
 
-const GPU_PHASES_FALLBACK = [
+const GPU_PHASES_FALLBACK: [phase: string, frames: number][] = [
   ['-', 30],
   ['x', 3],
   ['t', 3],
@@ -9,7 +10,7 @@ const GPU_PHASES_FALLBACK = [
   ['z', 2],
 ];
 
-const GPU_PHASES = [
+const GPU_PHASES: [phase: string, frames: number][] = [
   ['-', 30],
   ['x', 6],
   ['t', 12],
@@ -23,7 +24,7 @@ const GPU_PHASES = [
 ];
 
 export function createGpuSync(renderer: WebGLRenderer) {
-  let target = null;
+  let target: WebGLRenderTarget | null = null;
   const pixel = new Uint8Array(4);
   return () => {
     target ||= new WebGLRenderTarget(1, 1, {
@@ -38,7 +39,7 @@ export function createGpuSync(renderer: WebGLRenderer) {
   };
 }
 
-const GPU_PHASES_DESKTOP = [
+const GPU_PHASES_DESKTOP: [phase: string, frames: number][] = [
   ['-', 30],
   ['x', 6],
   ['t', 6],
@@ -54,20 +55,30 @@ const GPU_PHASES_DESKTOP = [
 ];
 
 /** однократный замер времени проходов кадра и отправка отчёта */
-export function createGpuProfiler({ renderer, send, parts: getSceneParts, desk: isDesktop, getLevel }) {
-  const gl = renderer.getContext();
-  const samples = {};
-  const cpuSamples = {};
-  let timerExtension = null;
+interface GpuProfilerParts {
+  renderer: WebGLRenderer;
+  send: (report: string) => void;
+  parts: () => { sky: Object3D | null; water: Object3D | null };
+  desk: boolean;
+  getLevel: () => number | string;
+}
+
+export type GpuProfiler = ReturnType<typeof createGpuProfiler>;
+
+export function createGpuProfiler({ renderer, send, parts: getSceneParts, desk: isDesktop, getLevel }: GpuProfilerParts) {
+  const gl = renderer.getContext() as WebGL2RenderingContext;
+  const samples: Record<string, number[]> = {};
+  const cpuSamples: Record<string, number[]> = {};
+  let timerExtension: TimerQueryExtension | null = null;
   let phases = GPU_PHASES_FALLBACK;
   let phaseIndex = -1;
   let framesLeft = 0;
-  let activeQuery = null;
-  let isolationTarget = null;
-  const pendingQueries = [];
+  let activeQuery: WebGLQuery | number | null = null;
+  let isolationTarget: WebGLRenderTarget | null = null;
+  const pendingQueries: [phase: string, query: WebGLQuery][] = [];
   let bindCount = 0;
   let countedFrames = 0;
-  let lastFramebuffer = null;
+  let lastFramebuffer: WebGLFramebuffer | null = null;
   let readySince = 0;
   let firstValue = 0;
   let isCollecting = 0;
@@ -79,7 +90,7 @@ export function createGpuProfiler({ renderer, send, parts: getSceneParts, desk: 
   let isCounting = false;
   {
     const originalBind = gl.bindFramebuffer;
-    gl.bindFramebuffer = function (bindTarget: number, framebuffer) {
+    gl.bindFramebuffer = function (bindTarget: number, framebuffer: WebGLFramebuffer | null) {
       if (isCounting && bindTarget !== 36008 && framebuffer !== lastFramebuffer) {
         lastFramebuffer = framebuffer;
         bindCount++;
@@ -92,12 +103,12 @@ export function createGpuProfiler({ renderer, send, parts: getSceneParts, desk: 
     isolationTarget?.dispose();
     isolationTarget = null;
   };
-  const addSample = (phase: number, milliseconds: number) => (samples[phase] ||= []).push(milliseconds);
+  const addSample = (phase: string, milliseconds: number) => (samples[phase] ||= []).push(milliseconds);
   const syncGpu = createGpuSync(renderer);
   const report = () => {
     isReported = true;
     let text = timerExtension ? '' : 'fin';
-    const averageTenths = (list) => Math.round((list.reduce((sum, sample) => sum + sample, 0) / list.length) * 10);
+    const averageTenths = (list: number[]) => Math.round((list.reduce((sum, sample) => sum + sample, 0) / list.length) * 10);
     for (const [phase] of phases) {
       if (samples[phase]) {
         text +=
@@ -120,7 +131,7 @@ export function createGpuProfiler({ renderer, send, parts: getSceneParts, desk: 
   const profiler = {
     activePhase: '',
     only: '',
-    step(isActive, startValue: number, width, height, samples = 4) {
+    step(isActive: unknown, startValue: number, width: number, height: number, samples = 4) {
       if (isReported) {
         return;
       }
@@ -139,7 +150,7 @@ export function createGpuProfiler({ renderer, send, parts: getSceneParts, desk: 
         if (now - readySince < 12000) {
           return;
         }
-        timerExtension = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+        timerExtension = gl.getExtension('EXT_disjoint_timer_query_webgl2') as TimerQueryExtension | null;
         if (timerExtension) {
           phases = isDesktop ? GPU_PHASES_DESKTOP : GPU_PHASES;
           gl.getParameter(timerExtension.GPU_DISJOINT_EXT);
@@ -190,7 +201,7 @@ export function createGpuProfiler({ renderer, send, parts: getSceneParts, desk: 
       if (!(profiler.activePhase != phase || activeQuery)) {
         if (timerExtension) {
           activeQuery = gl.createQuery();
-          gl.beginQuery(timerExtension.TIME_ELAPSED_EXT, activeQuery);
+          gl.beginQuery(timerExtension.TIME_ELAPSED_EXT, activeQuery as WebGLQuery);
         } else {
           activeQuery = syncGpu();
         }
@@ -202,14 +213,14 @@ export function createGpuProfiler({ renderer, send, parts: getSceneParts, desk: 
           gl.endQuery(timerExtension.TIME_ELAPSED_EXT);
           pendingQueries.push([phase, activeQuery]);
         } else {
-          const cpuTime = performance.now() - activeQuery;
-          addSample(phase, syncGpu() - activeQuery);
+          const cpuTime = performance.now() - (activeQuery as number);
+          addSample(phase, syncGpu() - (activeQuery as number));
           (cpuSamples[phase] ||= []).push(cpuTime);
         }
         activeQuery = null;
       }
     },
-    isolate(drawScene) {
+    isolate(drawScene: () => void) {
       if (!isolationTarget) {
         return;
       }
@@ -224,7 +235,7 @@ export function createGpuProfiler({ renderer, send, parts: getSceneParts, desk: 
       profiler.z(phase);
       gl.flush();
     },
-    cut(objects) {
+    cut(objects: Object3D[]) {
       const { sky, water } = getSceneParts();
       const isolated = profiler.only;
       let kept = 0;

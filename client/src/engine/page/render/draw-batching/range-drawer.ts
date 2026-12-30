@@ -1,12 +1,14 @@
-// @ts-nocheck
+import type { EngineGeometry, EngineMesh } from '../draw-batching.ts';
+import type { VertexArray } from './vertex-arrays.ts';
+
 /** рисует все группы одного меша из уже подключённого набора буферов */
-export function createRangeDrawer(gl, renderStats) {
+export function createRangeDrawer(gl: WebGL2RenderingContext, renderStats: { calls: number; triangles: number }) {
   const TRIANGLES = gl.TRIANGLES;
-  return (mesh, geometry, vertexArray) => {
+  return (mesh: EngineMesh, geometry: EngineGeometry, vertexArray: VertexArray) => {
     const drawRange = geometry.drawRange;
     const start = drawRange.start;
     const end = Math.min(start + drawRange.count, vertexArray.x ? vertexArray.x.count : geometry.attributes.position.count);
-    const instances = geometry.isInstancedBufferGeometry ? Math.min(geometry.instanceCount, geometry._maxInstanceCount ?? 1 / 0) : 0;
+    const instances = geometry.isInstancedBufferGeometry ? Math.min(geometry.instanceCount!, geometry._maxInstanceCount ?? 1 / 0) : 0;
     const groups = Array.isArray(mesh.material) ? geometry.groups : null;
     for (let groupIndex = 0, groupCount = groups ? groups.length : 1; groupIndex < groupCount; groupIndex++) {
       let from = start;

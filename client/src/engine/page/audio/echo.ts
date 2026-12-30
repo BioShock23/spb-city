@@ -1,5 +1,5 @@
-// @ts-nocheck
 import { makeImpulse } from './impulse.ts';
+import type { Space } from './space.ts';
 
 /** двор-колодец гудит плотно, улица отвечает от фасадов напротив, с открытого места доходит только далёкий раскат */
 const PLACES = {
@@ -13,7 +13,7 @@ const UNHEARD = 0.01;
 const FADED = 2;
 
 /** эхо места: звук входит в input, отзвук идёт в output, place(доли) переводит его с улицы во двор и обратно; незвучащие места отключены и не считаются */
-export function createEcho(context, output) {
+export function createEcho(context: AudioContext, output: AudioNode) {
   const input = context.createGain();
   const rooms = Object.entries(PLACES).map(([name, { level, ...shape }]) => {
     const [left, right] = makeImpulse(shape, context.sampleRate);
@@ -30,10 +30,10 @@ export function createEcho(context, output) {
   });
   return {
     input,
-    place(shares) {
+    place(shares: Space) {
       const now = context.currentTime;
       for (const room of rooms) {
-        const share = shares[room.name];
+        const share = shares[room.name as keyof Space];
         const isHeard = share > UNHEARD;
         if (isHeard) room.usedAt = now;
         if (isHeard && !room.isOn) input.connect(room.send);

@@ -23,6 +23,7 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { Vector3 } from 'three';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
 
 export const metrozmeyScene: Scene = {
   id: 'metrozmey',

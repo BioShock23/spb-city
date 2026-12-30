@@ -153,7 +153,7 @@ export const kommunScene: Scene = {
         pizzaBox.box(0, 0.071, 0, 0.3, 0.004, 0.3, linearColor('#d8302a'));
       },
     );
-    const tenantLooks = [
+    const tenantLooks: [string, number, number, string, string][] = [
       ['#8a4a7a', 1, 2, 'none', '#d8d8d8'],
       ['#f2f2ee', 0, 0, 'none', '#3a2416'],
       ['#3f7f9a', 1, 2, 'none', '#c86a2a'],

@@ -1,7 +1,22 @@
-// @ts-nocheck
 import { quality } from '../boot/quality.ts';
+import type { BatchState } from './draw-batching/batch-state.ts';
+import type { EngineMaterial } from './materials.ts';
+import type { ShaderArgs, ShaderTicket } from './shader-queue.ts';
 
 /** решает, какой шейдер и когда компилировать без рывков */
+interface CompileSchedulerParts {
+  /** слабое ли качество, при котором можно оставить лёгкие шейдеры */
+  low: () => boolean;
+  /** стоит ли игрок на месте */
+  still: () => boolean;
+  getPriorityClass: (ticket: ShaderTicket) => number;
+  has: (shaderArgs: ShaderArgs) => boolean;
+  skip: (shaderArgs: ShaderArgs) => boolean;
+  getCostWeight: (shaderArgs: ShaderArgs) => number;
+}
+
+export type CompileScheduler = ReturnType<typeof createCompileScheduler>;
+
 export function createCompileScheduler({
   low: isWeakAllowed,
   still: isStill,
@@ -9,7 +24,7 @@ export function createCompileScheduler({
   has: isOptional,
   skip: isSkippable,
   getCostWeight: costWeight,
-}) {
+}: CompileSchedulerParts) {
   const isAndroid = /Android/.test(navigator.userAgent);
   const frameTimes: number[] = [];
   const now = () => performance.now();
@@ -36,15 +51,15 @@ export function createCompileScheduler({
     rateSamples.length < 4
       ? 0
       : rateSamples.reduce((sum, sample) => sum + sample[0], 0) / rateSamples.reduce((sum, sample) => sum + sample[1], 0);
-  const isTooCostly = (job) =>
+  const isTooCostly = (job: ShaderTicket) =>
     !isAndroid && veilGoneAt > 0 && isWeakAllowed() && isOptional(job.a) && msPerWeight() * costWeight(job.a) > 350;
   const medianFrame = () => {
     const sorted = frameTimes.slice().sort((a, b) => a - b);
     return sorted[sorted.length >> 1] || 16;
   };
   const isGentle = () => isWeakAllowed() && (quality.weak || isSlowCompiler);
-  const isRecentlyNeeded = (job, now: number) => now - job.lastSeenAt < 700;
-  const urgency = (job, now: number, isVeiled?) =>
+  const isRecentlyNeeded = (job: ShaderTicket, now: number) => now - job.lastSeenAt < 700;
+  const urgency = (job: ShaderTicket, now: number, isVeiled?: boolean) =>
     isOptional(job.a)
       ? isRecentlyNeeded(job, now)
         ? 2
@@ -56,10 +71,10 @@ export function createCompileScheduler({
         : isRecentlyNeeded(job, now)
           ? 1.5
           : 3;
-  const isSkipped = (job) => quality.weak && isWeakAllowed() && isSkippable(job.a);
-  const isUrgent = (job, now: number) => job.w > 0 && !isSkipped(job) && urgency(job, now) < 2;
-  const isEssential = (job) => !isSkipped(job) && !isOptional(job.a) && priorityClass(job) < 5;
-  const hasEssentialWaiting = (jobs) => jobs.some((job) => job.w > 0 && isEssential(job) && priorityClass(job) < 3);
+  const isSkipped = (job: ShaderTicket) => quality.weak && isWeakAllowed() && isSkippable(job.a);
+  const isUrgent = (job: ShaderTicket, now: number) => job.w > 0 && !isSkipped(job) && urgency(job, now) < 2;
+  const isEssential = (job: ShaderTicket) => !isSkipped(job) && !isOptional(job.a) && priorityClass(job) < 5;
+  const hasEssentialWaiting = (jobs: ShaderTicket[]) => jobs.some((job: ShaderTicket) => job.w > 0 && isEssential(job) && priorityClass(job) < 3);
   const startRest = () =>
     (restUntil =
       now() +
@@ -100,7 +115,7 @@ export function createCompileScheduler({
       }
       linkMs = ms;
     },
-    frame(frameMs: number, isCompiling) {
+    frame(frameMs: number, isCompiling: boolean) {
       const now2 = now();
       const gpuMs = Math.max(0, frameMs - cpuMs);
       if (!isStill()) {
@@ -128,7 +143,7 @@ export function createCompileScheduler({
       return tappedAt > 0;
     },
     need: hasEssentialWaiting,
-    hold(jobs, isLoading) {
+    hold(jobs: ShaderTicket[], isLoading: boolean) {
       if (now() - tappedAt < 2100 && ((isLoading && lastPickedClass < 3) || hasEssentialWaiting(jobs))) {
         return true;
       }
@@ -141,7 +156,7 @@ export function createCompileScheduler({
     },
     veil: () => now() < veilGoneAt,
     rest: () => settleFrames > 0 || now() < restUntil,
-    pick(jobs, isVeiled, maxClass = 99) {
+    pick(jobs: ShaderTicket[], isVeiled: boolean, maxClass = 99) {
       const now2 = now();
       if (
         isHoldOver ||
@@ -188,21 +203,21 @@ export function createCompileScheduler({
     get rate() {
       return [+msPerWeight().toFixed(2), ...rateSamples.map((sample) => (sample[0] | 0) + '/' + sample[1])];
     },
-    has: (job) => !isTooCostly(job) && (!isGentle() || isEssential(job)),
-    left: (jobs) => jobs.reduce((sum: number, job) => sum + (job.w > 0 && isEssential(job) ? 1 : 0), 0),
-    canBakeMaterial(jobs) {
+    has: (job: ShaderTicket) => !isTooCostly(job) && (!isGentle() || isEssential(job)),
+    left: (jobs: ShaderTicket[]) => jobs.reduce((sum: number, job) => sum + (job.w > 0 && isEssential(job) ? 1 : 0), 0),
+    canBakeMaterial(jobs: ShaderTicket[]) {
       const now2 = now();
       return (
         !settleFrames &&
         now2 >= restUntil &&
         (framesSincePause >= 3 ||
-          (!jobs.some((job) => isUrgent(job, now2)) &&
-            (framesSincePause >= 1 || !jobs.some((job) => job.w > 0 && !isSkipped(job) && !isTooCostly(job)))))
+          (!jobs.some((job: ShaderTicket) => isUrgent(job, now2)) &&
+            (framesSincePause >= 1 || !jobs.some((job: ShaderTicket) => job.w > 0 && !isSkipped(job) && !isTooCostly(job)))))
       );
     },
-    holes(jobs) {
+    holes(jobs: ShaderTicket[]) {
       const now2 = now();
-      return jobs.some((job) => isUrgent(job, now2));
+      return jobs.some((job: ShaderTicket) => isUrgent(job, now2));
     },
     pause() {
       framesSincePause = 0;
@@ -217,9 +232,14 @@ export function createCompileScheduler({
   };
 }
 
-export function makeShaderClassifier(knownShaders) {
-  const byShader = new Map(knownShaders.map(([shader, group, cost]) => [shader, [group, cost]]));
-  return (variant) => {
+/** Имя вида шейдера и сколько он примерно собирается. */
+type ShaderKind = [group: string, cost: number];
+
+export type ShaderClassifier = (shaderArgs: ShaderArgs) => ShaderKind;
+
+export function makeShaderClassifier(knownShaders: [shader: string, group: string, cost: number][]) {
+  const byShader = new Map(knownShaders.map(([shader, group, cost]) => [shader, [group, cost] as ShaderKind]));
+  return (variant: ShaderArgs): ShaderKind => {
     const [, fragment, defines] = variant;
     const known = byShader.get(fragment) || ['misc', 150];
     const [group, cost] = known;
@@ -240,7 +260,16 @@ export function makeShaderClassifier(knownShaders) {
 }
 
 /** рисует только готовые шейдеры, по одному новому за кадр */
-export function createDrawGate({ prog: programInfo, busy: isBusy, rest: isResting, took: onCompiled }) {
+interface DrawGateParts {
+  prog: ShaderClassifier;
+  busy: () => boolean;
+  rest: () => boolean;
+  took: (programName: string) => void;
+}
+
+export type DrawGate = ReturnType<typeof createDrawGate>;
+
+export function createDrawGate({ prog: programInfo, busy: isBusy, rest: isResting, took: onCompiled }: DrawGateParts) {
   let allowance = 0;
   let hasCompiledSky = false;
   let missedAt = -1000000000;
@@ -248,7 +277,7 @@ export function createDrawGate({ prog: programInfo, busy: isBusy, rest: isRestin
   let isInFrame = false;
   let hasMissing = false;
   const now = () => performance.now();
-  const tryUse = (material, isSky) => {
+  const tryUse = (material: EngineMaterial, isSky: number | undefined) => {
     const state = material.userData.ok;
     if (state.panoramaVerdict) {
       return state.panoramaVerdict > 0;
@@ -291,14 +320,14 @@ export function createDrawGate({ prog: programInfo, busy: isBusy, rest: isRestin
       }
       return hasMissing;
     },
-    pick(object) {
+    pick(object: BatchState) {
       const material = object.sky
         ? object.mainMaterial
         : object.farMaterial ||
           (object.reflectionMaterial
             ? object.reflectionMaterial.isMaterial
               ? object.reflectionMaterial
-              : (object.reflectionMaterial = object.reflectionMaterial())
+              : (object.reflectionMaterial = (object.reflectionMaterial as () => EngineMaterial)())
             : object.liteMaterial || object.mainMaterial);
       return tryUse(material, object.sky) ? material : null;
     },

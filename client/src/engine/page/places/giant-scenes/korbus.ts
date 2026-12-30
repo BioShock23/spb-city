@@ -220,11 +220,11 @@ export const korbusScene: Scene = {
       }
     });
     const iceHeight = (groundX: number) => scene.ground(groundX, 37, 30);
-    const fishers = [
+    const fishers = ([
       [12.6, 34, '#c96a1f', 'cap'],
       [12.6, 38.5, '#33507a', 'hood'],
       [-12.6, 36.5, '#5a6b3a', 'beanie'],
-    ].map(([fisherX, fisherZ, coatColor, hatStyle], fisherIndex) => ({
+    ] as [number, number, string, string][]).map(([fisherX, fisherZ, coatColor, hatStyle], fisherIndex) => ({
       x: fisherX,
       z: fisherZ,
       side: Math.sign(fisherX),

@@ -1,11 +1,13 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { isPierExcluded, isTroitskyBridge } from '../../shared/city/bridge-piers.ts';
+import type { City } from '../../shared/city/decode.ts';
 
 /** опоры мостов и проверка, занята ли ими точка воды */
-export function createPierIndex(city) {
-  const piers = [];
-  const grid = new Map();
+export type PierIndex = ReturnType<typeof createPierIndex>;
+
+export function createPierIndex(city: City) {
+  const piers: number[][] = [];
+  const grid = new Map<number, number[][]>();
   const cellKey = (i: number, j: number) => i * 8192 + j;
   const addPier = (x: number, y: number, dirX: number, dirY: number, halfAlong: number, halfAcross: number) => {
     const pier = [x, y, dirX, dirY, halfAlong, halfAcross];
@@ -15,14 +17,14 @@ export function createPierIndex(city) {
       for (let j = Math.floor((y - reach) / 32); j <= (y + reach) / 32; j++) {
         const key = cellKey(i, j);
         if (grid.has(key)) {
-          grid.get(key).push(pier);
+          grid.get(key)!.push(pier);
         } else {
           grid.set(key, [pier]);
         }
       }
     }
   };
-  const addPiersAlongLine = (from: number[], to: number[], listPiers) => {
+  const addPiersAlongLine = (from: number[], to: number[], listPiers: (lengthM: number) => number[][]) => {
     const lengthM = vectorLength(to[0] - from[0], to[1] - from[1]);
     const direction = [(to[0] - from[0]) / lengthM, (to[1] - from[1]) / lengthM];
     for (const [along, halfAlong, halfAcross, sideShift = 0] of listPiers(lengthM)) {

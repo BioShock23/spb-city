@@ -1,7 +1,34 @@
-// @ts-nocheck
 import { boundingCircle, groundDistanceToBox } from './nearness.ts';
+import type { LandmarkEntry, LandmarkStreamer, LodDistances } from '../create-landmark-streamer.ts';
+import type { Nearness } from './nearness.ts';
+import type { FirstLandmarkRequest } from '../../../boot/startup/landmark-worker.ts';
 
 /** решает, какие памятники просить у воркера следующими */
+/** Что просят у потока: списки районов, один район, подробные виды памятников или первый показ. Пустая просьба: всё сначала. */
+export type LandmarkRequest =
+  | { [key: string]: never }
+  | { preview: number }
+  | { box: number }
+  | { far: number; no: number }
+  | { src: number; more: number[][]; nearCircle: number[] | null };
+
+/** false: поток занят, просьбу надо повторить */
+export type RequestLandmarks = (request: LandmarkRequest, firstRequest?: FirstLandmarkRequest) => boolean | number | undefined;
+
+interface LandmarkRequestParts {
+  streamer: LandmarkStreamer;
+  entries: LandmarkEntry[];
+  nearness: Nearness;
+  requestData: RequestLandmarks;
+  mayInterrupt: () => boolean;
+  farLodDistances: number[];
+  lodDistances: LodDistances;
+  isBigDevice: boolean;
+}
+
+/** Памятник и как срочно он нужен. */
+type Candidate = [score: number, entry: LandmarkEntry];
+
 export function createLandmarkRequests({
   streamer,
   entries,
@@ -11,11 +38,11 @@ export function createLandmarkRequests({
   farLodDistances,
   lodDistances,
   isBigDevice,
-}) {
+}: LandmarkRequestParts) {
   const { aim, distanceTo, behindPenalty, isRectNear, soonDistance, trackVelocity } = nearness;
   let requestedAt = -1000000000;
   const missingNearby = () => {
-    const missing = [];
+    const missing: LandmarkEntry[] = [];
     const requested = streamer.run && new Set(streamer.run);
     for (const entry of entries) {
       if (entry.g[0] === undefined && (!entry.asked || (requested && requested.has(entry) && !entry.z[0])) && soonDistance(entry) < 150) {
@@ -26,7 +53,7 @@ export function createLandmarkRequests({
   };
   /** отменяет текущий запрос: что не успело прийти, можно просить снова */
   const cancelRun = () => {
-    for (const entry of streamer.run) {
+    for (const entry of streamer.run!) {
       if (!entry.z[0] || !entry.z[1]) {
         entry.asked = 0;
       }
@@ -51,7 +78,7 @@ export function createLandmarkRequests({
         entries[entryId].asked = 0;
       }
     } else {
-      streamer.far.push(streamer.lastF);
+      streamer.far!.push(streamer.lastF!);
     }
   };
   const requestFarBoxes = () => {
@@ -66,17 +93,17 @@ export function createLandmarkRequests({
   const requestFar = (farIndex: number) => {
     if (
       requestData({
-        far: streamer.far[farIndex][0],
+        far: streamer.far![farIndex][0],
         no: entries.length,
       })
     ) {
-      streamer.fly = streamer.lastF = streamer.far.splice(farIndex, 1)[0];
+      streamer.fly = streamer.lastF = streamer.far!.splice(farIndex, 1)[0];
       streamer.last = null;
     }
   };
-  const findCandidates = (urgent) => {
+  const findCandidates = (urgent: LandmarkEntry[]) => {
     const reach = isBigDevice ? 1 / 0 : lodDistances()[2] + 550;
-    const candidates = [];
+    const candidates: Candidate[] = [];
     for (const entry of entries) {
       if (!entry.asked) {
         const distance = distanceTo(entry);
@@ -90,17 +117,17 @@ export function createLandmarkRequests({
       return candidates;
     }
     if (aim.point) {
-      const aimed = candidates.filter((candidate) => groundDistanceToBox(candidate[1].b, aim.point[0], aim.point[1]) < aim.point[2]);
+      const aimed = candidates.filter((candidate) => groundDistanceToBox(candidate[1].b, aim.point![0], aim.point![1]) < aim.point![2]);
       if (aimed.length) {
         candidates.splice(0, candidates.length, ...aimed);
       }
     } else if (urgent.length) {
-      candidates.splice(0, candidates.length, ...urgent.map((entry) => [soonDistance(entry), entry]).sort((a: number[], b: number[]) => a[0] - b[0]));
+      candidates.splice(0, candidates.length, ...urgent.map((entry) => [soonDistance(entry), entry] as Candidate).sort((a, b) => a[0] - b[0]));
     }
     return candidates;
   };
-  const takeBatch = (candidates) => {
-    const batch = [];
+  const takeBatch = (candidates: Candidate[]) => {
+    const batch: LandmarkEntry[] = [];
     let vertexCount = 0;
     for (const [, entry] of candidates) {
       if (
@@ -113,7 +140,7 @@ export function createLandmarkRequests({
     }
     return batch;
   };
-  const requestBatch = (batch, isUrgent: boolean) => {
+  const requestBatch = (batch: LandmarkEntry[], isUrgent: boolean) => {
     if (
       requestData({
         src: batch[0].src,

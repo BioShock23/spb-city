@@ -10,7 +10,7 @@ const { PI, sin, cos, min, max, abs, sign } = Math;
 const HALF_PI = PI / 2;
 
 /** скруглённый кузов-коробка и накладки на него */
-function createBoxVehicleShell(mesh, dims, isLow) {
+function createBoxVehicleShell(mesh, dims, isLow: number) {
   const { w: halfWidth, halfLength, frontRadius, rearRadius, skirtY, roofCurveY, roofY } = dims;
   const frontFlatEnd = halfWidth - frontRadius;
   const frontCornerEnd = frontFlatEnd + frontRadius * HALF_PI;
@@ -297,7 +297,7 @@ function buildBus(mesh, isLow: number, isTrolleybus: number) {
 }
 
 /** вагон трамвая: окна, двери, тележки, пантограф */
-function buildTramCar(mesh, isLow, isLead: number) {
+function buildTramCar(mesh, isLow: number, isLead: number) {
   const red = [0.25, 0.018, 0.016, 0.451];
   const cream = [0.58, 0.52, 0.39, 0.451];
   const glass = busGlassUv(5.3, 3.1);
@@ -498,13 +498,13 @@ function buildTramCar(mesh, isLow, isLead: number) {
 }
 
 /** регистрация автобусов, трамваев и стержня пантографа */
-export function registerTransit(fleet, makeMesh) {
+export function registerTransit(fleet: PropGeometries, makeMesh) {
   const register = (kind: number, build) => {
     fleet.kinds[kind] = makeMesh((mesh) => build(mesh, 0));
     fleet.kindsLo[kind] = makeMesh((mesh) => build(mesh, 1));
   };
-  register(14, (mesh, isLow) => buildBus(mesh, isLow, 0));
-  register(15, (mesh, isLow) => buildBus(mesh, isLow, 1));
+  register(14, (mesh, isLow: number) => buildBus(mesh, isLow, 0));
+  register(15, (mesh, isLow: number) => buildBus(mesh, isLow, 1));
   register(16, (mesh, isLow) => buildTramCar(mesh, isLow, 1));
   register(17, (mesh, isLow) => buildTramCar(mesh, isLow, 0));
   register(18, (mesh, isLow) => {
@@ -579,7 +579,7 @@ export function overheadWireAnchor(road, x: number, y: number, yaw: number, out:
 }
 
 /** сетки двери, салона трамвая с пассажирами и чайки */
-export function addTramModels(models, buildModel) {
+export function addTramModels(models: PropGeometries, buildModel) {
   models.door = makeTramDoorLeaf(buildModel);
   models.salon = buildModel((shape) => {
     const panelColor = [0.6, 0.57, 0.47, 0.55];

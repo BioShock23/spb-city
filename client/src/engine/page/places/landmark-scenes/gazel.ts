@@ -19,6 +19,7 @@ import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clamp01, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 export const gazelScene: Scene = {
   id: 'gazel',
@@ -427,11 +428,11 @@ export const gazelScene: Scene = {
       fat: 0.5,
       solid: false,
     });
-    const judges = [
+    const judges = ([
       [5.6, 6.9, '9', '#7a2f2a'],
       [6.1, 8.3, '10', '#33415c'],
       [6.6, 9.7, '10', '#4b5a3a'],
-    ].map(([judgeX, judgeZ, score, shirtColor], i) => {
+    ] as [number, number, string, string][]).map(([judgeX, judgeZ, score, shirtColor], i) => {
       const judge = stage.man({
         x: judgeX,
         z: judgeZ,

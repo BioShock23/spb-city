@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { hooks } from '../../../../game.ts';
 import { initHideButtonsToggle } from '../hide-buttons.ts';
 import { VIEWPOINTS } from '../../city/viewpoints.ts';
@@ -17,40 +16,44 @@ import { doNearbyAction } from '../../player/tram-mode.ts';
 import { enterMetro, metroModeState } from '../../player/metro-mode.ts';
 import { toggleCityMap } from '../city-map.ts';
 import { startScarletSails, toggleFireworks } from '../../places/river-festival.ts';
+import type { PlayerMode } from '../../player/placement.ts';
+import type { SearchOption } from '../place-search.ts';
+import type { TimeOfDay } from '../../render/time-of-day.ts';
+import type { WeatherKind } from '../../weather/sky.ts';
 
 /** кнопки действий рядом с игроком, настроек, погоды и звука */
-export function setupActionButtons(openResult) {
+export function setupActionButtons(openResult: (option: SearchOption) => void) {
   queryElement('#metro').onclick = () => metroModeState.metroNearby && enterMetro(metroModeState.metroNearby);
   queryElement('#edge').onclick = (clickEvent) => {
-    clickEvent.currentTarget.blur();
+    (clickEvent.currentTarget as HTMLElement).blur();
     openResult({
       title: VIEWPOINTS[0][0],
       viewpoint: VIEWPOINTS[0],
     });
   };
   queryElement('#road').onclick = (clickEvent) => {
-    clickEvent.currentTarget.blur();
+    (clickEvent.currentTarget as HTMLElement).blur();
     returnCarToRoad();
   };
   queryElement('#tram').onclick = (clickEvent) => {
-    clickEvent.currentTarget.blur();
+    (clickEvent.currentTarget as HTMLElement).blur();
     doNearbyAction();
   };
   if (matchMedia('(pointer:coarse) and (max-width:380px)').matches) {
-    queryElement('#q').placeholder = 'Адрес';
+    queryElement<HTMLInputElement>('#q').placeholder = 'Адрес';
   }
-  enterCityState.startHideButtons = isMobile && initHideButtonsToggle();
+  enterCityState.startHideButtons = (isMobile && initHideButtonsToggle()) as (() => void) | null;
   queryElement('#bq').onclick = queryElement('#bset').onclick = (clickEvent) => {
-    clickEvent.currentTarget.blur();
-    qualityLevelState.graphicsPanel.open();
+    (clickEvent.currentTarget as HTMLElement).blur();
+    qualityLevelState.graphicsPanel!.open();
   };
-  document.querySelectorAll('[data-w]').forEach(
+  document.querySelectorAll<HTMLElement>('[data-w]').forEach(
     (weatherButton) =>
       (weatherButton.onclick = () => {
         if (floodState.isFlooding) {
           toggleFlood(false);
         }
-        setWeather(weatherButton.dataset.w);
+        setWeather(weatherButton.dataset.w as WeatherKind);
       }),
   );
   queryElement('#bsail').onclick = startScarletSails;
@@ -58,63 +61,63 @@ export function setupActionButtons(openResult) {
   queryElement('#bfind').onclick = goToNearestFind;
   queryElement('#bsnd').onclick = (clickEvent) => {
     enterCity();
-    clickEvent.currentTarget.classList.toggle('on', citySound.toggle());
-    clickEvent.currentTarget.blur();
+    (clickEvent.currentTarget as HTMLElement).classList.toggle('on', citySound.toggle());
+    (clickEvent.currentTarget as HTMLElement).blur();
   };
 }
 
 /** кнопки меню: режимы, время суток, погода, карта */
 export function setupMenuButtons() {
-  document.querySelectorAll('[data-m]').forEach(
+  document.querySelectorAll<HTMLElement>('[data-m]').forEach(
     (modeButton) =>
       (modeButton.onclick = () => {
         enterCity();
 
-        requestMode(modeButton.dataset.m);
+        requestMode(modeButton.dataset.m as PlayerMode);
         modeButton.blur();
       }),
   );
-  document.querySelectorAll('[data-t]').forEach(
+  document.querySelectorAll<HTMLElement>('[data-t]').forEach(
     (timeButton) =>
       (timeButton.onclick = () => {
-        setTimeOfDay(timeButton.dataset.t);
+        setTimeOfDay(timeButton.dataset.t as TimeOfDay);
         timeButton.blur();
       }),
   );
   queryElement('#bfl').onclick = (clickEvent) => {
-    clickEvent.currentTarget.blur();
+    (clickEvent.currentTarget as HTMLElement).blur();
     enterCity();
 
     toggleFlood();
   };
-  document.querySelectorAll('[data-w]').forEach(
+  document.querySelectorAll<HTMLElement>('[data-w]').forEach(
     (weatherButton) =>
       (weatherButton.onclick = () => {
-        setWeather(weatherButton.dataset.w);
+        setWeather(weatherButton.dataset.w as WeatherKind);
         weatherButton.blur();
       }),
   );
   queryElement('#brain').onclick = (clickEvent) => {
     setRain();
-    clickEvent.currentTarget.blur();
+    (clickEvent.currentTarget as HTMLElement).blur();
   };
   queryElement('#bmap').onclick = (clickEvent) => {
     toggleCityMap();
-    clickEvent.currentTarget.blur();
+    (clickEvent.currentTarget as HTMLElement).blur();
   };
   queryElement('#bbr').onclick = (clickEvent) => {
     togglePalaceBridge();
-    clickEvent.currentTarget.blur();
+    (clickEvent.currentTarget as HTMLElement).blur();
   };
   queryElement('#bfw').onclick = (clickEvent) => {
     toggleFireworks();
-    clickEvent.currentTarget.blur();
+    (clickEvent.currentTarget as HTMLElement).blur();
   };
   queryElement('#mclose').onclick = () => toggleCityMap(false);
 }
 
 /** открытие карты по миникарте, раскрытие и закрытие меню */
-export function setupPanelButtons(gameCanvas) {
+export function setupPanelButtons(gameCanvas: HTMLElement) {
   if (matchMedia('(pointer:coarse)').matches) {
     queryElement('#mhint').textContent = 'Нажми, чтобы перенестись. Двумя пальцами приближай';
   }
@@ -136,15 +139,15 @@ export function setupPanelButtons(gameCanvas) {
   }
   for (const panelSelector of ['#mm', '#ma']) {
     queryElement(panelSelector).addEventListener('click', (clickEvent) => {
-      if (clickEvent.target.closest('button')) {
+      if ((clickEvent.target as Element).closest('button')) {
         queryElement('#top').classList.remove('m');
       }
     });
   }
   queryElement('#bmenu').onclick = () => {
     if (queryElement('#top').classList.toggle('m')) {
-      for (const activeButton of document.querySelectorAll('#mt .mp .on,#mw .mp .on,#mm .on')) {
-        const buttonRow = activeButton.parentNode;
+      for (const activeButton of document.querySelectorAll<HTMLElement>('#mt .mp .on,#mw .mp .on,#mm .on')) {
+        const buttonRow = activeButton.parentNode as HTMLElement;
         buttonRow.scrollLeft = activeButton.offsetLeft - (buttonRow.clientWidth - activeButton.offsetWidth) / 2;
       }
     }

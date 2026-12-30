@@ -220,7 +220,7 @@ export const taxi5Scene: Scene = {
       [-1.5, 0.9, '#f2b705'],
       [1.45, 0.9, '#2f5bb7'],
       [0, -0.1, '#7a2f8a'],
-    ]) {
+    ] as [number, number, string][]) {
       stage.mesh(
         {
           x,

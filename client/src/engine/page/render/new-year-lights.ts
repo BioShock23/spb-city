@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { createDecorMesh } from './new-year-lights/decor-mesh.ts';
 import { addFirTrees } from './new-year-lights/fir-trees.ts';
@@ -10,12 +9,26 @@ import { addSculptures } from './new-year-lights/sculptures.ts';
 import { addSideStreetGarlands } from './new-year-lights/side-street-garlands.ts';
 import { placeTreeGarlands } from './new-year-lights/tree-garlands.ts';
 import { createWallProbe } from './new-year-lights/wall-distance.ts';
+import type { City } from '../../shared/city/decode.ts';
+import type { CreateMaterial } from './materials.ts';
+import type { DecorationSpots } from './new-year-lights/fir-trees.ts';
+import type { PointTest } from './new-year-lights/wall-distance.ts';
+import type { Scene } from 'three';
+import type { SharedUniforms, makeUniform } from './shared-uniforms.ts';
+import type { StreetGarlands } from './new-year-lights/nevsky-garlands.ts';
+import type { Tile } from '../tiles/tile-assembly/kit.ts';
+import type { TreeField } from '../tiles/tile-streaming.ts';
+import type { TreePoints } from './new-year-lights/light-points.ts';
+import type { addMesh } from './mesh-registry.ts';
+import type { findClearSpot } from '../player/placement.ts';
+import type { shaderSources } from '../shaders/index.ts';
+import type { BranchedTree } from './new-year-lights/tree-bulbs.ts';
 
 /** столько миллисекунд за кадр можно тратить на постройку украшений */
 const BUILD_BUDGET = 4;
 
 /** строит все украшения; каждый yield даёт кадру закончиться */
-function* addAllDecorations({ city, garland, distanceToWall, findFreeSpot }) {
+function* addAllDecorations({ city, garland, distanceToWall, findFreeSpot }: StreetGarlands & DecorationSpots) {
   yield* addNevskyGarlands({ city, garland, distanceToWall });
   yield* addSideStreetGarlands({ city, garland, distanceToWall });
   addPalaceSquareTent(garland);
@@ -28,6 +41,22 @@ function* addAllDecorations({ city, garland, distanceToWall, findFreeSpot }) {
 }
 
 /** новогоднее убранство: перетяжки на Невском, ёлки, шатры, гирлянды деревьев */
+interface NewYearLightsParts {
+  city: City;
+  createMaterial: CreateMaterial;
+  scene: Scene;
+  add: typeof addMesh;
+  sharedUniforms: SharedUniforms;
+  isInsideBuilding: PointTest;
+  inSol: PointTest;
+  free: typeof findClearSpot;
+  shaderSources: typeof shaderSources;
+  makeUniform: typeof makeUniform;
+  getTreeField: () => TreeField;
+}
+
+export type NewYearLights = ReturnType<typeof createNewYearLights>;
+
 export function createNewYearLights({
   city,
   createMaterial: createShader,
@@ -40,16 +69,16 @@ export function createNewYearLights({
   shaderSources,
   makeUniform: uniformOf,
   getTreeField: getTreeModels,
-}) {
+}: NewYearLightsParts) {
   const brightness = uniformOf(0);
   const distanceToWall = createWallProbe({ isInBuilding, isInSolid });
-  let buildJob = null;
+  let buildJob: Generator | null = null;
   let isReady = false;
-  let decorPoints = null;
-  const treePoints = [];
-  let decorMesh = null;
+  let decorPoints: ReturnType<typeof createDecorPoints> = null!;
+  const treePoints: TreePoints[] = [];
+  let decorMesh: ReturnType<typeof createDecorMesh> = null!;
   let lastCenter = [1000000000, 0, -1];
-  const lightStats = {
+  const lightStats: { bulbCount: number; treePoints: TreePoints[]; solids?: number[][]; lit?: number[][] | null } = {
     bulbCount: 0,
     treePoints,
   };
@@ -59,7 +88,7 @@ export function createNewYearLights({
     lightStats.bulbCount = garland.positions.length / 3;
     decorPoints = createDecorPoints(garland, { createShader, brightness });
     for (let species = 0; species < 5; species++) {
-      treePoints.push(createTreePoints(species, getTreeModels().species[species], { createShader, brightness }));
+      treePoints.push(createTreePoints(species, getTreeModels().species[species] as unknown as BranchedTree, { createShader, brightness }));
     }
     for (const points of [decorPoints, ...treePoints]) {
       points.frustumCulled = false;
@@ -76,7 +105,7 @@ export function createNewYearLights({
     get ready() {
       return isReady;
     },
-    step(x: number, y: number, unusedHeight, night: number, glow: number, tiles, tilesVersion: number) {
+    step(x: number, y: number, unusedHeight: number, night: number, glow: number, tiles: Map<number, Tile>, tilesVersion: number) {
       const isOn = night > 0.4;
       if (!isReady) {
         if (!isOn) {

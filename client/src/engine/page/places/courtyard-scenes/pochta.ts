@@ -165,7 +165,7 @@ export const pochtaScene: Scene = {
     for (const [bone, color] of [
       [letterBone, '#f4eeda'],
       [replyBone, '#ffffff'],
-    ]) {
+    ] as [Bone, string][]) {
       stage.mesh(
         {
           bone,

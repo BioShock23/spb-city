@@ -1,6 +1,8 @@
 // @ts-nocheck
 import { Euler, Matrix4 } from 'three';
 import { DEGREE, HIDDEN_PLACE, addSphereShape, addTubePath, ellipseRing, linearColor } from '../scene-kit.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { Stage } from '../scene-engine/stage.ts';
 
 const noseBlack = [0.012, 0.012, 0.014, 0.1];
 

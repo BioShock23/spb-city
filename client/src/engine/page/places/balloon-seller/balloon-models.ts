@@ -1,5 +1,7 @@
 // @ts-nocheck
 import { HIDDEN_PLACE, addSphereShape, addTubePath, linearColor } from '../scene-kit.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { Stage } from '../scene-engine/stage.ts';
 
 export const balloonColors = ['#ff4f7a', '#ffd23a', '#4fc0ff', '#7ae06a', '#c58cff'];
 

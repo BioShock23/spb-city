@@ -1,13 +1,14 @@
-// @ts-nocheck
 import { playClip } from './play-clip.ts';
 import { createBeds } from './scape/beds.ts';
 import { CALLERS, createRoll } from './scape/callers.ts';
 import { bedLevels } from './scape/mood.ts';
+import type { LoadClip } from './clips.ts';
+import type { SoundPlace } from './scape/mood.ts';
 
 const FULL = 12;
 
 /** звучание места: фоновые записи и одиночные голоса вокруг игрока */
-export function createScape(context, { city, world }, loadClip) {
+export function createScape(context: AudioContext, { city, world }: { city: AudioNode; world: AudioNode }, loadClip: LoadClip) {
   const updateBeds = createBeds(context, city, loadClip);
   const roll = createRoll();
 
@@ -24,7 +25,7 @@ export function createScape(context, { city, world }, loadClip) {
     });
   };
 
-  return function update(place, dt: number) {
+  return function update(place: SoundPlace, dt: number) {
     updateBeds(bedLevels(place));
     for (const name of roll(dt, place)) call(name);
   };

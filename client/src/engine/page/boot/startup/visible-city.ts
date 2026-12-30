@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { hooks } from '../../../../game.ts';
 import { tileIndexAt } from '../../../shared/city/grid.ts';
 import { stepPalaceBridge } from '../../city/ground-height.ts';
@@ -53,11 +52,11 @@ export function stepVisibleCity(dt: number) {
       setWindStrength(currentSky.wet, floodState.waterLevel > NORMAL_WATER_LEVEL ? 1 : 0, weather.now == 'storm' ? 1 : 0);
       const looseDt = updateScheduler.go('looseProps', dt);
       if (looseDt) {
-        movementState.looseProps.step(looseDt);
+        movementState.looseProps!.step(looseDt);
       }
       const effectsDt = updateScheduler.go('effects', dt);
       if (effectsDt) {
-        movementState.effects.step(effectsDt, renderHeight, camera.fov);
+        movementState.effects!.step(effectsDt, renderHeight, camera.fov);
       }
     });
   }
@@ -69,9 +68,9 @@ export function stepVisibleCity(dt: number) {
     const isWeak = isWeakAndLow();
     if (animalsDt) {
       if (!isWeak) {
-        runGuarded('коты', () => hudState.streetCats.step(animalsDt));
+        runGuarded('коты', () => hudState.streetCats!.step(animalsDt));
       }
-      runGuarded('звери', () => hudState.parkAnimals.step(animalsDt, isWeak));
+      runGuarded('звери', () => hudState.parkAnimals!.step(animalsDt, isWeak));
     }
   }
   if (placementState.playerMode != 'sub' && placementState.playerMode != 'intro' && !placementState.pendingJump) {
@@ -85,7 +84,7 @@ export function stepVisibleCity(dt: number) {
   if (!isWeakAndLow()) {
     runGuarded('трава', updateGrass);
   }
-  if (!sequentialJob && !calmFrames && !qualityLevelState.frameGovernor.skip) {
+  if (!sequentialJob && !calmFrames && !qualityLevelState.frameGovernor!.skip) {
     if (qualityLevelState.isWatchingStats) {
       const renderInfo = renderer.info;
       frameCounters.triangles = renderInfo.render.triangles;
@@ -94,11 +93,11 @@ export function stepVisibleCity(dt: number) {
     }
     const isProfilingGpu = gpuProfiler && gpuProfiler.activePhase;
     if (!isProfilingGpu) {
-      qualityLevelState.frameGovernor.begin(qualityLevelState.isWatchingStats);
+      qualityLevelState.frameGovernor!.begin(qualityLevelState.isWatchingStats);
     }
     renderFrame(dt || 0.016);
     if (!isProfilingGpu) {
-      qualityLevelState.frameGovernor.end();
+      qualityLevelState.frameGovernor!.end();
     }
   }
 

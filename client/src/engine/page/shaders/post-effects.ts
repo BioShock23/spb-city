@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { commonLibGlsl, commonUniformsGlsl } from './common.ts';
 import { colorGradeGlsl } from './color-grade.ts';
 

@@ -147,7 +147,7 @@ export const kvasScene: Scene = {
       }),
     ]);
     const wheelChock = addSceneProp(stage, (chock) => chock.box(0, 0, 0, 0.34, 0.24, 0.4, linearColor('#a8502a')));
-    const queueLooks = [
+    const queueLooks: [string, number, number, number][] = [
       ['#f4f4f2', 1, 0.8, 1.6],
       ['#2f8fd8', 0, 0, 1.8],
       ['#e0507a', 1, 0, 1.66],

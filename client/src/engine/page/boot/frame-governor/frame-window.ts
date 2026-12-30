@@ -1,14 +1,14 @@
-// @ts-nocheck
 import { gpuMedian, median, pushLimited, sumOf } from './frame-samples.ts';
 import { applyResolution } from './quality-control.ts';
+import type { FrameSamples, Governor } from './governor-state.ts';
 
 /** игра на паузе или закрыта меню: незаконченные пробы и замеры не считаются */
-const forgetInactiveFrames = (governor) => {
+const forgetInactiveFrames = (governor: Governor) => {
   const { samples, quality, phone } = governor;
   phone.jumpRecord = null;
   if (phone.trial) {
     if (!phone.trial.economyLevel) {
-      quality.step = phone.trial.step;
+      quality.step = phone.trial.step!;
       applyResolution(governor);
     }
     phone.trial = null;
@@ -19,7 +19,16 @@ const forgetInactiveFrames = (governor) => {
 };
 
 /** запоминает рывки на телефоне */
-export const trackHitches = (governor, frameMs: number, isActive) => {
+/** итоги одного окна замеров, миллисекунды */
+export interface FrameWindow {
+  frameMedian: number;
+  gpuMs: number;
+  cpuMs: number;
+  mean: number;
+  slowShare: number;
+}
+
+export const trackHitches = (governor: Governor, frameMs: number, isActive: boolean) => {
   const { samples } = governor;
   if (isActive) {
     if (frameMs > 120) {
@@ -38,7 +47,7 @@ export const trackHitches = (governor, frameMs: number, isActive) => {
 };
 
 /** добавляет кадр в окно; true, когда окна хватает для решения */
-export const collectFrame = (samples, frameMs: number) => {
+export const collectFrame = (samples: FrameSamples, frameMs: number) => {
   pushLimited(samples.window, frameMs, 60);
   samples.windowMs += frameMs;
   if (performance.now() < samples.ignoreUntil && frameMs < 120) {
@@ -53,7 +62,7 @@ export const collectFrame = (samples, frameMs: number) => {
 };
 
 /** кадры для среднего: редкие рывки его не портят */
-const framesForMean = (window, isMobile) => {
+const framesForMean = (window: number[], isMobile: boolean) => {
   const under100 = window.filter((ms: number) => ms < 100);
   const under45 = window.filter((ms: number) => ms < 45);
   const isPhoneMostlySmooth =
@@ -65,7 +74,7 @@ const framesForMean = (window, isMobile) => {
 };
 
 /** итог окна кадров */
-export const summarizeWindow = (governor) => {
+export const summarizeWindow = (governor: Governor): FrameWindow => {
   const { isMobile, samples, quality } = governor;
   const { window } = samples;
   const frames = framesForMean(window, isMobile);
@@ -78,7 +87,7 @@ export const summarizeWindow = (governor) => {
   };
 };
 
-export const closeWindow = (samples, frameMedian: number) => {
+export const closeWindow = (samples: FrameSamples, frameMedian: number) => {
   samples.lastMedianMs = frameMedian;
   samples.lastWindow = samples.window.slice();
   samples.window.length = 0;

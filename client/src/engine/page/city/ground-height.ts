@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { cityEnabled } from '../../shared/driving/enabled.ts';
 import { roadSurface } from '../../shared/driving/road-surface.ts';
 import { buildBridgeCeiling } from '../../shared/city/road-fixes.ts';
@@ -13,13 +12,35 @@ import { showToast } from '../ui/hud.ts';
 import { streetLightsState, towerLightSpots } from '../render/street-lights.ts';
 import { launchShip, riverFestivalState } from '../places/river-festival.ts';
 import { clamp } from '../../shared/math/scalar.ts';
+import type { City } from '../../shared/city/decode.ts';
+import type { LeafEdges } from '../render/night-lights/create-night-lights/tower-lights.ts';
+import type { PierIndex } from './bridge-piers.ts';
+import type { Road } from '../../shared/city/decode/roads-and-water.ts';
+import type { Vec2, Vec3 } from '../../shared/math/vec3.ts';
+import type { BridgeCeiling } from '../../shared/city/road-fixes.ts';
+
+/** Дворцовый мост от воркера: где стоит, где петли крыльев и ось, вокруг которой они поднимаются. */
+export interface PalaceBridge {
+  /** начало x, y и косинус с синусом направления */
+  at: number[];
+  startBank: number[];
+  endBank: number[];
+  bridgeLength: number;
+  leafStart: number;
+  leafEnd: number;
+  startHinge: number[];
+  endHinge: number[];
+  axis: number[];
+  /** w: точка моста в координатах сцены, ставится при приёме памятников */
+  fixedSpan?: { w: (along: number, across: number) => Vec2 };
+}
 
 export const groundHeightState = {
-  isInsidePier: undefined,
+  isInsidePier: undefined! as PierIndex | ((x: number, y: number) => boolean),
   bridgeRaise: 0,
   bridgeRaiseGoal: 0,
   isBridgeRaisedByPlayers: false,
-  palaceBridge: undefined,
+  palaceBridge: undefined as PalaceBridge | undefined,
 };
 
 /** точка внутри контура воды, за городом берётся край */
@@ -47,9 +68,9 @@ export function isWaterAt(x: number, y: number) {
   return isInside;
 }
 
-export const elevatedRoadsByTile = new Map();
+export const elevatedRoadsByTile = new Map<number, Road[]>();
 
-export const roadsByTile = new Map();
+export const roadsByTile = new Map<number, Road[]>();
 
 groundHeightState.isInsidePier = () => false;
 
@@ -65,8 +86,8 @@ export function roadDeckHeightAt(x: number, y: number, maxHeight: number) {
           groundHeightState.palaceBridge.bridgeLength;
       if (
         groundHeightState.palaceBridge &&
-        alongBridge > groundHeightState.palaceBridge.leafStart &&
-        alongBridge < groundHeightState.palaceBridge.leafEnd
+        alongBridge! > groundHeightState.palaceBridge.leafStart &&
+        alongBridge! < groundHeightState.palaceBridge.leafEnd
       ) {
         continue;
       }
@@ -92,13 +113,13 @@ export function roadDeckHeightAt(x: number, y: number, maxHeight: number) {
   return highest;
 }
 
-let surfaceCity, vehicleSurface;
+let surfaceCity: City | undefined, vehicleSurface: ReturnType<typeof roadSurface>;
 export function vehicleGroundAt(x: number, y: number, maxHeight: number) {
   const city = tileStreamingState.city;
   if (!cityEnabled || !city) return groundHeightAt(x, y, maxHeight);
   if (city !== surfaceCity) {
     surfaceCity = city;
-    vehicleSurface = roadSurface(city, buildBridgeCeiling(city.roads));
+    vehicleSurface = roadSurface(city, buildBridgeCeiling(city.roads) as BridgeCeiling | undefined);
   }
   return vehicleSurface(x, y, maxHeight - .35, isWaterAt,
     groundHeightState.bridgeRaise > .02 ? groundHeightState.palaceBridge : null);
@@ -110,7 +131,7 @@ export function groundHeightAt(x: number, y: number, maxHeight: number) {
 }
 
 /** попадает ли точка моста на соседнюю дорогу той же высоты */
-export function isOnAnotherRoad(ownRoad, x: number, y: number, height: number, directionX: number, directionY: number) {
+export function isOnAnotherRoad(ownRoad: Road, x: number, y: number, height: number, directionX: number, directionY: number) {
   for (const road of elevatedRoadsByTile.get(tileIndexAt(x, y)) || []) {
     if (road === ownRoad || road.roadClass > 4) {
       continue;
@@ -136,7 +157,7 @@ export function isOnAnotherRoad(ownRoad, x: number, y: number, height: number, d
   return false;
 }
 
-const roadsNearCache = new Map();
+const roadsNearCache = new Map<number, Set<Road>>();
 
 /** дороги в плитках вокруг точки */
 export const roadsNear = (x: number, y: number, tileRadius: number) => {
@@ -148,7 +169,7 @@ export const roadsNear = (x: number, y: number, tileRadius: number) => {
   if (roadsNearCache.size > 60) {
     roadsNearCache.clear();
   }
-  roadsNearCache.set(key, (roads = new Set()));
+  roadsNearCache.set(key, (roads = new Set<Road>()));
   for (let rowOffset = -tileRadius; rowOffset <= tileRadius; rowOffset++) {
     for (let columnOffset = -tileRadius; columnOffset <= tileRadius; columnOffset++) {
       for (const road of roadsByTile.get(tileIndexAt(x + columnOffset * TILE_SIZE, y + rowOffset * TILE_SIZE)) || []) {
@@ -188,14 +209,14 @@ export function addressInFront(x: number, y: number) {
   const lookX = Math.sin(player.yaw);
   const lookY = Math.cos(player.yaw);
   let bestScore = 28;
-  let address = '';
+  let address: '' | string[] = '';
   for (let rowOffset = -1; rowOffset < 2; rowOffset++) {
     for (let columnOffset = -1; columnOffset < 2; columnOffset++) {
       const tileIndex = tileIndexAt(x + columnOffset * 250, y + rowOffset * 250);
       const firstBuilding = buildings.firstInTile[tileIndex];
       if (!(firstBuilding === undefined || firstBuilding < 0)) {
         for (let buildingIndex = firstBuilding; buildingIndex < firstBuilding + buildings.countInTile[tileIndex]; buildingIndex++) {
-          const nameIndex = buildings.name.get(buildingIndex);
+          const nameIndex = buildings.name!.get(buildingIndex);
           if (buildings.houseNumberIndex[buildingIndex] < 0 && !nameIndex) {
             continue;
           }
@@ -274,7 +295,7 @@ export function togglePalaceBridge() {
   }
 }
 
-export const bridgeLeaves = [];
+export const bridgeLeaves: [leafMatrix: Matrix4, hinge: number[], side: number][] = [];
 
 /** поворачивает створки Дворцового моста и сообщает подсветке их положение */
 export function stepPalaceBridge(dt: number) {
@@ -286,7 +307,7 @@ export function stepPalaceBridge(dt: number) {
     groundHeightState.bridgeRaise = clamp(groundHeightState.bridgeRaise + (Math.sign(gap) * dt) / 9, 0, 1);
   }
   const openness = groundHeightState.bridgeRaise * groundHeightState.bridgeRaise * (3 - 2 * groundHeightState.bridgeRaise);
-  const axis = new Vector3(...groundHeightState.palaceBridge.axis).normalize();
+  const axis = new Vector3(...groundHeightState.palaceBridge.axis as Vec3).normalize();
   for (const [leafMatrix, hinge, side] of bridgeLeaves) {
     leafMatrix
       .makeTranslation(hinge[0], hinge[1], hinge[2])
@@ -300,7 +321,7 @@ export function stepPalaceBridge(dt: number) {
       streetLightsState.nightLights.addTowerLights({
         tower: [...projectLonLat(30.1781, 59.98703), 10],
         tips: towerLightSpots,
-        leaf: bridgeLeaves.map(([leafMatrix, hinge], leafIndex) => [
+        leaf: bridgeLeaves.map(([leafMatrix, hinge], leafIndex): LeafEdges => [
           leafMatrix,
           hinge,
           halfSpan.map((component) => (leafIndex ? -component * 0.99 : component * 0.99)),

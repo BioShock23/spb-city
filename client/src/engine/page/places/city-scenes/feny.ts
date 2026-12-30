@@ -102,12 +102,12 @@ export const fenyScene: Scene = {
           12,
         );
       });
-    const dryerWorkers = [
+    const dryerWorkers = ([
       [-4.3, -0.6, '#f2701a', '#e0307a'],
       [-2.6, 1.9, '#1f8a4a', '#2f8fd8'],
       [2.6, 1.9, '#f2701a', '#e8c21e'],
       [4.3, -0.6, '#1f8a4a', '#e0307a'],
-    ].map(([x, z, shirtColor, dryerColor], i) => ({
+    ] as [number, number, string, string][]).map(([x, z, shirtColor, dryerColor], i) => ({
       x,
       z,
       man: scene.man({
@@ -154,7 +154,7 @@ export const fenyScene: Scene = {
         [1.9, -0.05, 0, 0.5, cloudShade],
         [-0.2, -0.1, 0.3, 0.75, cloudShade],
         [0.8, -0.1, -0.2, 0.7, cloudShade],
-      ]) {
+      ] as [number, number, number, number, number[]][]) {
         addSphereShape(painter, x, y, z, radius, color, 12, 0.8);
       }
     });

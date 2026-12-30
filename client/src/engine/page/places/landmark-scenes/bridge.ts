@@ -19,6 +19,7 @@ import { makeHandPose } from '../scene-kit/kit.ts';
 import { mirrorHandPose, poseWithHands, setBoneOnActor } from '../scene-kit.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Pose } from '../../people/pose-library.ts';
 
 export const bridgeScene: Scene = {
   id: 'bridge',

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   BufferGeometry,
   LinearFilter,
@@ -9,8 +8,9 @@ import {
   UnsignedByteType,
   WebGLRenderTarget,
 } from 'three';
+import type { RawShaderMaterial, RenderTargetOptions, WebGLRenderer } from 'three';
 
-export const makeByteTarget = (width, height, options = {}) =>
+export const makeByteTarget = (width: number, height: number, options: RenderTargetOptions = {}) =>
   new WebGLRenderTarget(width, height, {
     depthBuffer: false,
     type: UnsignedByteType,
@@ -29,14 +29,14 @@ export const makeRippleTarget = () =>
     anisotropy: 4,
   });
 
-export const clearTarget = (renderer, target) => {
+export const clearTarget = (renderer: WebGLRenderer, target: WebGLRenderTarget | null) => {
   renderer.setRenderTarget(target);
   renderer.setClearColor(0, 0);
   renderer.clear();
 };
 
 /** сцена из одного меша для отрисовки в текстуру */
-export const makeSingleMeshScene = (material) => {
+export const makeSingleMeshScene = (material: RawShaderMaterial): [Scene, Mesh] => {
   const scene = new Scene();
   const mesh = new Mesh(new BufferGeometry(), material);
   mesh.frustumCulled = false;

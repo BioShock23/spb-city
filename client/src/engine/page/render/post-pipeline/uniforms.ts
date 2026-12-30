@@ -1,9 +1,12 @@
-// @ts-nocheck
 import { Matrix4, Vector2, Vector3, Vector4 } from 'three';
 import { makeUniform } from '../shared-uniforms.ts';
+import type { SharedUniforms } from '../shared-uniforms.ts';
+import type { Texture } from 'three';
 
 /** общие для всех проходов постобработки параметры шейдеров */
-export const createPostUniforms = (sharedUniforms) => {
+export type PostUniforms = ReturnType<typeof createPostUniforms>;
+
+export const createPostUniforms = (sharedUniforms: SharedUniforms) => {
   const createMoverSlots = () =>
     Array.from(
       {
@@ -12,7 +15,7 @@ export const createPostUniforms = (sharedUniforms) => {
       () => new Vector4(),
     );
   return {
-    tD: makeUniform(null),
+    tD: makeUniform<Texture | null>(null),
     uNF: makeUniform(new Vector2()),
     uPr: makeUniform(new Vector2()),
     uPM: makeUniform(new Matrix4()),
@@ -67,11 +70,11 @@ export const createPostUniforms = (sharedUniforms) => {
       ),
     ),
     uLn_: makeUniform(0),
-    tAO: makeUniform(null),
+    tAO: makeUniform<Texture | null>(null),
     uAoP: makeUniform(new Vector2()),
-    tSH: makeUniform(null),
-    tRF: makeUniform(null),
-    tGI: makeUniform(null),
+    tSH: makeUniform<Texture | null>(null),
+    tRF: makeUniform<Texture | null>(null),
+    tGI: makeUniform<Texture | null>(null),
     uGz: makeUniform(new Vector4()),
   };
 };

@@ -6,7 +6,7 @@ import { addPoliceCar, buildOfficer } from './police-scenes/kit.ts';
 import { DUMSKAYA_OPPOSITE_YAW, dumskayaPoint, dumskayaScenes, headingTo, isPlayerWithin, pingPong, randomLook } from './dumskaya.ts';
 import { lerp } from '../../shared/math/scalar.ts';
 
-const policeVanScenes = [
+const policeVanScenes: [number, string, string, string[]][] = [
   [
     -62,
     'Пройдите по линии',

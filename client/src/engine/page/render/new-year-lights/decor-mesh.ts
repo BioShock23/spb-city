@@ -1,8 +1,17 @@
-// @ts-nocheck
 import { BufferAttribute, BufferGeometry, Matrix4, Vector3 } from 'three';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { addMesh } from '../mesh-registry.ts';
+import type { makeUniform } from '../shared-uniforms.ts';
+import type { shaderSources } from '../../shaders/index.ts';
 
 /** меш проводов, столбов, ёлок и подставок */
-export function createDecorMesh(built, { addStaticMesh, shaderSources, uniformOf }) {
+interface DecorTools {
+  addStaticMesh: typeof addMesh;
+  shaderSources: typeof shaderSources;
+  uniformOf: typeof makeUniform;
+}
+
+export function createDecorMesh(built: MeshBuilder, { addStaticMesh, shaderSources, uniformOf }: DecorTools) {
   const originUniforms = {
     uO: uniformOf(new Vector3()),
     uMat: uniformOf(new Matrix4()),
@@ -14,8 +23,8 @@ export function createDecorMesh(built, { addStaticMesh, shaderSources, uniformOf
   geometry.setAttribute('aN', new BufferAttribute(built.normals.slice(0, vertexCount * 4), 4));
   geometry.setAttribute('aK', new BufferAttribute(built.colors.slice(0, vertexCount * 4), 4));
   geometry.setAttribute('aT', new BufferAttribute(built.uvs.slice(0, vertexCount * 2), 2));
-  const indices = built.indices.out ? built.indices.out() : built.indices;
-  geometry.setIndex(new BufferAttribute(new Uint32Array(indices.a ? indices.a.subarray(0, indices.length) : indices), 1));
+  const indices = (built.indices as { out?: () => typeof built.indices }).out ? (built.indices as unknown as { out: () => typeof built.indices }).out() : built.indices;
+  geometry.setIndex(new BufferAttribute(new Uint32Array(indices.a ? indices.a.subarray(0, indices.length) : (indices as unknown as ArrayLike<number>)), 1));
   return addStaticMesh(
     geometry,
     shaderSources.genericVertex,

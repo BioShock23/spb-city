@@ -1,20 +1,20 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
+import type { Fountain } from '../../shared/city/fountains.ts';
 
 const RADIANS_PER_DEGREE = Math.PI / 180;
 
 /** точки струй одного фонтана: место, размер, вид */
-export const fountainJets = (fountain) => {
+export const fountainJets = (fountain: Fountain) => {
   if (fountain.w) {
     const jets = [];
-    const jetsPerRow = Math.round(fountain.basinLength / (fountain.w > 1 ? 3 : 4));
+    const jetsPerRow = Math.round(fountain.basinLength! / (fountain.w > 1 ? 3 : 4));
     for (let row = 0; row < fountain.w; row++) {
       for (let i = 0; i < jetsPerRow; i++) {
-        const along = ((i + 0.5) / jetsPerRow - 0.5) * (fountain.basinLength - 3);
-        const across = fountain.w > 1 ? (row - 0.5) * (fountain.basinWidth - 6) : 0;
+        const along = ((i + 0.5) / jetsPerRow - 0.5) * (fountain.basinLength! - 3);
+        const across = fountain.w > 1 ? (row - 0.5) * (fountain.basinWidth! - 6) : 0;
         jets.push([
-          fountain.x + along * fountain.cosYaw - across * fountain.sinYaw,
-          fountain.y + along * fountain.sinYaw + across * fountain.cosYaw,
+          fountain.x + along * fountain.cosYaw! - across * fountain.sinYaw!,
+          fountain.y + along * fountain.sinYaw! + across * fountain.cosYaw!,
           fountain.w > 1 ? 4 : 2.4,
           1,
         ]);

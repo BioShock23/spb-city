@@ -1,11 +1,14 @@
-// @ts-nocheck
 import { BufferAttribute, BufferGeometry, Mesh, Vector4 } from 'three';
 import { waveHeight } from '../waves.ts';
 import { bowWaveFragment, bowWaveVertex } from './shaders.ts';
+import type { CreateMaterial } from '../../render/materials.ts';
+import type { Drops } from './drops.ts';
+import type { Player } from '../../player/placement.ts';
+import type { Scene } from 'three';
 
 const buildBowGeometry = () => {
-  const bowPositions = [];
-  const bowIndices = [];
+  const bowPositions: number[] = [];
+  const bowIndices: number[] = [];
   for (const side of [-1, 1]) {
     for (let i = 0; i < 30; i++) {
       for (let j = 0; j < 8; j++) {
@@ -25,14 +28,24 @@ const buildBowGeometry = () => {
 const hullHalfWidth = (z: number) => 1.24 * Math.sqrt(Math.max(0, Math.min(1, (3.8 - z) / 3)));
 
 /** бурун и брызги у носа катера */
-export function createBowWave({ makeShader, scene, player, addDrop }) {
+export function createBowWave({
+  makeShader,
+  scene,
+  player,
+  addDrop,
+}: {
+  makeShader: CreateMaterial;
+  scene: Scene;
+  player: Player;
+  addDrop: Drops['addDrop'];
+}) {
   const boatPlace = {
     value: new Vector4(),
   };
   const boatShape = {
     value: new Vector4(),
   };
-  const bowWave = new Mesh(
+  const bowWave: Mesh & { on?: boolean } = new Mesh(
     buildBowGeometry(),
     makeShader(
       bowWaveVertex,
@@ -89,7 +102,7 @@ export function createBowWave({ makeShader, scene, player, addDrop }) {
     );
   };
   const sail = (dt: number, waterLevel: number, boatSpeed: number) => {
-    const heading = player.boatYaw;
+    const heading = player.boatYaw!;
     const sinH = Math.sin(heading);
     const cosH = Math.cos(heading);
     const speedShare = Math.min(1, (boatSpeed - 2.5) / 11);

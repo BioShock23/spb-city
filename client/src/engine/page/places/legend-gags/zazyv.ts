@@ -18,6 +18,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 export const zazyvScene: Scene = {
   id: 'zazyv',
@@ -157,7 +158,7 @@ export const zazyvScene: Scene = {
       );
       soundRings.push(bone);
     }
-    const touristLooks = [
+    const touristLooks: [string, number, string, string][] = [
       ['#b5442a', 0, 'cap', '#e8c040'],
       ['#3f7f5a', 1, 'beanie', '#d84a7a'],
       ['#4a4f8a', 0, 'top', '#17181a'],

@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type * as THREE from 'three';
 import { MeshBuilder } from '../../shared/geometry/mesh-builder.ts';
 import { fortressClearings, fortressColliders, fortressDetails } from './fortress-details.ts';
 import { elaginClearings, elaginDetails } from '../../shared/landmarks/elagin-palace.ts';
@@ -8,6 +8,13 @@ import { austrianSquareColliders, austrianSquareDetail } from './austrian-square
 import { southernClearings } from '../../shared/landmarks/southern-details.ts';
 import { southernColliders, southernDetails } from './southern-details.ts';
 import { buildDatsanYard, buildLatticePanel, hypot, innerFenceLine, max, streetFenceLine, strelnaClearings } from './datsan-yard.ts';
+import type { BufferAttribute } from 'three';
+import type { EngineMesh } from '../render/draw-batching.ts';
+import type { Player } from '../player/placement.ts';
+import type { addMesh } from '../render/mesh-registry.ts';
+import type { makeUniform } from '../render/shared-uniforms.ts';
+import type { shaderSources } from '../shaders/index.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
 
 export const detailClearings = [
   [-3335.4, 4918, 3.4, 14],
@@ -26,7 +33,41 @@ export const detailClearings = [
   [52, 2352, 3.4, 6],
 ];
 
-const localDetails = [
+/** Мелочи одного места: строятся, когда игрок подходит. */
+export interface LocalDetail {
+  x: number;
+  y: number;
+  r: number;
+  /** с какого расстояния видно на трёх уровнях качества */
+  see: number[];
+  baseY?: number;
+  refl?: boolean | number;
+  build: (builder: MeshBuilder) => Generator;
+}
+
+interface DetailSlot {
+  detail: LocalDetail;
+  mesh: EngineMesh | null;
+  /** идущая постройка */
+  g: Generator | null;
+  builder: MeshBuilder | null;
+  triangleCount?: number;
+}
+
+interface LocalDetailsParts {
+  three: typeof THREE;
+  add: typeof addMesh;
+  drop: (mesh: EngineMesh) => void;
+  shaderSources: typeof shaderSources;
+  makeUniform: typeof makeUniform;
+  player: Player;
+  ground: (x: number, y: number, maxHeight: number) => number | null;
+  once: <Attribute extends BufferAttribute>(attribute: Attribute) => Attribute;
+}
+
+export type LocalDetails = ReturnType<typeof createLocalDetails>;
+
+const localDetails: LocalDetail[] = [
   {
     x: -3335,
     y: 4945,
@@ -57,10 +98,10 @@ export const detailColliders = () => {
     ...austrianSquareColliders(),
     ...southernColliders(),
   ];
-  const addPolyline = (polyline) => {
+  const addPolyline = (polyline: (number[] | null)[]) => {
     for (let i = 0; i < polyline.length - 1; i++) {
       if (polyline[i] && polyline[i + 1]) {
-        segments.push([...polyline[i], ...polyline[i + 1]]);
+        segments.push([...polyline[i]!, ...polyline[i + 1]!]);
       }
     }
   };
@@ -105,8 +146,8 @@ export function createLocalDetails({
   player,
   ground: groundHeight,
   once: markStaticOnce,
-}) {
-  const slots = localDetails.map((detail) => ({
+}: LocalDetailsParts) {
+  const slots = localDetails.map((detail): DetailSlot => ({
     detail,
     mesh: null,
     g: null,
@@ -115,10 +156,10 @@ export function createLocalDetails({
   const matrixUniform = makeUniform(new three.Matrix4());
   const scaleUniform = makeUniform(1);
   let stepIndex = 0;
-  const distanceTo = (detail) => max(0, hypot(detail.x - player.x, detail.y - player.y) - detail.r) + max(0, player.eyeHeight - 25);
+  const distanceTo = (detail: LocalDetail) => max(0, hypot(detail.x - player.x, detail.y - player.y) - detail.r) + max(0, player.eyeHeight - 25);
   return {
     slots,
-    step(qualityIndex: number, enabled = 1) {
+    step(qualityIndex: number, enabled: Flag = 1) {
       const isFullCheck = stepIndex++ % 12 == 0;
       for (const slot of slots) {
         if (!isFullCheck && !slot.g) {
@@ -139,14 +180,14 @@ export function createLocalDetails({
           if (!generatorState.done) {
             return;
           }
-          const meshData = slot.builder.packGeometry();
+          const meshData = slot.builder!.packGeometry();
           const geometry = new three.BufferGeometry();
           for (const [attributeName, dataKey, itemSize] of [
             ['aP', 'positions', 4],
             ['aN', 'normals', 4],
             ['aK', 'colors', 4],
             ['aT', 'uvs', 2],
-          ]) {
+          ] as [string, 'positions' | 'normals' | 'colors' | 'uvs', number][]) {
             geometry.setAttribute(attributeName, markStaticOnce(new three.BufferAttribute(meshData[dataKey], itemSize)));
           }
           slot.triangleCount = meshData.indices.length / 3;

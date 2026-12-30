@@ -18,7 +18,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { namedPoses } from '../../people/pose-library.ts';
 import type { Scene } from '../scene-engine.ts';
 
-const marketStalls = [
+const marketStalls: [number, number, number, string, string][] = [
   [-5, 6.2, -90, 'ГЛИНТВЕЙН', '#c4121a'],
   [-5, 1.9, -90, 'ПРЯНИКИ', '#1f6b45'],
   [-5, -2.4, -90, 'МЁД И ШАПКИ', '#c4121a'],

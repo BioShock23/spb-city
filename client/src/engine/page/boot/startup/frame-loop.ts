@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { hooks } from '../../../../game.ts';
 import { isCarried } from '../../player/air-modes.ts';
 import { movePlayer } from '../../player/movement.ts';
@@ -35,8 +34,13 @@ import { stepCaptions } from './street-caption.ts';
 import { adjustTileWorkers } from './tile-workers.ts';
 import { createVeilWarmup } from './veil-warmup.ts';
 import { stepVisibleCity } from './visible-city.ts';
+import type { FramePacing } from './frame-pacing.ts';
+import type { Loading } from './loading.ts';
+import type { Viewpoint } from '../../city/viewpoints.ts';
 
 /** Состояние цикла кадра. */
+export type LoopState = ReturnType<typeof createLoopState>;
+
 export function createLoopState() {
   return {
     areFirstShadersReady: false,
@@ -45,19 +49,19 @@ export function createLoopState() {
     isCanvasShown: false,
     lastFrameAt: performance.now(),
     lastSlowTickAt: 0,
-    startSpot: resumeState ? ['', resumeState.x, resumeState.y, resumeState.a] : VIEWPOINTS[0],
+    startSpot: resumeState ? (['', resumeState.x, resumeState.y, resumeState.a] as Viewpoint) : VIEWPOINTS[0],
   };
 }
 
-function stepFrameGovernor(pacing, elapsed: number, isCityReady) {
-  qualityLevelState.frameGovernor.step(
+function stepFrameGovernor(pacing: FramePacing, elapsed: number, isCityReady: boolean) {
+  qualityLevelState.frameGovernor!.step(
     elapsed,
     isCityReady && !isVeilUp && !placementState.pendingJump && gs.fps > 0 && !isMapOpen && !pacing.isIdle,
   );
-  if (isCityReady && isVeilUp && !sequentialJob && qualityLevelState.frameGovernor.probe()) {
-    qualityLevelState.frameGovernor.begin();
+  if (isCityReady && isVeilUp && !sequentialJob && qualityLevelState.frameGovernor!.probe()) {
+    qualityLevelState.frameGovernor!.begin();
     renderFrame(0);
-    qualityLevelState.frameGovernor.end();
+    qualityLevelState.frameGovernor!.end();
   }
 }
 
@@ -76,7 +80,7 @@ function finishJump(dt: number) {
 }
 
 /** убирает заставку и показывает холст, когда есть что показать */
-function revealCity(loop) {
+function revealCity(loop: LoopState) {
   if (
     placementState.playerMode != 'intro' &&
     (!sequentialJob || sequentialJob.isCheap) &&
@@ -110,7 +114,7 @@ function drawCity(dt: number) {
 }
 
 /** Цикл кадра. Порядок шагов важен: от него зависят случайные числа. */
-export function createFrameLoop(loading, loop, pacing) {
+export function createFrameLoop(loading: Loading, loop: LoopState, pacing: FramePacing) {
   const warmBehindVeil = createVeilWarmup(loop.startSpot);
 
   const stepFrame = (now: number) => {
@@ -171,7 +175,7 @@ export function createFrameLoop(loading, loop, pacing) {
       if (frameStats) {
         frameStats.end(workTime, updateScheduler.used);
       }
-      qualityLevelState.frameGovernor.work(workTime);
+      qualityLevelState.frameGovernor!.work(workTime);
       updateScheduler.work(workTime);
       if (compileScheduler) {
         compileScheduler.cpu(workTime);

@@ -1,12 +1,13 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { gs } from './graphics-settings.ts';
 
 /** стик обзора для касаний */
-export function createLookStick(pad, rotateView) {
-  const knob = pad.firstElementChild;
+export type LookStick = ReturnType<typeof createLookStick>;
+
+export function createLookStick(pad: HTMLElement, rotateView: (dx: number, dy: number, sensitivity?: number) => void) {
+  const knob = pad.firstElementChild as HTMLElement;
   const STICK_RADIUS = 44;
-  let pointerId = null;
+  let pointerId: number | null = null;
   let centerX = 0;
   let centerY = 0;
   let targetX = 0;
@@ -19,7 +20,7 @@ export function createLookStick(pad, rotateView) {
     knob.style.transform = '';
     pad.classList.remove('run');
   };
-  const moveStick = (pointer) => {
+  const moveStick = (pointer: PointerEvent) => {
     const dx = pointer.clientX - centerX;
     const dy = pointer.clientY - centerY;
     const distance = vectorLength(dx, dy);
@@ -42,7 +43,7 @@ export function createLookStick(pad, rotateView) {
       const sign = gs.inv ? -1 : 1;
       rotateView(dx * sign, dy * sign, 0.0046);
     },
-    at(pointer) {
+    at(pointer: PointerEvent) {
       if (pointerId != null || !pad.classList.contains('on')) {
         return false;
       }

@@ -1,4 +1,3 @@
-// @ts-nocheck
 const garlandZones = [
   [-430, -330, 330],
   [840, -215, 120],
@@ -17,6 +16,6 @@ const garlandZones = [
 const nevskyLineY = (x: number) => -416 - 0.2509 * (x - 581);
 
 /** горят ли в этой точке гирлянды на деревьях: вдоль Невского и в кругах у площадей */
-export const isInGarlandZone = (x, y) =>
+export const isInGarlandZone = (x: number, y: number) =>
   (x > -250 && x < 2560 && Math.abs(y - nevskyLineY(x)) < 42) ||
   garlandZones.some((zone) => (x - zone[0]) ** 2 + (y - zone[1]) ** 2 < zone[2] ** 2);

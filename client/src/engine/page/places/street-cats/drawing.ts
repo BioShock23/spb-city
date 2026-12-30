@@ -7,6 +7,7 @@ import { CAT_BONE_COUNT, CAT_BONE_ROWS, FIRST_SPARROW_BONE, MAX_SPARROWS } from 
 import { catFragment, catVertex } from './shaders.ts';
 import { writeCatBones, writeSparrowBones } from './skeleton.ts';
 import { createSparrowGeometry } from './sparrow-model.ts';
+import type { InstancedBufferGeometry } from 'three';
 
 /** меши котов вблизи и вдали и воробьёв, общая текстура костей */
 export function createCatDrawing({ addMesh, toGeometry, player, getQuality, catNumber }) {

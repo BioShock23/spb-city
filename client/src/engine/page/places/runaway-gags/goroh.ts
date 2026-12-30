@@ -190,12 +190,12 @@ export const gorohScene: Scene = {
       fat: 0.4,
       beard: 1,
     });
-    const skaters = [
+    const skaters = ([
       ['#e0402a', 0, 'none'],
       ['#ff7ab0', 1, 'none'],
       ['#2f7fd0', 0, 'cap'],
       ['#8a4fd0', 0, 'top'],
-    ].map(([topColor, isFemale, hat], i) =>
+    ] as [string, number, string][]).map(([topColor, isFemale, hat], i) =>
       stage.man({
         x: 8,
         z: 1,

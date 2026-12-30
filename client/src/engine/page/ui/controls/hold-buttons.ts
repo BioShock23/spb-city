@@ -1,11 +1,10 @@
-// @ts-nocheck
 import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { playerCar } from '../../player/vehicle-modes.ts';
 import { queryElement } from '../../boot/page-context.ts';
 import { enterCity } from '../../boot/enter-city.ts';
 import { placementState } from '../../player/placement.ts';
 
-export const buttonPointers = {};
+export const buttonPointers: Record<string, number> = {};
 
 /** экранные кнопки, которые держат нажатой клавишу */
 export function setupHoldButtons() {

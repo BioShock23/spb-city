@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { decodeCity } from '../../../shared/city/decode.ts';
 import { patchDistrictBuilding } from '../../../shared/city/district-data.ts';
 import { flattenWrongBuildings } from '../../../shared/city/flattened-buildings.ts';
@@ -11,11 +10,16 @@ import { reportOpenDuration } from '../quality.ts';
 import { reportStage } from '../telemetry.ts';
 
 /** достаёт со страницы и распаковывает данные города и код воркера */
+declare global {
+  /** город и воркер, если страница отдала их сама */
+  var __pack: { worker: Uint8Array<ArrayBuffer>; city: Uint8Array<ArrayBuffer> } | undefined;
+}
+
 export async function unpackCity() {
   const embeddedPack = self.__pack;
   delete self.__pack;
-  const packedWorker = embeddedPack ? embeddedPack.worker : base64ToBytes(queryElement('#worker').textContent.trim());
-  const packedCity = embeddedPack ? embeddedPack.city : base64ToBytes(queryElement('#city').textContent.trim());
+  const packedWorker = embeddedPack ? embeddedPack.worker : base64ToBytes(queryElement('#worker').textContent!.trim());
+  const packedCity = embeddedPack ? embeddedPack.city : base64ToBytes(queryElement('#city').textContent!.trim());
   for (const script of document.querySelectorAll('script')) {
     script.remove();
   }
@@ -33,7 +37,7 @@ export async function unpackCity() {
 }
 
 /** разбирает данные города для страницы, байты после этого не нужны */
-export function openCity(cityBytes) {
+export function openCity(cityBytes: Uint8Array<ArrayBuffer>) {
   const decodeStart = performance.now();
   tileStreamingState.city = decodeCity(cityBytes, false);
   const decodeTime = performance.now() - decodeStart;

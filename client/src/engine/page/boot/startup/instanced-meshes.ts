@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { DynamicDrawUsage, InstancedBufferAttribute, Vector3 } from 'three';
 import * as THREE from 'three';
 import { LITE_DEFINE } from '../../render/materials.ts';
@@ -8,12 +7,13 @@ import { instancedFragment, instancedVertex } from '../../shaders/main.ts';
 import { instancedGeometry } from '../../tiles/visibility.ts';
 import { attachCarInstanceBuffer } from '../../traffic/car-effects.ts';
 import { carFragment, carVertex } from '../../traffic/car-rendering.ts';
+import type { BufferAttribute, BufferGeometry } from 'three';
 
 /** меш из множества копий, положение которых меняется каждый кадр */
-export function addDynamicInstances(geometry, capacity: number, defines) {
+export function addDynamicInstances(geometry: BufferGeometry, capacity: number, defines: string) {
   const originUniform = makeUniform(new Vector3());
   const meshGeometry = instancedGeometry(geometry, new Float32Array(capacity * 4), new Float32Array(capacity * 4).fill(1), 0);
-  meshGeometry.attributes.iA.setUsage(DynamicDrawUsage);
+  (meshGeometry.attributes.iA as BufferAttribute).setUsage(DynamicDrawUsage);
   const mesh = addMesh(
     meshGeometry,
     instancedVertex,
@@ -31,7 +31,7 @@ export function addDynamicInstances(geometry, capacity: number, defines) {
 }
 
 /** то же для машин и трамваев: у каждой копии есть свой цвет и поворот колёс */
-export function addVehicleInstances(geometry, capacity: number, isInterleaved?) {
+export function addVehicleInstances(geometry: BufferGeometry, capacity: number, isInterleaved?: unknown) {
   const originUniform = makeUniform(new Vector3());
   const meshGeometry = instancedGeometry(geometry, new Float32Array(capacity * 4), new Float32Array(capacity * 4).fill(1), 0);
   meshGeometry.setAttribute(
@@ -42,7 +42,7 @@ export function addVehicleInstances(geometry, capacity: number, isInterleaved?) 
     ),
   );
   for (const attributeName of ['iA', 'iB', 'iC']) {
-    meshGeometry.attributes[attributeName].setUsage(DynamicDrawUsage);
+    (meshGeometry.attributes[attributeName] as BufferAttribute).setUsage(DynamicDrawUsage);
   }
   if (isInterleaved) {
     attachCarInstanceBuffer(THREE, meshGeometry, new Float32Array(capacity * 12));

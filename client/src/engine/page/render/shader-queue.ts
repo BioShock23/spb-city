@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { BufferGeometry, Mesh, PerspectiveCamera, Scene } from 'three';
 import {
   liteAtlasFragment,
@@ -35,6 +34,13 @@ import { visibilityStateVisibility } from '../tiles/visibility.ts';
 import { placementState, player } from '../player/placement.ts';
 import { camera } from './render-frame.ts';
 import { postPipeline } from './post-processing.ts';
+import type { CompileScheduler, DrawGate, ShaderClassifier } from './shader-compile.ts';
+import type { EngineMaterial } from './materials.ts';
+import type { EngineMesh } from './draw-batching.ts';
+import type { GpuFence, GpuFences } from './material-bake.ts';
+import type { Material } from 'three';
+import type { MaterialProps, ThreeProgram } from './three-internals.ts';
+import type { ShaderWarmup } from './shader-warmup.ts';
 
 export const shaderQueueState = {
   isBootCompile: true,
@@ -46,13 +52,13 @@ export const shaderQueueState = {
   requestedShaderCount: 0,
 };
 
-export const shaderTickets = new Map();
+export const shaderTickets = new Map<string, ShaderTicket>();
 
-export const sequentialTickets = [];
+export const sequentialTickets: ShaderTicket[] = [];
 
-export let gpuFences;
+export let gpuFences: GpuFences | false;
 
-export let sequentialJob = null;
+export let sequentialJob: SequentialJob | null = null;
 
 export let calmFrames = 0;
 
@@ -64,8 +70,46 @@ let stillPlayerYaw = 0;
 
 export let lastPlayerMoveAt = 0;
 
+/** Вершинный шейдер, фрагментный шейдер и строки #define перед ними. */
+export type ShaderArgs = [vertex: string, fragment: string, defines: string];
+
+/** Шейдеры, которые показывают разом, когда соберётся последний. */
+export interface ShaderGroup {
+  pendingCount: number;
+  revealStartedAt: number;
+  tickets: ShaderTicket[];
+}
+
+interface SequentialJob {
+  ticket: ShaderTicket;
+  isCheap: boolean;
+  startedAt: number;
+  y: GpuFence;
+}
+
+/** Заявка на сборку одного шейдера; одна на все материалы с этим шейдером. */
 export class ShaderTicket {
-  constructor(shaderArgs, isCheap) {
+  declare a: ShaderArgs;
+  /** собирается быстро, ждать спокойного кадра не нужно */
+  declare isCheap: boolean;
+  /** 1: собран */
+  declare r: number;
+  /** насколько срочно нужен */
+  declare w: number;
+  declare hintPriority: number;
+  declare lastSeenAt: number;
+  declare g: ShaderGroup | null;
+  declare usesSimpleShadows?: boolean;
+  declare compileStartedAt?: number;
+  declare material?: EngineMaterial;
+  declare createMaterial?: () => Material;
+  declare onReady?: () => void;
+  /** 1: годится для отражения, -1: слишком дорог */
+  declare panoramaVerdict?: number;
+  declare program?: ThreeProgram;
+  declare programNumber?: number;
+
+  constructor(shaderArgs: ShaderArgs, isCheap: boolean) {
     this.a = shaderArgs;
     this.isCheap = isCheap;
     this.r = this.w = this.hintPriority = 0;
@@ -84,13 +128,13 @@ export class ShaderTicket {
   get isReady() {
     return this.r || (this.see(2), 0);
   }
-  set isReady(isReady) {
+  set isReady(isReady: number) {
     this.r = isReady;
   }
 }
 
 /** очередь сборки по виду шейдера, меньше раньше */
-export const shaderRank = (ticket) => {
+export const shaderRank = (ticket: ShaderTicket) => {
   const fragment = ticket.a[1];
   const defines = ticket.a[2];
   return defines.includes('DEPTH')
@@ -136,9 +180,9 @@ export const shaderRank = (ticket) => {
                                   : 7;
 };
 
-let classifyShader;
+let classifyShader: ShaderClassifier;
 
-export let compileScheduler;
+export let compileScheduler: CompileScheduler | null;
 
 let schedulerPlayerX = 0;
 
@@ -146,9 +190,9 @@ let schedulerPlayerY = 0;
 
 let schedulerPlayerYaw = 0;
 
-export let drawGate;
+export let drawGate: DrawGate | null;
 
-export const pendingTickets = [];
+export const pendingTickets: ShaderTicket[] = [];
 
 export let compilingCount = 0;
 
@@ -164,7 +208,7 @@ const maxUrgentCompiles = cpuCoreCount > 7 ? 4 : cpuCoreCount > 4 ? 3 : 2;
 
 const maxHintedCompiles = cpuCoreCount > 7 ? 2 : 1;
 
-export const requestShader = (vertex: string, fragment, defines) => {
+export const requestShader = (vertex: string, fragment: string, defines: string) => {
   const key = shaderIdOf(vertex) + '|' + shaderIdOf(fragment) + '|' + defines + (useSimpleShadows() ? '|1' : '');
   let ticket = shaderTickets.get(key);
   if (!ticket) {
@@ -189,7 +233,7 @@ export const requestShader = (vertex: string, fragment, defines) => {
 
 let primedProgramIndex = 0;
 
-const primeProgram = (program: WebGLProgram) => {
+const primeProgram = (program: ThreeProgram | undefined) => {
   if (!program || program.u_) {
     return;
   }
@@ -203,7 +247,7 @@ const primeProgram = (program: WebGLProgram) => {
 };
 
 export const primeNextProgram = () => {
-  const programs = renderer.info.programs;
+  const programs = renderer.info.programs as unknown as ThreeProgram[];
   for (; primedProgramIndex < programs.length && programs[primedProgramIndex].u_;) {
     primedProgramIndex++;
   }
@@ -256,10 +300,10 @@ const startCompile = (ticketIndex: number, urgency: number) => {
       drawGate.next();
     }
     if (isMobile) {
-      primeProgram(renderer.properties.get(ticket.material).currentProgram);
+      primeProgram((renderer.properties.get(ticket.material!) as MaterialProps).currentProgram);
     }
     if (ticket.g) {
-      shaderWarmupShaderQueue.own(ticket.material);
+      shaderWarmupShaderQueue!.own(ticket.material!);
       ticket.g.pendingCount--;
     } else {
       ticket.isReady = 1;
@@ -284,7 +328,7 @@ const startCompile = (ticketIndex: number, urgency: number) => {
 };
 
 /** выбирает следующую заявку и начинает сборку */
-export const pumpShaderQueue = (minPriority = 0, ignoreTileQueue?) => {
+export const pumpShaderQueue = (minPriority = 0, ignoreTileQueue?: boolean | number) => {
   if (enterCityState.isWorldReady && !isVeilUp && drawGate && drawGate.hold()) {
     return;
   }
@@ -292,7 +336,7 @@ export const pumpShaderQueue = (minPriority = 0, ignoreTileQueue?) => {
     compileScheduler &&
     !enterCityState.isWorldReady &&
     isVeilUp &&
-    (ignoreTileQueue || !tileStreamingState.queuedPayloadCount.getCount()) &&
+    (ignoreTileQueue || !tileStreamingState.queuedPayloadCount.getCount!()) &&
     !compilingCount
   ) {
     const ticketIndex = compileScheduler.pick(pendingTickets, true, 2);
@@ -339,10 +383,10 @@ export const pumpShaderQueue = (minPriority = 0, ignoreTileQueue?) => {
   }
 };
 
-export const isWantedOrHinted = (ticket) =>
+export const isWantedOrHinted = (ticket: ShaderTicket) =>
   (ticket.w > 0 || ticket.hintPriority > 0) && (!compileScheduler || compileScheduler.has(ticket));
 
-export const isWanted = (ticket) => ticket.w > 0 && (!compileScheduler || compileScheduler.has(ticket));
+export const isWanted = (ticket: ShaderTicket) => ticket.w > 0 && (!compileScheduler || compileScheduler.has(ticket));
 
 export const urgentShadersLeft = () =>
   urgentCompilingCount +
@@ -350,7 +394,7 @@ export const urgentShadersLeft = () =>
     ? compileScheduler.left(pendingTickets)
     : pendingTickets.filter((ticket) => ticket.w > 1 && !(compileScheduler && compileScheduler.late(ticket))).length);
 
-let fullShaderParam: string;
+let fullShaderParam: string | null;
 
 export function startShaderQueue() {
   gpuFences = mustCompileInSequence && createGpuFences(gl);
@@ -380,7 +424,7 @@ export function startShaderQueue() {
               0.02 || ((schedulerPlayerX = player.x), (schedulerPlayerY = player.y), (schedulerPlayerYaw = player.yaw), false),
           getPriorityClass: shaderRank,
           has: (shaderArgs) => !!liteFragmentFor(shaderArgs[1], shaderArgs[2]),
-          skip: (shaderArgs: string[]) =>
+          skip: (shaderArgs) =>
             shaderArgs[1] === carFragment ||
             /CORN|DEPTH/.test(shaderArgs[2]) ||
             (shaderArgs[2].includes('DECAL') && shaderArgs[1] === genericFragment),
@@ -391,9 +435,9 @@ export function startShaderQueue() {
     createDrawGate({
       prog: classifyShader,
       busy: () => compilingCount > 0,
-      rest: () => compileScheduler.rest(),
+      rest: () => compileScheduler!.rest(),
       took: (programName: string) => {
-        compileScheduler.pause();
+        compileScheduler!.pause();
         if (frameStats) {
           frameStats.note('pano.' + programName);
         }
@@ -402,15 +446,15 @@ export function startShaderQueue() {
   fullShaderParam = urlParams.get('ff');
 }
 
-const liteShaderOfTicket = (ticket) => liteFragmentFor(ticket.a[1], ticket.a[2]);
+const liteShaderOfTicket = (ticket: ShaderTicket) => liteFragmentFor(ticket.a[1], ticket.a[2]);
 
-const canStayLite = (ticket) =>
+const canStayLite = (ticket: ShaderTicket) =>
   !qualityLevel &&
   fullShaderParam != 'full' &&
   (ticket.a[1] !== genericFragment || !ticket.a[2].includes('LM')) &&
   ticket.a[1] !== waterFragment;
 
-export const sequentialPriority = (ticket, now: number) =>
+export const sequentialPriority = (ticket: ShaderTicket, now: number) =>
   ticket.createMaterial && ticket.w < 2
     ? now - lastPlayerMoveAt > 1500
       ? 6
@@ -451,11 +495,11 @@ export const pumpSequentialQueue = () => {
     shaderQueueState.fullShadersNotBefore = now + 5000;
   }
   if (sequentialJob) {
-    if (!gpuFences.done(sequentialJob.y)) {
+    if (!(gpuFences as GpuFences).done(sequentialJob.y)) {
       return;
     }
     const ticket = sequentialJob.ticket;
-    const program = renderer.properties.get(ticket.material).currentProgram;
+    const program = (renderer.properties.get(ticket.material!) as MaterialProps).currentProgram;
     program.getUniforms();
     program.getAttributes();
     ticket.isReady = 1;
@@ -478,7 +522,7 @@ export const pumpSequentialQueue = () => {
     return;
   }
   let bestIndex = 0;
-  const priorityOf = (ticket) => sequentialPriority(ticket, now);
+  const priorityOf = (ticket: ShaderTicket) => sequentialPriority(ticket, now);
   if (!shaderQueueState.isBootCompile) {
     for (let i = 1; i < sequentialTickets.length; i++) {
       if (priorityOf(sequentialTickets[i]) > priorityOf(sequentialTickets[bestIndex])) {
@@ -501,7 +545,7 @@ export const pumpSequentialQueue = () => {
     new Mesh(
       new BufferGeometry(),
       (ticket.material = ticket.createMaterial
-        ? ticket.createMaterial()
+        ? (ticket.createMaterial() as EngineMaterial)
         : createMaterial(
             ticket.a[0],
             ticket.a[1],
@@ -517,18 +561,18 @@ export const pumpSequentialQueue = () => {
     ticket,
     isCheap: ticket.isCheap,
     startedAt: now,
-    y: gpuFences.mark(),
+    y: (gpuFences as GpuFences).mark(),
   };
 };
 
-export const shaderRevealQueue = [];
+export const shaderRevealQueue: ShaderGroup[] = [];
 
 export const stepShaderReveal = () => {
   const shaderGroup = shaderRevealQueue[0];
   if (
     !(!shaderGroup || shaderGroup.pendingCount) &&
     ((shaderGroup.revealStartedAt ||= performance.now()),
-    !(!shaderWarmupShaderQueue.step(allMeshLists()) && performance.now() - shaderGroup.revealStartedAt < 1500))
+    !(!shaderWarmupShaderQueue!.step(allMeshLists()) && performance.now() - shaderGroup.revealStartedAt < 1500))
   ) {
     shaderRevealQueue.shift();
     if (enterCityState.isWorldReady && !isVeilUp) {
@@ -563,7 +607,7 @@ export const shouldWaitForShaders = (now: number) => {
   );
 };
 
-export let shaderWarmupShaderQueue;
+export let shaderWarmupShaderQueue: ShaderWarmup | null;
 
 export function startShaderWarmup() {
   shaderWarmupShaderQueue =
@@ -573,12 +617,12 @@ export function startShaderWarmup() {
           renderer,
           scene,
           camera,
-          getSceneTarget: () => postPipeline.sceneTarget,
+          getSceneTarget: () => postPipeline.sceneTarget!,
           shadowMaps,
         });
 }
 
-export const allMeshLists = function* () {
+export const allMeshLists = function* (): Generator<EngineMesh[], void> {
   yield meshes;
   for (const tile of tiles.values()) {
     yield tile.meshes;

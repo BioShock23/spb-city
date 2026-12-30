@@ -20,6 +20,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PosedPerson } from '../../people/figure.ts';
 
 /** сценка «Карусель на шуруповёрте»: папа разгоняет детей */
 export const screwdriverCarouselGag: Scene = {
@@ -164,13 +165,13 @@ export const screwdriverCarouselGag: Scene = {
       const index = Math.min(cycleDuration * 50 - 1, sample | 0);
       return lerp(angleTable[index], angleTable[index + 1], sample - index) * speedScale;
     };
-    const riders = [
+    const riders = ([
       ['#2f6fb5', '#23262e', 1.82, 0, 0.6],
       ['#e0508a', '#4a3a6a', 1.2, 1, 0],
       ['#3aa04a', '#5a4a3a', 1.78, 0, 0],
       ['#7a4fb0', '#33415c', 1.6, 1, 0.4],
       ['#f2be2c', '#2b3040', 1.24, 0, 0],
-    ].map(([topColor, pantsColor, manHeight, isFemale, fat], i) =>
+    ] as [string, string, number, number, number][]).map(([topColor, pantsColor, manHeight, isFemale, fat], i) =>
       stage.man({
         top: topColor,
         pants: pantsColor,

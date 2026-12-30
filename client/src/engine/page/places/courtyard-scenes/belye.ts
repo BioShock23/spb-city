@@ -111,14 +111,14 @@ export const belyeScene: Scene = {
         },
       };
     };
-    const laundry = [
+    const laundry = ([
       [1.9, 1.7, '#f4f4f0'],
       [0.75, 0.9, '#c8302a', '#f4f4f0'],
       [0.7, 1.2, '#5a7ac0'],
       [1.5, 1.5, '#f2d8e0', '#e0a0b8'],
       [0.8, 0.8, '#7a9a4a'],
       [0.6, 1.1, '#f2b705'],
-    ].map((spec) => makeLaundry(...spec));
+    ] as [number, number, string, string?][]).map((spec) => makeLaundry(...spec));
     const laundryOffsets = [0, 2.4, 3.9, -2.3, -3.9, 5.2];
     const hostess = stage.man({
       x: -3.2,

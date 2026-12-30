@@ -25,6 +25,7 @@ import { createThoughtSign } from '../scene-kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
 
 /** костюм ёлки с игрушками, в котором прячется человек */
 const addWalkingFirCostume = (mesh) => {

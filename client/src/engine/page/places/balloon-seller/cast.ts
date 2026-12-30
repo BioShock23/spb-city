@@ -3,6 +3,7 @@ import { buildOfficer } from '../police-scenes/kit.ts';
 import { createThoughtSign } from '../scene-kit.ts';
 import { randomLook, skinTones } from '../dumskaya.ts';
 import { balloonColors, createBalloon, createBalloonBunch, drawHeliumTank, heliumLabelTexture } from './balloon-models.ts';
+import type { Stage } from '../scene-engine/stage.ts';
 
 /** баллоны, продавцы, покупатели, прохожие девушки, шары и полиция сценки */
 export const createBalloonCast = (scene: Stage, hasPoliceRaid: number) => {

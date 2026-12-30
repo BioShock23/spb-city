@@ -1,14 +1,28 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { sea, waveHeight } from '../waves.ts';
+import type { Drops } from './drops.ts';
+import type { Player } from '../../player/placement.ts';
+import type { SharedUniforms } from '../../render/shared-uniforms.ts';
+import type { WaterEffects } from '../surface-effects.ts';
 
 /** прибой: волны наводнения о стены домов и течение об опоры мостов */
-export function createSurf({ player, globalUniforms, waterEffects, getWallSegments, tileOf, isInBuilding, addDrop, burst }) {
+interface SurfParts {
+  player: Player;
+  globalUniforms: SharedUniforms;
+  waterEffects: WaterEffects;
+  getWallSegments: (tileIndex: number) => number[][];
+  tileOf: (x: number, y: number) => number;
+  isInBuilding: (x: number, y: number) => unknown;
+  addDrop: Drops['addDrop'];
+  burst: Drops['burst'];
+}
+
+export function createSurf({ player, globalUniforms, waterEffects, getWallSegments, tileOf, isInBuilding, addDrop, burst }: SurfParts) {
   const rand = Math.random;
   /** ближайшие стены: концы отрезка, длина, нормаль к игроку, расстояние */
-  const surfWalls = [];
+  const surfWalls: number[][] = [];
   let surfTimer = 0;
-  const addWall = (segment) => {
+  const addWall = (segment: number[]) => {
     const segmentLength = vectorLength(segment[2] - segment[0], segment[3] - segment[1]);
     if (segmentLength < 1.5) {
       return;
@@ -40,7 +54,7 @@ export function createSurf({ player, globalUniforms, waterEffects, getWallSegmen
   };
   const findWalls = () => {
     surfWalls.length = 0;
-    const tileKeys = new Set();
+    const tileKeys = new Set<number>();
     for (const dx of [-45, 45]) {
       for (const dy of [-45, 45]) {
         tileKeys.add(tileOf(player.x + dx, player.y + dy));
@@ -96,7 +110,7 @@ export function createSurf({ player, globalUniforms, waterEffects, getWallSegmen
     }
   };
   const splashPier = (waterLevel: number) => {
-    let pier = null;
+    let pier: number[] = null!;
     let bestDistance = 1000000000;
     for (let i = 0; i < 4; i++) {
       const candidate = waterEffects.pierWakes[(rand() * waterEffects.pierWakes.length) | 0];

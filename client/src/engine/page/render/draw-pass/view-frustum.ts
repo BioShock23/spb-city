@@ -1,7 +1,7 @@
-// @ts-nocheck
 import { Frustum } from 'three';
 import { clipState } from '../reflection.ts';
 import { sharedUniforms } from '../shared-uniforms.ts';
+import type { Sphere } from 'three';
 
 const frustum = new Frustum();
 
@@ -25,7 +25,7 @@ export const readFrustumPlanes = () => {
   }
 };
 
-export const isSphereVisible = (sphere) => {
+export const isSphereVisible = (sphere: Sphere) => {
   const center = sphere.center;
   const minDistance = -sphere.radius;
   for (let i = 0; i < 24; i += 4) {

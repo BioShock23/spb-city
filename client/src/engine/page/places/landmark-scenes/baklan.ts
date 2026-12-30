@@ -17,6 +17,7 @@ import { mirrorHandPose, poseWithHands, setBoneOnActor, setBoneToHand } from '..
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 export const baklanScene: Scene = {
   id: 'baklan',
@@ -50,11 +51,11 @@ export const baklanScene: Scene = {
       a: 10,
       scale: 48,
     };
-    const workers = [
+    const workers = ([
       ['#e8b80c', -1.6, 0.4, -150],
       ['#e8b80c', 1.7, -0.5, 170],
       ['#33415c', 0.2, -1.4, 180],
-    ].map(([unusedColor, standX, standZ, heading], i) => {
+    ] as [string, number, number, number][]).map(([unusedColor, standX, standZ, heading], i) => {
       const worker = stage.man({
         x: standX,
         z: standZ,

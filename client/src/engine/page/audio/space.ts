@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { clamp } from '../../shared/math/scalar.ts';
 
 /** дальше стены почти не слышно, метры */
@@ -15,7 +14,10 @@ const between = (value: number, from: number, to: number) => {
  * На что похоже место по расстояниям до стен вокруг: доли двора, улицы и открытого места, в сумме 1.
  * height: высота слушателя, над крышами стен вокруг уже нет.
  */
-export const describeSpace = (distances, height = 0) => {
+/** доли двора, улицы, простора и зала, вместе дают единицу */
+export type Space = ReturnType<typeof describeSpace>;
+
+export const describeSpace = (distances: number[], height = 0) => {
   const walls = distances.reduce((sum: number, distance: number) => sum + clamp((HEARING - distance) / (HEARING - CLOSE), 0, 1), 0) / distances.length;
   const enclosed = walls * (1 - between(height, HIGH_UP, HIGH_UP * 2));
   const yard = between(enclosed, 0.66, 0.92);

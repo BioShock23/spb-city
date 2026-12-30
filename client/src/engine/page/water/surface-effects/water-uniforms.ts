@@ -1,5 +1,7 @@
-// @ts-nocheck
 import { DataTexture, Matrix4, Vector4 } from 'three';
+import type { MakeUniform } from '../surface-effects.ts';
+import type { SharedUniforms } from '../../render/shared-uniforms.ts';
+import type { Texture } from 'three';
 
 const makePixelTexture = (r: number, g: number, b: number, a: number) => {
   const texture = new DataTexture(new Uint8Array([r, g, b, a]), 1, 1);
@@ -8,13 +10,15 @@ const makePixelTexture = (r: number, g: number, b: number, a: number) => {
 };
 
 /** данные шейдера воды; пока текстуры не готовы, рябь ровная, а остальное пустое */
-export function createWaterUniforms(globalUniforms, makeUniform) {
+export type WaterUniforms = ReturnType<typeof createWaterUniforms>;
+
+export function createWaterUniforms(globalUniforms: SharedUniforms, makeUniform: MakeUniform) {
   const uniforms = {
     uRip: globalUniforms.uRip,
-    uShr: makeUniform(null),
-    uWk: makeUniform(null),
-    uReB: makeUniform(null),
-    uRefl: makeUniform(null),
+    uShr: makeUniform<Texture | null>(null),
+    uWk: makeUniform<Texture | null>(null),
+    uReB: makeUniform<Texture | null>(null),
+    uRefl: makeUniform<Texture | null>(null),
     uShO: makeUniform(new Vector4()),
     uWkO: makeUniform(new Vector4()),
     uPn: makeUniform([0, 1, 2, 3].map(() => new Vector4())),

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { hooks } from '../../../../game.ts';
 import { DynamicDrawUsage, Vector3 } from 'three';
 import { tileIndexAt } from '../../../shared/city/grid.ts';
@@ -28,6 +27,8 @@ import { floodState } from '../../water/flood.ts';
 import { currentSky, dayStateState, weather } from '../../weather/day-state.ts';
 import { isLightDesktop, qualityLevel, requestedQuality, updateScheduler } from '../quality-level.ts';
 import { addDynamicInstances } from './instanced-meshes.ts';
+import type { BufferAttribute } from 'three';
+import type { SceneTools } from '../../places/scene-engine.ts';
 
 /** прохожие */
 export function setUpCrowd() {
@@ -41,7 +42,7 @@ export function setUpCrowd() {
     night: () => currentSky.night,
     dodge: makeWayForPlayer,
     qual: () => (isLightDesktop() ? 0 : Math.max(qualityLevel, requestedQuality > 2 ? 3 : 0)),
-    go: (...programArgs) => postPipeline.go(...programArgs),
+    go: (...programArgs: Parameters<typeof postPipeline.go>) => postPipeline.go(...programArgs),
   });
 }
 
@@ -60,8 +61,8 @@ export function setUpGrass() {
     new Float32Array(grassBladeCount * 4),
     0,
   );
-  grassGeometry.attributes.iA.setUsage(DynamicDrawUsage);
-  grassGeometry.attributes.iB.setUsage(DynamicDrawUsage);
+  (grassGeometry.attributes.iA as BufferAttribute).setUsage(DynamicDrawUsage);
+  (grassGeometry.attributes.iB as BufferAttribute).setUsage(DynamicDrawUsage);
   propGeometriesState.grassMesh = addMesh(
     grassGeometry,
     grassVertex,
@@ -92,10 +93,10 @@ export function setUpPlaceScenes() {
     proto: buildPropGeometry,
     propGeometries,
     player,
-    ground: groundHeightAt,
+    ground: groundHeightAt as SceneTools['groundAt'],
     time: () => dayStateState.timeOfDayKey,
     getWeather: () => weather.now,
-    go: (...programArgs) => postPipeline.go(...programArgs),
+    go: (...programArgs: Parameters<typeof postPipeline.go>) => postPipeline.go(...programArgs),
   });
 }
 
@@ -109,7 +110,7 @@ export function setUpParkAnimals() {
     tiles,
     tileOf: tileIndexAt,
     ground: groundHeightAt,
-    lawn: Object.assign((x, y) => grassField.lawn(x, y), {
+    lawn: Object.assign((x: number, y: number) => grassField.lawn(x, y), {
       ready: (x: number, y: number) => detailTiles.has(tileIndexAt(x, y)),
     }),
     water: isWaterAt,
@@ -120,14 +121,14 @@ export function setUpParkAnimals() {
     qual: () => qualityLevel,
     mode: () => placementState.playerMode,
     toast: showToast,
-    trackMotion: (...programArgs) => postPipeline.go(...programArgs),
+    trackMotion: (...programArgs: Parameters<typeof postPipeline.go>) => postPipeline.go(...programArgs),
   });
 }
 
 /** коты во дворах и на крышах */
 export function setUpStreetCats() {
   hudState.streetCats = createStreetCats({
-    motionSlot: (...programArgs) => postPipeline.go(...programArgs),
+    motionSlot: (...programArgs: Parameters<typeof postPipeline.go>) => postPipeline.go(...programArgs),
     add: addMesh,
     proto: buildPropGeometry,
     player,

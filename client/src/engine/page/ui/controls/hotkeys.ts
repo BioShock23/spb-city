@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { playerCar } from '../../player/vehicle-modes.ts';
 import { qualityLevelState } from '../../boot/quality-level.ts';
@@ -8,14 +7,14 @@ import { isMapOpen, toggleCityMap } from '../city-map.ts';
 import { pressHotkey } from './hotkey-actions.ts';
 
 /** клавиатура: кому достаётся нажатие и какие клавиши зажаты */
-export function setupHotkeys(searchInput) {
+export function setupHotkeys(searchInput: HTMLInputElement) {
   addEventListener('keydown', (keyEvent) => {
-    if ((cityEnabled && keyEvent.target?.tagName === 'SELECT') || keyEvent.target == searchInput || qualityLevelState.graphicsPanel.own(keyEvent)) {
+    if ((cityEnabled && (keyEvent.target as Element | null)?.tagName === 'SELECT') || keyEvent.target == searchInput || qualityLevelState.graphicsPanel!.own(keyEvent)) {
       return;
     }
     const keyCode = keyEvent.code;
 
-    if (!(keyCode == 'Escape' && (placementState.isHudVisible ? qualityLevelState.graphicsPanel.handleEscape() : (toggleHud(true), 1)))) {
+    if (!(keyCode == 'Escape' && (placementState.isHudVisible ? qualityLevelState.graphicsPanel!.handleEscape() : (toggleHud(true), 1)))) {
       if (keyCode == 'Escape' && isMapOpen) {
         return toggleCityMap(false);
       }

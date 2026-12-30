@@ -1,7 +1,9 @@
-// @ts-nocheck
 import { CustomBlending, OneFactor } from 'three';
+import type { BufferAttribute, Object3D } from 'three';
+import type { Scene } from 'three';
+import type { Uniform } from '../../shared-uniforms.ts';
 
-export const uniformOf = (initial) => ({
+export const uniformOf = <Value>(initial: Value): Uniform<Value> => ({
   value: initial,
 });
 
@@ -15,17 +17,17 @@ export const additiveBlend = {
 };
 
 /** после отправки видеокарте массив больше не нужен */
-export const freeAfterUpload = (attribute) => {
-  attribute.onUpload(function () {
-    this.array = new this.array.constructor(0);
+export const freeAfterUpload = <Attribute extends BufferAttribute>(attribute: Attribute) => {
+  attribute.onUpload(function (this: BufferAttribute) {
+    this.array = new (this.array.constructor as Float32ArrayConstructor)(0);
   });
   return attribute;
 };
 
 /** добавляет огни в сцену; список копит всё, что видно только ночью */
 export const createLightMeshAdder =
-  (scene, lightMeshes) =>
-  (mesh, renderOrder = 3) => {
+  (scene: Scene, lightMeshes: Object3D[]) =>
+  <LightMesh extends Object3D>(mesh: LightMesh, renderOrder = 3) => {
     mesh.frustumCulled = false;
     mesh.matrixAutoUpdate = false;
     mesh.renderOrder = renderOrder;

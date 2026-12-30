@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { placementState } from '../../player/placement.ts';
 import { materialBaker } from '../../render/materials.ts';
 import { uploadQueue } from '../../render/mesh-registry.ts';
@@ -27,9 +26,10 @@ import { createGpuSync } from '../gpu-profile.ts';
 import { applyQuality, gpuModel, gpuWeakness, isAutoQuality, qualityLevel, qualityLevelState, requestedQuality } from '../quality-level.ts';
 import { quality } from '../quality.ts';
 import { reportStage } from '../telemetry.ts';
+import type { FramePacing } from './frame-pacing.ts';
 
 /** регулятор кадра: подбирает разрешение и уровень качества под скорость видеокарты */
-export function setUpFrameGovernor(pacing) {
+export function setUpFrameGovernor(pacing: FramePacing) {
   quality.onWeak.push(() => {
     if (!qualityLevel) {
       qualityLevelState.economyLevel = quality.weak ? 2 : 0;
@@ -63,7 +63,7 @@ export function setUpFrameGovernor(pacing) {
     on: isAutoQuality,
     qualityLevel: () => requestedQuality,
     dpr: () => devicePixelRatio || 1,
-    resOf: (level: number) => graphicsSettingDefs.find((settingDef) => settingDef[0] == 'res')[3][level],
+    resOf: (level: number) => graphicsSettingDefs.find((settingDef) => settingDef[0] == 'res')![3][level],
     size: (scale: number) => {
       qualityLevelState.resolutionScale = scale;
       resizeRender();
@@ -98,7 +98,7 @@ export function setUpFrameGovernor(pacing) {
       (mustCompileInSequence
         ? hasSequentialWork()
         : urgentCompilingCount + hintedCompilingCount > 0 || pendingTickets.some(isWantedOrHinted)),
-    level: (level: number, isQuiet, scale) => {
+    level: (level: number, isQuiet: boolean | undefined, scale: number) => {
       if (!isQuiet && !joystick.pulledSince && !Object.values(placementState.pressedKeys).some(Boolean)) {
         coverBriefly();
       }
@@ -108,13 +108,13 @@ export function setUpFrameGovernor(pacing) {
   if (inlineGrade && gl.slowG) {
     setLeanMode(true);
     if (!isVeilUp) {
-      qualityLevelState.frameGovernor.reset();
+      qualityLevelState.frameGovernor!.reset();
     }
   }
   if (quality.weak && !qualityLevel) {
     qualityLevelState.economyLevel = 2;
     qualityLevelState.resolutionScale = initialResolutionScale(isMobile, 0, gpuWeakness() || 1);
-    qualityLevelState.frameGovernor.reset();
+    qualityLevelState.frameGovernor!.reset();
     resizeRender();
   }
 }

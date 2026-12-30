@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { buildTrafficSignals } from '../../../shared/traffic/signals.ts';
 import { elevatedRoadsByTile, isWaterAt, roadsByTile } from '../../city/ground-height.ts';
 import { createWaterObstacleTest } from '../../city/water-obstacles.ts';
@@ -7,8 +6,9 @@ import { nodeKey } from '../../traffic/cars.ts';
 import { streetTrafficState } from '../../traffic/street-traffic.ts';
 import { floodState } from '../../water/flood.ts';
 import { tilesAlongRoad } from './road-tiles.ts';
+import type { Road } from '../../../shared/city/decode/roads-and-water.ts';
 
-function indexRoadByTile(roadsByTile, road) {
+function indexRoadByTile(roadsByTile: Map<number, Road[]>, road: Road) {
   for (const tileIndex of tilesAlongRoad(road.points)) {
     let tileRoads = roadsByTile.get(tileIndex);
     if (!tileRoads) {
@@ -30,7 +30,7 @@ export function setUpRoadRules() {
 }
 
 /** раскладывает дороги по плиткам и по перекрёсткам, иногда уступая браузеру */
-export async function indexRoads(yieldToBrowser) {
+export async function indexRoads(yieldToBrowser: () => Promise<void>) {
   streetTrafficState.roadsByNode = new Map();
   let roadCounter = 0;
   for (const road of tileStreamingState.city.roads) {

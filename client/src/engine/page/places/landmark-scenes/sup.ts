@@ -13,6 +13,7 @@ import {
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 export const supScene: Scene = {
   id: 'sup',
@@ -45,7 +46,7 @@ export const supScene: Scene = {
       rightKnee: 14,
       torso: [10, 0, 0],
     };
-    const paddlers = [
+    const paddlers = ([
       [
         '#ff2d8a',
         {
@@ -97,7 +98,7 @@ export const supScene: Scene = {
           pants: '#f3efe2',
         },
       ],
-    ].map(([boardColor, look], i) => {
+    ] as [string, PersonSpec][]).map(([boardColor, look], i) => {
       const boardBone =
         i == 0 || i == 3
           ? 0
@@ -326,7 +327,7 @@ export const supScene: Scene = {
           const startX = [0, -4.2, 1.1, 0, -1.5][i];
           const laneZ = [0, 1.6, -0.9, 0, 3][i] - 0.3 * Math.sin(sceneTime * 0.3 + i);
           const strokePhase = sceneTime * (1.5 + 0.1 * i) + i * 2;
-          const driftX = startX + ((sceneTime * driftSpeed) % 26) * 1 - (sceneTime * driftSpeed > 26, 0) + (i == 4, 0);
+          const driftX = startX + ((sceneTime * driftSpeed) % 26) * 1 - ((sceneTime * driftSpeed > 26) as boolean, 0) + ((i == 4) as boolean, 0);
           const boardY = isWinter ? 0.24 : 0.03 * Math.sin(sceneTime * 1.7 + i * 2);
           const boardHeading = -90 + 4 * Math.sin(sceneTime * 0.6 + i);
           const boardRoll = (isWinter ? 0.6 : 2.5) * Math.sin(sceneTime * 1.9 + i);

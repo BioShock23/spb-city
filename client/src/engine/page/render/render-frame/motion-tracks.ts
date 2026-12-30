@@ -1,10 +1,11 @@
-// @ts-nocheck
 import { Matrix4 } from 'three';
 import { movingCars, streetTrafficState } from '../../traffic/street-traffic.ts';
 import { placementState, player } from '../../player/placement.ts';
 import { playerCar } from '../../player/vehicle-modes.ts';
 import { movementState } from '../../player/movement.ts';
 import { postPipeline } from '../post-processing.ts';
+import type { MotionOwner } from '../post-pipeline/motion.ts';
+import type { Vector3 } from 'three';
 
 const boatMatrix = new Matrix4();
 
@@ -13,7 +14,7 @@ export const trackOwnVehicle = () => {
   if (placementState.playerMode == 'car') {
     playerCar.own();
   } else if (placementState.playerMode == 'boat') {
-    const boatAxes = movementState.locomotion.boatMatrix;
+    const boatAxes = movementState.locomotion!.boatMatrix;
     boatMatrix.set(
       boatAxes[0],
       boatAxes[1],
@@ -22,7 +23,7 @@ export const trackOwnVehicle = () => {
       boatAxes[3],
       boatAxes[4],
       boatAxes[5],
-      movementState.locomotion.boatState.z,
+      movementState.locomotion!.boatState.z,
       boatAxes[6],
       boatAxes[7],
       boatAxes[8],
@@ -32,11 +33,21 @@ export const trackOwnVehicle = () => {
       0,
       1,
     );
-    postPipeline.own(player.x, movementState.locomotion.boatState.z + 0.4, -player.y, 3.9, boatMatrix);
+    postPipeline.own(player.x, movementState.locomotion!.boatState.z + 0.4, -player.y, 3.9, boatMatrix);
   }
 };
 
-const trackMotion = (cameraPosition, motionState, x: number, y, z, yaw, halfWidth: number, halfLength, height: number) => {
+const trackMotion = (
+  cameraPosition: Vector3,
+  motionState: MotionOwner,
+  x: number,
+  y: number,
+  z: number,
+  yaw: number,
+  halfWidth: number,
+  halfLength: number,
+  height: number,
+) => {
   const squaredDistance = (x - cameraPosition.x) ** 2 + (y + cameraPosition.z) ** 2;
   if (squaredDistance < 6400) {
     postPipeline.trackVehicle(motionState, x, y, z, yaw, halfWidth, halfLength, height, squaredDistance);
@@ -44,7 +55,7 @@ const trackMotion = (cameraPosition, motionState, x: number, y, z, yaw, halfWidt
 };
 
 /** сообщает сглаживанию, как сдвинулись ближние машины и трамваи */
-export const trackTraffic = (cameraPosition) => {
+export const trackTraffic = (cameraPosition: Vector3) => {
   for (const car of movingCars) {
     trackMotion(
       cameraPosition,

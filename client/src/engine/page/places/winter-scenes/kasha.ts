@@ -18,6 +18,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
 
 export const kashaScene: Scene = {
   id: 'kasha',

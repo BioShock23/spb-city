@@ -1,4 +1,3 @@
-// @ts-nocheck
 import * as THREE from 'three';
 import { pendingTileJobs } from '../../../shared/tiles/tile-streaming.ts';
 import { addLandmarks, collectLandmarkContext, landmarkLodState, landmarkStreamer } from '../../landmarks/landmark-lod.ts';
@@ -17,8 +16,18 @@ import { quality } from '../quality.ts';
 import { reportStage } from '../telemetry.ts';
 import { applyDrawnTextures } from './drawn-textures.ts';
 import { LANDMARK_DEFINE } from './shader-requests.ts';
+import type { EngineMesh } from '../../render/draw-batching.ts';
+import type { LandmarkRequest } from '../../render/landmark-streaming/create-landmark-streamer/requests.ts';
+import type { Loading, TextureRequest } from './loading.ts';
 
-function markLandmarksReady(loading) {
+/** заказ рисунков вместе с первым запросом или 1, если они не нужны */
+export type FirstLandmarkRequest = TextureRequest | 1 | null;
+
+interface LandmarkPreview {
+  meshes: EngineMesh[];
+}
+
+function markLandmarksReady(loading: Loading) {
   if (!loading.hasLandmarks) {
     loading.hasLandmarks = true;
     enterCityState.hasLandmarkMarks = 1;
@@ -33,7 +42,7 @@ function markLandmarksReady(loading) {
 }
 
 /** телефону с малой памятью не хватит на плитки и памятники разом: простаивающие воркеры плиток закрываются */
-function giveMemoryToLandmarks(loading) {
+function giveMemoryToLandmarks(loading: Loading) {
   for (const idleWorker of idleWorkers) {
     loading.tileWorkers.delete(idleWorker);
     idleWorker.terminate();
@@ -45,7 +54,13 @@ function giveMemoryToLandmarks(loading) {
 }
 
 /** памятники приходят частями: сначала грубый вид, затем клетки по мере приближения */
-function receiveLandmarks(loading, worker: Worker, preview, messageEvent, firstRequest: number) {
+function receiveLandmarks(
+  loading: Loading,
+  worker: Worker,
+  preview: LandmarkPreview,
+  messageEvent: MessageEvent,
+  firstRequest: FirstLandmarkRequest | undefined,
+) {
   const payload = messageEvent.data;
   if (Array.isArray(payload)) {
     applyDrawnTextures(loading, messageEvent);
@@ -88,19 +103,19 @@ function receiveLandmarks(loading, worker: Worker, preview, messageEvent, firstR
     collisionState.landmarkTops.add(payload.tops);
     wallSegmentsByTile.clear();
     segmentBuilders.clear();
-    landmarkStreamer.cells(payload.cells);
+    landmarkStreamer!.cells(payload.cells);
   } else {
-    landmarkStreamer.on(payload);
+    landmarkStreamer!.on(payload);
   }
 }
 
 /** воркер памятников: запуск, повтор после сбоя, остановка */
-export function startLandmarks(loading) {
+export function startLandmarks(loading: Loading) {
   let retryCount = 0;
-  const preview = { meshes: [] };
+  const preview: LandmarkPreview = { meshes: [] };
   landmarkLodState.currentLandmarkWorker = () => loading.landmarkWorker;
   const firstTextureRequest = isMobile ? loading.textureRequest : 1;
-  const startLandmarkWorker = (requestOptions, firstRequest: number) => {
+  const startLandmarkWorker = (requestOptions: LandmarkRequest, firstRequest?: FirstLandmarkRequest) => {
     if (loading.landmarkWorker || (!firstRequest && (!enterCityState.isWorldReady || loading.landmarkStage < 3))) {
       return false;
     }
@@ -138,7 +153,7 @@ export function startLandmarks(loading) {
         receiveLandmarks(loading, worker, preview, messageEvent, firstRequest);
       }
     };
-    const postLandmarkRequest = (requestOptions) =>
+    const postLandmarkRequest = (requestOptions: LandmarkRequest) =>
       worker.postMessage({
         landmarkRequest: {
           ...landmarkContext,

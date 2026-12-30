@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createPostUniforms } from './post-pipeline/uniforms.ts';
 import { createScreenMaterials } from './post-pipeline/screen-materials.ts';
 import { createPrograms } from './post-pipeline/programs.ts';
@@ -12,20 +11,63 @@ import { createReflectionPass, createIndirectLightPass } from './post-pipeline/i
 import { createComposePass } from './post-pipeline/compose.ts';
 import { createBloomPass } from './post-pipeline/bloom.ts';
 import { createFinalPass } from './post-pipeline/final-image.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { GradeSettings } from './render-frame/main-pass.ts';
+import type { Matrix4, PerspectiveCamera, TextureDataType, WebGLRenderer } from 'three';
+import type { PostPrograms } from './post-pipeline/programs.ts';
+import type { PostTargets } from './post-pipeline/targets.ts';
+import type { PostUniforms } from './post-pipeline/uniforms.ts';
+import type { ScreenMaterials } from './post-pipeline/screen-materials.ts';
+import type { SharedUniforms } from './shared-uniforms.ts';
 
 /** цепочка постобработки: AO, лучи, отражения, TAA, свечение, сборка */
+export type PostPipeline = ReturnType<typeof createPostPipeline>;
+
+interface PostPipelineOptions {
+  renderer: WebGLRenderer;
+  sharedUniforms: SharedUniforms;
+  maxSamples: number;
+  colorBufferType: TextureDataType;
+  mustCompileInSequence: boolean;
+}
+
+/** какие эффекты включены в этом кадре; `isCompiled` отвечает числом 0 или 1 */
+export interface PostEffects {
+  useAo: Flag;
+  useCheapAo: Flag;
+  useShafts: Flag;
+  useScreenReflections: Flag;
+  useGi: Flag;
+  useBloom: Flag;
+  useStars: Flag;
+  useSunFlare: Flag;
+  composeInFinal: boolean;
+  defines: string;
+  key: string;
+}
+
+/** чем пользуются проходы */
+export interface PostParts extends ScreenMaterials, Pick<PostTargets, 'frame' | 'targets' | 'createTarget' | 'hdrFormat'> {
+  effects: PostEffects;
+  uniforms: PostUniforms;
+  sharedUniforms: SharedUniforms;
+  programs: PostPrograms;
+  selectNearLamps: (camera: PerspectiveCamera) => void;
+  viewProj: Matrix4;
+}
+
 export function createPostPipeline({
   renderer,
   sharedUniforms,
   maxSamples,
   colorBufferType: hdrType,
   mustCompileInSequence: compileSynchronously,
-}) {
+}: PostPipelineOptions) {
   const uniforms = createPostUniforms(sharedUniforms);
   const materials = createScreenMaterials({ renderer, uniforms, compileSynchronously });
   const programs = createPrograms({ getMaterial: materials.getMaterial, sharedUniforms });
   const { frame, targets, createTarget, hdrFormat, resize } = createTargets({ hdrType, maxSamples, uniforms, sharedUniforms });
-  const effects = {
+  const effects: PostEffects = {
     useAo: false,
     useCheapAo: false,
     useShafts: false,
@@ -94,7 +136,7 @@ export function createPostPipeline({
     jitR: view.jitterMirror,
     unjR: view.restoreMirror,
     lamps: lamps.setLamps,
-    run(camera, frameParams: string) {
+    run(camera: PerspectiveCamera, frameParams: GradeSettings) {
       const tanHalfFov = Math.tan((camera.fov * Math.PI) / 360);
       const isUnderground = frameParams.sub;
       view.loadCamera(camera, tanHalfFov);

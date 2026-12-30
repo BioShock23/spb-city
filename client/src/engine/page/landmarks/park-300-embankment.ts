@@ -1,7 +1,7 @@
-// @ts-nocheck
 import { PI, atan2, chainLines, hypot, max, round } from '../../shared/landmarks/park-300-embankment.ts';
+import type { MeshBuilder } from '../../shared/geometry/mesh-builder.ts';
 
-const placeAlongSegment = (builder, start: number[], end: number[]) => {
+const placeAlongSegment = (builder: MeshBuilder, start: number[], end: number[]) => {
   builder.at((start[0] + end[0]) / 2, (start[1] + end[1]) / 2, (atan2(end[1] - start[1], end[0] - start[0]) * 180) / PI);
   return hypot(end[0] - start[0], end[1] - start[1]);
 };
@@ -54,7 +54,7 @@ const graniteBlockLines = [
 ];
 
 /** режет ломаную на отрезки примерно заданной длины */
-const splitPolyline = (polyline, pieceLength: number) => {
+const splitPolyline = (polyline: number[][], pieceLength: number) => {
   const pieces = [];
   for (let i = 0; i < polyline.length - 1; i++) {
     const start = polyline[i];
@@ -83,7 +83,7 @@ const graniteBlocks = graniteBlockLines.flatMap((line) => splitPolyline(line, 3.
 
 const chainSpans = chainLines.flatMap((line) => splitPolyline(line, 3));
 
-const buildGraniteBlock = (builder, start: number[], end: number[]) => {
+const buildGraniteBlock = (builder: MeshBuilder, start: number[], end: number[]) => {
   const blockLength = placeAlongSegment(builder, start, end);
   builder
     .box(0, -0.2, 0, blockLength - 0.02, 0.34, 0.86, 2, graniteColor)
@@ -91,7 +91,7 @@ const buildGraniteBlock = (builder, start: number[], end: number[]) => {
     .box(0, 0.4, 0, blockLength - 0.05, 0.36, 0.78, 2, graniteTopColor);
 };
 
-const buildChainSpan = (builder, start: number[], end: number[]) => {
+const buildChainSpan = (builder: MeshBuilder, start: number[], end: number[]) => {
   const spanLength = placeAlongSegment(builder, start, end);
   builder.lathe(
     -spanLength / 2,
@@ -129,9 +129,18 @@ const buildChainSpan = (builder, start: number[], end: number[]) => {
 };
 
 /** раскладывает блоки и цепи по клеткам 60 метров */
+type BuildPiece = (builder: MeshBuilder, start: number[], end: number[]) => void;
+
+/** Клетка набережной со своими блоками и цепями. */
+interface EmbankmentCell {
+  x: number;
+  y: number;
+  pieces: [BuildPiece, number[][]][];
+}
+
 const groupByCell = () => {
-  const cells = new Map();
-  const addPiece = (buildPiece, piece) => {
+  const cells = new Map<string, EmbankmentCell>();
+  const addPiece = (buildPiece: BuildPiece, piece: number[][]) => {
     const centerX = (piece[0][0] + piece[1][0]) / 2;
     const centerY = (piece[0][1] + piece[1][1]) / 2;
     const cellKey = round(centerX / 60) + ',' + round(centerY / 60);
@@ -164,7 +173,7 @@ const stoneFigures = [
 const stoneFiguresFocus = [-6082, 4561];
 
 /** пять каменных фигур полукругом, кто именно не ясно */
-function* buildStoneFigures(builder) {
+function* buildStoneFigures(builder: MeshBuilder) {
   const stoneColor = [74, 72, 72];
   for (const [x, y, scale] of stoneFigures) {
     builder.at(x, y, (atan2(stoneFiguresFocus[1] - y, stoneFiguresFocus[0] - x) * 180) / PI + 90);
@@ -219,10 +228,10 @@ export const embankmentDetails = [
     y: cell.y,
     r: 42,
     see: [40, 90, 140],
-    build: function* (builder) {
+    build: function* (builder: MeshBuilder) {
       let builtCount = 0;
       for (const [buildPiece, piece] of cell.pieces) {
-        buildPiece(builder, ...piece);
+        buildPiece(builder, ...(piece as [number[], number[]]));
         if (++builtCount % 8 == 0) {
           yield;
         }

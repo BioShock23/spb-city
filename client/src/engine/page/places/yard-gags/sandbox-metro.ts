@@ -22,6 +22,7 @@ import { namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PosedPerson } from '../../people/figure.ts';
 
 /** сценка «Метро Кудрово из песка»: поезд в песочнице */
 export const sandboxMetroGag: Scene = {
@@ -355,11 +356,11 @@ export const sandboxMetroGag: Scene = {
       height: 1.82,
       solid: false,
     });
-    const onlookers = [
+    const onlookers = ([
       [-5.6, 0.9, '#c4392a', 1],
       [-6.5, 1.2, '#6a5a4a', 0],
       [-7.4, 0.9, '#2f5b87', 1],
-    ].map(([x, z, topColor, isFemale], i) =>
+    ] as [number, number, string, number][]).map(([x, z, topColor, isFemale], i) =>
       stage.man({
         x,
         z,

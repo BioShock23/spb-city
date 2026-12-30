@@ -1,5 +1,7 @@
-// @ts-nocheck
 import { TAU } from './garland-builder.ts';
+import type { DecorationSpots } from './fir-trees.ts';
+import type { GarlandBuilder } from './garland-builder.ts';
+import type { Vec2 } from '../../../shared/math/vec3.ts';
 
 const SCULPTURE_PLACES = [
   [-60, -120],
@@ -11,7 +13,7 @@ const SCULPTURE_PLACES = [
 ];
 
 /** светящийся парусник на подставке */
-const addGlowingShip = (garland) => {
+const addGlowingShip = (garland: GarlandBuilder) => {
   const { turnOrigin, addWire, addBulbLine } = garland;
   turnOrigin(0.6);
   addBulbLine(
@@ -113,7 +115,7 @@ const addGlowingShip = (garland) => {
 };
 
 /** шар из лампочек, в который можно войти */
-const addGlowingBall = (garland) => {
+const addGlowingBall = (garland: GarlandBuilder) => {
   const { addBulbLine, addStar } = garland;
   const ballY = 2.8830000000000005;
   for (let meridian = 0; meridian < 10; meridian++) {
@@ -180,13 +182,13 @@ const addGlowingBall = (garland) => {
 const SCULPTURES = [addGlowingShip, addGlowingBall];
 
 /** световые скульптуры на площадях: парусник и шар по очереди */
-export function* addSculptures({ garland, findFreeSpot }) {
+export function* addSculptures({ garland, findFreeSpot }: DecorationSpots) {
   let sculptureIndex = 0;
   for (const [x, y] of SCULPTURE_PLACES) {
     yield;
     const spot = findFreeSpot(x, y, 7);
     if (spot) {
-      garland.setOrigin(...spot, 0);
+      garland.setOrigin(...(spot as Vec2), 0);
       SCULPTURES[sculptureIndex++ % 2](garland);
     }
   }

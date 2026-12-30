@@ -1,14 +1,21 @@
-// @ts-nocheck
 /** статистика долгих кадров и их вероятной причины */
-export function createFrameStats({ send, gl, busy: isStreaming }) {
-  const spent = {
+interface FrameStatsParts {
+  send: (report: string) => void;
+  gl: WebGL2RenderingContext;
+  busy: () => boolean;
+}
+
+export type FrameStats = ReturnType<typeof createFrameStats>;
+
+export function createFrameStats({ send, gl, busy: isStreaming }: FrameStatsParts) {
+  const spent: Record<string, number> = {
     s: 0,
     u: 0,
     d: 0,
     p: 0,
   };
   const frameTimes = new Float32Array(3000);
-  const uploadMethods = ['bufferData', 'texImage2D', 'texSubImage2D'];
+  const uploadMethods = ['bufferData', 'texImage2D', 'texSubImage2D'] as const;
   const now = () => performance.now();
   let activeTime = 0;
   let lastFrameAt = 0;
@@ -23,7 +30,7 @@ export function createFrameStats({ send, gl, busy: isStreaming }) {
   let isDone = false;
   let isMeasuring = false;
   let worstNotes = '';
-  const notes = [];
+  const notes: [number, string][] = [];
   const recentNotes = (frameDuration: number) => {
     const since = now() - frameDuration - 1500;
     return [...new Set(notes.filter((note) => note[0] > since).map((entry) => entry[1]))]
@@ -32,16 +39,16 @@ export function createFrameStats({ send, gl, busy: isStreaming }) {
       .join('');
   };
   for (const method of uploadMethods) {
-    const original = gl[method];
-    gl[method] = function (...args) {
+    const original = gl[method] as (...args: unknown[]) => void;
+    (gl as unknown as Record<string, (...args: unknown[]) => void>)[method] = function (...args: unknown[]) {
       if (!isMeasuring) {
         return original.apply(gl, args);
       }
       const startedAt = now();
       original.apply(gl, args);
       spent.u += now() - startedAt;
-      const sizeOrSource = args[1];
-      const source = args[args.length - 1];
+      const sizeOrSource = args[1] as number | ArrayBuffer | null;
+      const source = args[args.length - 1] as { byteLength: number; width: number; height: number } | null;
       uploadedKb +=
         method == 'bufferData'
           ? (typeof sizeOrSource == 'number' ? 0 : sizeOrSource?.byteLength || 0) / 1024
@@ -67,16 +74,16 @@ export function createFrameStats({ send, gl, busy: isStreaming }) {
     get say() {
       return [slowFrames, verySlowFrames, freezes, Math.round(worstFrame), worstCause + worstNotes].join('-');
     },
-    addTime(part: number, milliseconds) {
+    addTime(part: string, milliseconds: number) {
       spent[part] += milliseconds;
     },
-    note(label) {
+    note(label: string) {
       notes.push([now(), label]);
       if (notes.length > 6) {
         notes.shift();
       }
     },
-    tick(timestamp: number, isPlaying) {
+    tick(timestamp: number, isPlaying: unknown) {
       if (isDone) {
         return;
       }
@@ -117,7 +124,7 @@ export function createFrameStats({ send, gl, busy: isStreaming }) {
         }
       }
     },
-    end(frameEnd: number, isCounted) {
+    end(frameEnd: number, isCounted: unknown) {
       if (isCounted && isMeasuring) {
         spent.p = Math.max(spent.p, frameEnd - spent.u - spent.d - spent.s);
       }

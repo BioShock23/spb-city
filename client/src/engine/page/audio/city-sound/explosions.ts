@@ -1,14 +1,14 @@
-// @ts-nocheck
 import { playClip } from '../play-clip.ts';
+import type { AudioState } from './voices.ts';
 
 /** ближе гром трещит, дальше только раскатывается, метры */
 const NEAR_STRIKE = 1300;
 const SOUND_SPEED = 340;
-const LONGEST_WAIT = { boom: 3, cannon: 3, thunder: 9 };
+const LONGEST_WAIT: Record<string, number> = { boom: 3, cannon: 3, thunder: 9 };
 
 /** салют, гром и полуденная пушка: звук доходит с задержкой по расстоянию */
-export function createExplosions(audio) {
-  const play = (kind: string, clip, distance: number, level: number, air: number) => {
+export function createExplosions(audio: AudioState) {
+  const play = (kind: string, clip: AudioBuffer | undefined, distance: number, level: number, air: number) => {
     if (!audio.isOn || !clip) return;
     playClip(audio.context, clip, audio.world, {
       level,

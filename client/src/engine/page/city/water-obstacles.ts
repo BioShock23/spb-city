@@ -1,14 +1,29 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_SIZE } from '../../shared/city/grid.ts';
 import { isPierExcluded } from '../../shared/city/bridge-piers.ts';
 import { hasEmbankmentStairs, railwayBridgeSpan } from '../../shared/city/water-obstacles.ts';
+import type { City } from '../../shared/city/decode.ts';
+import type { Road } from '../../shared/city/decode/roads-and-water.ts';
 
 /** проверка, занята ли вода спуском или опорой моста */
-export function createWaterObstacleTest({ city, roads: roadsOfTile, skip: skippedBridgeNames, wet: isWater }) {
-  const obstaclesByTile = new Map();
-  const nearbyByTile = new Map();
-  let railwayBridge;
+interface WaterObstacleParts {
+  city: City;
+  roads: (tileIndex: number) => Road[] | undefined;
+  /** мосты, у которых свои опоры */
+  skip: Set<string>;
+  wet: (x: number, y: number) => boolean;
+}
+
+/** стоит ли в воде опора или причал; `list` отдаёт их по плитке, у заглушки до загрузки дорог его нет */
+export interface WaterObstacleTest {
+  (x: number, y: number, onlyPiers?: number): boolean;
+  list?: (tileIndex: number) => number[][];
+}
+
+export function createWaterObstacleTest({ city, roads: roadsOfTile, skip: skippedBridgeNames, wet: isWater }: WaterObstacleParts) {
+  const obstaclesByTile = new Map<number, number[][]>();
+  const nearbyByTile = new Map<number, number[][]>();
+  let railwayBridge: ReturnType<typeof railwayBridgeSpan>;
   const addObstacle = (list: number[][], x: number, y: number, directionX: number, directionY: number, halfLength: number, halfWidth: number, isPier: number) =>
     list.push([x, y, directionX, directionY, halfLength, halfWidth, isPier, vectorLength(halfLength, halfWidth)]);
   const obstaclesOfTile = (tileIndex: number) => {
@@ -104,7 +119,7 @@ export function createWaterObstacleTest({ city, roads: roadsOfTile, skip: skippe
     }
     return obstacles;
   };
-  const isBlocked = (x: number, y: number, onlyPiers) => {
+  const isBlocked = (x: number, y: number, onlyPiers?: number) => {
     const tileIndex = Math.floor((x - CITY_MIN_X) / TILE_SIZE) + Math.floor((y - CITY_MIN_Y) / TILE_SIZE) * TILE_COLUMNS;
     let nearby = nearbyByTile.get(tileIndex);
     if (!nearby) {

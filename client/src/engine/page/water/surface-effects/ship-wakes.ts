@@ -1,15 +1,35 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { sea } from '../waves.ts';
 import { clearTarget, makeByteTarget, makeSingleMeshScene } from './pass-targets.ts';
 import { WAKE_POINTS, createWakeMesh } from './wake-mesh.ts';
+import type { Camera, RawShaderMaterial, WebGLRenderTarget, WebGLRenderer } from 'three';
+import type { Player } from '../../player/placement.ts';
+import type { WaterUniforms } from './water-uniforms.ts';
 
 /** сторона карты следов в метрах */
 const WAKE_SPAN = 300;
 
 /** след нового корабля: первые три точки за кормой */
-const startTrail = (bowX: number, bowY: number, heading: number, halfWidth, shipLength: number) => {
-  const trail = {
+/** след судна: где был нос в последние секунды */
+export interface WakeTrail {
+  pointsX: Float32Array;
+  pointsY: Float32Array;
+  pointTimes: Float32Array;
+  pointCount: number;
+  halfWidth: number;
+  shipLength: number;
+  speed: number;
+  lastSeenFrame?: number;
+  bowX?: number;
+  by?: number;
+  heading?: number;
+}
+
+/** место, время начала и сила */
+export type SplashRing = [x: number, y: number, startTime: number, strength: number];
+
+const startTrail = (bowX: number, bowY: number, heading: number, halfWidth: number, shipLength: number) => {
+  const trail: WakeTrail = {
     pointsX: new Float32Array(WAKE_POINTS),
     pointsY: new Float32Array(WAKE_POINTS),
     pointTimes: new Float32Array(WAKE_POINTS),
@@ -28,15 +48,24 @@ const startTrail = (bowX: number, bowY: number, heading: number, halfWidth, ship
 };
 
 /** кильватер кораблей и круги от всплесков, нарисованные в текстуру вокруг игрока */
-export function createShipWakes({ isMobile, player, renderer, uniforms, wakeMaterial, passCamera }) {
+interface ShipWakesParts {
+  isMobile: boolean;
+  player: Player;
+  renderer: WebGLRenderer;
+  uniforms: WaterUniforms;
+  wakeMaterial: RawShaderMaterial;
+  passCamera: Camera;
+}
+
+export function createShipWakes({ isMobile, player, renderer, uniforms, wakeMaterial, passCamera }: ShipWakesParts) {
   const [wakeScene, wakeMesh] = makeSingleMeshScene(wakeMaterial);
   const wakeStrips = createWakeMesh(wakeMesh.geometry);
-  const wakeTrails = new Map();
-  const splashRings = [];
-  let wakeTarget = null;
+  const wakeTrails = new Map<unknown, WakeTrail>();
+  const splashRings: SplashRing[] = [];
+  let wakeTarget: WebGLRenderTarget | null = null;
   let wakeFrame = 0;
   let frameCounter = 0;
-  function trackShip(shipId, x: number, y: number, heading: number, halfWidth, shipLength: number, speed: number) {
+  function trackShip(shipId: unknown, x: number, y: number, heading: number, halfWidth: number, shipLength: number, speed: number) {
     if (Math.abs(x - player.x) > 190 || Math.abs(y - player.y) > 190) {
       return;
     }
@@ -65,7 +94,7 @@ export function createShipWakes({ isMobile, player, renderer, uniforms, wakeMate
       trail.pointCount = Math.min(WAKE_POINTS, trail.pointCount + 1);
     }
   }
-  function addSplashRing(x, y, strength = 1) {
+  function addSplashRing(x: number, y: number, strength = 1) {
     if (splashRings.length > 47) {
       splashRings.shift();
     }
@@ -73,9 +102,9 @@ export function createShipWakes({ isMobile, player, renderer, uniforms, wakeMate
   }
   const forgetOldWakes = () => {
     for (const [shipId, trail] of wakeTrails) {
-      if (trail.lastSeenFrame < wakeFrame - 1) {
+      if (trail.lastSeenFrame! < wakeFrame - 1) {
         trail.speed *= 0.97;
-        if (trail.lastSeenFrame < wakeFrame - 400) {
+        if (trail.lastSeenFrame! < wakeFrame - 400) {
           wakeTrails.delete(shipId);
         }
       }

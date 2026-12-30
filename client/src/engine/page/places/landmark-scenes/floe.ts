@@ -140,7 +140,7 @@ export const floeScene: Scene = {
         }
       },
     );
-    const fishermen = [
+    const fishermen = ([
       [
         -1.7,
         0.05,
@@ -165,7 +165,7 @@ export const floeScene: Scene = {
           beard: 1,
         },
       ],
-    ].map(([seatX, seatZ, look]) => ({
+    ] as [number, number, PersonSpec][]).map(([seatX, seatZ, look]) => ({
       man: stage.man({
         ...look,
         height: 2.55,

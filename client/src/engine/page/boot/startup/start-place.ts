@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { groundHeightState } from '../../city/ground-height.ts';
 import { goToPlace, placePlayer, placementState, player, setPlayerMode } from '../../player/placement.ts';
 import { sharedUniforms } from '../../render/shared-uniforms.ts';
@@ -9,13 +8,14 @@ import { FLOOD_WATER_LEVEL, floodState } from '../../water/flood.ts';
 import { dayStateState } from '../../weather/day-state.ts';
 import { enterCityState, liftVeil } from '../enter-city.ts';
 import { queryElement, resumeState, urlParams } from '../page-context.ts';
+import type { LoopState } from './frame-loop.ts';
 
 /** точка, вокруг которой строятся первые плитки; возвращает, обычный ли это запуск, без координат в ссылке */
 export function chooseStartCenter() {
   const isUsualStart = !urlParams.get('at');
   if (isUsualStart) {
-    const targetScene = hudState.placeScenes && urlParams.get('n') && findScene(urlParams.get('n'));
-    const startPlace = resumeState
+    const targetScene = hudState.placeScenes && urlParams.get('n') && findScene(urlParams.get('n')!);
+    const startPlace: [name: string, x: number, y: number, ...rest: unknown[]] = resumeState
       ? ['', resumeState.x, resumeState.y]
       : targetScene
         ? ['', targetScene.description.x, targetScene.description.y]
@@ -24,7 +24,7 @@ export function chooseStartCenter() {
     player.y = startPlace[2];
     tileStreamingState.extraStreamCenters = [[startPlace[1], startPlace[2], 1300, 720, 0]];
   } else {
-    const startCoordinates = urlParams.get('at').split(',').map(Number);
+    const startCoordinates = urlParams.get('at')!.split(',').map(Number);
     if (startCoordinates[0] * 0 + startCoordinates[1] * 0 === 0) {
       player.x = startCoordinates[0];
       player.y = startCoordinates[1];
@@ -49,7 +49,7 @@ export function enterStartPlace() {
     }
   } else {
     placementState.playerMode = 'intro';
-    const targetScene = urlParams.get('n') && findScene(urlParams.get('n'));
+    const targetScene = urlParams.get('n') && findScene(urlParams.get('n')!);
     if (targetScene) {
       setTimeout(() => goToPlace(targetScene.description), 50);
     }
@@ -67,7 +67,7 @@ export function enterStartPlace() {
 }
 
 /** вид заставки на месте старта; без заставки сразу открывается город */
-export function showIntroPlace(startSpot) {
+export function showIntroPlace(startSpot: LoopState['startSpot']) {
   if (placementState.playerMode == 'intro') {
     if (resumeState) {
       queryElement('#start').classList.add('re');

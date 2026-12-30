@@ -1,13 +1,14 @@
-// @ts-nocheck
 import { BufferAttribute, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh } from 'three';
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { lampGlintFragment } from '../../../water/shaders.ts';
 import { additiveBlend, freeAfterUpload } from './light-mesh.ts';
 import { waterGlintVertex } from './shaders.ts';
+import type { LightTools } from '../create-night-lights.ts';
+import type { NightLightData } from '../build-night-light-data.ts';
 
 /** отражения фонарей в воде; слабому телефону достаются только 1200 ближайших */
-export function createWaterGlints(built, { createShader, addLightMesh, isWeakGpu }) {
-  let localGlints = null;
+export function createWaterGlints(built: NightLightData, { createShader, addLightMesh, isWeakGpu }: LightTools & { isWeakGpu: false | (() => boolean) }) {
+  let localGlints: Mesh<InstancedBufferGeometry> | null = null;
   let localGlintsCenter = [1000000000, 0];
   const waterCount = built.waterLampIndices.length;
   const positions = new Float32Array(waterCount * 2);
@@ -44,10 +45,10 @@ export function createWaterGlints(built, { createShader, addLightMesh, isWeakGpu
   }
   const refreshLocalGlints = (x: number, y: number) => {
     localGlintsCenter = [x, y];
-    const [positions, attributes, waterCount] = localGlints.userData.glintSources;
-    const geometry = localGlints.geometry;
-    const positionAttr = geometry.attributes.aP;
-    const paramAttr = geometry.attributes.aL;
+    const [positions, attributes, waterCount] = localGlints!.userData.glintSources;
+    const geometry = localGlints!.geometry;
+    const positionAttr = geometry.attributes.aP as BufferAttribute;
+    const paramAttr = geometry.attributes.aL as BufferAttribute;
     let written = 0;
     for (const range of [400, 1300]) {
       for (let i = 0; i < waterCount && written < 1200; i++) {
@@ -67,7 +68,7 @@ export function createWaterGlints(built, { createShader, addLightMesh, isWeakGpu
   };
   const step = (x: number, y: number) => {
     if (localGlints) {
-      const isWeak = isWeakGpu();
+      const isWeak = (isWeakGpu as () => boolean)();
       waterGlints.visible = !isWeak;
       localGlints.visible = isWeak;
       if (isWeak && vectorLength(x - localGlintsCenter[0], y - localGlintsCenter[1]) > 150) {

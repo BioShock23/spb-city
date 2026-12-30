@@ -17,7 +17,7 @@ export const kudrovoDogScene = stargazerScene(
     note: 'Кудрово. Собака вышла погулять на десять минут. Хозяин любуется на звёзды третий час.',
   },
   (stage) => {
-    const gazers = [
+    const gazers = ([
       [
         -1.2,
         0,
@@ -42,7 +42,7 @@ export const kudrovoDogScene = stargazerScene(
           hatc: '#5a5f66',
         },
       ],
-    ].map(([x, z, yaw, poseKey, look]) => [
+    ] as [number, number, number, string, PersonSpec][]).map(([x, z, yaw, poseKey, look]) => [
       stage.man({
         x,
         z,

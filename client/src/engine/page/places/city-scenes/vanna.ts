@@ -83,7 +83,7 @@ export const vannaScene: Scene = {
           for (let i = 0; i < 20; i++) {
             const angle = (i / 20) * 2 * Math.PI;
             const cos = Math.cos(angle);
-            ring.push([Math.sign(cos) * Math.pow(Math.abs(cos), 0.7) * halfLength + (cos > 0, 0), y, Math.sin(angle) * halfWidth]);
+            ring.push([Math.sign(cos) * Math.pow(Math.abs(cos), 0.7) * halfLength + ((cos > 0) as boolean, 0), y, Math.sin(angle) * halfWidth]);
           }
           return ring;
         };

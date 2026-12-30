@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { WebGL3DRenderTarget } from 'three';
 import { cityGraphics } from '../driving/graphics.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { cloudParamsByTimeOfDay } from './sky.ts';
@@ -14,8 +14,110 @@ import { createPrecipitation } from './system/precipitation.ts';
 import { createLightning, lightByFlash } from './system/lightning.ts';
 import { createLensDrops } from './system/lens-drops.ts';
 import { createAerialClouds } from './system/aerial-clouds.ts';
+import type { CitySound } from '../audio/city-sound.ts';
+import type { CreateMaterial, EngineMaterial, MaterialOptions } from '../render/materials.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { GraphicsSettings } from '../ui/graphics-settings.ts';
+import type { Player } from '../player/placement.ts';
+import type { PrecipitationMeshes } from './system/precipitation-meshes.ts';
+import type { Scene, TextureDataType, Vector3, WebGLRenderTarget, WebGLRenderer } from 'three';
+import type { SharedUniforms } from '../render/shared-uniforms.ts';
+import type { Sky } from '../render/time-of-day.ts';
+import type { ThreeLibrary } from '../player/car-cockpit/cockpit-mesh.ts';
+import type { WeatherKind } from './sky.ts';
+import type { WeatherMaterials } from './system/weather-materials.ts';
+import type { CloudUniforms } from './system/cloud-state.ts';
 
 /** погода: облака, дождь, снег, гроза, капли, обновление света */
+export interface WeatherOptions {
+  /** эти шейдеры собрать раньше прочих */
+  first?: (materials: EngineMaterial[]) => void;
+  three: ThreeLibrary;
+  createMaterial: CreateMaterial;
+  sharedUniforms: SharedUniforms;
+  colorBufferType: TextureDataType;
+  renderer: WebGLRenderer;
+  /** нарисовать весь экран материалом; без материала залить чёрным */
+  pass: (material: EngineMaterial | null, target: WebGLRenderTarget | WebGL3DRenderTarget, layer?: number) => void;
+  fullscreenVertex: string;
+  graphicsSettings: GraphicsSettings;
+  qualityLevel: () => number;
+  citySound: CitySound;
+  scene: Scene;
+  waterLevel: () => number;
+  player: Player;
+  say?: unknown;
+  lite?: () => boolean;
+  getBakesLeft?: () => number;
+}
+
+export type WeatherStep = (dt: number, eye: Vector3) => void;
+
+/** облако шейдера на прошлом и новом небе */
+export type DomeCapture = CloudState['domeCaptures']['older'];
+
+type CloudState = ReturnType<typeof createCloudState>;
+
+export interface Weather {
+  car: boolean;
+  now: WeatherKind;
+  cloudHeight: number;
+  /** яркость вспышки молнии, 0..1 */
+  flash: number;
+  bow: number;
+  aurora: number;
+  pour: number;
+  snow: number;
+  /** сколько секунд ещё сохнет после дождя */
+  dry: number;
+  /** сколько секунд ещё видна радуга */
+  bowT?: number;
+  timeOfDay?: string;
+  nextBoltDelay?: number;
+  flashAge?: number;
+  isFlashing?: Flag;
+  /** не ждать плавных переходов */
+  fast?: Flag;
+  isFrozen?: Flag;
+  /** держать вспышку на этой яркости */
+  hold?: number;
+  cloudProximity?: number;
+  lastStepTime?: number;
+  cloudParams: number[];
+  day?: (cloudUniforms: CloudUniforms) => void;
+  redo?: () => void;
+  lite: WeatherStep;
+  init(): void;
+  hot(frames?: number): void;
+  goal(preset: Sky): Sky;
+  set(kind: WeatherKind): void;
+  bolt(azimuthDegrees?: number, distance?: number, strikeX?: number, strikeZ?: number): void;
+  step: WeatherStep;
+  lit?: () => void;
+  show?: (isShown: boolean) => void;
+}
+
+/** чем пользуются части погоды */
+export interface WeatherParts extends CloudState {
+  three: ThreeLibrary;
+  makeMaterial: CreateMaterial;
+  compileFirst: WeatherOptions['first'];
+  uniforms: SharedUniforms;
+  halfFloatType: TextureDataType;
+  pass: WeatherOptions['pass'];
+  fullscreenVertex: string;
+  noDepth: MaterialOptions;
+  settings: GraphicsSettings;
+  qualityLevel: () => number;
+  skyVariant: () => number;
+  scene: Scene;
+  waterLevel: () => number;
+  player: Player;
+  weather: Weather;
+  materials: WeatherMaterials;
+  meshes: PrecipitationMeshes;
+}
+
 export function createWeather({
   first: compileFirst,
   three,
@@ -34,14 +136,14 @@ export function createWeather({
   say,
   lite: isLite = () => false,
   getBakesLeft: skyVariant = () => 0,
-}) {
+}: WeatherOptions): Weather {
   const noDepth = {
     depthTest: false,
     depthWrite: false,
   };
   const state = createCloudState({ three, uniforms });
   const { cloudParams, clouds } = state;
-  const weather = {
+  const weather: Weather = {
     car: false,
     now: 'clear',
     cloudHeight: 1670,
@@ -52,7 +154,7 @@ export function createWeather({
     snow: 0,
     dry: 0,
     cloudParams,
-    lite(dt: number, eye) {
+    lite(dt: number, eye: Vector3) {
       stepLiteClouds(dt, eye);
     },
     init() {
@@ -64,7 +166,7 @@ export function createWeather({
     hot(frames = 2) {
       clouds.urgentFrames = Math.max(clouds.urgentFrames, frames);
     },
-    goal(preset) {
+    goal(preset: Sky) {
       if (preset.win) {
         weather.dry = weather.bowT = 0;
       }
@@ -76,7 +178,7 @@ export function createWeather({
       }
       return skyUnderWeather(preset, weather.now, weather.dry > 0);
     },
-    set(kind: string) {
+    set(kind: WeatherKind) {
       if (kind == weather.now) {
         return;
       }
@@ -88,23 +190,23 @@ export function createWeather({
       weather.dry = wasRainy && (kind == 'clear' || kind == 'cloud') ? 75 : 0;
       weather.bowT = weather.dry && kind == 'clear' ? 70 : 0;
     },
-    bolt(azimuthDegrees, distance = 2600, strikeX, strikeZ: number) {
+    bolt(azimuthDegrees?: number, distance = 2600, strikeX?: number, strikeZ?: number) {
       const azimuth =
         (azimuthDegrees ?? (Math.random() < 0.7 ? player.yaw * 57.3 + (Math.random() - 0.5) * 70 : Math.random() * 360)) / 57.3;
       if (strikeX === undefined) {
         strikeX = player.x + Math.sin(azimuth) * distance;
         strikeZ = -player.y - Math.cos(azimuth) * distance;
       }
-      strikeLightning(strikeX, strikeZ);
+      strikeLightning(strikeX, strikeZ!);
       weather.flashAge = 0;
       weather.isFlashing = 1;
-      uniforms.uBolt.value.x = (strikeX - player.x) / vectorLength(strikeX - player.x, strikeZ + player.y);
-      uniforms.uBolt.value.z = (strikeZ + player.y) / vectorLength(strikeX - player.x, strikeZ + player.y);
+      uniforms.uBolt.value.x = (strikeX - player.x) / vectorLength(strikeX - player.x, strikeZ! + player.y);
+      uniforms.uBolt.value.z = (strikeZ! + player.y) / vectorLength(strikeX - player.x, strikeZ! + player.y);
       if (sounds.thunder) {
-        sounds.thunder(vectorLength(strikeX - player.x, strikeZ + player.y));
+        sounds.thunder(vectorLength(strikeX - player.x, strikeZ! + player.y));
       }
     },
-    step(dt: number, eye) {
+    step(dt: number, eye: Vector3) {
       // No cloud or rain resources on a clear launch. Once weather is selected
       // let the normal system finish transitions and dry the roads.
       if (cityGraphics && !settings.clouds && weather.now === 'clear' && !materials.noise && !meshes.rain) return;
@@ -115,7 +217,7 @@ export function createWeather({
         weather.init();
       }
       stepPrecipitation(dt, eye);
-      if (!materials.noise.userData.ok.isReady || !materials.dome.userData.ok.isReady) {
+      if (!materials.noise!.userData.ok.isReady || !materials.dome!.userData.ok.isReady) {
         return;
       }
       stepVolumeClouds(dt, eye);
@@ -159,6 +261,6 @@ export function createWeather({
   const stepLiteClouds = createLiteClouds({ ...shared, buildPrecipitation, stepPrecipitation });
   const stepVolumeClouds = createVolumeClouds({ ...shared, isBakingNoise: createCloudNoise(shared), updateCloudShadow });
   weather.lit = () => lightByFlash(uniforms, weather.flash);
-  weather.show = (isShown) => showPrecipitation(meshes, isShown);
+  weather.show = (isShown: boolean) => showPrecipitation(meshes, isShown);
   return weather;
 }

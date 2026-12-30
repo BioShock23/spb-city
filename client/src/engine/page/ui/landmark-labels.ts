@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { projectLonLat } from '../../shared/city/grid.ts';
 import { queryElement } from '../boot/page-context.ts';
@@ -13,7 +12,25 @@ export const landmarkLabelsState = {
   areLabelsOn: false,
 };
 
-export let landmarkLabels;
+/** подпись памятника на экране */
+export interface LandmarkLabel {
+  title: string;
+  x: number;
+  y: number;
+  /** радиус самого памятника */
+  r: number;
+  topHeight: number;
+  worldX?: number;
+  worldZ?: number;
+  element?: HTMLElement;
+  on?: number;
+  /** половина ширины подписи */
+  w?: number;
+  smoothRow?: number;
+  distanceText?: string;
+}
+
+export let landmarkLabels: LandmarkLabel[];
 
 export const locateLabels = () => {
   [landmarkLabels[0].x, landmarkLabels[0].y] = projectLonLat(30.1781, 59.98703);
@@ -28,7 +45,7 @@ export function createLabelElements() {
     const tagElement = (label.element = document.createElement('div'));
     tagElement.className = 'tag';
     tagElement.innerHTML = '<b></b><i></i>';
-    tagElement.firstChild.textContent = label.title;
+    tagElement.firstChild!.textContent = label.title;
     queryElement('#tags').append(tagElement);
   }
 }
@@ -36,7 +53,7 @@ export function createLabelElements() {
 let projectedPoint: Vector3;
 
 export function startLandmarkLabels() {
-  landmarkLabels = [
+  landmarkLabels = ([
     ['Лахта Центр', 0, 0, 60],
     ['Петропавловский собор', 37, 1241, 60],
     ['Адмиралтейство', -399, -176, 30],
@@ -62,7 +79,7 @@ export function startLandmarkLabels() {
     ['Академия художеств', -1415, -190, 50],
     ['Мариинский театр', -1081, -1487, 60],
     ['Исаакиевский собор', isaacCenter[0], isaacCenter[1], 30],
-  ].map((labelRow) => ({
+  ] as [title: string, x: number, y: number, radius: number, topHeight?: number][]).map((labelRow) => ({
     title: labelRow[0],
     x: labelRow[1],
     y: labelRow[2],
@@ -91,14 +108,14 @@ export function updateLandmarkLabels() {
   const cameraX = camera.position.x;
   const cameraZ = camera.position.z;
   const isOnColonnade = placementState.playerMode == 'top';
-  const visibleLabels = [];
+  const visibleLabels: [label: LandmarkLabel, screenX: number, screenY: number, distance: number][] = [];
   const viewWidth = innerWidth;
   const viewHeight = innerHeight;
   const menuBottom = queryElement('#me').getBoundingClientRect().bottom;
   for (const label of landmarkLabels) {
-    projectedPoint.set(label.worldX, label.topHeight + 2, label.worldZ).project(camera);
-    const dx = label.worldX - cameraX;
-    const dz = label.worldZ - cameraZ;
+    projectedPoint.set(label.worldX!, label.topHeight + 2, label.worldZ!).project(camera);
+    const dx = label.worldX! - cameraX;
+    const dz = label.worldZ! - cameraZ;
     const distance = vectorLength(dx, dz);
     let isVisible =
       projectedPoint.z < 1 &&
@@ -134,7 +151,7 @@ export function updateLandmarkLabels() {
     if (!isVisible) {
       if (label.on) {
         label.on = 0;
-        label.element.classList.remove('on');
+        label.element!.classList.remove('on');
       }
       continue;
     }
@@ -142,16 +159,16 @@ export function updateLandmarkLabels() {
     if (screenY < menuBottom + 30) {
       if (label.on) {
         label.on = 0;
-        label.element.classList.remove('on');
+        label.element!.classList.remove('on');
       }
       continue;
     }
     visibleLabels.push([label, ((projectedPoint.x + 1) * viewWidth) / 2, screenY, distance]);
   }
-  const placedLabels = [];
+  const placedLabels: number[][] = [];
   visibleLabels.sort((labelA, labelB) => labelA[3] - labelB[3]);
   for (const [label, screenX, screenY, distance] of visibleLabels) {
-    const halfWidth = label.w || (label.w = label.element.firstChild.offsetWidth / 2 + 5);
+    const halfWidth = label.w || (label.w = (label.element!.firstChild as HTMLElement).offsetWidth / 2 + 5);
     let row = 0;
     for (
       ;
@@ -170,7 +187,7 @@ export function updateLandmarkLabels() {
     ) {
       if (label.on) {
         label.on = 0;
-        label.element.classList.remove('on');
+        label.element!.classList.remove('on');
       }
       continue;
     }
@@ -178,17 +195,17 @@ export function updateLandmarkLabels() {
     label.smoothRow = label.smoothRow === undefined || !label.on ? row : lerp(label.smoothRow, row, 0.18);
     if (!label.on) {
       label.on = 1;
-      label.element.classList.add('on');
+      label.element!.classList.add('on');
     }
-    label.element.style.transform = 'translate(' + screenX.toFixed(1) + 'px,' + screenY.toFixed(1) + 'px)';
-    label.element.firstChild.style.marginLeft = (clamp(screenX, halfWidth + 6, viewWidth - halfWidth - 6) - screenX).toFixed(1) + 'px';
-    label.element.firstChild.style.bottom = (12 + label.smoothRow * 32).toFixed(1) + 'px';
-    label.element.lastChild.style.height = (12 + label.smoothRow * 32).toFixed(1) + 'px';
+    label.element!.style.transform = 'translate(' + screenX.toFixed(1) + 'px,' + screenY.toFixed(1) + 'px)';
+    (label.element!.firstChild as HTMLElement).style.marginLeft = (clamp(screenX, halfWidth + 6, viewWidth - halfWidth - 6) - screenX).toFixed(1) + 'px';
+    (label.element!.firstChild as HTMLElement).style.bottom = (12 + label.smoothRow * 32).toFixed(1) + 'px';
+    (label.element!.lastChild as HTMLElement).style.height = (12 + label.smoothRow * 32).toFixed(1) + 'px';
     const distanceText = distance < 950 ? Math.round(distance / 50) * 50 + ' м' : (distance / 1000).toFixed(1).replace('.', ',') + ' км';
     if (label.distanceText != distanceText) {
       label.distanceText = distanceText;
-      label.element.dataset.d = distanceText;
-      label.element.firstChild.textContent = label.title + ', ' + distanceText;
+      label.element!.dataset.d = distanceText;
+      label.element!.firstChild!.textContent = label.title + ', ' + distanceText;
       label.w = 0;
     }
   }

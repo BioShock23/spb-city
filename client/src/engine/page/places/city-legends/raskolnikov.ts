@@ -207,7 +207,7 @@ export const raskolnikovScene: Scene = {
             ),
             {
               ...cowerPose,
-              head: [22 + (loopTime < 3, 0), 8 * Math.sin(loopTime * 1.3), 0],
+              head: [22 + ((loopTime < 3) as boolean, 0), 8 * Math.sin(loopTime * 1.3), 0],
             },
             fear,
           ),

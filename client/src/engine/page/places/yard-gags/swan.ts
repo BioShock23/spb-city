@@ -21,6 +21,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone, Stage } from '../scene-engine/stage.ts';
 
 /** лебедь из автомобильной покрышки на кости */
 const createTireSwan = (stage: Stage, color = '#f3f2ec') =>

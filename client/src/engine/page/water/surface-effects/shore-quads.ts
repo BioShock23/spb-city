@@ -1,6 +1,6 @@
-// @ts-nocheck
 import { BufferAttribute, BufferGeometry } from 'three';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
+import type { Vec2 } from '../../../shared/math/vec3.ts';
 
 /** сторона карты берегов в метрах */
 export const SHORE_SPAN = 1024;
@@ -11,12 +11,14 @@ const SHORE_WIDTH = 16;
 export const SHORE_REACH = SHORE_SPAN / 2 + SHORE_WIDTH;
 
 /** полосы вдоль берегов, из которых рисуется карта с центром в заданной точке */
+export type ShoreQuads = ReturnType<typeof createShoreQuads>;
+
 export function createShoreQuads(centerX: number, centerY: number) {
-  const positions = [];
-  const segmentAttr = [];
-  const kindAttr = [];
-  const indices = [];
-  const addQuad = (kind, corners, segment) => {
+  const positions: number[] = [];
+  const segmentAttr: number[] = [];
+  const kindAttr: number[] = [];
+  const indices: number[] = [];
+  const addQuad = (kind: number[], corners: number[][], segment: number[]) => {
     const baseVertex = positions.length / 3;
     for (const [x, y] of corners) {
       positions.push(x, y, 0);
@@ -25,7 +27,7 @@ export function createShoreQuads(centerX: number, centerY: number) {
     }
     indices.push(baseVertex, baseVertex + 1, baseVertex + 2, baseVertex, baseVertex + 2, baseVertex + 3);
   };
-  const addShoreSegment = (ax: number, ay: number, bx: number, by, kind) => {
+  const addShoreSegment = (ax: number, ay: number, bx: number, by: number, kind: number) => {
     if (
       Math.min(ax, bx) > centerX + SHORE_REACH ||
       Math.max(ax, bx) < centerX - SHORE_REACH ||
@@ -52,7 +54,7 @@ export function createShoreQuads(centerX: number, centerY: number) {
       );
     }
   };
-  const addBoxOutline = ([x, y, cosA, sinA, halfLength, halfWidth]) => {
+  const addBoxOutline = ([x, y, cosA, sinA, halfLength, halfWidth]: number[]) => {
     const corners = [
       [halfLength, halfWidth],
       [halfLength, -halfWidth],
@@ -60,7 +62,7 @@ export function createShoreQuads(centerX: number, centerY: number) {
       [-halfLength, halfWidth],
     ].map(([sx, sy]) => [x + cosA * sx - sinA * sy, y + sinA * sx + cosA * sy]);
     for (let i = 0; i < 4; i++) {
-      addShoreSegment(...corners[i], ...corners[(i + 1) % 4], 0);
+      addShoreSegment(...(corners[i] as Vec2), ...(corners[(i + 1) % 4] as Vec2), 0);
     }
   };
   const buildGeometry = () => {

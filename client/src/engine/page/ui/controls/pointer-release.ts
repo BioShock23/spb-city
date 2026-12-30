@@ -1,14 +1,14 @@
-// @ts-nocheck
 import { placementState } from '../../player/placement.ts';
 import { joystick } from './joystick.ts';
 import { buttonPointers } from './hold-buttons.ts';
 import { findLostPointers } from './lost-pointers.ts';
+import type { PointerControls } from './look-pointers.ts';
 
 const BUTTON_KEY_CODES = ['Space', 'Down', 'Gas', 'Brake', 'Horn'];
 
 /** отпускает джойстик, взгляд и кнопки, когда окно потеряло фокус или касание пропало */
-export function setupPointerRelease({ joystickControl, lookStick, look }) {
-  const touchPointers = new Map();
+export function setupPointerRelease({ joystickControl, lookStick, look }: PointerControls) {
+  const touchPointers = new Map<number, number[]>();
   const releaseAllPointers = () => {
     joystickControl.release();
     lookStick.off();
@@ -45,11 +45,11 @@ export function setupPointerRelease({ joystickControl, lookStick, look }) {
       passive: true,
     },
   );
-  for (const eventName of ['pointerup', 'pointercancel']) {
+  for (const eventName of ['pointerup', 'pointercancel'] as const) {
     addEventListener(eventName, (pointerEvent) => touchPointers.delete(pointerEvent.pointerId), true);
   }
-  let activeTouches = null;
-  let cleanupTimer = 0;
+  let activeTouches: TouchList = null!;
+  let cleanupTimer: number | ReturnType<typeof setTimeout> = 0;
   const dropLostPointers = () => {
     const touchCount: number = activeTouches.length;
     if (touchPointers.size <= touchCount) {
@@ -74,7 +74,7 @@ export function setupPointerRelease({ joystickControl, lookStick, look }) {
       }
     }
   };
-  for (const eventName of ['touchstart', 'touchend', 'touchcancel']) {
+  for (const eventName of ['touchstart', 'touchend', 'touchcancel'] as const) {
     addEventListener(
       eventName,
       (touchEvent) => {

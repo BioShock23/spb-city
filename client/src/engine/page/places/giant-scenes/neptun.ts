@@ -552,7 +552,7 @@ export const neptunScene: Scene = {
           freeHand = lerpPoint(freeHand, scratchHand, Math.max(scratch, sulk * 0));
           bendArm(arms[1], onBody(8.4, 15.6, 0), freeHand, onBody(16.5, 8 + 4 * scratch, 3), [0, 0, 1]);
         }
-        const waveZ = -24 - (1 - waveRise) * 9 + (cycle > 14.2, 0);
+        const waveZ = -24 - (1 - waveRise) * 9 + ((cycle > 14.2) as boolean, 0);
         const unusedSplash = sinceWave > -0.5 && sinceWave < 0.4;
         waveBone.set(
           waveRise > 0.02

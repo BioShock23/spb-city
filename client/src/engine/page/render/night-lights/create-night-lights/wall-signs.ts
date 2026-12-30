@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   BufferAttribute,
   CustomBlending,
@@ -12,9 +11,11 @@ import {
 } from 'three';
 import { hash01 } from '../../../../shared/city/grid.ts';
 import { wallSignFragment, wallSignVertex } from './shaders.ts';
+import type { CreateMaterial } from '../../materials.ts';
+import type { Scene } from 'three';
 
 /** неоновые значки на стенах и лампы под козырьками, до 800 */
-export function createWallSigns({ createShader, scene }) {
+export function createWallSigns({ createShader, scene }: { createShader: CreateMaterial; scene: Scene }) {
   const signGeometry = new InstancedBufferGeometry()
     .setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2))
     .setAttribute('iA', new InstancedBufferAttribute(new Float32Array(4 * 800), 4).setUsage(DynamicDrawUsage))
@@ -41,9 +42,9 @@ export function createWallSigns({ createShader, scene }) {
   signMesh.renderOrder = 2;
   signMesh.visible = false;
   scene.add(signMesh);
-  const setSigns = (signs) => {
-    const signPlace = signGeometry.attributes.iA;
-    const signParams = signGeometry.attributes.iB;
+  const setSigns = (signs: Float32Array[]) => {
+    const signPlace = signGeometry.attributes.iA as BufferAttribute;
+    const signParams = signGeometry.attributes.iB as BufferAttribute;
     let count = 0;
     for (const sign of signs) {
       if (count >= 800) {

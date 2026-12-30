@@ -5,6 +5,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 export const tuchaScene: Scene = {
   id: 'tucha',
@@ -160,7 +161,7 @@ export const tuchaScene: Scene = {
         });
         const unusedCover = 0.6 * (1 - digOut);
         janitor
-          .at(janitorX, stripZ, isShoveling ? -90 : lerp(-90, -10, smoothStepPose(cycle, 8.1, 8.6)), (isBuried && cycle < 13.2, 0))
+          .at(janitorX, stripZ, isShoveling ? -90 : lerp(-90, -10, smoothStepPose(cycle, 8.1, 8.6)), ((isBuried && cycle < 13.2) as boolean, 0))
           .pose(
             isShoveling
               ? makeWalkPose(

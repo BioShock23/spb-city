@@ -1,9 +1,11 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { liteCloudDomeFragment } from '../../shaders/lite.ts';
 import { cloudParamsByTimeOfDay, cloudParamsByWeather } from '../sky.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import { CLOUD_WIND } from './cloud-state.ts';
+import type { EngineMaterial } from '../../render/materials.ts';
+import type { Vector3, WebGLRenderTarget } from 'three';
+import type { WeatherParts, WeatherStep } from '../system.ts';
 
 const LITE_DOME_SIZE = 1024;
 
@@ -28,14 +30,17 @@ export function createLiteClouds({
   meshes,
   buildPrecipitation,
   stepPrecipitation,
+}: WeatherParts & {
+  buildPrecipitation: () => void;
+  stepPrecipitation: WeatherStep;
 }) {
   const liteEye = new three.Vector3();
   let liteSlice = -1;
   let hasLiteDome = 0;
   let liteTime = 0;
   let liteCloudTop = 0;
-  let liteDomeMaterial;
-  let liteTargets;
+  let liteDomeMaterial: EngineMaterial | undefined;
+  let liteTargets: WebGLRenderTarget[];
   let domeBlend = 1;
   let lastCoverage = 0;
   let lastSkyVariant = -1;
@@ -51,7 +56,7 @@ export function createLiteClouds({
       uniforms.uClA.value = uniforms.uClB.value = uniforms.uClS.value = blankTexture;
     }
   };
-  const startDome = (now: number, eye) => {
+  const startDome = (now: number, eye: Vector3) => {
     liteTargets ||= [0, 1].map(
       () =>
         new three.WebGLRenderTarget(LITE_DOME_SIZE, LITE_DOME_SIZE, {
@@ -79,7 +84,7 @@ export function createLiteClouds({
     do {
       target.scissorTest = true;
       target.scissor.set(0, liteSlice * sliceHeight, LITE_DOME_SIZE, sliceHeight);
-      pass(liteDomeMaterial, target);
+      pass(liteDomeMaterial!, target);
     } while (++liteSlice < 16 && (weather.fast || weather.isFrozen));
     if (liteSlice > 15) {
       const isFirst = !hasLiteDome;
@@ -102,7 +107,7 @@ export function createLiteClouds({
       clouds.domeFrames = 0;
     }
   };
-  return (dt: number, eye) => {
+  return (dt: number, eye: Vector3) => {
     const now = performance.now() / 1000;
     if (!liteDomeMaterial) {
       prepare();
@@ -111,10 +116,10 @@ export function createLiteClouds({
       buildPrecipitation();
     }
     stepPrecipitation(dt, eye);
-    if (!liteDomeMaterial.userData.ok.isReady) {
+    if (!liteDomeMaterial!.userData.ok.isReady) {
       return;
     }
-    const goalParams = (weather.now == 'clear' && cloudParamsByTimeOfDay[weather.timeOfDay]?.[0]) || cloudParamsByWeather[weather.now];
+    const goalParams = (weather.now == 'clear' && cloudParamsByTimeOfDay[weather.timeOfDay!]?.[0]) || cloudParamsByWeather[weather.now];
     const ease = 1 - Math.exp(-dt * (weather.fast ? 60 : 1.6));
     for (let i = 0; i < 8; i++) {
       cloudParams[i] = lerp(cloudParams[i], goalParams[i], ease);

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { cityGraphics } from '../driving/graphics.ts';
 import * as THREE from 'three';
 import { skyPresetColorKeys, skyUniformNames, timeOfDayPresets } from '../render/time-of-day.ts';
@@ -22,26 +21,31 @@ import { citySound } from '../player/surroundings.ts';
 import { screenCamera, screenMesh, screenScene } from '../render/post-processing.ts';
 import { fireworkFlash } from '../places/river-festival.ts';
 import { lerp } from '../../shared/math/scalar.ts';
+import type { EngineMaterial } from '../render/materials.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { Sky, TimeOfDay } from '../render/time-of-day.ts';
+import type { Weather } from './system.ts';
+import type { WeatherKind } from './sky.ts';
 
 export const dayStateState = {
-  timeOfDayKey: undefined,
-  targetSky: undefined,
+  timeOfDayKey: undefined! as TimeOfDay,
+  targetSky: undefined! as Sky,
   isRaining: false,
   clockTime: 0,
 };
 
-export let currentSky;
+export let currentSky: Sky;
 
 export function startDayState() {
-  dayStateState.timeOfDayKey = Object.hasOwn(timeOfDayPresets, urlParams.get('t'))
-    ? urlParams.get('t')
+  dayStateState.timeOfDayKey = Object.hasOwn(timeOfDayPresets, urlParams.get('t')!)
+    ? (urlParams.get('t') as TimeOfDay)
     : resumeState && Object.hasOwn(timeOfDayPresets, resumeState.t)
-      ? resumeState.t
+      ? (resumeState.t as TimeOfDay)
       : cityGraphics ? 'day' : 'dusk';
   currentSky = structuredClone(timeOfDayPresets[dayStateState.timeOfDayKey]);
   dayStateState.targetSky = timeOfDayPresets[dayStateState.timeOfDayKey];
   for (const presetKey in timeOfDayPresets) {
-    timeOfDayPresets[presetKey].autumn ??= 0;
+    (timeOfDayPresets[presetKey as TimeOfDay] as Sky).autumn ??= 0;
   }
   currentSky.autumn ??= 0;
 }
@@ -81,16 +85,16 @@ export function stepSky(dt: number) {
     if (field == 'title') {
       continue;
     }
-    const currentValue = currentSky[field];
+    const currentValue = currentSky[field as 'sun' | 'fog'];
     if (typeof currentValue == 'object') {
-      const goalValue = goal[field];
+      const goalValue = goal[field as 'sun'];
       for (let i = 0; i < currentValue.length; i++) {
         currentValue[i] += (goalValue[i] - currentValue[i]) * mixPart;
       }
     } else if (field == 'azimuthDegrees') {
       currentSky.azimuthDegrees = lerp(currentSky.azimuthDegrees, goal.azimuthDegrees, mixPart);
     } else {
-      currentSky[field] = lerp(currentSky[field], goal[field], mixPart);
+      currentSky[field as 'fog'] = lerp(currentSky[field as 'fog'], goal[field as 'fog'], mixPart);
     }
   }
   if (Math.abs(currentSky.win - goal.win) < 0.01) {
@@ -99,9 +103,9 @@ export function stepSky(dt: number) {
   applySky();
 }
 
-export let weather;
+export let weather: Weather;
 
-export function setTimeOfDay(timeKey) {
+export function setTimeOfDay(timeKey: TimeOfDay) {
   dayStateState.timeOfDayKey = timeKey;
   const currentWeather = weather.now;
   if (
@@ -122,9 +126,9 @@ export function setTimeOfDay(timeKey) {
 
 export function startWeather() {
   weather = createWeather({
-    first: (weatherMeshes) => {
+    first: (weatherMeshes: EngineMaterial[]) => {
       const queuedTickets = weatherMeshes
-        .map((mesh) => mesh.userData.ok)
+        .map((mesh: EngineMaterial) => mesh.userData.ok)
         .filter((ticket) => pendingTickets.includes(ticket) || sequentialTickets.includes(ticket));
       for (const ticket of queuedTickets) {
         ticket.want(4);
@@ -161,7 +165,7 @@ export function startWeather() {
 }
 
 /** меняет погоду и при нужде сезон */
-export function setWeather(weatherKind: string, isInstant?) {
+export function setWeather(weatherKind: WeatherKind, isInstant?: Flag) {
   if (weatherSkyModifiers[weatherKind]) {
     if ((weatherKind == 'rain' || weatherKind == 'storm') && timeOfDayPresets[dayStateState.timeOfDayKey].win) {
       dayStateState.timeOfDayKey = timeOfDayPresets[dayStateState.timeOfDayKey].night > 0.9 ? 'night' : 'dusk';
@@ -183,7 +187,7 @@ export function setWeather(weatherKind: string, isInstant?) {
   }
 }
 
-export function setRain(shouldRain?) {
+export function setRain(shouldRain?: boolean) {
   shouldRain = shouldRain ?? !dayStateState.isRaining;
   if (shouldRain != dayStateState.isRaining) {
     setWeather(shouldRain ? 'rain' : 'clear');
@@ -192,8 +196,8 @@ export function setRain(shouldRain?) {
 
 export const snapSky = () => {
   for (const field in dayStateState.targetSky) {
-    currentSky[field] = Array.isArray(dayStateState.targetSky[field])
-      ? dayStateState.targetSky[field].slice()
-      : dayStateState.targetSky[field];
+    currentSky[field as 'sun'] = Array.isArray(dayStateState.targetSky[field as 'sun'])
+      ? dayStateState.targetSky[field as 'sun'].slice()
+      : dayStateState.targetSky[field as 'sun'];
   }
 };

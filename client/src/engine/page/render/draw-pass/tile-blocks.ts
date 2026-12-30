@@ -1,10 +1,11 @@
-// @ts-nocheck
 import { isBoxVisible } from './view-frustum.ts';
+import type { BatchState } from '../draw-batching/batch-state.ts';
+import type { EngineGeometry } from '../draw-batching.ts';
 
 const blockBox = [0, 0, 0, 0];
 
 /** оставляет видимые блоки плитки, сливая соседние куски */
-export const cullBlocks = (meshInfo, geometry) => {
+export const cullBlocks = (meshInfo: BatchState, geometry: EngineGeometry) => {
   const groups = geometry.groups;
   let groupCount = 0;
   let visibleBlocks = 0;
@@ -22,8 +23,8 @@ export const cullBlocks = (meshInfo, geometry) => {
   for (let detailLayer = 0; detailLayer < 2; detailLayer++) {
     for (let blockIndex = 0; blockIndex < 16; blockIndex++) {
       if (meshInfo.blockDetails[blockIndex] > detailLayer && (visibleBlocks >> blockIndex) & 1) {
-        const rangeStart = meshInfo.blockStarts[detailLayer * 17 + blockIndex];
-        const rangeEnd = meshInfo.blockStarts[detailLayer * 17 + blockIndex + 1];
+        const rangeStart = meshInfo.blockStarts![detailLayer * 17 + blockIndex];
+        const rangeEnd = meshInfo.blockStarts![detailLayer * 17 + blockIndex + 1];
         if (rangeEnd == rangeStart) {
           continue;
         }

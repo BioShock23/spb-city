@@ -5,6 +5,9 @@ import { DEGREE, addSignPanel, addSphereShape, addTubePath, createThoughtSign, l
 import { runPose } from './police-scenes/kit.ts';
 import { clampUnit, lerp, wrapDegrees } from '../../shared/math/scalar.ts';
 import type { Scene } from './scene-engine.ts';
+import type { PosedPerson } from '../people/figure.ts';
+import type { PropShape } from '../../shared/geometry/prop-shape.ts';
+import type { Stage } from './scene-engine/stage.ts';
 
 const DUMSKAYA_ANGLE = 31.6 * DEGREE;
 
@@ -514,7 +517,7 @@ const barGiftPainters = {
 };
 
 /** таблица баров: место, название, цвета, подарок, реплики */
-const dumskayaBars = [
+const dumskayaBars: [number, number, string, string, string, string, string, string][] = [
   [
     -50,
     DUMSKAYA_YAW,

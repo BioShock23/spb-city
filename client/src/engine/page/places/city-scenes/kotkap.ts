@@ -327,7 +327,7 @@ export const kotkapScene: Scene = {
           y: cannonHop * 0.6,
           roll: sinceShot > 0 ? 9 * Math.exp(-sinceShot * 3) * Math.cos(sinceShot * 13) : 0,
         });
-        const pawRaise = time > 4.6 && time < shotTime + 0.15 ? smoothStepPose(time, 4.6, 5.2) : (time < shotTime + 0.15, 0);
+        const pawRaise = time > 4.6 && time < shotTime + 0.15 ? smoothStepPose(time, 4.6, 5.2) : ((time < shotTime + 0.15) as boolean, 0);
         const pawDrop = sinceShot > 0 ? 1 - Math.min(1, sinceShot * 7) : 1;
         const sabreAngle = lerp(20, -28, pawRaise * pawDrop);
         captainCat.set(

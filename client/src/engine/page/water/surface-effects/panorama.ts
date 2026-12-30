@@ -1,15 +1,22 @@
-// @ts-nocheck
 import { PerspectiveCamera } from 'three';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { applyObliqueClipPlane, clipState } from '../../render/reflection.ts';
 import { sea } from '../waves.ts';
+import type { CreateColorTarget } from '../surface-effects.ts';
+import type { PassCamera } from '../../render/draw-pass.ts';
+import type { Player } from '../../player/placement.ts';
+import type { RawShaderMaterial, Vector3, WebGLRenderTarget, WebGLRenderer } from 'three';
+import type { ScreenPass } from '../../render/exposure.ts';
+import type { SharedUniforms } from '../../render/shared-uniforms.ts';
+import type { Sky } from '../../render/time-of-day.ts';
+import type { WaterUniforms } from './water-uniforms.ts';
 
 const FACE_WIDTH = 512;
 const FACE_HEIGHT = 256;
 const HORIZON_OFFSET = -0.015;
 
 /** при смене этой строки освещение изменилось и отражения пора перерисовать */
-const lightKeyOf = (conditions) =>
+const lightKeyOf = (conditions: Sky) =>
   [
     (conditions.sun[0] * 4) | 0,
     (conditions.horizon[0] * 24) | 0,
@@ -20,6 +27,23 @@ const lightKeyOf = (conditions) =>
   ].join();
 
 /** панорама отражений: четыре стороны света, за раз обновляется одна, самая устаревшая */
+interface PanoramaParts {
+  isMobile: boolean;
+  useObliqueClip: boolean;
+  getPanoInterval: () => number;
+  renderer: WebGLRenderer;
+  globalUniforms: SharedUniforms;
+  uniforms: WaterUniforms;
+  makeTarget: CreateColorTarget;
+  runPass: ScreenPass;
+  blurMaterial: RawShaderMaterial;
+  player: Player;
+  isWater: (x: number, y: number) => boolean;
+}
+
+/** рисует сцену этой камерой; true, если часть шейдеров ещё не готова */
+type RenderScene = (pass: string, camera: PassCamera) => unknown;
+
 export function createWaterPanorama({
   isMobile,
   useObliqueClip,
@@ -32,9 +56,9 @@ export function createWaterPanorama({
   blurMaterial,
   player,
   isWater,
-}) {
-  let panoTarget = null;
-  let panoBlurTarget = null;
+}: PanoramaParts) {
+  let panoTarget: WebGLRenderTarget | null = null;
+  let panoBlurTarget: WebGLRenderTarget | null = null;
   let isWaterNearby = false;
   let waterCheckCountdown = 0;
   let lastPanoTime = 0;
@@ -67,7 +91,7 @@ export function createWaterPanorama({
     }
   };
   /** номер самой устаревшей стороны или -1, её оценка остаётся в stalestScore */
-  const findStalestFace = (cameraPos, waterLevel: number, now: number, lightKey: string) => {
+  const findStalestFace = (cameraPos: Vector3, waterLevel: number, now: number, lightKey: string) => {
     const heightAboveWater = cameraPos.y - waterLevel;
     let stalestFace = -1;
     stalestScore = 1;
@@ -96,7 +120,7 @@ export function createWaterPanorama({
     }
     return stalestFace;
   };
-  const aimMirrorCamera = (cameraPos, mirrorY: number, faceYaw: number, topSlope: number, viewHeight: number) => {
+  const aimMirrorCamera = (cameraPos: Vector3, mirrorY: number, faceYaw: number, topSlope: number, viewHeight: number) => {
     mirrorCamera.position.set(cameraPos.x, mirrorY, cameraPos.z);
     mirrorCamera.rotation.set(0, -faceYaw, 0);
     mirrorCamera.updateMatrix();
@@ -107,7 +131,7 @@ export function createWaterPanorama({
     mirrorCamera.projectionMatrixInverse.copy(mirrorCamera.projectionMatrix).invert();
     mirrorCamera.fov = (Math.atan((0.005 * viewHeight) / 1.2) * 360) / Math.PI;
   };
-  const drawFace = (faceIndex: number, cameraPos, waterLevel: number, renderScene) => {
+  const drawFace = (faceIndex: number, cameraPos: Vector3, waterLevel: number, renderScene: RenderScene) => {
     globalUniforms.uVP.value.multiplyMatrices(mirrorCamera.projectionMatrix, mirrorCamera.matrixWorldInverse);
     globalUniforms.uIVP.value.copy(globalUniforms.uVP.value).invert();
     globalUniforms.uCam.value.copy(mirrorCamera.position);
@@ -117,9 +141,9 @@ export function createWaterPanorama({
     }
     const previousFast = globalUniforms.uFast.value;
     globalUniforms.uFast.value = 1;
-    panoTarget.viewport.set(faceIndex * FACE_WIDTH, 0, FACE_WIDTH, FACE_HEIGHT);
-    panoTarget.scissor.set(faceIndex * FACE_WIDTH, 0, FACE_WIDTH, FACE_HEIGHT);
-    panoTarget.scissorTest = true;
+    panoTarget!.viewport.set(faceIndex * FACE_WIDTH, 0, FACE_WIDTH, FACE_HEIGHT);
+    panoTarget!.scissor.set(faceIndex * FACE_WIDTH, 0, FACE_WIDTH, FACE_HEIGHT);
+    panoTarget!.scissorTest = true;
     renderer.setRenderTarget(panoTarget);
     renderer.setClearColor(16777215, 1);
     renderer.clear();
@@ -130,11 +154,11 @@ export function createWaterPanorama({
     globalUniforms.uClip.value = 0;
     clipState.on = 0;
     globalUniforms.uCam.value.copy(cameraPos);
-    blurMaterial.uniforms.tA.value = panoTarget.texture;
+    blurMaterial.uniforms.tA.value = panoTarget!.texture;
     blurMaterial.uniforms.uS.value = 0.13;
     runPass(blurMaterial, panoBlurTarget);
   };
-  const refreshFace = (faceIndex: number, cameraPos, waterLevel: number, renderScene, now: number, viewHeight: number, lightKey: string) => {
+  const refreshFace = (faceIndex: number, cameraPos: Vector3, waterLevel: number, renderScene: RenderScene, now: number, viewHeight: number, lightKey: string) => {
     const heightAboveWater = cameraPos.y - waterLevel;
     lastPanoTime = now;
     panoTarget ??= makeTarget(FACE_WIDTH * 4, FACE_HEIGHT, {
@@ -153,7 +177,7 @@ export function createWaterPanorama({
     aimMirrorCamera(cameraPos, mirrorY, faceYaw, face.topSlope, viewHeight);
     drawFace(faceIndex, cameraPos, waterLevel, renderScene);
   };
-  function updatePanorama(cameraPos, waterLevel: number, renderScene, now: number, viewHeight: number, conditions) {
+  function updatePanorama(cameraPos: Vector3, waterLevel: number, renderScene: RenderScene, now: number, viewHeight: number, conditions: Sky) {
     const heightAboveWater = cameraPos.y - waterLevel;
     checkWaterNearby();
     const isActive = isWaterNearby && heightAboveWater < 95;
@@ -175,8 +199,8 @@ export function createWaterPanorama({
       uniforms.uPn.value[i].set(face.x, face.y, face.z, face.topSlope);
     }
     if (panoTarget) {
-      uniforms.uRefl.value = panoTarget.texture;
-      uniforms.uReB.value = panoBlurTarget.texture;
+      uniforms.uRefl.value = panoTarget!.texture;
+      uniforms.uReB.value = panoBlurTarget!.texture;
     }
   }
   return updatePanorama;

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   BufferAttribute,
   BufferGeometry,
@@ -12,8 +11,10 @@ import {
 } from 'three';
 import { additiveBlend, uniformOf } from './light-mesh.ts';
 import { lampBeamFragment, lampBeamVertex, lightDotFragment, streetLampVertex } from './shaders.ts';
+import type { LightTools } from '../create-night-lights.ts';
+import type { Uniform } from '../../shared-uniforms.ts';
 
-const createNearPoints = ({ createShader, addLightMesh }) => {
+const createNearPoints = ({ createShader, addLightMesh }: LightTools) => {
   const nearGeometry = new BufferGeometry()
     .setAttribute('aP', new BufferAttribute(new Float32Array(2 * 3000), 2).setUsage(DynamicDrawUsage))
     .setAttribute('aL', new BufferAttribute(new Uint8Array(4 * 3000), 4, true).setUsage(DynamicDrawUsage));
@@ -34,7 +35,7 @@ const createNearPoints = ({ createShader, addLightMesh }) => {
 };
 
 /** конусы света под фонарями */
-const createLampBeams = ({ createShader, addLightMesh }) => {
+const createLampBeams = ({ createShader, addLightMesh }: LightTools) => {
   const beamGeometry = new InstancedBufferGeometry()
     .setAttribute('position', new BufferAttribute(new Float32Array([-1, 0, 1, 0, 1, 1, -1, 1]), 2))
     .setAttribute('aL4', new InstancedBufferAttribute(new Float32Array(1600), 4).setUsage(DynamicDrawUsage));
@@ -58,10 +59,10 @@ const createLampBeams = ({ createShader, addLightMesh }) => {
 };
 
 /** фонари рядом с игроком: до 3000 точек, у 400 ближайших виден луч */
-export function createNearLamps({ createShader, addLightMesh, nearRange }) {
+export function createNearLamps({ createShader, addLightMesh, nearRange }: LightTools & { nearRange: Uniform<Vector4> }) {
   const nearLampPoints = createNearPoints({ createShader, addLightMesh });
   const lampBeams = createLampBeams({ createShader, addLightMesh });
-  const place = (lamps: number[], lampCount: number, x: number, y: number, radius: number) => {
+  const place = (lamps: Float32Array, lampCount: number, x: number, y: number, radius: number) => {
     const nearCount = Math.min(lampCount, 3000);
     const attributes = nearLampPoints.geometry.attributes;
     const positions = attributes.aP.array;

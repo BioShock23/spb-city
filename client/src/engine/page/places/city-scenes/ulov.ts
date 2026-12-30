@@ -28,6 +28,7 @@ import { namedPoses } from '../../people/pose-library.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, fract, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
 
 const WATER_BLUE = linearColor('#5b8fa6', 0.1);
 
@@ -356,7 +357,7 @@ export const ulovScene: Scene = {
                 x: catchX,
                 y: catchY,
                 z: catchZ,
-                roll: catchRoll + (haulProgress < 1, 0),
+                roll: catchRoll + ((haulProgress < 1) as boolean, 0),
               }
             : HIDDEN_PLACE,
         );

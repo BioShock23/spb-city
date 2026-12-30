@@ -1,9 +1,11 @@
-// @ts-nocheck
 import { gs } from '../../ui/graphics-settings.ts';
+import type { GradeSettings } from '../render-frame/main-pass.ts';
+import type { PostParts } from '../post-pipeline.ts';
+import type { Texture } from 'three';
 
 /** свечение ярких мест и лучи звёздочек вокруг огней */
-export function createBloomPass({ frame, targets, effects, programs, isCompiled, drawPass, drawFresh, createTarget, hdrFormat }) {
-  const drawSimpleBloom = (colorTexture, frameParams, cheapBloom: number) => {
+export function createBloomPass({ frame, targets, effects, programs, isCompiled, drawPass, drawFresh, createTarget, hdrFormat }: PostParts) {
+  const drawSimpleBloom = (colorTexture: Texture, frameParams: GradeSettings, cheapBloom: number) => {
     let bloomMaterial = programs.bloomDownsample(1, cheapBloom);
     let bloomParams = bloomMaterial.uniforms;
     bloomParams.tA.value = colorTexture;
@@ -21,7 +23,7 @@ export function createBloomPass({ frame, targets, effects, programs, isCompiled,
     bloomParams.uD.value.set(1 / targets.bloom[1].width, 1 / targets.bloom[1].height);
     drawFresh(bloomMaterial, targets.bloom[2]);
   };
-  const drawWideBloom = (colorTexture, frameParams) => {
+  const drawWideBloom = (colorTexture: Texture, frameParams: GradeSettings) => {
     const firstLevel = frame.qualityTier ? 0 : 1;
     let source = colorTexture;
     let sourceWidth = frame.outputWidth;
@@ -56,7 +58,7 @@ export function createBloomPass({ frame, targets, effects, programs, isCompiled,
       drawPass(upsample, targets.bloom[upLevel - 1]);
     }
   };
-  return (colorTexture, frameParams) => {
+  return (colorTexture: Texture, frameParams: GradeSettings) => {
     const cheapBloom = frame.qualityTier ? 0 : 1;
     effects.useBloom =
       gs.bloom > 0 &&

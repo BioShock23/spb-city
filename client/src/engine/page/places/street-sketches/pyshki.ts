@@ -33,7 +33,7 @@ export const pyshkiScene: Scene = {
   note: 'Пышечная, с 1958 года. В чёрном сюда не ходят: сахарная пудра всё равно выиграет.',
   build(stage) {
     const powderColor = [0.92, 0.9, 0.86, 0];
-    const looks = [
+    const looks: [string, number, string][] = [
       ['#8a2438', 1, 'cap'],
       ['#1d3a5c', 0, 'beanie'],
       ['#141519', 0, 'none'],

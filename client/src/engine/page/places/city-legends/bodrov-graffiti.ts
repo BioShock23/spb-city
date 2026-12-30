@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { BELOW_GROUND, paintDots, paintShape, poseWithHands } from '../scene-kit.ts';
 import { handPoses } from '../scene-kit/hand-poses.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';

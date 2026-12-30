@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { hooks } from '../../../../game.ts';
 import { timeOfDayPresets } from '../../render/time-of-day.ts';
 import { queryElement } from '../../boot/page-context.ts';
@@ -18,6 +17,7 @@ import { enterMetro, metroModeState } from '../../player/metro-mode.ts';
 import { toggleCityMap } from '../city-map.ts';
 import { actionOfKey } from './actions.ts';
 import { toggleFireworks } from '../../places/river-festival.ts';
+import type { TimeOfDay } from '../../render/time-of-day.ts';
 
 /** клавиши смены режима: машина, полёт, пешком, катер, крыши */
 const pressModeHotkey = (keyCode: string) => {
@@ -50,7 +50,7 @@ const pressCityHotkey = (keyCode: string) => {
   }
   if (keyCode == 'KeyT') {
     const timeKeys = Object.keys(timeOfDayPresets);
-    setTimeOfDay(timeKeys[(timeKeys.indexOf(dayStateState.timeOfDayKey) + 1) % timeKeys.length]);
+    setTimeOfDay(timeKeys[(timeKeys.indexOf(dayStateState.timeOfDayKey) + 1) % timeKeys.length] as TimeOfDay);
     showToast(dayStateState.targetSky.title);
   }
   if (keyCode == 'KeyN') {
@@ -80,12 +80,12 @@ const pressCityHotkey = (keyCode: string) => {
     toggleHud();
   }
   if (keyCode == 'KeyO') {
-    qualityLevelState.graphicsPanel.open();
+    qualityLevelState.graphicsPanel!.open();
   }
 };
 
 /** клавиши действий на месте, true: нажатие потрачено и клавиша зажатой не считается */
-const pressActionHotkey = (keyEvent: KeyboardEvent, searchInput) => {
+const pressActionHotkey = (keyEvent: KeyboardEvent, searchInput: HTMLInputElement) => {
   const keyCode = keyEvent.code;
   if (placementState.playerMode == 'car') {
     if (keyCode == 'KeyQ' || keyCode == 'KeyE') {
@@ -128,7 +128,7 @@ const pressActionHotkey = (keyEvent: KeyboardEvent, searchInput) => {
 };
 
 /** выполняет действие клавиши, true: нажатие потрачено и клавиша зажатой не считается */
-export function pressHotkey(keyEvent: KeyboardEvent, searchInput) {
+export function pressHotkey(keyEvent: KeyboardEvent, searchInput: HTMLInputElement) {
   const action = actionOfKey(keyEvent.code, placementState.playerMode);
   if (action && !hooks.allows(action, placementState.playerMode)) {
     return false;

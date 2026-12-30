@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { crowdFragment, crowdVertex } from '../../people/crowd/create-crowd.ts';
 import { treeFragment, treeImpostorFragment, treeImpostorVertex, treeVertex } from '../../props/trees.ts';
 import { LITE_DEFINE, WET_GROUND_DEFINE, liteDecalShader, liteFragments } from '../../render/materials.ts';
@@ -19,6 +18,7 @@ import { skyFragmentExport, skyVertex } from '../../shaders/screen-quad.ts';
 import { wallFragment, wallVertex } from '../../shaders/wall.ts';
 import { carFragment, carVertex } from '../../traffic/car-rendering.ts';
 import { waterFragment, waterVertex } from '../../water/shaders.ts';
+import type { ShaderGroup } from '../../render/shader-queue.ts';
 
 export const DEPTH_DEFINE = '#define DEPTH\n';
 export const LANDMARK_DEFINE = '#define LM\n';
@@ -36,7 +36,7 @@ export function requestSequentialShaders() {
     [genericVertex, liteGenericFragment, LANDMARK_DEFINE, 8.6],
     [genericVertex, liteGenericFragment, '', 8.6],
     [instancedVertex, liteInstancedFragment, '', 8.5],
-    [treeVertex, liteFragments.get(treeFragment), '', 8.4],
+    [treeVertex, (liteFragments as Map<string, string>).get(treeFragment)!, '', 8.4],
     [crowdVertex, litePeopleFragment, '', 8.3],
     [carVertex, liteVehicleFragment, '', 8.2],
     [genericVertex, liteDecalShader, DECAL_DEFINE, 3.96],
@@ -58,15 +58,17 @@ export function requestSequentialShaders() {
     [crowdVertex, crowdFragment, DEPTH_DEFINE, 3.1],
     [carVertex, carFragment, LITE_DEFINE, 3],
     [carVertex, carFragment, LITE_DEFINE + DEPTH_DEFINE, 2.9],
-  ]) {
+  ] as ShaderSpec[]) {
     requestShader(vertexShader, fragmentShader, defines).want(priority);
   }
   pumpSequentialQueue();
 }
 
 /** заявка на набор шейдеров; группа показывается на экране только целиком */
-function requestShaderBatch(shaderSpecs, isGroup?) {
-  const shaderGroup = isGroup && {
+type ShaderSpec = [vertexShader: string, fragmentShader: string, defines: string, priority: number, withDepth?: number];
+
+function requestShaderBatch(shaderSpecs: ShaderSpec[], isGroup?: number) {
+  const shaderGroup: ShaderGroup | 0 | undefined = isGroup && {
     pendingCount: 0,
     revealStartedAt: 0,
     tickets: [],
@@ -133,10 +135,10 @@ export function requestLiteShaders() {
     [genericVertex, basicDecalFragment, DECAL_DEFINE],
     [carVertex, liteVehicleFragment, ''],
     [crowdVertex, litePeopleFragment, ''],
-    [treeVertex, liteFragments.get(treeFragment), ''],
+    [treeVertex, (liteFragments as Map<string, string>).get(treeFragment)!, ''],
     [waterVertex, liteWaterFragment, ''],
     [instancedVertex, liteInstancedFragment, ''],
-  ]) {
+  ] as [string, string, string][]) {
     requestShader(vertexShader, fragmentShader, defines).want(4);
   }
   requestShader(farCityVertex, farGroundFragment, '').want(3.5);
@@ -157,7 +159,7 @@ export function requestFullShaders() {
     [wallVertex, wallFragment, LITE_DEFINE + DEPTH_DEFINE, 2.95],
     [genericVertex, genericFragment, DEPTH_DEFINE, 2.94],
     [genericVertex, genericFragment, WET_GROUND_DEFINE + DEPTH_DEFINE, 2.93],
-  ]) {
+  ] as ShaderSpec[]) {
     requestShader(vertexShader, fragmentShader, defines).want(priority);
   }
   for (const [vertexShader, fragmentShader, defines, priority, withDepth] of [
@@ -167,7 +169,7 @@ export function requestFullShaders() {
     [carVertex, carFragment, LITE_DEFINE, 2.6, 1],
     [treeVertex, treeFragment, BAKE_DEFINE, 2.6],
     [treeImpostorVertex, treeImpostorFragment, '', 2.5, 1],
-  ]) {
+  ] as ShaderSpec[]) {
     requestShader(vertexShader, fragmentShader, defines).want(priority);
     if (withDepth) {
       requestShader(vertexShader, fragmentShader, defines + DEPTH_DEFINE).want(priority);

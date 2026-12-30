@@ -1,15 +1,16 @@
-// @ts-nocheck
 import { BufferAttribute, BufferGeometry, Points, Vector3 } from 'three';
 import { additiveBlend } from './light-mesh.ts';
 import { lightDotFragment, towerLightVertex } from './shaders.ts';
+import type { LightTools } from '../create-night-lights.ts';
+import type { Matrix4 } from 'three';
 
 const createLightList = () => {
-  const positions = [];
-  const attributes = [];
+  const positions: number[] = [];
+  const attributes: number[] = [];
   return {
     positions,
     attributes,
-    b: (x, y: number, height, kind, phase = 0.5, size = 0.4) => {
+    b: (x: number, y: number, height: number, kind: number, phase = 0.5, size = 0.4) => {
       positions.push(x, height, -y);
       attributes.push(kind, phase * 255, (size * 255) / 2, 0);
     },
@@ -17,7 +18,19 @@ const createLightList = () => {
 };
 
 /** огни Лахта-центра: светящиеся рёбра и красные заградительные */
-const addLakhtaLights = (addLight, [towerX, towerY, towerAngle]) => {
+type AddLight = ReturnType<typeof createLightList>['b'];
+
+/** крыло разводного моста: его матрица, петля и половины сторон вдоль и поперёк */
+export type LeafEdges = [leafMatrix: Matrix4, hinge: number[], alongAxis: number[], acrossAxis: number[]];
+
+/** Высокие места, на которых горят красные огни. */
+export interface TowerLandmarks {
+  tower: number[];
+  tips: number[][];
+  leaf: LeafEdges[];
+}
+
+const addLakhtaLights = (addLight: AddLight, [towerX, towerY, towerAngle]: number[]) => {
   const cos = Math.cos((towerAngle * Math.PI) / 180);
   const sin = Math.sin((towerAngle * Math.PI) / 180);
   const towerRadius = (height: number) => {
@@ -44,7 +57,7 @@ const addLakhtaLights = (addLight, [towerX, towerY, towerAngle]) => {
 };
 
 /** огни телебашни */
-const addTvTowerLights = (addLight) => {
+const addTvTowerLights = (addLight: AddLight) => {
   for (const height of [62, 121, 180, 238, 275, 310]) {
     for (let i = 0; i < 6; i++) {
       const radius = height < 180 ? 30 * Math.pow(1 - height / 205, 1.25) + 2.8 : height < 240 ? 3.6 : 0.7;
@@ -70,9 +83,9 @@ const addTvTowerLights = (addLight) => {
 };
 
 /** огни по краям разводных крыльев мостов: вместе с матрицей крыла, чтобы двигаться за ним */
-const addBridgeLeafLights = (addLight, leaves) => {
-  const leafLights = [];
-  leaves.forEach(([leafMatrix, base, alongAxis, acrossAxis, unused]) => {
+const addBridgeLeafLights = (addLight: AddLight, leaves: LeafEdges[]) => {
+  const leafLights: [matrix: Matrix4, x: number, y: number, z: number][] = [];
+  leaves.forEach(([leafMatrix, base, alongAxis, acrossAxis, unused]: [...LeafEdges, unused?: undefined]) => {
     for (let t = 0; t <= 1; t += 1 / 16) {
       for (const side of [1, -1]) {
         leafLights.push([
@@ -98,7 +111,7 @@ const addBridgeLeafLights = (addLight, leaves) => {
 };
 
 /** огни башен, шпилей и мостов; возвращает функцию, которая двигает огни за крыльями */
-export function createTowerLights(landmarks, { createShader, addLightMesh }) {
+export function createTowerLights(landmarks: TowerLandmarks, { createShader, addLightMesh }: LightTools) {
   const { positions, attributes, b: addLight } = createLightList();
   addLakhtaLights(addLight, landmarks.tower);
   addTvTowerLights(addLight);
@@ -111,7 +124,7 @@ export function createTowerLights(landmarks, { createShader, addLightMesh }) {
   towerGeometry.setDrawRange(0, positions.length / 3);
   addLightMesh(new Points(towerGeometry, createShader(towerLightVertex, lightDotFragment, {}, additiveBlend)));
   const point = new Vector3();
-  const towerPositions = towerGeometry.attributes.aP;
+  const towerPositions = towerGeometry.attributes.aP as BufferAttribute;
   return () => {
     leafLights.forEach(([matrix, x, y, z], i) => {
       point.set(x, y, z).applyMatrix4(matrix);

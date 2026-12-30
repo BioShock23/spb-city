@@ -15,6 +15,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clamp01, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 export const morzhScene: Scene = {
   id: 'morzh',
@@ -382,7 +383,7 @@ export const morzhScene: Scene = {
         for (const [cueAt, cueKey] of [
           [4.3, 'z'],
           [12.4, 'r'],
-        ]) {
+        ] as [number, string][]) {
           cue(time < 0 || cycleTime < 0.1 ? -1 : cycleTime, cueKey, cueAt, () =>
             playSceneSound(stage, (sound) => (cueKey == 'z' ? sound.sub1('chime') : sound.bump(0.4))),
           );

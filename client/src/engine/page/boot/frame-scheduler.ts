@@ -1,9 +1,17 @@
-// @ts-nocheck
+import type { Flag } from '../../shared/math/scalar.ts';
+
 /** прореживает обновления систем и тяжёлые задачи под нагрузкой */
-export function createUpdateScheduler(isAdaptive, isHeavyScene = () => false, isThrottled = () => false) {
-  const pendingTime = {};
-  const isStale = {};
-  const phases = {
+export type UpdateScheduler = ReturnType<typeof createUpdateScheduler>;
+export type GeneratorQueue = ReturnType<typeof createGeneratorQueue>;
+
+export function createUpdateScheduler(
+  isAdaptive: () => boolean,
+  isHeavyScene: () => boolean = () => false,
+  isThrottled: () => boolean = () => false,
+) {
+  const pendingTime: Record<string, number> = {};
+  const isStale: Record<string, Flag> = {};
+  const phases: Record<string, number[]> = {
     people: [0, 0, 0],
     cars: [1, 1, 1],
     scenes: [1, 2, 2],
@@ -11,13 +19,13 @@ export function createUpdateScheduler(isAdaptive, isHeavyScene = () => false, is
     animals: [0, 1, 3],
     effects: [0, 0, 0],
   };
-  const jobQueue: number[] = [];
+  const jobQueue: string[] = [];
   let frameTime = 1 / 60;
   let cpuTime = 5;
   let divisor = 1;
   let frameIndex = 0;
   let jobCooldownUntil = 0;
-  let currentJob = null;
+  let currentJob: string | null = null;
   let isJobTaken = false;
   let isEnabled = false;
   return {
@@ -65,7 +73,7 @@ export function createUpdateScheduler(isAdaptive, isHeavyScene = () => false, is
       isJobTaken = false;
       currentJob = null;
       if (jobQueue.length && performance.now() > jobCooldownUntil) {
-        currentJob = jobQueue.shift();
+        currentJob = jobQueue.shift()!;
       }
     },
     work(workMs: number) {
@@ -74,7 +82,7 @@ export function createUpdateScheduler(isAdaptive, isHeavyScene = () => false, is
         jobCooldownUntil = performance.now() + Math.min(250, workMs * 1.5);
       }
     },
-    go(system: number, dt, isForced) {
+    go(system: string, dt: number, isForced?: unknown) {
       const pending = (pendingTime[system] || 0) + dt;
       if (isEnabled && isStale[system] && !isForced) {
         if (this.job(system)) {
@@ -103,10 +111,10 @@ export function createUpdateScheduler(isAdaptive, isHeavyScene = () => false, is
       pendingTime.scenes = 0;
       cpuTime = Math.max(cpuTime, 22);
     },
-    getPendingTime(system: number) {
+    getPendingTime(system: string) {
       return Math.min(pendingTime[system] || 0, 0.2);
     },
-    job(job: number) {
+    job(job: string) {
       if (isEnabled) {
         if (currentJob == job && !isJobTaken) {
           return (isJobTaken = true);
@@ -121,7 +129,7 @@ export function createUpdateScheduler(isAdaptive, isHeavyScene = () => false, is
   };
 }
 
-export function createWarmupRunner(tasks, maxRuns = 600) {
+export function createWarmupRunner(tasks: (() => unknown)[], maxRuns = 600) {
   let index = 0;
   let runs = 0;
   return (budgetMs = 5) => {
@@ -143,9 +151,9 @@ export function createWarmupRunner(tasks, maxRuns = 600) {
 }
 
 export function createGeneratorQueue() {
-  const queue = [];
+  const queue: Iterator<unknown>[] = [];
   return {
-    put(generator) {
+    put(generator: Iterator<unknown>) {
       queue.push(generator);
     },
     get queuedCount() {
@@ -153,7 +161,7 @@ export function createGeneratorQueue() {
     },
     step(budgetMs: number) {
       for (const startTime = performance.now(); queue.length;) {
-        let step;
+        let step: { done?: boolean };
         try {
           step = queue[0].next();
         } catch (error) {

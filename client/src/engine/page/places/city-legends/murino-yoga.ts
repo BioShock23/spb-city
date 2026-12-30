@@ -17,7 +17,7 @@ export const murinoYogaScene = stargazerScene(
     note: 'Мурино, двор. Инструктор по йоге решил, что это его группа. Гибкость отличная, на вопросы не отвечают.',
   },
   (stage) => {
-    const gazers = [
+    const gazers = ([
       [
         -2.2,
         -0.4,
@@ -62,7 +62,7 @@ export const murinoYogaScene = stargazerScene(
           hatc: '#50603c',
         },
       ],
-    ].map(([x, z, yaw, poseKey, look]) => [
+    ] as [number, number, number, string, PersonSpec][]).map(([x, z, yaw, poseKey, look]) => [
       stage.man({
         x,
         z,

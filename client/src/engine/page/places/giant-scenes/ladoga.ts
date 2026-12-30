@@ -23,6 +23,8 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { Vector3 } from 'three';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PosedPerson } from '../../people/figure.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
 
 export const ladogaScene: Scene = {
   id: 'ladoga',
@@ -181,7 +183,7 @@ export const ladogaScene: Scene = {
       [-1.9, '#5a6b3a', 'beanie'],
       [0, '#33507a', 'cap'],
       [1.9, '#c96a1f', 'hood'],
-    ]) {
+    ] as [number, string, string][]) {
       addPassenger(
         0,
         fisherX,
@@ -646,10 +648,10 @@ export const ladogaScene: Scene = {
         );
       }
     });
-    const iceFishers = [
+    const iceFishers = ([
       [1.2, 0.8, '#4b5a3a'],
       [3.6, 0.2, '#7a5a2a'],
-    ].map(([fisherX, fisherZ, coatColor], fisherIndex) => [
+    ] as [number, number, string][]).map(([fisherX, fisherZ, coatColor], fisherIndex) => [
       addPaintedBone(scene, (rodBuilder) =>
         rodBuilder.cylinder(
           0,

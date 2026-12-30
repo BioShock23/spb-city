@@ -17,6 +17,7 @@ import { handPoses } from '../../people/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { fract, lerp, lerpDegrees } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
 
 const translationMatrix = (x: number, y: number, z: number) => new Matrix4().makeTranslation(x, y, z);
 

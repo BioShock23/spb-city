@@ -15,6 +15,7 @@ import { handPoses } from '../scene-kit/hand-poses.ts';
 import { poseWithHands, setBoneToHand } from '../scene-kit.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Pose } from '../../people/pose-library.ts';
 
 export const sunScene: Scene = {
   id: 'sun',

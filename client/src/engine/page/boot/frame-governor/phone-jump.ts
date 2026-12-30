@@ -1,11 +1,11 @@
-// @ts-nocheck
 import { pushLimited, sumOf } from './frame-samples.ts';
 import { isResolutionAuto, mayResize, setStep } from './quality-control.ts';
+import type { Governor } from './governor-state.ts';
 
 /** после резкого подъёма чёткости стало медленно: отступает на среднюю, потом на прежнюю ступень */
-export const retreatFromJump = (governor) => {
+export const retreatFromJump = (governor: Governor) => {
   const { quality, phone } = governor;
-  const targetStep = quality.step < phone.jump.mid ? phone.jump.mid : phone.jump.low;
+  const targetStep = quality.step < phone.jump!.mid ? phone.jump!.mid : phone.jump!.low;
   if (targetStep > quality.step) {
     setStep(governor, targetStep, 700);
   }
@@ -13,17 +13,17 @@ export const retreatFromJump = (governor) => {
 };
 
 /** снова пробует ступень резче, после каждого отступления ждёт вдвое дольше */
-export const repeatJump = (governor) => {
+export const repeatJump = (governor: Governor) => {
   const { quality, phone } = governor;
   const time = performance.now();
   if (!(
-    quality.step > phone.jump.low ||
-    phone.jump.returnedAt.filter((returnedAt: number) => time - returnedAt < 120000).length > 1 ||
-    time - quality.changedAt < 7000 * 2 ** Math.max(0, phone.jump.returnedAt.length - 1) ||
+    quality.step > phone.jump!.low ||
+    phone.jump!.returnedAt.filter((returnedAt: number) => time - returnedAt < 120000).length > 1 ||
+    time - quality.changedAt < 7000 * 2 ** Math.max(0, phone.jump!.returnedAt.length - 1) ||
     !mayResize(governor)
   )) {
-    phone.jump.returnedAt.push(time);
-    setStep(governor, quality.step > phone.jump.mid ? phone.jump.mid : phone.jump.top, 700);
+    phone.jump!.returnedAt.push(time);
+    setStep(governor, quality.step > phone.jump!.mid ? phone.jump!.mid : phone.jump!.top, 700);
     phone.jumpRecord = {
       at: time,
     };
@@ -31,7 +31,7 @@ export const repeatJump = (governor) => {
 };
 
 /** подъём прижился: дальше обычные правила */
-export const settleJump = (governor) => {
+export const settleJump = (governor: Governor) => {
   const { quality, phone } = governor;
   if (
     phone.jump &&
@@ -47,7 +47,7 @@ export const settleJump = (governor) => {
 };
 
 /** проверяет подъём чёткости, пока телефон подгружает город */
-export const watchJumpWhileLoading = (governor, frameMs: number) => {
+export const watchJumpWhileLoading = (governor: Governor, frameMs: number) => {
   const { samples, quality, phone } = governor;
   if (!phone.jump || !isResolutionAuto()) {
     return;

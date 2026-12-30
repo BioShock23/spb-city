@@ -100,7 +100,7 @@ export const morningDrillGag: Scene = {
     const darkPanes = flats.map(([x, y]) =>
       createPropBone(stage, (painter) => painter.box(x, y + 0.62, -0.68, windowWidth + 0.5, 1.95, 0.03, paneShade)),
     );
-    const residentLooks = [
+    const residentLooks: [string, number, number][] = [
       ['#e8e6e0', 0, 0.6],
       ['#d8a0b0', 1, 0.3],
       ['#5a8fb0', 0, 0],

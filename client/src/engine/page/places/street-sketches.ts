@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { taksaScene } from './street-sketches/taksa.ts';
 import { korushkaScene } from './street-sketches/korushka.ts';
 import { snowScene } from './street-sketches/snow.ts';

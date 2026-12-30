@@ -16,7 +16,7 @@ import type { Placement } from './scene-engine/mesh-buffers.ts';
 import type { PosedPerson } from '../people/figure.ts';
 import type { Vec3 } from '../../shared/math/vec3.ts';
 import type { Vec2 } from '../../shared/math/vec3.ts';
-import type { MeshSpec } from './scene-engine/stage.ts';
+import type { MeshSpec, PanelSpec } from './scene-engine/stage.ts';
 
 /** скрытая проба: все позы, полицейский и табличка */
 export const testScenes = [testScene];
@@ -130,7 +130,7 @@ interface SignStyle {
 /** табличка с текстом на панели */
 export const addSignPanel = (
   kit: Stage,
-  placement: Placement,
+  placement: PanelSpec,
   width: number,
   height: number,
   text: string,

@@ -1,10 +1,13 @@
-// @ts-nocheck
 import { BufferAttribute, BufferGeometry, Points } from 'three';
 import { additiveBlend, freeAfterUpload } from './light-mesh.ts';
 import { farCarLightsVertex, lightDotFragment, streetLampVertex } from './shaders.ts';
+import type { LightTools } from '../create-night-lights.ts';
+import type { NightLightData } from '../build-night-light-data.ts';
+import type { Uniform } from '../../shared-uniforms.ts';
+import type { Vector4 } from 'three';
 
 /** фонари всего города точками */
-export function createLampPoints(built, { createShader, addLightMesh, nearRange }) {
+export function createLampPoints(built: NightLightData, { createShader, addLightMesh, nearRange }: LightTools & { nearRange: Uniform<Vector4> }) {
   const lampCount = built.lampPositions.length / 2;
   const geometry = new BufferGeometry()
     .setAttribute('aP', freeAfterUpload(new BufferAttribute(built.lampPositions, 2)))
@@ -26,7 +29,7 @@ export function createLampPoints(built, { createShader, addLightMesh, nearRange 
 }
 
 /** фары и стоп-сигналы далёкого потока */
-export function createCarPoints(built, { createShader, addLightMesh, carDensity }) {
+export function createCarPoints(built: NightLightData, { createShader, addLightMesh, carDensity }: LightTools & { carDensity: Uniform<number> }) {
   const carCount = built.carPaths.length / 4;
   const carGeometry = new BufferGeometry()
     .setAttribute('aA', freeAfterUpload(new BufferAttribute(built.carPaths, 4)))

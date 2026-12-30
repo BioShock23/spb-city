@@ -1,15 +1,19 @@
-// @ts-nocheck
 import { BufferAttribute, BufferGeometry, Mesh } from 'three';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { fountainPoolFragment, fountainPoolVertex, fountainVertex, sprayFragment } from './shaders.ts';
+import type { AddPoints } from './points.ts';
+import type { CreateMaterial } from '../../render/materials.ts';
+import type { Fountain } from '../../../shared/city/fountains.ts';
+import type { Player } from '../../player/placement.ts';
+import type { Scene } from 'three';
 
 const JET_PARTICLES = 7800;
 
 /** чаши всех фонтанов одним мешем */
-const buildPoolGeometry = (fountains) => {
-  const poolPositions = [];
-  const poolRadii = [];
-  const poolIndices = [];
+const buildPoolGeometry = (fountains: Fountain[]) => {
+  const poolPositions: number[] = [];
+  const poolRadii: number[] = [];
+  const poolIndices: number[] = [];
   for (const { x, y, r: radius, outline: polygon, w: isWide } of fountains) {
     const firstVertex = poolRadii.length;
     const sides = polygon ? polygon.length : 32;
@@ -34,7 +38,18 @@ const buildPoolGeometry = (fountains) => {
 };
 
 /** струи и чаши фонтанов; частицы достаются восьми ближайшим */
-export function createFountains({ fountains, getFountainJets, extraJets, addPoints, makeShader, scene, player }) {
+interface FountainsParts {
+  fountains: Fountain[];
+  /** струи: x, y, радиус, вид */
+  getFountainJets: (fountain: Fountain) => number[][];
+  extraJets: number[][];
+  addPoints: AddPoints;
+  makeShader: CreateMaterial;
+  scene: Scene;
+  player: Player;
+}
+
+export function createFountains({ fountains, getFountainJets, extraJets, addPoints, makeShader, scene, player }: FountainsParts) {
   const jetPositions = new Float32Array(JET_PARTICLES * 4);
   const jetParams = new Float32Array(JET_PARTICLES * 4);
   let lastX = 1000000000;
@@ -52,7 +67,7 @@ export function createFountains({ fountains, getFountainJets, extraJets, addPoin
   pools.visible = false;
   scene.add(pools);
   const findNearbyJets = () => {
-    const nearby = [];
+    const nearby: [distance: number, fountain: Fountain][] = [];
     for (const fountain of fountains) {
       const distance = vectorLength(fountain.x - player.x, fountain.y - player.y);
       if (distance < 170 + (fountain.w ? 20 : 0)) {
@@ -60,7 +75,7 @@ export function createFountains({ fountains, getFountainJets, extraJets, addPoin
       }
     }
     nearby.sort((a, b) => a[0] - b[0]);
-    const jets = [];
+    const jets: number[][] = [];
     for (const [, fountain] of nearby.slice(0, 8)) {
       jets.push(...getFountainJets(fountain));
     }

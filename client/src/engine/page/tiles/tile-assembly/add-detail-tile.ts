@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { allPlaces } from '../../places/registry.ts';
 import { TILE_SIZE } from '../../../shared/city/grid.ts';
 import { addMesh, meshes, withBoundingSphere } from '../../render/mesh-registry.ts';
@@ -15,9 +14,10 @@ import { propGeometries, propGeometry } from '../../props/prop-geometries.ts';
 import { facadeTrimLodDistances } from '../../geometry/facade-trim.ts';
 import { isMobile, renderer } from '../../render/webgl-renderer.ts';
 import { detailTiles } from '../tile-streaming.ts';
+import type { DetailTile, DetailTilePayload, TileMeshData } from './kit.ts';
 
 /** собирает ближнюю плитку: дворы, вывески, мелочь, инстансы */
-export function addDetailTile(payload) {
+export function addDetailTile(payload: DetailTilePayload) {
   if (payload.grassMask) {
     for (const place of allPlaces) {
       if (place.pad) {
@@ -80,7 +80,7 @@ export function addDetailTile(payload) {
     facadeLights: payload.facadeLights,
     clothMounts: undefined,
     sittersCache: undefined,
-  };
+  } as unknown as DetailTile;
   if (payload.facadeLights && payload.facadeLights.length) {
     streetLightsState.isLampMapDirty = true;
   }
@@ -105,7 +105,7 @@ export function addDetailTile(payload) {
   for (const [meshData, visibleLimit, isSnow] of [
     [payload.prop, 240, 0],
     [payload.snow, 240, 1],
-  ]) {
+  ] as [TileMeshData | null, number, number][]) {
     if (meshData) {
       const mesh = addMesh(
         tileGeometry(meshData, originX, originY, 6),
@@ -206,7 +206,7 @@ export function addDetailTile(payload) {
     tile.drawnParkedCars = payload.park.slice();
   }
   for (const kind in payload.inst || {}) {
-    const instances = payload.inst[kind];
+    const instances = payload.inst![kind];
     const count = instances.length / 8;
     const placements = new Float32Array(count * 4);
     const parameters = new Float32Array(count * 4);
@@ -267,18 +267,18 @@ export function addDetailTile(payload) {
       );
       continue;
     }
-    if (facadeTrimLodDistances[kind]) {
-      addLodInstances(tile, [[propGeometries[kind], facadeTrimLodDistances[kind], 0]], placements, parameters, tileUniforms.uO, '', {
+    if ((facadeTrimLodDistances as Record<string, number[]>)[kind]) {
+      addLodInstances(tile, [[propGeometries[kind], (facadeTrimLodDistances as Record<string, number[]>)[kind], 0]], placements, parameters, tileUniforms.uO, '', {
         refl: false,
       });
       continue;
     }
     if (isMobile) {
       const limit =
-        {
+        ({
           bench: 130,
           crossingSign: 130,
-        }[kind] || 150;
+        } as Record<string, number>)[kind] || 150;
       addLodInstances(tile, [[propGeometries[kind], [limit, limit * 2, limit * 3], 0]], placements, parameters, tileUniforms.uO, '', {
         refl: false,
       });
@@ -300,7 +300,7 @@ export function addDetailTile(payload) {
       },
     );
     mesh.userData.visibleDistance =
-      {
+      ({
         bal: 330,
         kb: 330,
         kg: 330,
@@ -308,7 +308,7 @@ export function addDetailTile(payload) {
         crossingSign: 260,
         play: 300,
         swing: 300,
-      }[kind] || 0;
+      } as Record<string, number>)[kind] || 0;
     mesh.userData.center = [originX + 250, originY + 250];
     mesh.userData.lastShadowCascade = 1;
     tile.meshes.push(mesh);
@@ -318,7 +318,7 @@ export function addDetailTile(payload) {
   }
   tile.park = payload.park;
   tile.yardPaths = [];
-  for (let offset = 0, yardRoads = payload.yardPaths || []; offset < yardRoads.length;) {
+  for (let offset = 0, yardRoads = payload.yardPaths || ([] as unknown as Float32Array); offset < yardRoads.length;) {
     const coordinateCount = yardRoads[offset];
     const roadWidth = yardRoads[offset + 1];
     tile.yardPaths.push({

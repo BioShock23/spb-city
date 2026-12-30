@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { gl, inlineGrade, isMobile } from '../../render/webgl-renderer.ts';
 import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Vector3 } from 'three';
 import { segmentBuilders, wallSegmentsByTile, yardSegmentsByTile } from '../../player/collision.ts';
@@ -20,11 +19,13 @@ import { propGeometries } from '../../props/prop-geometries.ts';
 import { placeParapetPosts } from '../../props/parapet-posts.ts';
 import { releaseBuffer } from '../../../shared/geometry/mesh-unpack.ts';
 import { streetLightsState } from '../../render/street-lights.ts';
+import type { BufferGeometry, TypedArray } from 'three';
+import type { RoofReadback, Tile, TilePayload } from './kit.ts';
 
-const rememberGlBuffer = (attribute, registry, key: string, bindingParameter: number) => {
+const rememberGlBuffer = (attribute: BufferAttribute, registry: RoofReadback, key: 'positions' | 'normals' | 'indices', bindingParameter: number) => {
   const previousCallback = attribute.onUploadCallback;
-  attribute.onUploadCallback = function () {
-    registry[key] = [gl.getParameter(bindingParameter), this.array.constructor, this.array.length];
+  attribute.onUploadCallback = function (this: BufferAttribute) {
+    registry[key] = [gl.getParameter(bindingParameter), this.array.constructor as Int16ArrayConstructor, this.array.length];
     previousCallback.call(this);
   };
   return attribute;
@@ -33,7 +34,7 @@ const rememberGlBuffer = (attribute, registry, key: string, bindingParameter: nu
 const quadIndex = new BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1);
 
 /** собирает дальнюю плитку: фасады, крыши, земля, фонари, трубы */
-export function addTile(payload) {
+export function addTile(payload: TilePayload) {
   if (payload.fences.length && !yardSegmentsByTile.has(payload.tileIndex)) {
     yardSegmentsByTile.set(payload.tileIndex, payload.fences);
     wallSegmentsByTile.delete(payload.tileIndex);
@@ -59,9 +60,9 @@ export function addTile(payload) {
     waterStairs: payload.waterStairs,
     plants: undefined,
     isOccluded: false,
-  };
+  } as unknown as Tile;
   if (payload.wallCount) {
-    const wallGeometry = (index, instanceArrays) => {
+    const wallGeometry = (index: BufferAttribute, instanceArrays: TypedArray[]) => {
       const geometry = new InstancedBufferGeometry();
       ['aE', 'aY', 'aC', 'aF'].forEach((attributeName, i) =>
         geometry.setAttribute(attributeName, releaseAfterUpload(new InstancedBufferAttribute(instanceArrays[i], 4))),
@@ -132,19 +133,19 @@ export function addTile(payload) {
     );
     if (payload.roofIndexCount) {
       const roofGeometry = tile.roof.geometry;
-      const readback = (tile.roofReadback = {
+      const readback: RoofReadback = (tile.roofReadback = {
         roofIndexCount: payload.roofIndexCount,
         roofIndexStart: payload.roofIndexStart,
       });
-      rememberGlBuffer(roofGeometry.attributes.aP, readback, 'positions', 34964);
-      rememberGlBuffer(roofGeometry.attributes.aN, readback, 'normals', 34964);
-      rememberGlBuffer(roofGeometry.index, readback, 'indices', 34965);
+      rememberGlBuffer(roofGeometry.attributes.aP as BufferAttribute, readback, 'positions', 34964);
+      rememberGlBuffer(roofGeometry.attributes.aN as BufferAttribute, readback, 'normals', 34964);
+      rememberGlBuffer(roofGeometry.index!, readback, 'indices', 34965);
     }
     tile.roof.userData.drawEnd = payload.fullRangeEnd;
     tile.roof.userData.midRangeStart = payload.startWithoutTiny;
     tile.roof.userData.farRangeStart = payload.startWithoutSmall;
     tile.roof.userData.distantStart = payload.startWithoutMedium;
-    tile.roof.userData.compactRange = payload.roofCapRange && [payload.compactRangeStart, ...payload.roofCapRange];
+    tile.roof.userData.compactRange = (payload.roofCapRange && [payload.compactRangeStart, ...payload.roofCapRange]) as number[] | undefined;
   }
   tile.groundTexture = tileTexture(payload.groundImage, 256);
   if (payload.land) {
@@ -198,7 +199,7 @@ export function addTile(payload) {
   tileStreamingState.treeField.tile(tile, payload);
   for (const mesh of [tile.roof, tile.chimneys]) {
     if (mesh) {
-      mesh.userData.cut = (passKind: string) => passKind != 'r' || mesh.userData.z < 900;
+      mesh.userData.cut = (passKind: string) => passKind != 'r' || mesh.userData.z! < 900;
     }
   }
   if (tile.lampN) {
@@ -222,7 +223,7 @@ export function addTile(payload) {
       lampParameters[targetOffset] = lampParameters[targetOffset + 1] = lampParameters[targetOffset + 2] = 1;
       lampParameters[targetOffset + 3] = hash01(i, tileIndex);
     }
-    const addLampKind = (geometry, first: number, count: number, farGeometry) => {
+    const addLampKind = (geometry: BufferGeometry, first: number, count: number, farGeometry: BufferGeometry | false) => {
       if (!count) {
         return;
       }
@@ -241,7 +242,7 @@ export function addTile(payload) {
             refl: false,
           },
         );
-        tile.lodGroups[tile.lodGroups.length - 1].isLampGroup = 1;
+        tile.lodGroups![tile.lodGroups!.length - 1].isLampGroup = 1;
         return;
       }
       const mesh = addMesh(
@@ -296,8 +297,8 @@ export function addTile(payload) {
     }
   }
   {
-    const placementsByKind = [[], []];
-    const parametersByKind = [[], []];
+    const placementsByKind: number[][] = [[], []];
+    const parametersByKind: number[][] = [[], []];
     for (let i = 0; i < payload.dormersAndAntennas.length; i += 5) {
       const [x, y, z, angle, kind] = payload.dormersAndAntennas.subarray(i, i + 5);
       placementsByKind[kind].push(x, y, z, angle);

@@ -1,11 +1,10 @@
-// @ts-nocheck
 export const photoLook = {
   g: [1, 1, 1],
   lift: [0, 0, 0],
   toneParams: [1, 1, 0, 0],
 };
 
-export const filmLooks = [
+export const filmLooks: [name: string, gain: number[], lift: number[], toneParams: number[]][] = [
   ['Без плёнки', [1, 1, 1], [0, 0, 0], [1, 1, 0, 0]],
   ['Слайд', [1.05, 1, 0.94], [0, 0.004, 0.014], [1.24, 1.1, 0.12, 0.2]],
   ['Осень', [1.1, 0.99, 0.82], [0.022, 0.01, 0], [0.92, 1.04, 0.25, 0.3]],

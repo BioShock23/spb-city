@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { sea } from '../../water/waves.ts';
 import { gs } from '../../ui/graphics-settings.ts';
 import { shipSpecs } from '../../traffic/ships.ts';
@@ -52,8 +51,8 @@ export const stepWaterEffects = (dt: number) => {
       ship.x,
       ship.y,
       ship.heading,
-      ship.kind == 2 ? 1.6 : shipKind.w,
-      shipKind.hullLength,
+      ship.kind == 2 ? 1.6 : shipKind!.w,
+      shipKind!.hullLength,
       ship.speed,
     );
   }

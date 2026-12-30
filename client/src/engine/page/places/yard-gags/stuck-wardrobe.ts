@@ -124,7 +124,7 @@ export const stuckWardrobeGag: Scene = {
           [-0.48, '#7a2f3a'],
           [0.55, '#c9b48a'],
           [0.68, '#33415c'],
-        ]) {
+        ] as [number, string][]) {
           painter.box(hangerX, 1.1, 0, 0.08, 0.98, 0.5, linearColor(coatColor));
           painter.box(hangerX, 2.06, 0, 0.02, 0.06, 0.02, metalGrey);
         }
@@ -145,10 +145,10 @@ export const stuckWardrobeGag: Scene = {
       );
       return bone;
     });
-    const movers = [
+    const movers = ([
       [-2.75, '#2f6f9a', 0.3],
       [2.6, '#2f6f9a', 0.7],
-    ].map(([x, topColor, fat], i) =>
+    ] as [number, string, number][]).map(([x, topColor, fat], i) =>
       stage.man({
         x,
         z: -0.1,

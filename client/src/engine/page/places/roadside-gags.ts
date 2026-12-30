@@ -8,6 +8,7 @@ import { lukScene } from './roadside-gags/luk.ts';
 import { evakScene } from './roadside-gags/evak.ts';
 import { samokScene } from './roadside-gags/samok.ts';
 import type { Scene } from './scene-engine.ts';
+import type { PosedPerson } from '../people/figure.ts';
 
 export const streetGagList: Scene[] = [];
 

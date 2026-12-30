@@ -1,11 +1,12 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import { CLOUD_WIND } from './cloud-state.ts';
+import type { Vector3, WebGLRenderTarget } from 'three';
+import type { WeatherParts } from '../system.ts';
 
 /** карта теней от облаков на городе: перерисовывается, когда игрок, солнце или облака сдвинулись */
-export function createCloudShadow({ three, uniforms, pass, weather, cloudUniforms, cloudParams, clouds, materials }) {
-  let shadowTarget = null;
+export function createCloudShadow({ three, uniforms, pass, weather, cloudUniforms, cloudParams, clouds, materials }: WeatherParts) {
+  let shadowTarget: WebGLRenderTarget | null = null;
   const shadowState = {
     x: 1000000000,
     z: 0,
@@ -17,13 +18,13 @@ export function createCloudShadow({ three, uniforms, pass, weather, cloudUniform
     cloudSignature: 0,
     mapSize: 0,
   };
-  function updateCloudShadow(now: number, eye, domeSize: number) {
-    if (!materials.shadow.userData.ok.isReady) {
+  function updateCloudShadow(now: number, eye: Vector3, domeSize: number) {
+    if (!materials.shadow!.userData.ok.isReady) {
       return;
     }
     const sunDirection = uniforms.uSun.value;
     const mapSize = domeSize > 600 ? 512 : 256;
-    const signature = (weather.now == 'clear') + cloudParams[2] * 9 + cloudParams[3] * 99 + cloudParams[0] * 0.003 + cloudParams[1] * 0.003;
+    const signature = ((weather.now == 'clear') as unknown as number) + cloudParams[2] * 9 + cloudParams[3] * 99 + cloudParams[0] * 0.003 + cloudParams[1] * 0.003;
     if (shadowState.mapSize != mapSize) {
       if (shadowTarget) {
         shadowTarget.dispose();
@@ -58,9 +59,9 @@ export function createCloudShadow({ three, uniforms, pass, weather, cloudUniform
         0,
       );
       cloudUniforms.uK0.value.set(cloudParams[0], cloudParams[1], cloudParams[2] - (weather.now == 'clear' ? 0.045 : 0), cloudParams[3]);
-      pass(materials.shadow, shadowTarget);
+      pass(materials.shadow!, shadowTarget!);
       cloudUniforms.uK0.value.copy(savedShape);
-      uniforms.uClS.value = shadowTarget.texture;
+      uniforms.uClS.value = shadowTarget!.texture;
     }
     const coverage = Math.min(1, Math.max(0, (0.72 - cloudParams[2]) / 0.1));
     uniforms.uClP.value.set(

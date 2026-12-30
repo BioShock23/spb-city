@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { BufferAttribute, BufferGeometry } from 'three';
 
 /** кольца воды вокруг игрока, чем дальше, тем крупнее */

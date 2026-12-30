@@ -26,6 +26,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PosedPerson } from '../../people/figure.ts';
 
 /** сценка «Парнас против Купчино»: бабушка растаскивает канат */
 export const tugOfWarGag: Scene = {
@@ -78,7 +79,7 @@ export const tugOfWarGag: Scene = {
     for (const [x, label, color] of [
       [-6.6, 'ПАРНАС', '#2f6fb5'],
       [6.6, 'КУПЧИНО', '#c4392a'],
-    ]) {
+    ] as [number, string, string][]) {
       addSignPanel(
         stage,
         {

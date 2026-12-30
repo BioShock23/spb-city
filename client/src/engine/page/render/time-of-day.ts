@@ -1,4 +1,3 @@
-// @ts-nocheck
 /** цвета неба и света для времён суток */
 export const timeOfDayPresets = {
   dawn: {
@@ -212,10 +211,15 @@ export const timeOfDayPresets = {
   },
 };
 
+export type TimeOfDay = keyof typeof timeOfDayPresets;
+
+/** `autumn` вписан только у осени, остальным его дописывают нулём при запуске */
+export type Sky = typeof timeOfDayPresets.day & { autumn?: number };
+
 for (const presetKey in timeOfDayPresets) {
-  timeOfDayPresets[presetKey].autumn ??= 0;
+  (timeOfDayPresets[presetKey as TimeOfDay] as { autumn?: number }).autumn ??= 0;
 }
 
-export const skyUniformNames = ['uSunC', 'uZen', 'uHor', 'uHr2', 'uGlow', 'uAmbT', 'uAmbB'];
+export const skyUniformNames = ['uSunC', 'uZen', 'uHor', 'uHr2', 'uGlow', 'uAmbT', 'uAmbB'] as const;
 
-export const skyPresetColorKeys = ['sun', 'zenith', 'horizon', 'antiSunHorizon', 'glow', 'top', 'bottom'];
+export const skyPresetColorKeys = ['sun', 'zenith', 'horizon', 'antiSunHorizon', 'glow', 'top', 'bottom'] as const;

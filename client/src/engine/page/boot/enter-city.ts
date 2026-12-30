@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { hooks } from '../../../game.ts';
 import { reportStage } from './telemetry.ts';
 import { quality } from './quality.ts';
@@ -22,8 +21,20 @@ import { updateHud } from '../ui/hud.ts';
 import { citySound } from '../player/surroundings.ts';
 import { renderFrame, renderFrameState } from '../render/render-frame.ts';
 import { landmarkStreamer } from '../landmarks/landmark-lod.ts';
+import type { TileJob } from '../tiles/tile-streaming.ts';
+import type { SavedPlace } from '../ui/controls/saved-walk.ts';
 
-export const enterCityState = {
+interface EnterCityState {
+  secondsAfterVeil: number;
+  isWorldReady: boolean;
+  savedPlace: SavedPlace | null;
+  armBackButton: (() => void) | null;
+  startHideButtons: (() => void) | null;
+  startTileJobs: TileJob[];
+  hasLandmarkMarks: number;
+}
+
+export const enterCityState: EnterCityState = {
   secondsAfterVeil: 0,
   isWorldReady: false,
   savedPlace: null,
@@ -33,7 +44,7 @@ export const enterCityState = {
   hasLandmarkMarks: 0,
 };
 
-export let snapshotCanvasOptions;
+export let snapshotCanvasOptions: CanvasRenderingContext2DSettings;
 
 export function hideCanvasUntilReady() {
   snapshotCanvasOptions = {
@@ -42,7 +53,7 @@ export function hideCanvasUntilReady() {
   mustCompileInSequence && (queryElement('#c').style.display = 'none');
 }
 
-export const hiddenFrameSamples = [];
+export const hiddenFrameSamples: number[][] & { w?: () => number } = [];
 
 /** меряет кадр под заставкой, медленной видеокарте снижает нагрузку */
 export const sampleHiddenFrame = () => {
@@ -61,7 +72,7 @@ export const sampleHiddenFrame = () => {
   if (isSlow) {
     gl.lowG = gl.slowG = true;
     setLeanMode(true);
-    qualityLevelState.frameGovernor.reset();
+    qualityLevelState.frameGovernor!.reset();
     qualityLevelState.resolutionScale = initialResolutionScale(isMobile, 0, gpuWeakness());
     visibilityState[3] = -1;
     resizeRender();
@@ -112,14 +123,14 @@ export function coverWithSnapshot(fadeMs = 900, frames = 3) {
     return;
   }
   snapshotFadeMs = fadeMs;
-  const snapshot = queryElement('#snap');
+  const snapshot = queryElement<HTMLCanvasElement>('#snap');
   if (placementState.playerMode != 'sub') {
     renderFrame(0);
     snapshot.width = renderWidth;
     snapshot.height = renderHeight;
-    snapshot.getContext('2d', snapshotCanvasOptions).drawImage(queryElement('#c'), 0, 0);
+    snapshot.getContext('2d', snapshotCanvasOptions)!.drawImage(queryElement<HTMLCanvasElement>('#c'), 0, 0);
     snapshot.style.transition = 'none';
-    snapshot.style.opacity = 1;
+    snapshot.style.opacity = 1 as unknown as string;
     snapshotFrames = frames;
     renderFrameState.framesSinceReset = 0;
   }
@@ -127,9 +138,9 @@ export function coverWithSnapshot(fadeMs = 900, frames = 3) {
 
 export const stepSnapshot = () => {
   if (snapshotFrames > 0 && --snapshotFrames == 0) {
-    const snapshot = queryElement('#snap');
+    const snapshot = queryElement<HTMLCanvasElement>('#snap');
     snapshot.style.transition = `opacity ${snapshotFadeMs}ms`;
-    snapshot.style.opacity = 0;
+    snapshot.style.opacity = 0 as unknown as string;
   }
 };
 
@@ -166,9 +177,9 @@ export function watchPageLifecycle() {
     }
     const lostPanel = queryElement('#lost');
     const reloadPage = () => location.reload();
-    lostPanel.querySelector('button').onclick = () => {
+    lostPanel.querySelector('button')!.onclick = () => {
       try {
-        const savedState = JSON.parse(sessionStorage.getItem('spbre'));
+        const savedState = JSON.parse(sessionStorage.getItem('spbre')!);
         savedState.n = 0;
         sessionStorage.setItem('spbre', JSON.stringify(savedState));
       } catch {}
@@ -206,7 +217,7 @@ export function watchPageLifecycle() {
 }
 
 export const restoreAfterReload = () => {
-  const savedState = resumeState;
+  const savedState = resumeState!;
   enterCity();
   placementState.playerMode = 'walk';
   placePlayer(savedState.x, savedState.y, savedState.a, savedState.h || undefined);
@@ -219,7 +230,7 @@ export const restoreAfterReload = () => {
 };
 
 /** закрывает заставку, включает звук и ставит игрока */
-export function enterCity(shouldGoToStart?) {
+export function enterCity(shouldGoToStart?: boolean) {
   citySound.start();
   if (!placementState.hasEntered) {
     placementState.hasEntered = true;
@@ -240,14 +251,14 @@ export function enterCity(shouldGoToStart?) {
         updateHud();
       });
       if (isMobile && placementState.pendingJump) {
-        placementState.pendingJump.isQuick = 1;
+        placementState.pendingJump.isQuick = 1 as unknown as boolean;
       }
     }
     updateHud();
   }
 }
 
-export const showLoadingProgress = (progress: number, message?) => {
+export const showLoadingProgress = (progress: number, message?: string) => {
   queryElement('#bar').style.width = progress * 100 + '%';
   if (message && queryElement('#st').textContent != message) {
     queryElement('#st').textContent = message;
@@ -260,8 +271,8 @@ export const updateLoadingProgress = () => {
   const arrivedCount = enterCityState.startTileJobs.filter(([tileIndex, tileKind]) =>
     (tileKind ? detailTiles : tiles).has(tileIndex),
   ).length;
-  const programs = renderer.info.programs.slice(0, mustCompileInSequence ? 0 : 11);
-  const readyProgramCount = programs.filter((program) => program.isReady()).length;
+  const programs = renderer.info.programs!.slice(0, mustCompileInSequence ? 0 : 11);
+  const readyProgramCount = programs.filter((program) => (program as unknown as { isReady(): boolean }).isReady()).length;
   const landmarkPart = landmarkStreamer || enterCityState.hasLandmarkMarks ? 1 : 0;
   showLoadingProgress(
     0.55 + (0.43 * (arrivedCount + readyProgramCount + landmarkPart * 2)) / (neededCount + programs.length + 2),

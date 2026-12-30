@@ -6,6 +6,8 @@ import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { Stage } from '../scene-engine/stage.ts';
 
 /** голубь из костей: тело, голова с клевком, крылья */
 const createPigeon = (stage: Stage, breastColor = '#6f7884') => {

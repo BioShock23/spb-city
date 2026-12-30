@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { createAddressLocator } from '../city/addresses.ts';
 import { VIEWPOINTS } from '../city/viewpoints.ts';
@@ -12,6 +11,8 @@ import { hudState } from './hud.ts';
 import { rideNearestTram } from '../player/tram-mode.ts';
 import { enterMetro, metroModeState } from '../player/metro-mode.ts';
 import { startScarletSails, toggleFireworks } from '../places/river-festival.ts';
+import type { MetroStation } from '../player/metro-mode.ts';
+import type { Viewpoint } from '../city/viewpoints.ts';
 
 const normalizeAddress = (address: string) =>
   address
@@ -22,9 +23,18 @@ const normalizeAddress = (address: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-let buildingsByStreet;
+/** строка подсказки: у неё есть одно из `run`, `station`, `viewpoint` или номер дома `b` */
+export interface SearchOption {
+  title: string;
+  run?: () => unknown;
+  station?: MetroStation;
+  viewpoint?: Viewpoint;
+  b?: number;
+}
 
-let addressLocator;
+let buildingsByStreet: Map<number, number[]> | undefined;
+
+let addressLocator: ReturnType<typeof createAddressLocator> | undefined;
 
 export const getAddressLocator = () =>
   (addressLocator ||= createAddressLocator({
@@ -56,9 +66,9 @@ export function searchPlaces(queryText: string) {
       }
     }
   }
-  let closestHouses = [];
+  let closestHouses: SearchOption[] = [];
   let insertAt = 0;
-  const results = [];
+  const results: SearchOption[] = [];
   const sailsOption = {
     title: 'Алые паруса',
     run: startScarletSails,
@@ -114,13 +124,13 @@ export function searchPlaces(queryText: string) {
         .concat(scene.description.words || [])
         .some(
           (sceneWord) =>
-            (' ' + normalizeAddress(sceneWord)).includes(' ' + query) ||
-            (query.length > 6 && !/\d/.test(query) && (' ' + normalizeAddress(sceneWord)).includes(' ' + query.slice(0, -2))),
+            (' ' + normalizeAddress(sceneWord!)).includes(' ' + query) ||
+            (query.length > 6 && !/\d/.test(query) && (' ' + normalizeAddress(sceneWord!)).includes(' ' + query.slice(0, -2))),
         ) &&
       results.length < 6
     ) {
       results.push({
-        title: scene.description.title,
+        title: scene.description.title!,
         run: () => goToPlace(scene.description),
       });
     }
@@ -158,7 +168,7 @@ export function searchPlaces(queryText: string) {
   if ('алые паруса'.startsWith(query) || /^парус|^бриг/.test(query)) {
     results.push(sailsOption);
   }
-  const matchesQuery = (title: number) => (' ' + normalizeAddress(title).replace(/[«»"-]/g, ' ')).includes(' ' + query);
+  const matchesQuery = (title: string) => (' ' + normalizeAddress(title).replace(/[«»"-]/g, ' ')).includes(' ' + query);
   for (const viewpoint of VIEWPOINTS) {
     if (matchesQuery(viewpoint[0]) || (viewpoint[5] && matchesQuery(viewpoint[5]))) {
       if (normalizeAddress(viewpoint[0]).startsWith(query)) {
@@ -197,7 +207,7 @@ export function searchPlaces(queryText: string) {
   const numberMatch = query.match(/^(.*?)\s*((?!\d+-[яй])\d+[^\s]*(?:\s*(?:к|корп|лит|с)?\s*[\dа-я]*)?)$/);
   const streetQuery = numberMatch && numberMatch[1] ? numberMatch[1] : query;
   const houseQuery = numberMatch && numberMatch[1] ? numberMatch[2].replace(/\s+/g, '') : '';
-  const streetMatches = [];
+  const streetMatches: [order: number, nameIndex: number, streetBuildings: number[]][] = [];
   const streetKind = queryText.toLowerCase().match(/улица|проспект|набережная|переулок|площадь|шоссе|бульвар/);
   for (const [nameIndex, streetBuildings] of buildingsByStreet) {
     const normalizedName = normalizeAddress(tileStreamingState.city.names[nameIndex - 1]);
@@ -221,12 +231,12 @@ export function searchPlaces(queryText: string) {
   for (const [, nameIndex, streetBuildings] of streetMatches.slice(0, houseQuery ? 4 : 7)) {
     if (houseQuery) {
       const matchingHouses = streetBuildings
-        .map((buildingIndex: number) => [
+        .map((buildingIndex: number): [number, string] => [
           buildingIndex,
           tileStreamingState.city.nums[tileStreamingState.city.buildings.houseNumberIndex[buildingIndex]],
         ])
-        .map(([buildingIndex, houseNumber]) => [buildingIndex, houseNumber, houseNumber.toLowerCase().replace(/[\s,]/g, '')])
-        .filter((house: string[]) => house[2].startsWith(houseQuery));
+        .map(([buildingIndex, houseNumber]): [number, string, string] => [buildingIndex, houseNumber, houseNumber.toLowerCase().replace(/[\s,]/g, '')])
+        .filter((house) => house[2].startsWith(houseQuery));
       for (const { b: buildingIndex, houseNumber } of getAddressLocator().pick(matchingHouses, houseQuery)) {
         results.splice(insertAt++, 0, {
           title: tileStreamingState.city.names[nameIndex - 1] + ', ' + houseNumber,
@@ -237,11 +247,11 @@ export function searchPlaces(queryText: string) {
         const wantedNumber = parseInt(houseQuery);
         closestHouses = closestHouses.concat(
           streetBuildings
-            .map((buildingIndex: number) => [
+            .map((buildingIndex: number): [string, number] => [
               tileStreamingState.city.nums[tileStreamingState.city.buildings.houseNumberIndex[buildingIndex]],
               buildingIndex,
             ])
-            .sort((houseA: string[], houseB: string[]) => Math.abs(parseInt(houseA[0]) - wantedNumber) - Math.abs(parseInt(houseB[0]) - wantedNumber))
+            .sort((houseA, houseB) => Math.abs(parseInt(houseA[0]) - wantedNumber) - Math.abs(parseInt(houseB[0]) - wantedNumber))
             .slice(0, 3)
             .map(([houseNumber, buildingIndex]) => ({
               title: tileStreamingState.city.names[nameIndex - 1] + ', ' + houseNumber + ' (рядом)',
@@ -257,7 +267,7 @@ export function searchPlaces(queryText: string) {
     }
   }
   if (results.length < 4) {
-    for (const [buildingIndex, nameIndex] of tileStreamingState.city.buildings.name) {
+    for (const [buildingIndex, nameIndex] of tileStreamingState.city.buildings.name!) {
       const buildingName = tileStreamingState.city.names[nameIndex - 1];
       if (
         normalizeAddress(buildingName).includes(query) &&

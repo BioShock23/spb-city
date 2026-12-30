@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { placementState } from '../../player/placement.ts';
 import { bakeQuietUntil, materialBaker, stepMaterialBake } from '../../render/materials.ts';
 import {
@@ -19,9 +18,10 @@ import { isVeilUp } from '../enter-city.ts';
 import { qualityLevel } from '../quality-level.ts';
 import { reportStage } from '../telemetry.ts';
 import { requestDesktopShaders, requestLiteShaders } from './shader-requests.ts';
+import type { LoopState } from './frame-loop.ts';
 
 /** после первых шейдеров заказывает следующие */
-export function requestNextShaders(loop, precompilePromise, isDirect3D) {
+export function requestNextShaders(loop: LoopState, precompilePromise: Promise<unknown> | null, isDirect3D: boolean) {
   if (precompilePromise) {
     precompilePromise.then(() => {
       loop.areFirstShadersReady = true;
@@ -37,7 +37,7 @@ export function requestNextShaders(loop, precompilePromise, isDirect3D) {
 }
 
 /** доля сборки шейдеров и материалов в этом кадре */
-export function stepShaders(loop, now: number, elapsed: number) {
+export function stepShaders(loop: LoopState, now: number, elapsed: number) {
   if (
     mustCompileInSequence &&
     (sequentialJob ||

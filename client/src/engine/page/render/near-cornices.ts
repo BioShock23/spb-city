@@ -1,13 +1,28 @@
-// @ts-nocheck
 import { DynamicDrawUsage, InstancedBufferAttribute } from 'three';
 import { vectorLength } from '../../shared/math/vector-length.ts';
+import type { BufferAttribute } from 'three';
+import type { EngineMesh } from './draw-batching.ts';
 
 const CORNICE_ATTRIBUTES = ['aE', 'aY', 'aC', 'aF'];
 
-export const createNearCornices = (mesh, sourceArrays) => {
+export type CorniceArray = Int16Array | Uint8Array;
+
+/** Карнизы одного квартала: в видеокарте лежат только те, что рядом с игроком. */
+export interface NearCornices {
+  mesh: EngineMesh;
+  sourceArrays: CorniceArray[];
+  nearArrays: CorniceArray[] | null;
+  segmentCount: number;
+  x: number;
+  y: number;
+  z: number;
+  r: number;
+}
+
+export const createNearCornices = (mesh: EngineMesh, sourceArrays: CorniceArray[]): NearCornices => {
   mesh.geometry.instanceCount = 0;
   for (const attribute of CORNICE_ATTRIBUTES) {
-    mesh.geometry.attributes[attribute].onUploadCallback = () => {};
+    (mesh.geometry.attributes[attribute] as BufferAttribute).onUploadCallback = () => {};
   }
   return {
     mesh,
@@ -21,7 +36,7 @@ export const createNearCornices = (mesh, sourceArrays) => {
   };
 };
 
-const resizeCorniceBuffers = (cornices, shouldAllocate: number) => {
+const resizeCorniceBuffers = (cornices: NearCornices, shouldAllocate: number) => {
   const geometry = cornices.mesh.geometry;
   const index = geometry.index;
   geometry.index = null;
@@ -29,17 +44,17 @@ const resizeCorniceBuffers = (cornices, shouldAllocate: number) => {
   geometry.index = index;
   cornices.nearArrays = shouldAllocate
     ? CORNICE_ATTRIBUTES.map((attribute, i) => {
-        const buffer = new InstancedBufferAttribute(new cornices.sourceArrays[i].constructor(cornices.segmentCount * 4), 4).setUsage(
+        const buffer = new InstancedBufferAttribute(new (cornices.sourceArrays[i].constructor as Int16ArrayConstructor)(cornices.segmentCount * 4), 4).setUsage(
           DynamicDrawUsage,
         );
         geometry.setAttribute(attribute, buffer);
-        return buffer.array;
+        return buffer.array as CorniceArray;
       })
     : null;
 };
 
 /** отбирает отрезки карнизов вокруг камеры */
-export function updateNearCornices(cornices, localX: number, localY: number, camHeight: number, radius: number) {
+export function updateNearCornices(cornices: NearCornices, localX: number, localY: number, camHeight: number, radius: number) {
   if (vectorLength(localX - cornices.x, localY - cornices.y, camHeight - cornices.z) < (camHeight > 8 ? 24 : 8) && cornices.r == radius) {
     return;
   }
@@ -75,7 +90,7 @@ export function updateNearCornices(cornices, localX: number, localY: number, cam
       if (!cornices.nearArrays) {
         resizeCorniceBuffers(cornices, 1);
       }
-      const buffers = cornices.nearArrays;
+      const buffers = cornices.nearArrays!;
       for (let a = 0; a < 4; a++) {
         const source = sources[a];
         const buffer = buffers[a];
@@ -95,7 +110,7 @@ export function updateNearCornices(cornices, localX: number, localY: number, cam
     }
   } else {
     for (const attributeName of CORNICE_ATTRIBUTES) {
-      const attribute = geometry.attributes[attributeName];
+      const attribute = geometry.attributes[attributeName] as BufferAttribute;
       attribute.clearUpdateRanges();
       attribute.addUpdateRange(0, count * 4);
       attribute.needsUpdate = true;

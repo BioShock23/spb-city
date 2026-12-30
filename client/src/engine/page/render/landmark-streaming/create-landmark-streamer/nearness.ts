@@ -1,5 +1,6 @@
-// @ts-nocheck
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
+import type { LandmarkEntry } from '../create-landmark-streamer.ts';
+import type { Player } from '../../../player/placement.ts';
 
 export const groundDistanceToBox = (box: number[], x: number, y: number) => vectorLength(Math.max(0, box[0] - x, x - box[1]), Math.max(0, box[4] + y, -y - box[5]));
 
@@ -7,7 +8,7 @@ export const groundDistanceToBox = (box: number[], x: number, y: number) => vect
 export const distanceToRect = (rect: number[], x: number, y: number) => vectorLength(Math.max(0, rect[0] - x, x - rect[1]), Math.max(0, rect[2] + y, -y - rect[3]));
 
 /** круг, в который попадают все памятники запроса, с запасом 250 метров */
-export const boundingCircle = (batch) => {
+export const boundingCircle = (batch: LandmarkEntry[]) => {
   let minX = 1000000000;
   let maxX = -1000000000;
   let minY = 1000000000;
@@ -22,10 +23,12 @@ export const boundingCircle = (batch) => {
 };
 
 /** близость памятников к игроку или к месту, куда он сейчас переместится */
-export function createNearness({ player }) {
+export type Nearness = ReturnType<typeof createNearness>;
+
+export function createNearness({ player }: { player: Player }) {
   /** место будущего перемещения: x, y, радиус подробных моделей */
-  const aim = { point: null };
-  const distanceTo = (entry) => {
+  const aim = { point: null as number[] | null };
+  const distanceTo = (entry: LandmarkEntry) => {
     const box = entry.b;
     const distance = vectorLength(
       Math.max(0, box[0] - player.x, player.x - box[1]),
@@ -34,7 +37,7 @@ export function createNearness({ player }) {
     );
     return aim.point ? Math.min(distance, groundDistanceToBox(box, aim.point[0], aim.point[1])) : distance;
   };
-  const behindPenalty = (entry) => {
+  const behindPenalty = (entry: LandmarkEntry) => {
     if (aim.point) {
       return 0;
     }
@@ -45,11 +48,11 @@ export function createNearness({ player }) {
   };
   const isRectNear = (rect: number[], radius: number) =>
     distanceToRect(rect, player.x, player.y) < radius || (aim.point && distanceToRect(rect, aim.point[0], aim.point[1]) < radius);
-  let lastPose = null;
+  let lastPose: number[] | null = null;
   let velocityX = 0;
   let velocityY = 0;
   /** расстояние через 4 секунды при нынешней скорости или сейчас, если оно меньше */
-  const soonDistance = (entry) =>
+  const soonDistance = (entry: LandmarkEntry) =>
     Math.min(distanceTo(entry), groundDistanceToBox(entry.b, player.x + velocityX * 4, player.y + velocityY * 4));
   const trackVelocity = (now: number) => {
     if (!(lastPose && now - lastPose[2] < 150)) {

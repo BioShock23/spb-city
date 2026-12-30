@@ -39,14 +39,14 @@ export const siyanieScene: Scene = {
         },
         (builder) => {
           const colors = [lowColor, midColor, highColor].map((hex) => linearColor(hex).slice(0, 3));
-          const rows = [
+          const rows = ([
             [0, 0, colors[0]],
             [0.045, 0.62, colors[0]],
             [0.16, 0.5, colors[0]],
             [0.42, 0.26, lerpColor(colors[0], colors[1], 0.7)],
             [0.72, 0.1, colors[2]],
             [1, 0, colors[2]],
-          ].map(([heightShare, brightness, rowColor]) =>
+          ] as [number, number, number[]][]).map(([heightShare, brightness, rowColor]) =>
             [...Array(151)].map((unusedPoint, i) => {
               const across = i / 150;
               const flicker = 0.55 + 0.45 * Math.sin(i * 0.9 + seed) * Math.sin(i * 0.37 + seed * 2) + 0.3 * (hashBySeed(i, seed) - 0.5);

@@ -54,7 +54,7 @@ export const basistScene: Scene = {
         for (const [y, height, sizeScale, color] of [
           [0, 0.16, 1, caseDark],
           [0.161, 0.01, 0.9, caseLining],
-        ]) {
+        ] as [number, number, number, number[]][]) {
           painter.box(0, y, 0, 2.1 * sizeScale, height, 0.8 * sizeScale, color);
         }
         for (let i = 0; i < 9; i++) {

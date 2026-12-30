@@ -21,6 +21,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 export const snowScene: Scene = {
   id: 'snow',
@@ -172,11 +173,11 @@ export const snowScene: Scene = {
       );
       flyingSnow.push(puff);
     }
-    const neighbours = [
+    const neighbours = ([
       ['#1f5fb5', 1],
       ['#e0a81e', 0],
       ['#6a3a7a', 1],
-    ].map(([color, female], i) =>
+    ] as [string, number][]).map(([color, female], i) =>
       stage.man({
         x: 4.3 + i * 0.8,
         z: 0.4,

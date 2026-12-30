@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   AdditiveBlending,
   CustomBlending,
@@ -14,6 +13,12 @@ import {
   Vector4,
   WebGLRenderTarget,
 } from 'three';
+import type { Material, Texture, WebGLRenderer } from 'three';
+import type { ScreenPass } from './exposure.ts';
+import type { SharedUniforms, Uniform } from './shared-uniforms.ts';
+import type { UniformMap } from './three-internals.ts';
+import type { PatchedContext } from '../boot/gl-context.ts';
+import type { GradeSettings } from './render-frame/main-pass.ts';
 
 export const renameMainChunk = `#define main main_c
 `;
@@ -49,13 +54,22 @@ const gradeInverseTable = new Float32Array(256);
 }
 
 /** цветокоррекция без постобработки с автоэкспозицией по замерам */
-export function createInlineGrade({ renderer, sharedUniforms, pass: drawPass }) {
-  const gl = renderer.getContext();
-  const uniform = (initialValue) => ({
+interface InlineGradeParts {
+  renderer: WebGLRenderer;
+  sharedUniforms: SharedUniforms;
+  pass: ScreenPass;
+}
+
+/** Цвет кадра прямо в шейдерах материалов, без отдельного прохода. */
+export type InlineGrade = ReturnType<typeof createInlineGrade>;
+
+export function createInlineGrade({ renderer, sharedUniforms, pass: drawPass }: InlineGradeParts) {
+  const gl = renderer.getContext() as PatchedContext;
+  const uniform = <Value>(initialValue: Value): Uniform<Value> => ({
     value: initialValue,
   });
   const isEnabled = !!gl.pho;
-  const additiveMaterials = new Set();
+  const additiveMaterials = new Set<Material>();
   Object.assign(sharedUniforms, {
     uPhX: uniform(new Vector4(1, 1, 1, 0)),
     uPhV: uniform(new Vector4(0, 0, 0.465, 1)),
@@ -68,10 +82,10 @@ export function createInlineGrade({ renderer, sharedUniforms, pass: drawPass }) 
   let targetEv = 1;
   let framesToMeter = 0;
   let movingFrames = 0;
-  let frameCopy = null;
-  let meterTarget = null;
-  let readBuffer = null;
-  let fence = null;
+  let frameCopy: FramebufferTexture | null = null;
+  let meterTarget: WebGLRenderTarget | null = null;
+  let readBuffer: WebGLBuffer | null = null;
+  let fence: WebGLSync | null = null;
   let shouldSnap = 1;
   let isActive = false;
   const pixels = new Uint8Array(144);
@@ -82,7 +96,7 @@ export function createInlineGrade({ renderer, sharedUniforms, pass: drawPass }) 
     fragmentShader:
       'precision highp float;in vec2 vU;out vec4 O;uniform sampler2D tC;void main(){vec3 c=vec3(0);for(int i=0;i<4;i++)c+=textureLod(tC,vU+(vec2(i&1,i>>1)-.5)*.05,0.).rgb;O=vec4(c*.25,1);}',
     uniforms: {
-      tC: uniform(null),
+      tC: uniform<Texture | null>(null),
     },
     depthTest: false,
     depthWrite: false,
@@ -101,7 +115,7 @@ export function createInlineGrade({ renderer, sharedUniforms, pass: drawPass }) 
   };
   return {
     on: isEnabled,
-    registerMaterial(material, uniforms) {
+    registerMaterial(material: Material, uniforms: UniformMap) {
       let blendKind = 0;
       if (material.transparent) {
         blendKind =
@@ -165,7 +179,7 @@ export function createInlineGrade({ renderer, sharedUniforms, pass: drawPass }) 
     get adaptedExposure() {
       return adaptedEv;
     },
-    begin(grade, width: number, height: number, timeOfView) {
+    begin(grade: GradeSettings, width: number, height: number, timeOfView?: number) {
       if (!isActive) {
         isActive = true;
         setScreenBlending(true);
@@ -179,7 +193,7 @@ export function createInlineGrade({ renderer, sharedUniforms, pass: drawPass }) 
       sharedUniforms.uGhi.value.fromArray(grade.highlightTint);
       sharedUniforms.uGsh.value.fromArray(grade.shadowTint);
     },
-    end(grade, width, height, key: number, delta: number, isMoving) {
+    end(grade: GradeSettings, width: number, height: number, key: number, delta: number, isMoving: boolean | number) {
       sharedUniforms.uPhX.value.w = 0;
       gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH, gl.STENCIL]);
       targetKey = key;

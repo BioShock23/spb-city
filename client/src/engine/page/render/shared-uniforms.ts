@@ -1,11 +1,100 @@
-// @ts-nocheck
 import { Matrix4, Vector2, Vector3, Vector4 } from 'three';
+import type { Texture } from 'three';
 
-export const makeUniform = (initial) => ({
+export interface Uniform<Value> {
+  value: Value;
+  needsUpdate?: boolean;
+}
+
+export const makeUniform = <Value>(initial: Value): Uniform<Value> => ({
   value: initial,
 });
 
-export let sharedUniforms;
+/** Значения, общие для всех шейдеров игры. */
+export type SharedUniforms = {
+  uFa: Uniform<Texture | null>;
+  /** эти четыре добавляет inline-grade: цвет кадра прямо в шейдерах города */
+  uPhX: Uniform<Vector4>;
+  uPhV: Uniform<Vector4>;
+  uGhi: Uniform<Vector3>;
+  uGsh: Uniform<Vector3>;
+  uSun: Uniform<Vector3>;
+  uSunC: Uniform<Vector3>;
+  uAmbT: Uniform<Vector3>;
+  uAmbB: Uniform<Vector3>;
+  uZen: Uniform<Vector3>;
+  uHor: Uniform<Vector3>;
+  uGlow: Uniform<Vector3>;
+  uHr2: Uniform<Vector3>;
+  uCt: Uniform<Texture | null>;
+  uCtO: Uniform<Vector4>;
+  uHz: Uniform<Vector4>;
+  uShm: Uniform<number>;
+  uCam: Uniform<Vector3>;
+  uNight: Uniform<number>;
+  uWinter: Uniform<number>;
+  uAut: Uniform<number>;
+  uWet: Uniform<number>;
+  uPud: Uniform<number>;
+  uCar: Uniform<Vector4>;
+  uSir: Uniform<Vector4>;
+  uTime: Uniform<number>;
+  uWl: Uniform<number>;
+  uCab: Uniform<Vector4>;
+  uFog: Uniform<number>;
+  uClip: Uniform<number>;
+  uLit: Uniform<number>;
+  uS0: Uniform<Texture | null>;
+  uS1: Uniform<Texture | null>;
+  uS2: Uniform<Texture | null>;
+  uM0: Uniform<Matrix4>;
+  uM1: Uniform<Matrix4>;
+  uM2: Uniform<Matrix4>;
+  uTx: Uniform<Vector3>;
+  uLamp: Uniform<Texture | null>;
+  uLampO: Uniform<Vector3>;
+  uLampF: Uniform<Texture | null>;
+  uFwC: Uniform<Vector3>;
+  uFwP: Uniform<Vector3>;
+  uLampG: Uniform<Vector3>;
+  uMt: Uniform<Texture | null>;
+  uMq: Uniform<number>;
+  uVP: Uniform<Matrix4>;
+  uIVP: Uniform<Matrix4>;
+  uCloud: Uniform<number>;
+  uFast: Uniform<number>;
+  uFr: Uniform<number>;
+  uRefl: Uniform<Texture | null>;
+  uRes: Uniform<Vector2>;
+  uRon: Uniform<number>;
+  uSsr: Uniform<number>;
+  uLs: Uniform<Vector4[]>;
+  uRas: Uniform<Texture | null>;
+  uRasS: Uniform<Vector2>;
+  uHole: Uniform<Vector2>;
+  uSea: Uniform<Texture | null>;
+  uRip: Uniform<Texture | null>;
+  uPx: Uniform<number>;
+  uSt: Uniform<Vector4>;
+  uClA: Uniform<Texture | null>;
+  uClB: Uniform<Texture | null>;
+  uCa: Uniform<Vector3>;
+  uCb: Uniform<Vector3>;
+  uCx: Uniform<Vector2>;
+  uWx: Uniform<Vector4>;
+  uWind: Uniform<Vector3>;
+  uWsh: Uniform<Vector2>;
+  uPour: Uniform<number>;
+  uSnow: Uniform<number>;
+  uGy: Uniform<number>;
+  uBolt: Uniform<Vector4>;
+  uClS: Uniform<Texture | null>;
+  uClP: Uniform<Vector4>;
+  uDrop: Uniform<number>;
+  tDrop: Uniform<Texture | null>;
+};
+
+export let sharedUniforms: SharedUniforms;
 
 export function startSharedUniforms() {
   sharedUniforms = {
@@ -75,7 +164,7 @@ export function startSharedUniforms() {
     uRip: makeUniform(null),
     uPx: makeUniform(0.001),
     uSt: makeUniform(new Vector4(1, 0, 0, 0)),
-  };
+  } as SharedUniforms;
   Object.assign(sharedUniforms, {
     uClA: makeUniform(null),
     uClB: makeUniform(null),

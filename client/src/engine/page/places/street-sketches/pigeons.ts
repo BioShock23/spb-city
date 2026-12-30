@@ -16,6 +16,8 @@ import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone, Stage } from '../scene-engine/stage.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
 
 /** ряженый в костюме голубя */
 const buildPigeonMan = (stage: Stage, placement) => {
@@ -377,7 +379,7 @@ export const pigeonsScene: Scene = {
           for (const [pigeonMan, side] of [
             [leftPigeonMan, -1],
             [rightPigeonMan, 1],
-          ]) {
+          ] as [PosedPerson, number][]) {
             pigeonMan.at(side * lerp(2.6, 0.62, approach), lerp(-0.3, 0, approach), -side * lerp(20, 70, approach));
             pigeonMan.pose(
               approach > 0.01 && approach < 0.99
@@ -434,7 +436,7 @@ export const pigeonsScene: Scene = {
           for (const [pigeonMan, side, delay] of [
             [leftPigeonMan, -1, 1.6],
             [rightPigeonMan, 1, 0.8],
-          ]) {
+          ] as [PosedPerson, number, number][]) {
             const chaseRoute = [
               [side * 0.62, 0],
               [1.5 + side * 0.5, 2.2],

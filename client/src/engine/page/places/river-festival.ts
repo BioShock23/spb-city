@@ -14,6 +14,7 @@ import { showToast } from '../ui/hud.ts';
 import { citySound } from '../player/surroundings.ts';
 import { streetLightsState } from '../render/street-lights.ts';
 import { isMapOpen, toggleCityMap } from '../ui/city-map.ts';
+import type { EngineMesh } from '../render/draw-batching.ts';
 
 /** бриг «Россия» на маршруте; место на карте появляется с первым кадром */
 export interface FestivalShip extends MotionOwner {

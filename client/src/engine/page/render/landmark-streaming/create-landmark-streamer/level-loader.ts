@@ -1,19 +1,30 @@
-// @ts-nocheck
 import { unpackMesh } from '../../../geometry/mesh-unpack.ts';
 import { quality } from '../../../boot/quality.ts';
+import type { LandmarkEntry, LodDistances } from '../create-landmark-streamer.ts';
+import type { LevelGeometries } from './level-geometries.ts';
+import type { Nearness } from './nearness.ts';
 
 /** распаковывает пришедшие уровни по одному, ближайшие первыми, и выгружает далёкие */
-export function createLevelLoader({ entries, nearness, levels, lodDistances, isBigDevice, onChanged }) {
+interface LevelLoaderParts {
+  entries: LandmarkEntry[];
+  nearness: Nearness;
+  levels: LevelGeometries;
+  lodDistances: LodDistances;
+  isBigDevice: boolean;
+  onChanged: () => void;
+}
+
+export function createLevelLoader({ entries, nearness, levels, lodDistances, isBigDevice, onChanged }: LevelLoaderParts) {
   const { distanceTo, behindPenalty } = nearness;
   let loadingCount = 0;
-  const load = (entry, level: number) => {
+  const load = (entry: LandmarkEntry, level: number) => {
     loadingCount++;
     entry.w = 1;
     if (loadingCount < 2) {
       onChanged();
     }
     entry.reloadMask &= ~(1 << level);
-    const [counts, buffer] = entry.z[level];
+    const [counts, buffer] = entry.z[level]!;
     unpackMesh(counts, buffer, isBigDevice ? 7 : quality.mid && quality.go ? 1.5 : 3).then(
       (decoded) => {
         loadingCount--;
@@ -31,7 +42,7 @@ export function createLevelLoader({ entries, nearness, levels, lodDistances, isB
   };
   const step = () => {
     const distances = lodDistances();
-    let best = null;
+    let best: LandmarkEntry | null = null;
     let bestLevel = 0;
     let bestScore = 1000000000;
     for (const entry of entries) {

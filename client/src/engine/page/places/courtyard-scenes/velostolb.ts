@@ -229,11 +229,11 @@ export const velostolbScene: Scene = {
       );
       return bone;
     });
-    const riders = [
+    const riders = ([
       ['#2f5bb7', '#7ad03a', 'none', 0],
       ['#e0467a', '#f4f4f0', 'none', 1],
       ['#3a7a4a', '#ffd21a', 'beanie', 0],
-    ].map(([topColor, scooterColor, hat, isWoman], i) => {
+    ] as [string, string, string, number][]).map(([topColor, scooterColor, hat, isWoman], i) => {
       const scooterBone = stage.bone();
       addScooter(stage, scooterBone, scooterColor);
       return {

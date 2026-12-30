@@ -20,6 +20,7 @@ import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PosedPerson } from '../../people/figure.ts';
 
 export const walrusScene: Scene = {
   id: 'walrus',
@@ -238,11 +239,11 @@ export const walrusScene: Scene = {
     );
     const sinceMayBubble = createThoughtSign(stage, 'С мая стоим', 1.9);
     const flipBubble = createThoughtSign(stage, 'Переворачиваемся!', 2.7);
-    const jacketWearers = [
+    const jacketWearers = ([
       ['#b3202a', 1.8, 0, -5],
       ['#2a6a8a', 1.68, 1, -4.1],
       ['#e0a81e', 1.15, 0, -3.3],
-    ].map(([color, height, female, x], i) => {
+    ] as [string, number, number, number][]).map(([color, height, female, x], i) => {
       const person = stage.man({
         x,
         z: -0.9999999999999999,

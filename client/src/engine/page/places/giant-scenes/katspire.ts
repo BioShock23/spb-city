@@ -19,6 +19,7 @@ import {
 import { DEGREE, HIDDEN_PLACE, addSphereShape, addTubePath, linearColor, rampUpDown, yawToPlayer } from '../scene-kit.ts';
 import { clampUnit, fract, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
 
 export const katspireScene: Scene = {
   id: 'katspire',

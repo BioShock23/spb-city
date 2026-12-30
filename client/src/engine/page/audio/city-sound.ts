@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createAmbience } from './city-sound/ambience.ts';
 import { createExplosions } from './city-sound/explosions.ts';
 import { createImpacts } from './city-sound/impacts.ts';
@@ -13,6 +12,11 @@ import { playClip } from './play-clip.ts';
 import { createScape } from './scape.ts';
 import { createSteps } from './steps.ts';
 import { createTrafficVoices } from './traffic-voices.ts';
+import type { AudioState } from './city-sound/voices.ts';
+import type { HeardTraffic } from './traffic-voices.ts';
+import type { SoundPlace } from './scape/mood.ts';
+import type { Space } from './space.ts';
+import type { Surroundings } from './city-sound/ambience.ts';
 
 /** сколько записей в каждом наборе, файлы sounds/city/<набор>-<номер>.m4a */
 const SETS = {
@@ -21,35 +25,40 @@ const SETS = {
 };
 
 /** весь звук города: пульт, фон места, машины, шаги, погода, метро и удары */
+/** в Safari страница сама говорит, что звук важен */
+type SessionNavigator = Navigator & { audioSession?: { type: string } };
+
+export type CitySound = ReturnType<typeof createCitySound>;
+
 export function createCitySound() {
-  let preparedContext;
-  let mixer;
-  let scape;
-  let traffic;
-  let recordedStep;
-  let churchBell;
-  const strikeBell = (level, rate) => churchBell && playClip(audio.context, churchBell, audio.world, { level, rate, air: 3500 });
-  const audio = {
-    context: undefined,
+  let preparedContext: AudioContext | undefined;
+  let mixer: ReturnType<typeof createMixer> | undefined;
+  let scape: ReturnType<typeof createScape> | undefined;
+  let traffic: ReturnType<typeof createTrafficVoices> | undefined;
+  let recordedStep: ReturnType<typeof createSteps> | undefined;
+  let churchBell: AudioBuffer | null | undefined;
+  const strikeBell = (level: number, rate: number) => churchBell && playClip(audio.context, churchBell, audio.world, { level, rate, air: 3500 });
+  const audio: AudioState = {
+    context: undefined!,
     /** дорожки пульта: разовые звуки и постоянный фон */
-    world: undefined,
-    city: undefined,
+    world: undefined!,
+    city: undefined!,
     isOn: true,
     /** петли синтеза, их громкость меняется каждый кадр */
     channels: {},
     /** загрузка записи по имени и случайная запись из набора, есть после start() */
-    loadClip: undefined,
+    loadClip: undefined!,
     pick: undefined,
-    whiteNoise: undefined,
+    whiteNoise: undefined!,
   };
-  const step = (surface) => {
+  const step = (surface?: string) => {
     if (audio.isOn) recordedStep?.(surface || 'stone');
   };
   const voices = createVoices(audio);
   const impacts = createImpacts(audio, voices);
   const explosions = createExplosions(audio);
   const signals = createSignals(audio, voices);
-  const metroSound = createMetroSound(audio, voices, (surface) => step(surface));
+  const metroSound = createMetroSound(audio, voices, (surface: string) => step(surface));
   return {
     hit: impacts.hit,
     ouch: impacts.ouch,
@@ -69,8 +78,8 @@ export function createCitySound() {
     },
     level: () => mixer?.level() ?? null,
     /** пульту: на что похоже место вокруг, см. space.ts */
-    place: (space) => mixer?.place(space),
-    duck: (loudness) => mixer?.duck(loudness),
+    place: (space: Space) => mixer?.place(space),
+    duck: (loudness: number) => mixer?.duck(loudness),
     toggle() {
       audio.isOn = !audio.isOn;
       mixer?.turn(audio.isOn);
@@ -90,10 +99,10 @@ export function createCitySound() {
       if (preparedContext) {
         return;
       }
-      if (navigator.audioSession) {
-        navigator.audioSession.type = 'playback';
+      if ((navigator as SessionNavigator).audioSession) {
+        (navigator as SessionNavigator).audioSession!.type = 'playback';
       }
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (AudioContextClass) {
         preparedContext = new AudioContextClass();
         audio.whiteNoise = makeNoise(preparedContext, 4);
@@ -133,13 +142,13 @@ export function createCitySound() {
     cannon: explosions.cannon,
     step,
     whizz: impacts.whizz,
-    update: createAmbience(audio, strikeBell),
+    update: createAmbience(audio, strikeBell) as (surroundings: Surroundings, dt: number) => void,
     /** фон места: что слышно вокруг, см. scape/mood.ts */
-    surround(place, dt) {
+    surround(place: SoundPlace, dt: number) {
       if (scape && audio.isOn) scape(place, dt);
     },
     /** ближайшие машины и трамвай, см. traffic-voices.ts */
-    drive(around, dt) {
+    drive(around: HeardTraffic, dt: number) {
       if (traffic && audio.isOn) traffic(around, dt);
     },
   };

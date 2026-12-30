@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { isMobile, renderHeight } from '../webgl-renderer.ts';
 import { activeMaterialOf } from '../materials.ts';
@@ -14,6 +13,11 @@ import { postProcessingState } from '../post-processing.ts';
 import { isSphereVisible, isBoxVisible, frustumPlanes } from './view-frustum.ts';
 import { cullBlocks } from './tile-blocks.ts';
 import { horizonOcclusion, farShaderDistances } from '../draw-pass.ts';
+import type { BatchState } from '../draw-batching/batch-state.ts';
+import type { EngineGeometry, EngineMesh } from '../draw-batching.ts';
+import type { EngineMaterial } from '../materials.ts';
+import type { Camera, PerspectiveCamera } from 'three';
+import type { ShaderTicket } from '../shader-queue.ts';
 
 /** что отбирает текущий проход: d тень, r отражение, m экран */
 export const selection = {
@@ -23,18 +27,18 @@ export const selection = {
   minSizeRatio: 0,
   isLight: false,
   simplifyDistance: 0,
-  isTileCenterVisible: 0,
+  isTileCenterVisible: 0 as number | boolean,
   drawnCount: 0,
 };
 
-let currentTicket;
+let currentTicket: ShaderTicket;
 
 export const sortKeys = new Float64Array(8192);
 
-export const drawnMeshes = [];
+export const drawnMeshes: EngineMesh[] = [];
 
 /** нужен ли меш проходу: включён, отбрасывает тень или отражается, виден и не закрыт домами */
-const isMeshNeeded = (mesh, meshInfo, geometry, isFromTile: number) => {
+const isMeshNeeded = (mesh: EngineMesh, meshInfo: BatchState, geometry: EngineGeometry, isFromTile: number) => {
   if (
     !meshInfo.on ||
     meshInfo.up === 0 ||
@@ -83,7 +87,7 @@ const isMeshNeeded = (mesh, meshInfo, geometry, isFromTile: number) => {
   if (
     selection.pass != 'd' &&
     meshInfo.bounds &&
-    horizonOcclusion.isBoxHidden(meshInfo.bounds[0], -meshInfo.bounds[5], meshInfo.bounds[1], -meshInfo.bounds[4], meshInfo.bounds[3] + 1)
+    horizonOcclusion!.isBoxHidden(meshInfo.bounds[0], -meshInfo.bounds[5], meshInfo.bounds[1], -meshInfo.bounds[4], meshInfo.bounds[3] + 1)
   ) {
     return false;
   }
@@ -91,7 +95,7 @@ const isMeshNeeded = (mesh, meshInfo, geometry, isFromTile: number) => {
 };
 
 /** выбирает участок геометрии по расстоянию и проходу, false: рисовать нечего */
-const chooseDrawRange = (meshInfo, geometry) => {
+const chooseDrawRange = (meshInfo: BatchState, geometry: EngineGeometry) => {
   const shouldUseCompact =
     postProcessingState.usesInlineGrade &&
     leanMode.on &&
@@ -101,7 +105,7 @@ const chooseDrawRange = (meshInfo, geometry) => {
     meshInfo.farMaterial.userData.ok.r &&
     meshInfo.z > (player.eyeHeight > 30 ? 250 : 90);
   const rangeEnd = shouldUseCompact
-    ? meshInfo.compactRange[2]
+    ? meshInfo.compactRange![2]
     : meshInfo.isMaterialSwapped && selection.pass != 'd' && selection.pass != 'r'
       ? meshInfo.compactRange
         ? meshInfo.compactRange[1]
@@ -112,7 +116,7 @@ const chooseDrawRange = (meshInfo, geometry) => {
   }
   const rangeStart = isMobile
     ? shouldUseCompact
-      ? meshInfo.compactRange[0]
+      ? meshInfo.compactRange![0]
       : postProcessingState.usesInlineGrade && leanMode.on && selection.pass == 'm'
         ? meshInfo.z > 60
           ? meshInfo.farRangeStart
@@ -143,8 +147,8 @@ const chooseDrawRange = (meshInfo, geometry) => {
 };
 
 /** выбирает материал: полный, дальний, запасной, null: рисовать ещё нечем */
-const chooseMaterial = (meshInfo) => {
-  let material = selection.pass == 'd' ? meshInfo.depthMaterial : activeMaterialOf(meshInfo);
+const chooseMaterial = (meshInfo: BatchState) => {
+  let material: EngineMaterial | null | undefined = selection.pass == 'd' ? meshInfo.depthMaterial : activeMaterialOf(meshInfo);
   if (
     (postProcessingState.usesInlineGrade || (isIntegratedGpu && qualityLevel < 2)) &&
     selection.pass == 'm' &&
@@ -189,7 +193,7 @@ const chooseMaterial = (meshInfo) => {
   return material;
 };
 
-const addMeshes = (candidates, isFromTile: number) => {
+const addMeshes = (candidates: EngineMesh[], isFromTile: number) => {
   for (const mesh of candidates) {
     const meshInfo = mesh.userData;
     const geometry = mesh.geometry;
@@ -219,7 +223,7 @@ const addMeshes = (candidates, isFromTile: number) => {
 };
 
 /** отбирает меши сцены и плиток для прохода с уже прочитанными плоскостями обзора */
-export function selectMeshes(pass: string, passCamera, cascadeIndex: number, shadowCasterFilter: number) {
+export function selectMeshes(pass: string, passCamera: Camera, cascadeIndex: number, shadowCasterFilter: number) {
   selection.pass = pass;
   selection.cascadeIndex = cascadeIndex;
   selection.shadowCasterFilter = shadowCasterFilter;
@@ -227,7 +231,7 @@ export function selectMeshes(pass: string, passCamera, cascadeIndex: number, sha
   selection.minSizeRatio =
     pass == 'd'
       ? 0
-      : (Math.tan((passCamera.fov * Math.PI) / 360) / renderHeight) *
+      : (Math.tan(((passCamera as PerspectiveCamera).fov * Math.PI) / 360) / renderHeight) *
         1.2 *
         (postProcessingState.usesInlineGrade ? (leanMode.on ? 9 : pass == 'r' ? 4 : player.eyeHeight > 45 ? 2.4 : 1.4) : 1);
   selection.isTileCenterVisible = 0;
@@ -245,7 +249,7 @@ export function selectMeshes(pass: string, passCamera, cascadeIndex: number, sha
           !(
             pass != 'd' &&
             (tileMap === tiles
-              ? (tile.isOccluded = horizonOcclusion.isBoxHidden(
+              ? (tile.isOccluded = horizonOcclusion!.isBoxHidden(
                   tile.originX - 6,
                   tile.originY - 6,
                   tile.originX + 506,

@@ -1,17 +1,41 @@
-// @ts-nocheck
 import { Matrix4, Vector4 } from 'three';
+import type { PostFrame } from './targets.ts';
+import type { PostUniforms } from './uniforms.ts';
 
 /** движение машин, прохожих и транспорта игрока с прошлого кадра, чтобы сглаживание не смазывало их */
-export function createMotion({ frame, uniforms }) {
-  const movers = [];
+/** кому считать смаз движения: сюда складывают прошлое место */
+export interface MotionOwner {
+  motionTrack?: number[];
+}
+
+interface Mover {
+  motionTrack: number[];
+  w: number;
+  halfLength: number;
+  boxHeight: number;
+  distance: number;
+}
+
+export function createMotion({ frame, uniforms }: { frame: PostFrame; uniforms: PostUniforms }) {
+  const movers: Mover[] = [];
   let moverCount = 0;
   let walkerCount = 0;
   const ownBox = new Vector4();
   const prevOwnMatrix = new Matrix4();
   const inverseOwnMatrix = new Matrix4();
   let hasOwnPrevious = false;
-  let ownExtraMatrix = null;
-  const trackVehicle = (vehicle, posX: number, posY: number, posZ, heading, halfWidth, halfLength, boxHeight, distance) => {
+  let ownExtraMatrix: Matrix4 | null = null;
+  const trackVehicle = (
+    vehicle: MotionOwner,
+    posX: number,
+    posY: number,
+    posZ: number,
+    heading: number,
+    halfWidth: number,
+    halfLength: number,
+    boxHeight: number,
+    distance: number,
+  ) => {
     if (!frame.useTaa) {
       return;
     }
@@ -21,7 +45,7 @@ export function createMotion({ frame, uniforms }) {
       track[6] = track[1];
       track[7] = track[2];
       track[8] = track[3];
-      track[9] = track[4] == frame.frameIndex - 1;
+      track[9] = (track[4] == frame.frameIndex - 1) as unknown as number;
       track[0] = posX;
       track[1] = posY;
       track[2] = posZ;
@@ -35,7 +59,7 @@ export function createMotion({ frame, uniforms }) {
     ) {
       return;
     }
-    const mover = movers[moverCount] || (movers[moverCount] = {});
+    const mover = movers[moverCount] || (movers[moverCount] = {} as Mover);
     moverCount++;
     mover.motionTrack = track;
     mover.w = halfWidth;
@@ -43,7 +67,7 @@ export function createMotion({ frame, uniforms }) {
     mover.boxHeight = boxHeight;
     mover.distance = distance;
   };
-  const trackWalker = (walker, posX: number, posY: number, posZ: number) => {
+  const trackWalker = (walker: MotionOwner, posX: number, posY: number, posZ: number) => {
     if (!frame.useTaa) {
       return 0;
     }
@@ -63,7 +87,7 @@ export function createMotion({ frame, uniforms }) {
     uniforms.uWk.value[++walkerCount].set(dx, dz, -dy, 0);
     return walkerCount;
   };
-  const trackOwn = (boxX: number, boxY: number, boxZ: number, boxRadius: number, matrix: Matrix4, extraMatrix) => {
+  const trackOwn = (boxX: number, boxY: number, boxZ: number, boxRadius: number, matrix: Matrix4, extraMatrix?: Matrix4 | null) => {
     ownExtraMatrix = extraMatrix || null;
     if (hasOwnPrevious) {
       uniforms.uPB.value.copy(prevOwnMatrix).multiply(inverseOwnMatrix.copy(matrix).invert());
@@ -74,7 +98,7 @@ export function createMotion({ frame, uniforms }) {
     hasOwnPrevious = true;
     ownBox.set(boxX, boxY, boxZ, boxRadius);
   };
-  const loadOwn = (reprojectFrom, invViewProj) => {
+  const loadOwn = (reprojectFrom: Matrix4, invViewProj: Matrix4) => {
     walkerCount = 0;
     if (hasOwnPrevious && !frame.historyResetFrames) {
       uniforms.uPB.value.premultiply(reprojectFrom).multiply(invViewProj);
@@ -83,7 +107,7 @@ export function createMotion({ frame, uniforms }) {
       }
     }
   };
-  const loadMovers = (isUnderground) => {
+  const loadMovers = (isUnderground: boolean) => {
     for (let i = moverCount; i < movers.length; i++) {
       movers[i].distance = 1000000000;
     }

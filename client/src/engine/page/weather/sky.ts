@@ -1,7 +1,7 @@
-// @ts-nocheck
 import { lerp } from '../../shared/math/scalar.ts';
+import type { Sky } from '../render/time-of-day.ts';
 
-const mixColor = (from, to: number[], t: number) => from.map((channel, i: number) => lerp(channel, to[i], t));
+const mixColor = (from: number[], to: number[], t: number) => from.map((channel: number, i: number) => lerp(channel, to[i], t));
 
 const scaleColor = (color: number[], factor: number) => color.map((channel: number) => channel * factor);
 
@@ -15,7 +15,8 @@ export const cloudParamsByWeather = {
   aurora: [1500, 2600, 0.17, 0.03, 0, 0.36, 0.12, 0],
 };
 
-export const cloudParamsByTimeOfDay = {
+/** по названию времени суток: облачность и сдвиг узора */
+export const cloudParamsByTimeOfDay: Record<string, [cloudParams: number[], offset: number[]]> = {
   Рассвет: [
     [1700, 2500, 0.3, 0.05, 0.2, 0.5, 1, 0],
     [41000, -9000],
@@ -47,7 +48,7 @@ export const cloudParamsByTimeOfDay = {
 };
 
 /** пасмурный мокрый вариант пресета неба */
-const makeRainySky = (preset, brightness = 1) => {
+const makeRainySky = (preset: Sky, brightness = 1) => {
   const night = preset.night;
   const level = (night > 0.9 ? 0.035 : night > 0.2 ? 0.3 : preset.elevationDegrees < 20 ? 0.36 : 0.5) * brightness;
   return {
@@ -74,9 +75,11 @@ const makeRainySky = (preset, brightness = 1) => {
 const luminance = (color: number[]) => color[0] * 0.3 + color[1] * 0.59 + color[2] * 0.11;
 
 /** как каждая погода меняет пресет неба */
+export type WeatherKind = keyof typeof cloudParamsByWeather;
+
 export const weatherSkyModifiers = {
-  clear: (preset) => preset,
-  cloud: (preset) => {
+  clear: (preset: Sky): Sky => preset,
+  cloud: (preset: Sky): Sky => {
     const gray = luminance(preset.horizon);
     return {
       ...preset,
@@ -88,8 +91,8 @@ export const weatherSkyModifiers = {
       fog: preset.fog * 1.5,
     };
   },
-  rain: (preset) => makeRainySky(preset),
-  storm: (preset) => {
+  rain: (preset: Sky): Sky => makeRainySky(preset),
+  storm: (preset: Sky): Sky => {
     const rainy = makeRainySky(preset, preset.night > 0.9 ? 0.8 : 0.46);
     return {
       ...rainy,
@@ -100,7 +103,7 @@ export const weatherSkyModifiers = {
       key: rainy.key * 0.62,
     };
   },
-  fog: (preset) => {
+  fog: (preset: Sky): Sky => {
     const isNight = preset.night > 0.9;
     const gray = luminance(preset.horizon);
     const fogColor = mixColor(scaleColor([1, 1.02, 1.05], gray), preset.horizon, 0.6);
@@ -121,7 +124,7 @@ export const weatherSkyModifiers = {
       night: Math.max(preset.night, 0.12),
     };
   },
-  snow: (preset) => {
+  snow: (preset: Sky): Sky => {
     const isNight = preset.night > 0.9;
     const gray = isNight ? luminance(preset.horizon) * 1.35 : luminance(preset.horizon) * 1.08;
     const snowColor = scaleColor([0.98, 1, 1.05], gray);
@@ -143,7 +146,7 @@ export const weatherSkyModifiers = {
       night: Math.max(preset.night, 0.2),
     };
   },
-  aurora: (preset) => ({
+  aurora: (preset: Sky): Sky => ({
     ...preset,
     sun: scaleColor(preset.sun, 0.4),
     zenith: mixColor(preset.zenith, [0.004, 0.012, 0.022], 0.7),

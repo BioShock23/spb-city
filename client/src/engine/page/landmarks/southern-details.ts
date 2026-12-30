@@ -1,10 +1,11 @@
-// @ts-nocheck
 import { PI, atan2, concreteFenceLine, cos, heavyPoles, hypot, lightPoles, round, sin } from '../../shared/landmarks/southern-details.ts';
+import type { MeshBuilder } from '../../shared/geometry/mesh-builder.ts';
+import type { Vec3 } from '../../shared/math/vec3.ts';
 
 const DEGREES_PER_RADIAN = 180 / PI;
 
 /** самолёт МиГ на постаменте в парке Авиаторов */
-function* buildPlaneMonument(builder) {
+function* buildPlaneMonument(builder: MeshBuilder) {
   const concreteColor = [168, 164, 156];
   const planeColor = [196, 201, 206];
   const darkMetal = [112, 118, 124];
@@ -13,7 +14,7 @@ function* buildPlaneMonument(builder) {
   const cosPitch = cos(pitch);
   const sinPitch = sin(pitch);
   const planeHeight = 8.7;
-  const toPlane = (along: number, up, side = 0, ...rest) => [
+  const toPlane = (along: number, up: number, side = 0, ...rest: number[]) => [
     along * cosPitch - up * sinPitch,
     planeHeight + along * sinPitch + up * cosPitch,
     side,
@@ -66,9 +67,9 @@ function* buildPlaneMonument(builder) {
     });
   }
   yield;
-  const addPlate = (outline, offsetAt, color: number[]) => {
+  const addPlate = (outline: number[][], offsetAt: (scale: number) => number[], color: number[]) => {
     const cornerCount = outline.length;
-    const corners = outline.map((corner) => toPlane(...corner));
+    const corners = outline.map((corner) => toPlane(...(corner as Vec3)));
     const offset = offsetAt(1);
     const frontFace = corners.map((corner) => corner.map((coordinate, axis: number) => coordinate + offset[axis]));
     const backFace = corners.map((corner: number[]) => corner.map((coordinate: number, axis: number) => coordinate - offset[axis]));
@@ -153,13 +154,13 @@ const wireMounts = [
 ];
 
 /** решётчатые опоры и провисшие провода */
-function* buildPowerLines(builder) {
+function* buildPowerLines(builder: MeshBuilder) {
   const steelColor = [132, 138, 142];
   const wireColor = [70, 72, 74];
   for (const [poles, lineKind] of [
     [heavyPoles, 0],
     [lightPoles, 1],
-  ]) {
+  ] as [number[][], number][]) {
     for (let poleIndex = 0; poleIndex < poles.length; poleIndex++) {
       const [x, y, heading] = poles[poleIndex];
       const mounts = wireMounts[lineKind];
@@ -274,7 +275,7 @@ function* buildPowerLines(builder) {
         const spanLength = hypot(nextPole[0] - x, nextPole[1] - y);
         const sag = (spanLength * spanLength) / 9000;
         builder.at(0, 0);
-        const mountPoint = (pole: number[], offset: number, height) => [pole[0] + sin(pole[2]) * offset, height, -(pole[1] - cos(pole[2]) * offset)];
+        const mountPoint = (pole: number[], offset: number, height: number) => [pole[0] + sin(pole[2]) * offset, height, -(pole[1] - cos(pole[2]) * offset)];
         for (const [mountOffset, mountHeight] of mounts) {
           const wireStart = mountPoint(poles[poleIndex], mountOffset, mountHeight);
           const wireEnd = mountPoint(nextPole, mountOffset, mountHeight);
@@ -283,7 +284,7 @@ function* buildPowerLines(builder) {
             const t = i / 8;
             const wirePoint = wireStart.map((coordinate, axis) => coordinate + (wireEnd[axis] - coordinate) * t);
             wirePoint[1] -= 4 * sag * t * (1 - t);
-            builder.bar(...previousPoint, ...wirePoint, 0.028, 17, wireColor);
+            builder.bar(...(previousPoint as Vec3), ...(wirePoint as Vec3), 0.028, 17, wireColor);
             previousPoint = wirePoint;
           }
         }
@@ -294,7 +295,7 @@ function* buildPowerLines(builder) {
 }
 
 /** бетонный забор с ромбами */
-function* buildConcreteFence(builder) {
+function* buildConcreteFence(builder: MeshBuilder) {
   const [start, end] = concreteFenceLine;
   const fenceLength = hypot(end[0] - start[0], end[1] - start[1]);
   const panelCount = round(fenceLength / 3);
@@ -334,7 +335,7 @@ function* buildConcreteFence(builder) {
             const corner = rim[i];
             const nextCorner = rim[(i + 1) % 4];
             const normal = [(corner[0] + nextCorner[0]) / 2 - diamondX, (corner[1] + nextCorner[1]) / 2 - diamondY, side * 0.6];
-            const addVertex = (position) => builder.addVertex(...position, ...normal, 2, panelColor, position[0], position[1]);
+            const addVertex = (position: number[]) => builder.addVertex(...(position as Vec3), ...(normal as Vec3), 2, panelColor, position[0], position[1]);
             const triangle = [addVertex(apex), addVertex(corner), addVertex(nextCorner)];
             builder.indices.push(...(side > 0 ? triangle : [triangle[0], triangle[2], triangle[1]]));
           }

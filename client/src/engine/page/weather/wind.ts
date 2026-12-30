@@ -1,4 +1,3 @@
-// @ts-nocheck
 export const windSample = {
   x: 0,
   y: 0,

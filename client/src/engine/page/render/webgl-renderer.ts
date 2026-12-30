@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { HalfFloatType, LinearFilter, UnsignedByteType, WebGLRenderTarget, WebGLRenderer } from 'three';
 import { reportStage } from '../boot/telemetry.ts';
 import { quality, startCrashCare } from '../boot/quality.ts';
@@ -12,6 +11,9 @@ import { frameStats, qualityLevel, qualityLevelState, requestedQuality } from '.
 import { placementState } from '../player/placement.ts';
 import { camera, reflectionCamera } from './render-frame.ts';
 import { postPipeline, postProcessingState, runScreenPass } from './post-processing.ts';
+import type { InlineGrade } from './inline-grade.ts';
+import type { PatchedContext } from '../boot/gl-context.ts';
+import type { RenderTargetOptions, TextureDataType } from 'three';
 
 export const showNoGpuMessage = () => {
   document.body.classList.add('nogl');
@@ -25,19 +27,19 @@ export let crashCareLevel: boolean;
 
 export let renderer: WebGLRenderer;
 
-export let inlineGrade = null;
+export let inlineGrade: InlineGrade | null = null;
 
 export let isSoftwareRendering: boolean;
 
 export let isAppleDesktop: boolean;
 
-export let msaaSamples;
+export let msaaSamples: number;
 
-export let colorBufferType: number;
+export let colorBufferType: TextureDataType;
 
-export const createColorTarget = (width, height, options) => createRenderTarget(width, height, options);
+export const createColorTarget = (width: number, height: number, options?: RenderTargetOptions) => createRenderTarget(width, height, options);
 
-const createRenderTarget = (width, height, options = {}) =>
+const createRenderTarget = (width: number, height: number, options: RenderTargetOptions = {}) =>
   new WebGLRenderTarget(width, height, {
     type: colorBufferType,
     minFilter: LinearFilter,
@@ -46,7 +48,7 @@ const createRenderTarget = (width, height, options = {}) =>
     ...options,
   });
 
-export let gl;
+export let gl: PatchedContext;
 
 export let mustCompileInSequence: boolean;
 
@@ -54,9 +56,9 @@ export function startRenderer() {
   isMobile = matchMedia('(pointer:coarse)').matches;
   crashCareLevel = startCrashCare(isMobile, urlParams.get('care'), urlParams.get('weak'), urlParams.get('mid'));
   try {
-    const context = isMobile && createGlContext(queryElement('#c'), urlParams.get('weak') == '1');
+    const context = isMobile && createGlContext(queryElement<HTMLCanvasElement>('#c'), urlParams.get('weak') == '1');
     renderer = new WebGLRenderer({
-      canvas: queryElement('#c'),
+      canvas: queryElement<HTMLCanvasElement>('#c'),
       antialias: false,
       powerPreference: 'high-performance',
       ...(context
@@ -97,12 +99,12 @@ export function startRenderer() {
         return /Apple/.test(gl.getParameter(rendererInfo ? rendererInfo.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
       })(renderer.getContext()));
   [msaaSamples, colorBufferType] = (() => {
-    const gl = renderer.getContext();
+    const gl = renderer.getContext() as WebGL2RenderingContext;
     const framebuffer = gl.createFramebuffer();
     const renderbuffer = gl.createRenderbuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
     gl.bindRenderbuffer(gl.RENDERBUFFER, renderbuffer);
-    const isRenderable = (samples: number, format) => {
+    const isRenderable = (samples: number, format: number) => {
       gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, format, 8, 8);
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, renderbuffer);
       return !gl.getError() && gl.checkFramebufferStatus(gl.FRAMEBUFFER) == gl.FRAMEBUFFER_COMPLETE;
@@ -113,16 +115,16 @@ export function startRenderer() {
     gl.deleteFramebuffer(framebuffer);
     gl.deleteRenderbuffer(renderbuffer);
     renderer.resetState();
-    return [supportedSamples, canUseHalfFloat ? HalfFloatType : UnsignedByteType];
+    return [supportedSamples, canUseHalfFloat ? HalfFloatType : UnsignedByteType] as [number, TextureDataType];
   })();
   enableD3dIntegerAttributes(renderer);
-  renderer.getContext().pho &&
+  (renderer.getContext() as PatchedContext).pho &&
     (inlineGrade = createInlineGrade({
       renderer,
       sharedUniforms,
       pass: (material, target) => runScreenPass(material, target),
     }));
-  gl = renderer.getContext();
+  gl = renderer.getContext() as PatchedContext;
   mustCompileInSequence = !gl.getExtension('KHR_parallel_shader_compile');
   renderer.capabilities.getMaxAnisotropy();
   isMobile && (renderer.debug.checkShaderErrors = false);
@@ -168,7 +170,7 @@ export function resizeRender() {
     postProcessingState.usesInlineGrade,
   );
   camera.aspect = reflectionCamera.aspect = renderWidth / renderHeight;
-  sharedUniforms.uRefl.value = postPipeline.reflectionTarget.texture;
+  sharedUniforms.uRefl.value = postPipeline.reflectionTarget!.texture;
 }
 
 export const canUseInlineGrade = () =>

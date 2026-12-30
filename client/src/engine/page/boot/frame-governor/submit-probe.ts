@@ -1,12 +1,12 @@
-// @ts-nocheck
 import { gpuMedian, median } from './frame-samples.ts';
 import { isResolutionAuto, setStep } from './quality-control.ts';
 import { mobileResolutionSteps, MOBILE_START_STEP, pixelLoad } from './quality-steps.ts';
+import type { Governor } from './governor-state.ts';
 
 const MIN_RECOVERY_MID_STEP = 3;
 
 /** просит измерить полное время трёх кадров, не чаще раза в шесть секунд */
-export const askWorkProbe = (governor) => {
+export const askWorkProbe = (governor: Governor) => {
   const { host, hasGpuTimer, probe } = governor;
   if (!hasGpuTimer && host.wait && !probe.workLeft && performance.now() - probe.workAskedAt > 6000) {
     probe.workSamples.length = 0;
@@ -16,7 +16,7 @@ export const askWorkProbe = (governor) => {
 };
 
 /** сколько на самом деле занимает кадр без ожидания экрана, 0 если неизвестно */
-export const workMs = (governor) => {
+export const workMs = (governor: Governor) => {
   const { hasGpuTimer, samples, probe } = governor;
   if (hasGpuTimer) {
     return samples.gpu.length > 5 ? Math.max(gpuMedian(samples), median(samples.cpu)) : 0;
@@ -25,7 +25,7 @@ export const workMs = (governor) => {
 };
 
 /** сначала пробы частые, потом всё реже */
-const isJumpProbeDue = (governor) => {
+const isJumpProbeDue = (governor: Governor) => {
   const { host, samples, probe } = governor;
   return (
     !probe.isDone &&
@@ -37,7 +37,7 @@ const isJumpProbeDue = (governor) => {
 };
 
 /** слабая видеокарта: больше не пробует и сразу убирает чёткость */
-const markWeak = (governor) => {
+const markWeak = (governor: Governor) => {
   const { host, quality, probe } = governor;
   probe.isDone = true;
   host.weak?.();
@@ -47,7 +47,7 @@ const markWeak = (governor) => {
 };
 
 /** поднимает чёткость сразу на несколько ступеней, если видеокарте хватит запаса */
-const jumpToSharpest = (governor, submitMs: number, gpuShare: number) => {
+const jumpToSharpest = (governor: Governor, submitMs: number, gpuShare: number) => {
   const { host, samples, quality, phone, probe } = governor;
   let targetStep = host.jump() - 1;
   const estimateAt = (stepIndex: number) => gpuShare * (0.2 + (0.8 * pixelLoad(governor, 0, stepIndex)) / pixelLoad(governor, 0, quality.step));
@@ -73,7 +73,7 @@ const jumpToSharpest = (governor, submitMs: number, gpuShare: number) => {
   }
 };
 
-const judgeProbeFrames = (governor) => {
+const judgeProbeFrames = (governor: Governor) => {
   const { host, samples, quality, phone, probe } = governor;
   if (probe.isDone || probe.frames.length < 4) {
     return;
@@ -118,23 +118,23 @@ const judgeProbeFrames = (governor) => {
   jumpToSharpest(governor, submitMs, gpuShare);
 };
 
-export const beginSubmitProbe = (governor) => {
+export const beginSubmitProbe = (governor: Governor) => {
   const { host, probe } = governor;
   if (isJumpProbeDue(governor) || probe.workLeft) {
-    probe.waitedBefore = host.wait();
-    probe.waitedAtBegin = host.wait();
+    probe.waitedBefore = host.wait!();
+    probe.waitedAtBegin = host.wait!();
     probe.isProbing = 1;
   }
 };
 
-export const endSubmitProbe = (governor, endAt: number) => {
+export const endSubmitProbe = (governor: Governor, endAt: number) => {
   const { host, probe } = governor;
   if (probe.isProbing) {
     probe.isProbing = 0;
     probe.count++;
     const waited = probe.waitedAtBegin - probe.waitedBefore;
     const submitMs = endAt - probe.beginAt;
-    const totalMs = Math.max(submitMs, host.wait() - probe.beginAt - waited);
+    const totalMs = Math.max(submitMs, host.wait!() - probe.beginAt - waited);
     if (probe.workLeft) {
       probe.workLeft--;
       probe.workSamples.push(totalMs);

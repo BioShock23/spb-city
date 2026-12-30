@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { cityScenes } from './city-scenes.ts';
 import { repkaScene } from './street-gags/repka.ts';
 import { polivkaScene } from './street-gags/polivka.ts';

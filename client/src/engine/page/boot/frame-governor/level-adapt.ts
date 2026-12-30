@@ -1,13 +1,14 @@
-// @ts-nocheck
 import { adaptDesktop30 } from './desktop-30.ts';
 import { discardSamples, isMostly30 } from './frame-samples.ts';
 import { LONG_AGO } from './governor-state.ts';
 import { downgrade } from './level-downgrade.ts';
 import { applyResolution, isResolutionAuto, setHalfRate, switchLevel } from './quality-control.ts';
 import { cpuBudget, effectiveLimit, estimateCpu, gpuBudget, pickUpgrade, pixelLoad } from './quality-steps.ts';
+import type { FrameWindow } from './frame-window.ts';
+import type { Governor } from './governor-state.ts';
 
 /** упрощать было нечего, но видеокарта всё ещё перегружена: разрешает попробовать снова, каждый раз реже */
-export const retryWhenStuck = (governor, { frameMedian, gpuMs, cpuMs }) => {
+export const retryWhenStuck = (governor: Governor, { frameMedian, gpuMs, cpuMs }: FrameWindow) => {
   const { host, isMobile, resolutionSteps, samples, quality, desktop } = governor;
   if (quality.isStuck) {
     if (
@@ -29,7 +30,7 @@ export const retryWhenStuck = (governor, { frameMedian, gpuMs, cpuMs }) => {
   }
 };
 
-const adaptToSlowWindow = (governor, { frameMedian, gpuMs, cpuMs }) => {
+const adaptToSlowWindow = (governor: Governor, { frameMedian, gpuMs, cpuMs }: FrameWindow) => {
   const { isMobile, samples, quality, desktop } = governor;
   samples.goodWindows = 0;
   if (quality.isStuck || ++samples.badWindows < (!gpuMs || gpuMs > 9 || cpuMs > 11 || isMobile ? 1 : 3)) {
@@ -51,7 +52,7 @@ const adaptToSlowWindow = (governor, { frameMedian, gpuMs, cpuMs }) => {
 };
 
 /** через кадр и всё гладко: добавляет чёткость или возвращает полную частоту */
-const improveHalfRate = (governor, { gpuMs, cpuMs }) => {
+const improveHalfRate = (governor: Governor, { gpuMs, cpuMs }: FrameWindow) => {
   const { samples, quality } = governor;
   if (quality.step && samples.goodWindows > 8 && isResolutionAuto() && (gpuMs ? gpuMs < 14 : quality.step > 2 && cpuMs < 14)) {
     samples.goodWindows = 0;
@@ -73,11 +74,11 @@ const improveHalfRate = (governor, { gpuMs, cpuMs }) => {
 };
 
 /** долго гладко: снимает прежние запреты на повышение уровня */
-const relaxLimits = (governor, gpuMs) => {
+const relaxLimits = (governor: Governor, gpuMs: number) => {
   const { host, isMobile, hasGpuTimer, samples, quality, desktop } = governor;
   if (quality.isAuto && samples.goodWindows == 25 && !hasGpuTimer && !isMobile) {
     try {
-      localStorage.setItem('spbau', host.qualityLevel());
+      localStorage.setItem('spbau', host.qualityLevel() as unknown as string);
     } catch {}
   }
   if (samples.goodWindows == 70 && quality.levelLimit < 3 && !desktop.limitRaises) {
@@ -103,7 +104,7 @@ const relaxLimits = (governor, gpuMs) => {
 };
 
 /** возвращает эффекты или чёткость, если хватит запаса; true, если вернул */
-const restoreDetail = (governor, gpuMs: number) => {
+const restoreDetail = (governor: Governor, gpuMs: number) => {
   const { host, isMobile, samples, quality, desktop } = governor;
   const level = host.qualityLevel();
   if (
@@ -129,7 +130,7 @@ const restoreDetail = (governor, gpuMs: number) => {
   return false;
 };
 
-const raiseLevel = (governor, { frameMedian, gpuMs, cpuMs }) => {
+const raiseLevel = (governor: Governor, { frameMedian, gpuMs, cpuMs }: FrameWindow) => {
   const { host, isMobile, samples, quality, desktop } = governor;
   const level = host.qualityLevel();
   if (!(!quality.isAuto || quality.economyLevel || level >= effectiveLimit(governor) || host.busy())) {
@@ -152,7 +153,7 @@ const raiseLevel = (governor, { frameMedian, gpuMs, cpuMs }) => {
 };
 
 /** решение по окну кадров на компьютере и на телефоне с повышенным уровнем */
-export const adaptLevel = (governor, frameWindow, isLoading) => {
+export const adaptLevel = (governor: Governor, frameWindow: FrameWindow, isLoading: boolean) => {
   const { isMobile, samples, quality, desktop } = governor;
   const { frameMedian, slowShare, gpuMs, cpuMs } = frameWindow;
   const rateFactor = quality.isHalfRate ? 2 : 1;

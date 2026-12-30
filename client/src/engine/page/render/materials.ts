@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { Color, DataArrayTexture, DoubleSide, GLSL3, RawShaderMaterial } from 'three';
 import { roadDecalGlsl } from '../shaders/ground.ts';
 import {
@@ -35,13 +34,52 @@ import { isVeilUp } from '../boot/enter-city.ts';
 import { frameStats, qualityLevel, requestedQuality } from '../boot/quality-level.ts';
 import { shadowMapsState, simpleShadowDefine, useSimpleShadows } from './shadow-maps.ts';
 import { isWeakAndLow } from '../tiles/tile-streaming.ts';
+import type { BatchState } from './draw-batching/batch-state.ts';
+import type { BufferGeometry, ShaderMaterialParameters } from 'three';
+import type { MaterialBaker } from './material-bake.ts';
+import type { MaterialProps, TextureProps, UniformMap } from './three-internals.ts';
+import type { ShaderArgs, ShaderTicket } from './shader-queue.ts';
 
 const integerInputVertexShaders = new Set([genericVertex, wallVertex, farDetailVertex, farFacadeVertex, crowdVertex]);
 
-const shaderTextCache = new Map();
+/** Материал движка: заявка на его шейдер лежит прямо на нём. */
+export interface EngineMaterial extends RawShaderMaterial {
+  userData: {
+    ok: ShaderTicket;
+    /** вершинный и фрагментный шейдер номерами и #define */
+    shaderKey: string;
+    cacheKey?: string;
+    /** сколько сеток держат этот материал */
+    referenceCount?: number;
+    /** этот же материал списком: three рисует группы геометрии только так */
+    materialList?: EngineMaterial[];
+  };
+  ok_: ShaderTicket;
+  shaderTicket?: ShaderTicket;
+  /** шейдер, из которого собран материал с простыми тенями */
+  s1: ShaderArgs | null;
+  fp_?: MaterialProps | null;
+  /** 1: фары, их рисуют только собранным шейдером */
+  fxc?: number;
+}
+
+/** Материал, который соберут при первом показе. */
+export type LazyMaterial = EngineMaterial | ((() => EngineMaterial) & { isMaterial?: undefined });
+
+export type CreateMaterial = typeof createMaterial;
+
+/** Настройки материала three и наши: #define перед шейдером, тень, порядок, отражение в воде. */
+export interface MaterialOptions extends Omit<ShaderMaterialParameters, 'defines'> {
+  defines?: string;
+  noShadow?: boolean;
+  renderOrder?: number;
+  refl?: boolean;
+}
+
+const shaderTextCache = new Map<string, string[]>();
 
 /** собирает полный текст вершинного и фрагментного шейдера */
-const composeShaderText = (vertex: string, fragment: string, defines) => {
+const composeShaderText = (vertex: string, fragment: string, defines: string) => {
   const key = shaderIdOf(vertex) + '|' + shaderIdOf(fragment) + '|' + (useSimpleShadows() ? 1 : 0) + (inlineGrade ? 1 : 0) + '|' + defines;
   let sources = shaderTextCache.get(key);
   if (!sources) {
@@ -74,10 +112,10 @@ const composeShaderText = (vertex: string, fragment: string, defines) => {
   return sources;
 };
 
-const defineOverrides = new Map();
+const defineOverrides = new Map<string, string>();
 
 /** материал из пары шейдеров с общими униформами */
-export const createMaterial = (vertex: string, fragment, uniforms = {}, options = {}) => {
+export const createMaterial = (vertex: string, fragment: string, uniforms: UniformMap = {}, options: MaterialOptions = {}) => {
   const { defines: requestedDefines = '', noShadow, renderOrder, refl: inReflection, ...materialOptions } = options;
   const defines = defineOverrides.get(shaderIdOf(vertex) + '|' + shaderIdOf(fragment) + '|' + requestedDefines) || requestedDefines;
   const sources = composeShaderText(vertex, fragment, defines);
@@ -92,7 +130,7 @@ export const createMaterial = (vertex: string, fragment, uniforms = {}, options 
     side: DoubleSide,
     forceSinglePass: true,
     ...materialOptions,
-  });
+  }) as EngineMaterial;
   if (inlineGrade) {
     inlineGrade.registerMaterial(material, material.uniforms);
   }
@@ -133,9 +171,9 @@ export const swapShaderDefines = (vertex: string, fragment: string, fromDefines:
   }
 };
 
-let bakedMaterialLevel;
+let bakedMaterialLevel: number;
 
-export let materialBaker;
+export let materialBaker: MaterialBaker;
 
 const savedClearColor = new Color();
 
@@ -174,9 +212,9 @@ export const stepMaterialBake = () => {
   }
 };
 
-export const sharedMaterials = new Map();
+export const sharedMaterials = new Map<string, EngineMaterial>();
 
-const shaderIds = new Map();
+const shaderIds = new Map<string, number>();
 
 export const shaderIdOf = (shaderSource: string) => {
   let id = shaderIds.get(shaderSource);
@@ -186,11 +224,11 @@ export const shaderIdOf = (shaderSource: string) => {
   return id;
 };
 
-const uniformIds = new WeakMap();
+const uniformIds = new WeakMap<object, number>();
 
 let lastUniformId = 0;
 
-const uniformIdOf = (uniform) => {
+const uniformIdOf = (uniform: object) => {
   let id = uniformIds.get(uniform);
   if (!id) {
     uniformIds.set(uniform, (id = ++lastUniformId));
@@ -199,8 +237,8 @@ const uniformIdOf = (uniform) => {
 };
 
 /** берёт общий материал, считая пользователей */
-export const acquireMaterial = (vertex: string, fragment: string, uniforms, options) => {
-  const ownUniforms = {};
+export const acquireMaterial = (vertex: string, fragment: string, uniforms: UniformMap, options: MaterialOptions) => {
+  const ownUniforms: UniformMap = {};
   let key =
     shaderIdOf(vertex) +
     '|' +
@@ -223,13 +261,13 @@ export const acquireMaterial = (vertex: string, fragment: string, uniforms, opti
     material.userData.cacheKey = key;
     material.userData.referenceCount = 0;
   }
-  material.userData.referenceCount++;
+  material.userData.referenceCount!++;
   return material;
 };
 
-export const releaseMaterial = (material) => {
-  if (material && --material.userData.referenceCount < 1) {
-    sharedMaterials.delete(material.userData.cacheKey);
+export const releaseMaterial = (material: EngineMaterial | null | undefined) => {
+  if (material && --material.userData.referenceCount! < 1) {
+    sharedMaterials.delete(material.userData.cacheKey!);
     material.dispose();
   }
 };
@@ -242,9 +280,9 @@ export const WET_GROUND_DEFINE =
   `#define WETR
 `;
 
-let hasLiteShaders;
+let hasLiteShaders: boolean;
 
-export let liteFragments;
+export let liteFragments: Map<string, string> | false;
 
 export let liteDecalShader: string;
 
@@ -264,7 +302,7 @@ export function startMaterials() {
     isReducedSet: () => isMobile && !qualityLevel,
     done: (bakedTexture) => {
       const textureArray = new DataArrayTexture(null, 1, 1, 17);
-      renderer.properties.get(textureArray).__webglTexture = bakedTexture;
+      (renderer.properties.get(textureArray) as TextureProps).__webglTexture = bakedTexture;
       sharedUniforms.uMt.value = textureArray;
     },
   });
@@ -285,7 +323,7 @@ export function startMaterials() {
 
 export const keepLiteDefine = (defines: string) => (/#define (LM|DECAL|CORN|AIR)\n/.exec(defines) || [''])[0];
 
-export const liteFragmentFor = (fragment: string, defines) =>
+export const liteFragmentFor = (fragment: string, defines: string) =>
   !liteFragments || /DEPTH|WETR|BAKE/.test(defines) || (!mustCompileInSequence && /CORN|LM|AIR/.test(defines))
     ? 0
     : defines.includes('AIR')
@@ -304,7 +342,7 @@ export const liteFragmentFor = (fragment: string, defines) =>
 
 const fullOnlySurfaceIds = new Set([20, 21, 22, 27, 36, 38, 40, 41, 42, 43]);
 
-export const needsFullShader = (geometry) => {
+export const needsFullShader = (geometry: BufferGeometry) => {
   const positions = geometry.attributes.aP && geometry.attributes.aP.array;
   if (positions) {
     for (let i = 3; i < positions.length; i += 4) {
@@ -323,12 +361,12 @@ export const isCarShaderReady = () =>
     (ticket) => ticket.r && (ticket.a[1] === carFragment || ticket.a[1] === liteVehicleFragment) && !ticket.a[2].includes('DEPTH'),
   ));
 
-export const activeMaterialOf = (drawState) => {
+export const activeMaterialOf = (drawState: BatchState): EngineMaterial => {
   if (!drawState.weakMaterial || !isWeakAndLow()) {
     return drawState.mainMaterial;
   }
   if (!drawState.weakMaterial.isMaterial) {
-    drawState.weakMaterial = drawState.weakMaterial();
+    drawState.weakMaterial = (drawState.weakMaterial as () => EngineMaterial)();
   }
-  return drawState.weakMaterial;
+  return drawState.weakMaterial as EngineMaterial;
 };

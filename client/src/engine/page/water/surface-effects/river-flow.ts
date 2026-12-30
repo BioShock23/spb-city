@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { CITY_MIN_X, CITY_MIN_Y, TILE_ROWS, TILE_SIZE } from '../../../shared/city/grid.ts';
 import { SEA_MAP_HEIGHT, SEA_MAP_WIDTH, sea } from '../waves.ts';
 

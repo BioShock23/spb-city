@@ -1,7 +1,10 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import { peterPaulSpire } from './lightning.ts';
+import type { PrecipitationMesh } from './precipitation-meshes.ts';
+import type { Uniform } from '../../render/shared-uniforms.ts';
+import type { Vector3 } from 'three';
+import type { WeatherParts, WeatherStep } from '../system.ts';
 
 const windDrift = [0, 0];
 
@@ -16,6 +19,10 @@ export function createPrecipitation({
   precipitationNearUniform,
   updateLensDrops,
   updateAerialClouds,
+}: WeatherParts & {
+  precipitationNearUniform: Uniform<number>;
+  updateLensDrops: (eye: Vector3, ease: number) => void;
+  updateAerialClouds: WeatherStep;
 }) {
   const wind = [2.2, -1];
   const stepWind = (kind: string, dt: number, ease: number) => {
@@ -30,7 +37,7 @@ export function createPrecipitation({
     uniforms.uWsh.value.set(windDrift[0], windDrift[1]);
   };
   const stepStorm = (kind: string, dt: number) => {
-    if (kind == 'storm' && !weather.isFrozen && (weather.nextBoltDelay -= dt) < 0) {
+    if (kind == 'storm' && !weather.isFrozen && (weather.nextBoltDelay! -= dt) < 0) {
       weather.nextBoltDelay = 2.5 + Math.random() * 7;
       if (Math.random() < 0.14 && vectorLength(player.x - peterPaulSpire[0], player.y + peterPaulSpire[1]) > 250) {
         weather.bolt(0, 0, peterPaulSpire[0], peterPaulSpire[1]);
@@ -40,7 +47,7 @@ export function createPrecipitation({
     }
     let flash = 0;
     if (weather.isFlashing) {
-      const flashAge = (weather.flashAge += dt);
+      const flashAge = (weather.flashAge! += dt);
       flash =
         Math.exp(-flashAge * 13) +
         (flashAge > 0.11 ? 0.75 * Math.exp(-(flashAge - 0.11) * 16) : 0) +
@@ -52,22 +59,22 @@ export function createPrecipitation({
     }
     weather.flash = weather.hold ?? flash;
   };
-  const showMeshes = (eye) => {
+  const showMeshes = (eye: Vector3) => {
     const height = eye.y;
-    const isCompiled = (mesh) => mesh.material.userData.ok.isReady;
-    meshes.rain.on = weather.pour > 0.02 && height < 700 && isCompiled(meshes.rain);
-    meshes.rain.geometry.setDrawRange(0, 6 * Math.round(5200 * (qualityLevel() ? 1 : 0.55) * weather.pour));
-    meshes.splash.on = weather.pour > 0.1 && height - player.g < 14 && isCompiled(meshes.splash);
+    const isCompiled = (mesh: PrecipitationMesh) => mesh.material.userData.ok.isReady;
+    meshes.rain!.on = weather.pour > 0.02 && height < 700 && isCompiled(meshes.rain!);
+    meshes.rain!.geometry.setDrawRange(0, 6 * Math.round(5200 * (qualityLevel() ? 1 : 0.55) * weather.pour));
+    meshes.splash!.on = weather.pour > 0.1 && height - player.g < 14 && isCompiled(meshes.splash!);
     uniforms.uGy.value = Math.max(player.g || 0, waterLevel());
-    meshes.splash.geometry.setDrawRange(0, 6 * (qualityLevel() ? 700 : 320));
-    meshes.snow.on = uniforms.uWinter.value > 0.4 && height < 700 && isCompiled(meshes.snow);
-    meshes.snow.geometry.setDrawRange(
+    meshes.splash!.geometry.setDrawRange(0, 6 * (qualityLevel() ? 700 : 320));
+    meshes.snow!.on = uniforms.uWinter.value > 0.4 && height < 700 && isCompiled(meshes.snow!);
+    meshes.snow!.geometry.setDrawRange(
       0,
       Math.round((qualityLevel() ? 1 : 0.6) * lerp(5600, qualityLevel() > 1 ? 30000 : 22000, weather.snow)),
     );
-    meshes.lightning.on = weather.flash > 0.004 && isCompiled(meshes.lightning);
+    meshes.lightning!.on = weather.flash > 0.004 && isCompiled(meshes.lightning!);
   };
-  return (dt: number, eye) => {
+  return (dt: number, eye: Vector3) => {
     const kind = weather.now;
     const ease = 1 - Math.exp(-dt * (weather.fast ? 60 : 1.1));
     const rainGoal = kind == 'storm' ? 1 : kind == 'rain' ? 0.8 : 0;
@@ -80,9 +87,9 @@ export function createPrecipitation({
     if (weather.dry > 0 && (weather.dry -= dt) <= 0 && weather.redo) {
       weather.redo();
     }
-    weather.bow = lerp(weather.bow, weather.bowT > 0 && weather.bowT < 66 ? 1 : 0, 1 - Math.exp(-dt * 0.7));
-    if (weather.bowT > 0) {
-      weather.bowT -= dt;
+    weather.bow = lerp(weather.bow, weather.bowT! > 0 && weather.bowT! < 66 ? 1 : 0, 1 - Math.exp(-dt * 0.7));
+    if (weather.bowT! > 0) {
+      weather.bowT! -= dt;
     }
     stepStorm(kind, dt);
     uniforms.uBolt.value.w = weather.flash;

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   BELOW_GROUND,
   createSpeechBubble,

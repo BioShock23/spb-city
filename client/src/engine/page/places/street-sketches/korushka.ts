@@ -22,6 +22,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
 
 export const korushkaScene: Scene = {
   id: 'korushka',
@@ -120,11 +121,11 @@ export const korushkaScene: Scene = {
       },
       (apronMesh) => apronMesh.box(0, -0.5, 0.27, 0.4, 0.6, 0.02, linearColor('#f4f0e4'), 1, 1.1),
     );
-    const fishers = [
+    const fishers = ([
       ['#4a5a3a', -3.6],
       ['#6a5a3a', -2.2],
       ['#33415c', 5.2],
-    ].map(([color, x], i) =>
+    ] as [string, number][]).map(([color, x], i) =>
       stage.man({
         x,
         z: -1.1,

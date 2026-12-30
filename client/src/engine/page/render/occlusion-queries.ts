@@ -1,9 +1,14 @@
-// @ts-nocheck
+import type { GpuFence, GpuFences } from './material-bake.ts';
+import type { Vector3 } from 'three';
+import type { Flag } from '../../shared/math/scalar.ts';
+
 /** запрос видимости GPU и когда перерисовывать отражения */
-export function createOcclusionProbe(gl, fences, isBusy) {
-  let fence = null;
-  let query = null;
-  let queryState = false;
+export type OcclusionProbe = ReturnType<typeof createOcclusionProbe>;
+
+export function createOcclusionProbe(gl: WebGL2RenderingContext, fences: GpuFences | false, isBusy: () => boolean) {
+  let fence: GpuFence | null = null;
+  let query: WebGLQuery | null = null;
+  let queryState: number | boolean = false;
   let lastVisibleFrame = -1000000000;
   let frame = 0;
   let drawnFrame = -1000000000;
@@ -16,7 +21,7 @@ export function createOcclusionProbe(gl, fences, isBusy) {
   const probe = {
     maxSkippedFrames: 1,
     off: 0,
-    drew: false,
+    drew: false as Flag,
     get isVisible() {
       return probe.off || frame - lastVisibleFrame < 9;
     },
@@ -49,14 +54,14 @@ export function createOcclusionProbe(gl, fences, isBusy) {
         }
       }
       frame++;
-      if (queryState == 1 && gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) {
+      if (queryState == 1 && gl.getQueryParameter(query!, gl.QUERY_RESULT_AVAILABLE)) {
         queryState = false;
-        if (gl.getQueryParameter(query, gl.QUERY_RESULT)) {
+        if (gl.getQueryParameter(query!, gl.QUERY_RESULT)) {
           lastVisibleFrame = frame;
         }
       }
     },
-    need(cameraPos, yaw: number, pitch: number, sceneKey: number, isForced) {
+    need(cameraPos: Vector3, yaw: number, pitch: number, sceneKey: number, isForced: boolean) {
       const isNeeded =
         probe.off ||
         isForced ||
@@ -75,7 +80,7 @@ export function createOcclusionProbe(gl, fences, isBusy) {
       }
       return isNeeded;
     },
-    old(cameraPos) {
+    old(cameraPos: Vector3) {
       return (
         frame - drawnFrame < 90 && Math.abs(cameraPos.x - drawnX) + Math.abs(cameraPos.y - drawnY) * 2 + Math.abs(cameraPos.z - drawnZ) < 12
       );

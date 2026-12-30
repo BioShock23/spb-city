@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { Vector4 } from 'three';
 import { gs } from '../../ui/graphics-settings.ts';
 import { buildNightLightData } from './build-night-light-data.ts';
@@ -10,6 +9,13 @@ import { createSearchlights } from './create-night-lights/searchlights.ts';
 import { createTowerLights } from './create-night-lights/tower-lights.ts';
 import { createWallSigns } from './create-night-lights/wall-signs.ts';
 import { createWaterGlints } from './create-night-lights/water-glints.ts';
+import type { City } from '../../../shared/city/decode.ts';
+import type { CreateMaterial } from '../materials.ts';
+import type { NightLightData } from './build-night-light-data.ts';
+import type { Object3D, WebGLRenderer } from 'three';
+import type { Scene } from 'three';
+import type { SharedUniforms } from '../shared-uniforms.ts';
+import type { TowerLandmarks } from './create-night-lights/tower-lights.ts';
 
 export { lightDotFragment } from './create-night-lights/shaders.ts';
 
@@ -17,6 +23,27 @@ export { lightDotFragment } from './create-night-lights/shaders.ts';
 const BUILD_BUDGET = 5;
 
 /** все ночные огни города: фонари, отражения, вывески, лучи */
+interface NightLightParts {
+  city: City;
+  sharedUniforms: SharedUniforms;
+  createMaterial: CreateMaterial;
+  scene: Scene;
+  renderer: WebGLRenderer;
+  wet: (x: number, y: number) => boolean;
+  near?: unknown;
+  weak: false | (() => boolean);
+}
+
+/** Чем рисуют огни: шейдер и добавление сетки в сцену. */
+export interface LightTools {
+  createShader: CreateMaterial;
+  addLightMesh: ReturnType<typeof createLightMeshAdder>;
+}
+
+export type NightLights = ReturnType<typeof createNightLights>;
+
+type NearLampArgs = [lamps: Float32Array, lampCount: number, x: number, y: number, radius: number];
+
 export function createNightLights({
   city,
   sharedUniforms,
@@ -26,9 +53,9 @@ export function createNightLights({
   wet: isNearWater,
   near: nearUnused,
   weak: isWeakGpu,
-}) {
-  const lightMeshes = [];
-  const lightCounts = {
+}: NightLightParts) {
+  const lightMeshes: Object3D[] = [];
+  const lightCounts: { lamps: number; cars: number; wet?: number; leaf?: () => void } = {
     lamps: 0,
     cars: 0,
   };
@@ -39,12 +66,12 @@ export function createNightLights({
   const setSigns = createWallSigns({ createShader, scene });
   const stepBeams = createSearchlights({ createShader, scene });
   let isInstalled = false;
-  let buildJob = null;
-  let pendingNear = null;
-  let waterGlints;
-  let carPoints;
-  let nearLamps;
-  const installData = (built) => {
+  let buildJob: ReturnType<typeof buildNightLightData> | null = null;
+  let pendingNear: NearLampArgs | null = null;
+  let waterGlints: ReturnType<typeof createWaterGlints>;
+  let carPoints: ReturnType<typeof createCarPoints>;
+  let nearLamps: ReturnType<typeof createNearLamps>;
+  const installData = (built: NightLightData) => {
     isInstalled = true;
     lightCounts.lamps = built.lampPositions.length / 2;
     lightCounts.cars = built.carPaths.length / 4;
@@ -54,7 +81,7 @@ export function createNightLights({
     carPoints = createCarPoints(built, { createShader, addLightMesh, carDensity });
     nearLamps = createNearLamps({ createShader, addLightMesh, nearRange });
     lampMap.fill(lampPoints.geometry);
-    built.lampPositions = built.lampAttributes = built.carPaths = built.carParams = null;
+    built.lampPositions = built.lampAttributes = built.carPaths = built.carParams = null!;
   };
   const stepBuild = () => {
     buildJob ||= buildNightLightData(city, isNearWater);
@@ -74,13 +101,13 @@ export function createNightLights({
   };
   const api = {
     lightCounts,
-    addTowerLights(landmarks) {
+    addTowerLights(landmarks: TowerLandmarks) {
       lightCounts.leaf = createTowerLights(landmarks, { createShader, addLightMesh });
       lightCounts.leaf();
     },
     neon: setSigns,
     beams: stepBeams,
-    near(lamps, lampCount, x, y, radius) {
+    near(lamps: Float32Array, lampCount: number, x: number, y: number, radius: number) {
       if (!isInstalled) {
         pendingNear = [lamps, lampCount, x, y, radius];
         return;

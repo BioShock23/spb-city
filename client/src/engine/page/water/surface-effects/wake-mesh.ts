@@ -1,7 +1,8 @@
-// @ts-nocheck
 import { BufferAttribute, DynamicDrawUsage } from 'three';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { sea } from '../waves.ts';
+import type { BufferGeometry } from 'three';
+import type { SplashRing, WakeTrail } from './ship-wakes.ts';
 
 /** столько последних точек пути помнит след одного корабля */
 export const WAKE_POINTS = 44;
@@ -10,14 +11,14 @@ const WAKE_MAX_VERTICES = 14 * WAKE_POINTS * 2 + 192;
 
 const RING_RADIUS = 9;
 
-const uploadRange = (attribute, count: number) => {
+const uploadRange = (attribute: BufferAttribute, count: number) => {
   attribute.clearUpdateRanges();
   attribute.addUpdateRange(0, count);
   attribute.needsUpdate = true;
 };
 
 /** меш следов: полосы за кораблями и круги от всплесков */
-export function createWakeMesh(wakeGeometry) {
+export function createWakeMesh(wakeGeometry: BufferGeometry) {
   const wakePositions = new Float32Array(WAKE_MAX_VERTICES * 3);
   const wakeShapeData = new Float32Array(WAKE_MAX_VERTICES * 4);
   const wakeShipData = new Float32Array(WAKE_MAX_VERTICES * 4);
@@ -26,7 +27,7 @@ export function createWakeMesh(wakeGeometry) {
     ['position', wakePositions, 3],
     ['aD', wakeShapeData, 4],
     ['aE', wakeShipData, 4],
-  ]) {
+  ] as [string, Float32Array, number][]) {
     wakeGeometry.setAttribute(attributeName, new BufferAttribute(array, itemSize).setUsage(DynamicDrawUsage));
   }
   wakeGeometry.setIndex(new BufferAttribute(wakeIndices, 1).setUsage(DynamicDrawUsage));
@@ -49,15 +50,15 @@ export function createWakeMesh(wakeGeometry) {
     vertexCount = 0;
     indexCount = 0;
   };
-  const addTrail = (trail) => {
+  const addTrail = (trail: WakeTrail) => {
     if (trail.speed < 0.35 || trail.pointCount < 3) {
       return;
     }
     let distance = 0;
-    let prevX = trail.bowX + Math.sin(trail.heading) * 1.2;
-    let prevY = trail.by + Math.cos(trail.heading) * 1.2;
-    let normalX = Math.cos(trail.heading);
-    let normalY = -Math.sin(trail.heading);
+    let prevX = trail.bowX! + Math.sin(trail.heading!) * 1.2;
+    let prevY = trail.by! + Math.cos(trail.heading!) * 1.2;
+    let normalX = Math.cos(trail.heading!);
+    let normalY = -Math.sin(trail.heading!);
     const firstVertex = vertexCount;
     const strength = Math.min(1.6, 0.35 + trail.speed * 0.16) * (trail.shipLength > 30 ? 1.3 : 1);
     for (let i = -1; i < trail.pointCount; i++) {
@@ -106,7 +107,7 @@ export function createWakeMesh(wakeGeometry) {
       prevY = y;
     }
   };
-  const addSplashRing = ([x, y, startTime, strength]) => {
+  const addSplashRing = ([x, y, startTime, strength]: SplashRing) => {
     const age = sea.time - startTime;
     const firstVertex = vertexCount;
     for (const [cornerX, cornerY] of [
@@ -131,9 +132,9 @@ export function createWakeMesh(wakeGeometry) {
     }
     wakeGeometry.drawRange.count = indexCount;
     for (const attributeName in wakeGeometry.attributes) {
-      uploadRange(wakeGeometry.attributes[attributeName], vertexCount * wakeGeometry.attributes[attributeName].itemSize);
+      uploadRange(wakeGeometry.attributes[attributeName] as BufferAttribute, vertexCount * wakeGeometry.attributes[attributeName].itemSize);
     }
-    uploadRange(wakeGeometry.index, indexCount);
+    uploadRange(wakeGeometry.index!, indexCount);
     return true;
   };
   return { reset, addTrail, addSplashRing, upload };

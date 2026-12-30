@@ -1,11 +1,11 @@
-// @ts-nocheck
 import { discardSamples } from './frame-samples.ts';
 import { LONG_AGO } from './governor-state.ts';
 import { applyResolution, switchLevel } from './quality-control.ts';
 import { workMs } from './submit-probe.ts';
+import type { Governor } from './governor-state.ts';
 
 /** экран держит 30: экономить незачем, картинка снова самая резкая */
-const enterCap30 = (governor) => {
+const enterCap30 = (governor: Governor) => {
   const { host, quality, desktop } = governor;
   if (desktop.hasRestoredAt30) {
     desktop.trial = null;
@@ -23,7 +23,7 @@ const enterCap30 = (governor) => {
 };
 
 /** принимает пробный кадр; true, если кадр ушёл на пробу и больше ни на что не годится */
-export const feedCadence = (governor, frameMs: number) => {
+export const feedCadence = (governor: Governor, frameMs: number) => {
   const { isMobile, cadence } = governor;
   if (!cadence.on) {
     return false;
@@ -45,21 +45,21 @@ export const feedCadence = (governor, frameMs: number) => {
 };
 
 /** проверяет, помогло ли последнее упрощение, и откатывает бесполезное; true, если решение принято */
-const judgeTrial = (governor, frameMs: number, isSteady30: boolean) => {
+const judgeTrial = (governor: Governor, frameMs: number, isSteady30: boolean) => {
   const { host, quality, desktop } = governor;
   const previousTrial = desktop.trial;
   desktop.trial = null;
-  const { isResolution, wasMostly30 } = previousTrial;
-  const isFaster = frameMs <= previousTrial.frameMs * (isResolution && quality.step - previousTrial.step > 1 ? 0.87 : 0.93);
+  const { isResolution, wasMostly30 } = previousTrial!;
+  const isFaster = frameMs <= previousTrial!.frameMs * (isResolution && quality.step - previousTrial!.step! > 1 ? 0.87 : 0.93);
   if (frameMs <= 18.4 || isFaster) {
     return false;
   }
   if (isResolution) {
-    quality.step = previousTrial.step;
+    quality.step = previousTrial!.step!;
     applyResolution(governor);
     desktop.revertedAt = performance.now();
   } else {
-    quality.economyLevel = previousTrial.economyLevel;
+    quality.economyLevel = previousTrial!.economyLevel!;
     host.economyLevel(quality.economyLevel);
     if (isSteady30 && wasMostly30 && workMs(governor) < 26) {
       enterCap30(governor);
@@ -72,7 +72,7 @@ const judgeTrial = (governor, frameMs: number, isSteady30: boolean) => {
 };
 
 /** экран уже на 30 кадрах: следит, не ускорился ли он и хватает ли сил */
-const keepCap30 = (governor, frameMs: number, gpuMs: number, cpuMs: number) => {
+const keepCap30 = (governor: Governor, frameMs: number, gpuMs: number, cpuMs: number) => {
   const { host, cadence, quality, desktop } = governor;
   if (frameMs < 26) {
     quality.isCapped30 = 0;
@@ -115,7 +115,7 @@ const keepCap30 = (governor, frameMs: number, gpuMs: number, cpuMs: number) => {
 };
 
 /** решения для экрана с 30 кадрами в секунду; true, если остальные правила в этом окне не нужны */
-export const adaptDesktop30 = (governor, frameMs: number, gpuMs: number, cpuMs: number, isSteady30: boolean) => {
+export const adaptDesktop30 = (governor: Governor, frameMs: number, gpuMs: number, cpuMs: number, isSteady30: boolean) => {
   const { cadence, quality, desktop } = governor;
   if (quality.isCapped30) {
     keepCap30(governor, frameMs, gpuMs, cpuMs);

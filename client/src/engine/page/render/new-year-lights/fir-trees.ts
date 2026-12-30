@@ -1,4 +1,7 @@
-// @ts-nocheck
+import type { GarlandBuilder } from './garland-builder.ts';
+import type { findClearSpot } from '../../player/placement.ts';
+import type { Vec2 } from '../../../shared/math/vec3.ts';
+
 /** площади с ёлками: x, y, высота */
 const FIR_TREE_PLACES = [
   [-450, -655, 13],
@@ -13,7 +16,13 @@ const FIR_TREE_PLACES = [
   [250, -9860, 14],
 ];
 
-const buildFirTree = (garland, treeHeight: number) => {
+/** Гирлянды и поиск свободного места под украшение. */
+export interface DecorationSpots {
+  garland: GarlandBuilder;
+  findFreeSpot: typeof findClearSpot;
+}
+
+const buildFirTree = (garland: GarlandBuilder, treeHeight: number) => {
   const { addBulb, addStar } = garland;
   const greens = [
     [24, 66, 40],
@@ -76,12 +85,12 @@ const buildFirTree = (garland, treeHeight: number) => {
 };
 
 /** ёлки на площадях, каждая на ближайшем свободном месте */
-export function* addFirTrees({ garland, findFreeSpot }) {
+export function* addFirTrees({ garland, findFreeSpot }: DecorationSpots) {
   for (const [x, y, treeHeight] of FIR_TREE_PLACES) {
     yield;
     const spot = findFreeSpot(x, y, treeHeight * 0.3 + 1.5);
     if (spot) {
-      garland.setOrigin(...spot, 0);
+      garland.setOrigin(...(spot as Vec2), 0);
       buildFirTree(garland, treeHeight);
     }
   }

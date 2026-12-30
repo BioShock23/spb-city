@@ -1,9 +1,8 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 
 /** указатели, которых больше нет среди касаний: самые далёкие от живых касаний */
-export const findLostPointers = (touchPointers, activeTouches) => {
-  const distanceToTouches = ([, pointerPosition]) =>
+export const findLostPointers = (touchPointers: Map<number, number[]>, activeTouches: ArrayLike<Pick<Touch, 'clientX' | 'clientY'>>) => {
+  const distanceToTouches = ([, pointerPosition]: [number, number[]]) =>
     Math.min(
       1000000000,
       ...Array.from(activeTouches, (touch) => vectorLength(touch.clientX - pointerPosition[0], touch.clientY - pointerPosition[1])),

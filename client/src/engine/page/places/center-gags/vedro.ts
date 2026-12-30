@@ -20,6 +20,8 @@ import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone, Stage } from '../scene-engine/stage.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
 
 const createMusicNote = (stage: Stage, color: string) => {
   const bone = stage.bone(HIDDEN_PLACE);
@@ -410,7 +412,7 @@ export const vedroScene: Scene = {
             bucketFlight > 0
               ? isWearingBucket
                 ? {
-                    x: headPos.x + (time < 19.05, 0),
+                    x: headPos.x + ((time < 19.05) as boolean, 0),
                     y: headPos.y + 0.17 + 0.02 * Math.abs(bowSwing),
                     z: headPos.z,
                     pitch: 180,

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { queryElement } from '../boot/page-context.ts';
 import { dayStateState, setRain } from '../weather/day-state.ts';
 import { sharedUniforms } from '../render/shared-uniforms.ts';
@@ -9,11 +8,12 @@ import { groundHeightState, isWaterAt, roadDeckHeightAt } from '../city/ground-h
 import { showToast, updateHud } from '../ui/hud.ts';
 import { citySound } from '../player/surroundings.ts';
 import { leaveTram, riddenTram } from '../player/tram-mode.ts';
+import type { WaterObstacleTest } from '../city/water-obstacles.ts';
 
 export const floodState = {
-  waterLevel: undefined,
+  waterLevel: undefined as unknown as number,
   isFlooding: false,
-  isWaterBlocked: undefined,
+  isWaterBlocked: undefined! as WaterObstacleTest,
 };
 
 export const NORMAL_WATER_LEVEL = -2.2;
@@ -26,7 +26,7 @@ let wasRainingBeforeFlood = false;
 
 floodState.isWaterBlocked = () => false;
 
-export function canBoatBeAt(x: number, y) {
+export function canBoatBeAt(x: number, y: number) {
   if (floodState.waterLevel < 0.9) {
     return isWaterAt(x, y) && !groundHeightState.isInsidePier(x, y) && !floodState.isWaterBlocked(x, y);
   }
@@ -41,7 +41,7 @@ export function canBoatBeAt(x: number, y) {
   return pushed[0] == x && pushed[1] == y;
 }
 
-export function toggleFlood(isOn?) {
+export function toggleFlood(isOn?: boolean) {
   isOn = isOn ?? !floodState.isFlooding;
   if (isOn != floodState.isFlooding) {
     floodState.isFlooding = isOn;
@@ -63,7 +63,7 @@ export function toggleFlood(isOn?) {
 export function stepFlood(dt: number) {
   const targetLevel = floodState.isFlooding ? FLOOD_WATER_LEVEL : NORMAL_WATER_LEVEL;
   if (floodState.waterLevel > 0.9 && placementState.playerMode == 'tram') {
-    const tramIndex = streetTrafficState.trams.indexOf(riddenTram);
+    const tramIndex = streetTrafficState.trams.indexOf(riddenTram!);
     leaveTram();
     if (tramIndex >= 0) {
       streetTrafficState.trams.splice(tramIndex, 1);

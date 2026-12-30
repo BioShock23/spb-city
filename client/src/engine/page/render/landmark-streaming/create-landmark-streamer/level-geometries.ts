@@ -1,14 +1,16 @@
-// @ts-nocheck
+import type * as THREE from 'three';
 import { releaseBuffer, viewMeshBuffer } from '../../../../shared/geometry/mesh-unpack.ts';
+import type { BufferAttribute, BufferGeometry, TypedArray } from 'three';
+import type { LandmarkEntry } from '../create-landmark-streamer.ts';
 
-const createEmptyGeometry = (three) => {
+const createEmptyGeometry = (three: typeof THREE) => {
   const emptyGeometry = new three.BufferGeometry();
   for (const [attributeName, ArrayType, size] of [
     ['aP', Int16Array, 4],
     ['aN', Int8Array, 4],
     ['aK', Uint8Array, 4],
     ['aT', Int16Array, 2],
-  ]) {
+  ] as [string, Int16ArrayConstructor, number][]) {
     emptyGeometry.setAttribute(attributeName, new three.BufferAttribute(new ArrayType(3 * size), size));
   }
   emptyGeometry.setIndex(new three.BufferAttribute(new Uint16Array(3), 1));
@@ -16,30 +18,32 @@ const createEmptyGeometry = (three) => {
 };
 
 /** геометрии уровней памятника: 0 и 1 приходят вместе, 2 отдельно, 3 самый дальний */
-export function createLevelGeometries({ three, uploadGeometry }) {
+export type LevelGeometries = ReturnType<typeof createLevelGeometries>;
+
+export function createLevelGeometries({ three, uploadGeometry }: { three: typeof THREE; uploadGeometry: (geometry: BufferGeometry) => void }) {
   const emptyGeometry = createEmptyGeometry(three);
-  const emptyByType = {
+  const emptyByType: { [arrayType: string]: TypedArray } = {
     Int16Array: new Int16Array(),
     Int8Array: new Int8Array(),
     Uint8Array: new Uint8Array(),
     Uint16Array: new Uint16Array(),
     Uint32Array: new Uint32Array(),
   };
-  const releaseAfterUpload = (attribute, onReleased?) => {
-    attribute.onUpload(function () {
+  const releaseAfterUpload = (attribute: BufferAttribute, onReleased?: () => void) => {
+    attribute.onUpload(function (this: BufferAttribute) {
       const uploaded = this.array;
       this.array = emptyByType[uploaded.constructor.name];
       if (onReleased) {
         onReleased();
       } else {
-        releaseBuffer(uploaded.buffer);
+        releaseBuffer(uploaded.buffer as ArrayBuffer);
       }
     });
     return attribute;
   };
-  const makeGeometries = (entry, counts, buffer: ArrayBuffer) => {
+  const makeGeometries = (entry: LandmarkEntry, counts: number[], buffer: ArrayBuffer) => {
     const [positions, normals, colors, uvs, ...indexLists] = viewMeshBuffer(counts, buffer);
-    const attributes = {};
+    const attributes: { [name: string]: BufferAttribute } = {};
     let pendingUploads = 4;
     const releaseSource = () => {
       if (!--pendingUploads) {
@@ -51,7 +55,7 @@ export function createLevelGeometries({ three, uploadGeometry }) {
       ['aN', normals, 4],
       ['aK', colors, 4],
       ['aT', uvs, 2],
-    ]) {
+    ] as [string, TypedArray, number][]) {
       attributes[attributeName] = releaseAfterUpload(new three.BufferAttribute(column, size), releaseSource);
     }
     return indexLists.map((indices) => {
@@ -68,7 +72,7 @@ export function createLevelGeometries({ three, uploadGeometry }) {
       return geometry;
     });
   };
-  const installLevel = (entry, isDetailed, counts, buffer: ArrayBuffer) => {
+  const installLevel = (entry: LandmarkEntry, isDetailed: number, counts: number[], buffer: ArrayBuffer) => {
     const oldGeometries = isDetailed ? [entry.g[2]] : [entry.g[0], entry.g[1]];
     const made = makeGeometries(entry, counts, buffer);
     if (isDetailed) {
@@ -83,7 +87,7 @@ export function createLevelGeometries({ three, uploadGeometry }) {
       }
     }
   };
-  const unloadLevel = (entry, isDetailed) => {
+  const unloadLevel = (entry: LandmarkEntry, isDetailed: number) => {
     const oldGeometries = isDetailed ? [entry.g[2]] : [entry.g[0], entry.g[1]];
     if (isDetailed) {
       entry.g[2] = entry.none[1] ? null : undefined;

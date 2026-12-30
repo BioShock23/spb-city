@@ -56,7 +56,7 @@ const createQueuedWarmup = ({ queueCompile, crowdShaders, build }) => {
     return shaderSet;
   };
   return {
-    prep: (stationName: string, priority = 8) => {
+    prep: (stationName?: string, priority = 8) => {
       build();
       const variant = variantForStation(stationName);
       const shaderSet = (shaderSets[variant] ||= createShaderSet(variant));

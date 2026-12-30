@@ -127,7 +127,7 @@ export const elka24Scene: Scene = {
         [2.7, 4.7, 0.7, '#f2be2c', '#c4121a'],
         [-3.6, 3.9, 1.3, '#8b3fb0', '#e9e7e0'],
         [-4.9, 2.4, 0.8, '#1f7a4a', '#f2be2c'],
-      ]) {
+      ] as [number, number, number, string, string][]) {
         painter.box(giftX, 0, giftZ, giftSize, giftSize, giftSize, linearColor(boxColor));
         painter.box(giftX, 0, giftZ, giftSize * 1.02, giftSize * 1.02, giftSize * 0.18, linearColor(ribbonColor));
         painter.box(giftX, 0, giftZ, giftSize * 0.18, giftSize * 1.02, giftSize * 1.02, linearColor(ribbonColor));

@@ -6,6 +6,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PosedPerson } from '../../people/figure.ts';
 
 /** сценка «Папы на детской площадке» катаются с горки */
 export const dadsSlideGag: Scene = {
@@ -96,16 +97,16 @@ export const dadsSlideGag: Scene = {
       for (const [i, color] of [
         [0, '#7a4fb0'],
         [1, '#2f8f6a'],
-      ]) {
+      ] as [number, string][]) {
         ground.box(-3.95 + i * 0.55, 0.49, 2.55, 0.32, 0.42, 0.22, linearColor(color));
         ground.box(-3.95 + i * 0.55, 0.55, 2.68, 0.22, 0.2, 0.08, linearColor('#f2be2c'));
       }
     });
-    const dads = [
+    const dads = ([
       ['#2f5b87', '#2b3040', 0.9],
       ['#c96a1f', '#3a4a3a', 0.5],
       ['#3a3f4a', '#5a4a3a', 0.75],
-    ].map(([topColor, pants, fat], i) =>
+    ] as [string, string, number][]).map(([topColor, pants, fat], i) =>
       stage.man({
         top: topColor,
         pants,

@@ -1,6 +1,5 @@
-// @ts-nocheck
-export const samplerTypesOf = (gl) =>
-  new Set([
+export const samplerTypesOf = (gl: WebGL2RenderingContext) =>
+  new Set<number>([
     gl.SAMPLER_2D,
     gl.SAMPLER_3D,
     gl.SAMPLER_CUBE,
@@ -17,7 +16,7 @@ export const samplerTypesOf = (gl) =>
   ]);
 
 /** сколько чисел занимает значение каждого типа */
-export const floatSizesOf = (gl) => ({
+export const floatSizesOf = (gl: WebGL2RenderingContext): Record<number, number> => ({
   [gl.FLOAT]: 1,
   [gl.FLOAT_VEC2]: 2,
   [gl.FLOAT_VEC3]: 3,

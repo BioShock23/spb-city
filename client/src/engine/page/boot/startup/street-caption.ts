@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { hooks } from '../../../../game.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { distanceOutsideCity } from '../../city/bounds.ts';
@@ -18,7 +17,7 @@ import { formatAddress } from './caption-text.ts';
 /** подсказка джойстика гаснет, когда игрок освоил ход в этом режиме */
 function learnJoystick() {
   const mode = placementState.playerMode;
-  if (vectorLength(joystick.x, joystick.y) > 0.2 && !(joystick.ok[mode] > 1.5)) {
+  if (vectorLength(joystick.x, joystick.y) > 0.2 && !(joystick.ok[mode]! > 1.5)) {
     joystick.ok[mode] = (joystick.ok[mode] || 0) + 0.22;
     if (joystick.ok[mode] > 1.5) {
       document.body.classList.add('fam');
@@ -30,7 +29,7 @@ function learnJoystick() {
 const isOnRiver = () => floodState.waterLevel < 0.9 || isWaterAt(player.x, player.y);
 
 /** где игрок: улица, крыша, станция, вода */
-function describePlace(metroLabel) {
+function describePlace(metroLabel: string[] | false | null | undefined) {
   if (metroLabel) {
     return metroLabel[0];
   }
@@ -58,7 +57,7 @@ function describeRoofAddress() {
 }
 
 /** вторая строка: [адрес дома, дополнение] */
-function describeDetails(metroLabel) {
+function describeDetails(metroLabel: string[] | false | null | undefined) {
   if (metroLabel) {
     return ['', metroLabel[1]];
   }
@@ -76,11 +75,11 @@ function describeDetails(metroLabel) {
 }
 
 function showPlaceCaption() {
-  if (placementState.playerMode == 'sub' && hudState.wasInMetroTrain != !!metroModeState.metro.in) {
-    hudState.wasInMetroTrain = !!metroModeState.metro.in;
+  if (placementState.playerMode == 'sub' && hudState.wasInMetroTrain != !!metroModeState.metro!.in) {
+    hudState.wasInMetroTrain = !!metroModeState.metro!.in;
     updateHud();
   }
-  const metroLabel = placementState.playerMode == 'sub' && metroModeState.metro.label();
+  const metroLabel = placementState.playerMode == 'sub' && metroModeState.metro!.label();
   const placeName = describePlace(metroLabel);
   const addressParts = describeDetails(metroLabel);
   const isOutside = () => distanceOutsideCity(player.x, player.y) > 0;

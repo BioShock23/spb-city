@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { hooks } from '../../../../game.ts';
 import { projectLonLat } from '../../../shared/city/grid.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
@@ -37,11 +36,12 @@ import { currentSky } from '../../weather/day-state.ts';
 import { queryElement } from '../page-context.ts';
 import { qualityLevelState } from '../quality-level.ts';
 import { quality } from '../quality.ts';
+import type { StreetTrams } from '../../traffic/trams.ts';
 
 /** пассажиры трамваев */
 export function setUpTramPassengers() {
   tramModeState.tramPassengers = createTramPassengers({
-    trams: streetTrafficState.trams,
+    trams: streetTrafficState.trams as StreetTrams & Parameters<typeof createTramPassengers>[0]['trams'],
     player,
     ground: groundHeightAt,
     isInsideBuilding,
@@ -70,14 +70,14 @@ export function setUpCarTraffic() {
     densityFactor: () => (qualityLevelState.economyLevel ? 0.7 : quality.mid && !quality.weak ? 0.65 : 1) * gs.crowd * quality.crowdScale,
     roads: updateRoadsNear,
     kind: randomCarModel,
-    beforeSpawn: (dt) => {
-      streetTrafficState.motorcade.step(dt);
-      streetTrafficState.motorcade.lights(sharedUniforms.uSir.value);
+    beforeSpawn: (dt: number) => {
+      streetTrafficState.motorcade!.step(dt);
+      streetTrafficState.motorcade!.lights(sharedUniforms.uSir.value);
       hooks.police.lights(sharedUniforms.uSir.value);
     },
   });
-  streetTrafficState.trams.findBlockDistance = streetTrafficState.carTraffic.block;
-  streetTrafficState.trams.free = streetTrafficState.carTraffic.free;
+  streetTrafficState.trams.findBlockDistance = streetTrafficState.carTraffic!.block;
+  streetTrafficState.trams.free = streetTrafficState.carTraffic!.free;
 }
 
 /** кортеж */
@@ -96,15 +96,15 @@ export function setUpMotorcade() {
         placementState.playerMode == 'roof' ||
         placementState.playerMode == 'top') &&
       floodState.waterLevel < -1,
-    say: (message) => {
+    say: (message: string) => {
       hudState.placeNoteHoldUntil = performance.now() + 9000;
       const noteElement = queryElement('#note');
       noteElement.innerHTML = '<b></b>';
-      noteElement.firstChild.textContent = message;
+      noteElement.firstChild!.textContent = message;
       noteElement.classList.add('on');
       hudState.shownNoteKey = 'кортеж';
     },
-    siren: (motorcadeCar, groundDistance) =>
+    siren: (motorcadeCar: { x: number; y: number } | null, groundDistance: number) =>
       citySound.siren(
         placementState.playerMode == 'sub' ? 1000000000 : vectorLength(groundDistance, player.eyeHeight - 2),
         motorcadeCar ? soundPan(motorcadeCar.x, motorcadeCar.y) : 0,
@@ -138,15 +138,15 @@ export function setUpShips() {
     [-4480, 3020, 5],
     [-4620, 2900, 5],
   ]) {
-    streetTrafficState.ships.berth(x, y, shipKind);
+    streetTrafficState.ships!.berth(x, y, shipKind);
   }
 }
 
 /** бой идёт в пустом городе: из машин на улицах только стоящие, на площадях никого */
 export function emptyStreets() {
   const { trams, ships, carTraffic } = streetTrafficState;
-  trams.step = ships.step = carTraffic.step = () => {};
-  ships.length = ships.moor.length = 0;
+  trams.step = ships!.step = carTraffic!.step = () => {};
+  ships!.length = ships!.moor.length = 0;
   walkersState.crowd.plaza = () => [];
 }
 
@@ -156,9 +156,9 @@ export function setUpMetro() {
   for (const [stationName, longitude, latitude] of [
     ['Фрунзенская', 30.31748, 59.90628],
     ['Парк Победы', 30.32182, 59.86633],
-  ]) {
+  ] as [string, number, number][]) {
     if (!metroModeState.metroStations.some((station) => station[0] == stationName)) {
-      metroModeState.metroStations.push([stationName, ...projectLonLat(longitude, latitude)]);
+      metroModeState.metroStations.push([stationName, ...(projectLonLat(longitude, latitude) as [number, number])]);
     }
   }
   metroModeState.metro = createMetro({
@@ -168,11 +168,11 @@ export function setUpMetro() {
     citySound,
     toast: showToast,
     makeUniform,
-    findEntrance: (stationName) => metroModeState.metroStations.find((station) => station[0] == stationName),
+    findEntrance: (stationName: string) => metroModeState.metroStations.find((station) => station[0] == stationName),
     slow:
       mustCompileInSequence &&
-      ((startCompile, onReady) => {
-        const ticket = new ShaderTicket(['', '', ''], 0);
+      ((startCompile: ShaderTicket['createMaterial'], onReady: ShaderTicket['onReady']) => {
+        const ticket = new ShaderTicket(['', '', ''], 0 as unknown as boolean);
         ticket.createMaterial = startCompile;
         ticket.onReady = onReady;
         sequentialTickets.push(ticket);

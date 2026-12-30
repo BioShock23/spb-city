@@ -1,12 +1,12 @@
-// @ts-nocheck
 import { discardSamples, isMostly30, median, pushLimited, sumOf } from './frame-samples.ts';
 import { LONG_AGO } from './governor-state.ts';
 import { isResolutionAuto, mayResize, setStep } from './quality-control.ts';
 import { mobileResolutionSteps, MOBILE_START_STEP, pixelLoad } from './quality-steps.ts';
 import { askWorkProbe, workMs } from './submit-probe.ts';
+import type { Governor } from './governor-state.ts';
 
 /** самая резкая ступень, на которой кадр уложится в targetMs */
-const stepForWork = (governor, totalMs: number, targetMs: number) => {
+const stepForWork = (governor: Governor, totalMs: number, targetMs: number) => {
   const { hasGpuTimer, samples, quality } = governor;
   const cpuPart = hasGpuTimer ? 0 : Math.min(totalMs, median(samples.cpu) * 0.7);
   let stepIndex = 1;
@@ -20,14 +20,14 @@ const stepForWork = (governor, totalMs: number, targetMs: number) => {
   return stepIndex;
 };
 
-const forgetSlowSteps = (phone) => {
+const forgetSlowSteps = (phone: Governor['phone']) => {
   phone.relapses = phone.failedTrials = 0;
   phone.slowStep = null;
   phone.stepFloor = 1;
 };
 
 /** экран снова быстрее 30: возвращается к обычным правилам */
-const leaveCap30 = (governor) => {
+const leaveCap30 = (governor: Governor) => {
   const { cadence, quality, phone, phone30 } = governor;
   quality.isCapped30 = phone30.recoverWindows = phone30.slowWindows = 0;
   cadence.reset();
@@ -48,7 +48,7 @@ const leaveCap30 = (governor) => {
 };
 
 /** подбирает чёткость под 30 кадров в секунду */
-const fitStepTo30 = (governor, average: number, is30: boolean, isBusy) => {
+const fitStepTo30 = (governor: Governor, average: number, is30: boolean, isBusy: boolean) => {
   const { quality, phone30 } = governor;
   askWorkProbe(governor);
   const totalMs = workMs(governor);
@@ -70,7 +70,7 @@ const fitStepTo30 = (governor, average: number, is30: boolean, isBusy) => {
 };
 
 /** экран уже на 30 кадрах; false, если дальше нужны обычные правила */
-const keepCap30 = (governor, average: number, is30: boolean, isBusy) => {
+const keepCap30 = (governor: Governor, average: number, is30: boolean, isBusy: boolean) => {
   const { cadence, samples, quality, phone, phone30 } = governor;
   if (average < 25) {
     if (++phone30.recoverWindows > 1) {
@@ -99,7 +99,7 @@ const keepCap30 = (governor, average: number, is30: boolean, isBusy) => {
 };
 
 /** ровно 30 кадров: проверяет пробными кадрами, что это предел экрана, а не нехватка сил */
-const detectCap30 = (governor) => {
+const detectCap30 = (governor: Governor) => {
   const { host, cadence, quality, phone, phone30, probe } = governor;
   if (!phone30.slowWindows++) {
     phone30.stepBefore = quality.step;
@@ -132,7 +132,7 @@ const detectCap30 = (governor) => {
 };
 
 /** телефон с экраном на 30 кадров в секунду; true, если остальные правила сейчас не нужны */
-export const adaptPhone30 = (governor, frameMs: number, isBusy) => {
+export const adaptPhone30 = (governor: Governor, frameMs: number, isBusy: boolean) => {
   const { host, cadence, quality, phone30 } = governor;
   if (quality.isHalfRate || host.qualityLevel() || !isResolutionAuto()) {
     phone30.slowWindows = quality.isCapped30 = 0;

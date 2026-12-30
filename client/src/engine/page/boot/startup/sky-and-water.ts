@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { BufferAttribute, BufferGeometry, LessEqualDepth } from 'three';
 import { extraJets, getFountains } from '../../../shared/city/fountains.ts';
 import { tileIndexAt } from '../../../shared/city/grid.ts';

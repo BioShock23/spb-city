@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { quality } from '../../boot/quality.ts';
 import { gs } from '../../ui/graphics-settings.ts';
 import { currentSky } from '../../weather/day-state.ts';
@@ -22,12 +21,12 @@ export const chooseInlineGrade = (dt: number) => {
   if (canInline != postProcessingState.usesInlineGrade) {
     postProcessingState.usesInlineGrade = canInline;
     if (!canInline) {
-      inlineGrade.off();
+      inlineGrade!.off();
     }
     resizeRender();
   }
   if (canInline && (!(enterCityState.secondsAfterVeil > 0) || (enterCityState.secondsAfterVeil -= dt) <= 0 || !urgentShadersLeft())) {
-    inlineGrade.poll();
+    inlineGrade!.poll();
   }
   if (leanMode.on ? qualityLevel : !qualityLevel && quality.weak) {
     setLeanMode(!leanMode.on);
@@ -35,7 +34,7 @@ export const chooseInlineGrade = (dt: number) => {
   farShaderDistances.g =
     farShaderDistances.buildings > 100000000
       ? 1000000000
-      : currentSky.wet < 0.01 && !(currentSky.autumn > 0.01 && farShaderDistances.buildings > 0)
+      : currentSky.wet < 0.01 && !(currentSky.autumn! > 0.01 && farShaderDistances.buildings > 0)
         ? -1
         : farShaderDistances.buildings < 0
           ? 60
@@ -50,7 +49,7 @@ export const stepGpuProfiler = () => {
       player.eyeHeight,
       postProcessingState.usesInlineGrade ? renderWidth : postPipeline.w,
       postProcessingState.usesInlineGrade ? renderHeight : postPipeline.h,
-      postProcessingState.usesInlineGrade ? 4 : postPipeline.sceneTarget.samples,
+      postProcessingState.usesInlineGrade ? 4 : postPipeline.sceneTarget!.samples,
     );
   }
 };
@@ -69,8 +68,8 @@ export const updateVisibleWorld = () => {
   }
   redrawLampMap();
   updateNearestLamps();
-  streetLightsState.nightLights.step(player.x, player.y, player.eyeHeight, currentSky.night);
-  streetLightsState.newYearLights.step(
+  streetLightsState.nightLights!.step(player.x, player.y, player.eyeHeight, currentSky.night);
+  streetLightsState.newYearLights!.step(
     player.x,
     player.y,
     player.eyeHeight,
@@ -79,12 +78,12 @@ export const updateVisibleWorld = () => {
     tiles,
     visibilityStateVisibility.sceneVersion,
   );
-  hudState.localDetailsHud.step(qualityLevel, placementState.playerMode != 'intro' && placementState.playerMode != 'sub');
+  hudState.localDetailsHud!.step(qualityLevel, placementState.playerMode != 'intro' && placementState.playerMode != 'sub');
   if (
-    streetLightsState.newYearLights.lightStats &&
-    streetLightsState.newYearLights.lightStats.lit !== streetLightsState.newYearLampPoints
+    streetLightsState.newYearLights!.lightStats &&
+    streetLightsState.newYearLights!.lightStats.lit !== streetLightsState.newYearLampPoints
   ) {
-    streetLightsState.newYearLampPoints = streetLightsState.newYearLights.lightStats.lit;
+    streetLightsState.newYearLampPoints = streetLightsState.newYearLights!.lightStats.lit;
     streetLightsState.isLampMapDirty = true;
   }
   if (renderFrameState.framesSinceReset % 20 == 1) {

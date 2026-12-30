@@ -1,13 +1,13 @@
-// @ts-nocheck
 import { addRoofFigure } from '../../shared/landmarks/statues.ts';
 import { addEagle } from './statues.ts';
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../shared/geometry/relief-primitives.ts';
 import { addInscription } from '../../shared/geometry/lettering.ts';
 import { PI, atan2, cos, extrudeOutline, hypot, max, round, sin } from '../../shared/landmarks/fortress-details.ts';
+import type { MeshBuilder } from '../../shared/geometry/mesh-builder.ts';
 
 const DEGREES_PER_RADIAN = 180 / PI;
 
-const placeAlongSegment = (builder, start: number[], end: number[]) => {
+const placeAlongSegment = (builder: MeshBuilder, start: number[], end: number[]) => {
   builder.at((start[0] + end[0]) / 2, (start[1] + end[1]) / 2, atan2(end[1] - start[1], end[0] - start[0]) * DEGREES_PER_RADIAN);
   return hypot(end[0] - start[0], end[1] - start[1]);
 };
@@ -27,7 +27,7 @@ const curvedPedimentOutline = (leftX: number, rightX: number, baseY: number, ris
 };
 
 /** Петровские ворота Петропавловской крепости с орлом и барельефом */
-function* buildPetrovskyGate(builder) {
+function* buildPetrovskyGate(builder: MeshBuilder) {
   const wallColor = [226, 214, 180];
   const trimColor = [210, 196, 160];
   const reliefBackColor = [74, 54, 46];
@@ -216,7 +216,7 @@ function* buildPetrovskyGate(builder) {
       for (const [bandOffset, bandHeight, bandZ, bandColor] of [
         [-0.3, 0.34, 1.66, trimColor],
         [0.04, 0.1, 1.8, roofColor],
-      ]) {
+      ] as [number, number, number, number[]][]) {
         builder
           .face(
             [
@@ -351,7 +351,7 @@ function* buildPetrovskyGate(builder) {
 }
 
 /** Иоанновские ворота крепости с надписью 1740 года */
-function* buildIoannovskyGate(builder) {
+function* buildIoannovskyGate(builder: MeshBuilder) {
   const wallColor = [232, 230, 222];
   const recessColor = [120, 122, 124];
   const trophyColor = [44, 58, 54];
@@ -517,10 +517,10 @@ function* buildIoannovskyGate(builder) {
 }
 
 /** скульптура зайца: сидит, на четырёх лапах или стоит */
-const buildHareStatue = (builder, x: number, baseY: number, z: number, scale: number, yaw: number, poseKind: number, color: number[], material = 23) => {
+const buildHareStatue = (builder: MeshBuilder, x: number, baseY: number, z: number, scale: number, yaw: number, poseKind: number, color: number[], material = 23) => {
   const cosYaw = cos(yaw);
   const sinYaw = sin(yaw);
-  const toWorld = (localX: number, localY, localZ, radius) => [
+  const toWorld = (localX: number, localY: number, localZ: number, radius: number) => [
     x + (localX * cosYaw + localZ * sinYaw) * scale,
     baseY + localY * scale,
     z + (-localX * sinYaw + localZ * cosYaw) * scale,
@@ -529,7 +529,7 @@ const buildHareStatue = (builder, x: number, baseY: number, z: number, scale: nu
   ];
   const limb = (...points: number[][]) =>
     builder.tube(
-      points.map((point) => toWorld(...point)),
+      points.map((point) => toWorld(...(point as [number, number, number, number]))),
       material,
       color,
       {
@@ -579,7 +579,7 @@ const buildHareStatue = (builder, x: number, baseY: number, z: number, scale: nu
 };
 
 /** пандус на стену крепости и скульптуры зайцев */
-function* buildRampAndHares(builder) {
+function* buildRampAndHares(builder: MeshBuilder) {
   const hareColor = [86, 62, 50];
   const pedestalColor = [196, 186, 164];
   {
@@ -605,7 +605,7 @@ function* buildRampAndHares(builder) {
       const startZ = side * halfWidth;
       const endZ = side * (halfWidth + (side > 0 ? 0.9 : 0.6));
       const parapetDepth = side * 0.4;
-      const addParapetFace = (startTop: number, endTop: number, zAt, normal: number[], color: number[]) =>
+      const addParapetFace = (startTop: number, endTop: number, zAt: (isEnd: number) => number, normal: number[], color: number[]) =>
         builder.face(
           [
             [-rampLength / 2, -0.1, zAt(0)],
@@ -715,7 +715,7 @@ const roofWalkInnerEdge = [
 ];
 
 /** деревянные мостки с перилами по крыше стены («Невская панорама») */
-function* buildRoofWalk(builder) {
+function* buildRoofWalk(builder: MeshBuilder) {
   const railColor = [92, 96, 98];
   const woodColor = [132, 112, 90];
   for (let sectionIndex = 0; sectionIndex < 3; sectionIndex++) {
@@ -783,7 +783,7 @@ const helipadCenters = [
 ];
 
 /** разметка вертолётных площадок: круг и буква H */
-function* buildHelipadMarkings(builder) {
+function* buildHelipadMarkings(builder: MeshBuilder) {
   for (const [x, y] of helipadCenters) {
     builder.at(x, y, 45);
     const paint = [226, 222, 210];
@@ -815,11 +815,11 @@ function* buildHelipadMarkings(builder) {
 }
 
 /** два колоколовидных спускаемых аппарата у музея космонавтики */
-function* buildDescentCapsules(builder) {
+function* buildDescentCapsules(builder: MeshBuilder) {
   for (const [x, y, color] of [
     [292, 1393, [96, 76, 62]],
     [295.4, 1393, [116, 108, 98]],
-  ]) {
+  ] as [number, number, number[]][]) {
     builder.at(x, y, 0);
     builder.lathe(
       0,
@@ -879,7 +879,7 @@ function* buildDescentCapsules(builder) {
 }
 
 /** кирпичные ворота с зубцами у Кронверка */
-function* buildKronverkGate(builder) {
+function* buildKronverkGate(builder: MeshBuilder) {
   const brickColor = [142, 86, 68];
   const darkBrickColor = [116, 68, 54];
   const metalColor = [150, 156, 156];

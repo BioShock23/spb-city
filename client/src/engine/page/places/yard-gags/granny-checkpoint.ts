@@ -141,11 +141,11 @@ export const grannyCheckpointGag: Scene = {
         ctx.fillText('НЕЛЬЗЯ', canvasWidth / 2, 142, canvasWidth - 24);
       }),
     );
-    const benchGrannies = [
+    const benchGrannies = ([
       ['#a06ad0', '#fff0d8', 1.55],
       ['#3fb06a', '#ff4a38', 1.5],
       ['#e0703f', '#6ac0f0', 1.58],
-    ].map(([topColor, scarfColor, manHeight], i) =>
+    ] as [string, string, number][]).map(([topColor, scarfColor, manHeight], i) =>
       stage.man({
         x: 2 + i * 1,
         z: -1.5,

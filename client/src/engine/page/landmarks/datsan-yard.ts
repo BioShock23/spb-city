@@ -1,6 +1,7 @@
-// @ts-nocheck
 import { addWallSlab } from '../../shared/geometry/relief-primitives.ts';
 import { addInscription } from '../../shared/geometry/lettering.ts';
+import type { MeshBuilder } from '../../shared/geometry/mesh-builder.ts';
+import type { Vec3 } from '../../shared/math/vec3.ts';
 
 export const strelnaClearings = [
   [-14356, -9528, 31],
@@ -21,12 +22,12 @@ export const { PI, cos, sin, hypot, atan2, round, max, min, floor } = Math;
 
 const DEGREES_PER_RADIAN = 180 / PI;
 
-const placeAlongSegment = (builder, start, end) => {
+const placeAlongSegment = (builder: MeshBuilder, start: number[], end: number[]) => {
   builder.at((start[0] + end[0]) / 2, (start[1] + end[1]) / 2, atan2(end[1] - start[1], end[0] - start[0]) * DEGREES_PER_RADIAN);
   return hypot(end[0] - start[0], end[1] - start[1]);
 };
 
-export const buildLatticePanel = (builder, leftX: number, rightX: number, baseY: number, z: number, height: number, patternIndex = 0, color = [22, 24, 24]) => {
+export const buildLatticePanel = (builder: MeshBuilder, leftX: number, rightX: number, baseY: number, z: number, height: number, patternIndex = 0, color = [22, 24, 24]) => {
   const patternCode = patternIndex * 64 + round(height * 20);
   const panelVertex = (x: number, localY: number, normalZ: number) =>
     builder.addVertex(x, baseY + localY, z, 0, 0, normalZ, 10, color, x - leftX, localY, patternCode);
@@ -59,7 +60,7 @@ export const innerFenceLine = [
 ];
 
 /** ограда, ворота, львы, молитвенные барабаны и флажки дацана */
-export function* buildDatsanYard(builder) {
+export function* buildDatsanYard(builder: MeshBuilder) {
   const sandColor = [204, 164, 108];
   const creamColor = [232, 224, 206];
   const plinthColor = [176, 130, 116];
@@ -106,7 +107,7 @@ export function* buildDatsanYard(builder) {
     if (!innerFenceLine[i] || !innerFenceLine[i + 1]) {
       continue;
     }
-    const runLength = placeAlongSegment(builder, innerFenceLine[i], innerFenceLine[i + 1]);
+    const runLength = placeAlongSegment(builder, innerFenceLine[i]!, innerFenceLine[i + 1]!);
     builder.box(0, -0.2, 0, runLength, 0.42, 0.3, 15, plinthColor);
     const postCount = max(1, round(runLength / 2.6));
     for (let postIndex = 0; postIndex <= postCount; postIndex++) {
@@ -316,9 +317,9 @@ export function* buildDatsanYard(builder) {
       ]);
     }
     for (let i = 0; i < flagCount; i += 4) {
-      builder.bar(...ropePoints[i], ...ropePoints[min(flagCount, i + 4)], 0.008, 23, [120, 116, 108]);
+      builder.bar(...(ropePoints[i] as Vec3), ...(ropePoints[min(flagCount, i + 4)] as Vec3), 0.008, 23, [120, 116, 108]);
     }
-    const addFlag = (ropeStart, ropeEnd: number[], color: number[], drop: number, sway: number) => {
+    const addFlag = (ropeStart: number[], ropeEnd: number[], color: number[], drop: number, sway: number) => {
       const direction = [ropeEnd[0] - ropeStart[0], ropeEnd[1] - ropeStart[1], ropeEnd[2] - ropeStart[2]];
       const topStart = ropeStart.map((coordinate: number, axis: number) => coordinate + direction[axis] * 0.1);
       const topEnd = ropeStart.map((coordinate: number, axis: number) => coordinate + direction[axis] * 0.9);

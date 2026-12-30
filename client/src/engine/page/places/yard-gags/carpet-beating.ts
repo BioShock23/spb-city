@@ -65,7 +65,7 @@ export const carpetBeatingGag: Scene = {
         [46, '#f0d9a0'],
         [30, '#1f6a5a'],
         [14, '#a5161c'],
-      ]) {
+      ] as [number, string][]) {
         ctx.fillStyle = color;
         ctx.beginPath();
         for (let k = 0; k < 16; k++) {

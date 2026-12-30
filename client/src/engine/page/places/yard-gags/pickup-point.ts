@@ -236,12 +236,12 @@ export const pickupPointGag: Scene = {
       hair: '#c4562a',
       solid: false,
     });
-    const queuers = [
+    const queuers = ([
       ['#2f8f8a', 0, 1.8],
       ['#c96a1f', 1, 1.63],
       ['#33415c', 0, 1.84],
       ['#f2be2c', 1, 1.6],
-    ].map(([topColor, isFemale, manHeight], i) =>
+    ] as [string, number, number][]).map(([topColor, isFemale, manHeight], i) =>
       stage.man({
         lite: 1,
         top: topColor,

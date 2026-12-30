@@ -1,16 +1,24 @@
-// @ts-nocheck
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE, tileIndexAt } from '../../shared/city/grid.ts';
+import type { Buildings } from '../../shared/city/decode/buildings.ts';
 
 /** проверка, внутри ли точка дома, с кэшем плиток */
-export function createBuildingHitTest(buildings) {
+/** Дома плитки, разложенные по клеткам двадцать на двадцать. */
+interface TileGrid {
+  originX: number;
+  originY: number;
+  cellStarts: Uint32Array;
+  buildingIds: Uint32Array;
+}
+
+export function createBuildingHitTest(buildings: Buildings) {
   const SUBCELL = TILE_SIZE / 20;
-  const cache = new Map();
+  const cache = new Map<number, TileGrid>();
   const buildTileGrid = (tileId: number) => {
     const cells = Array.from(
       {
         length: 400,
       },
-      () => [],
+      (): number[] => [],
     );
     const column = tileId % TILE_COLUMNS;
     const row = (tileId / TILE_COLUMNS) | 0;
@@ -70,13 +78,13 @@ export function createBuildingHitTest(buildings) {
       buildingIds: Uint32Array.from(cells.flat()),
     };
     if (cache.size > 23) {
-      cache.delete(cache.keys().next().value);
+      cache.delete(cache.keys().next().value!);
     }
     cache.set(tileId, grid);
     return grid;
   };
   let lastTile = -1;
-  let lastGrid = null;
+  let lastGrid: TileGrid = null!;
   return (x: number, y: number) => {
     const tileId = tileIndexAt(x, y);
     if (tileId !== lastTile) {

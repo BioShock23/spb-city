@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { BufferAttribute, BufferGeometry } from 'three';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { quayLampPoints } from './night-lights.ts';
@@ -13,20 +12,23 @@ import { groundHeightState } from '../city/ground-height.ts';
 import { hudState } from '../ui/hud.ts';
 import { postPipeline } from './post-processing.ts';
 import { clamp } from '../../shared/math/scalar.ts';
+import type { Camera, Points, Scene, WebGLRenderTarget } from 'three';
+import type { NewYearLights } from './new-year-lights.ts';
+import type { NightLights } from './night-lights/create-night-lights.ts';
 
 export const streetLightsState = {
-  nightLights: null,
-  newYearLights: null,
-  newYearLampPoints: null,
-  lampMapTarget: undefined,
-  lampMapScene: undefined,
-  lampMapCamera: undefined,
-  lampMapPoints: undefined,
+  nightLights: null as NightLights | null,
+  newYearLights: null as NewYearLights | null,
+  newYearLampPoints: null as number[][] | null | undefined,
+  lampMapTarget: undefined! as WebGLRenderTarget,
+  lampMapScene: undefined! as Scene,
+  lampMapCamera: undefined! as Camera,
+  lampMapPoints: undefined! as Points,
   isLampMapDirty: true,
-  isWaterOnMask: null,
+  isWaterOnMask: null! as (x: number, y: number) => boolean,
 };
 
-let lampData = null;
+let lampData: Float32Array = null!;
 
 let lampCount = 0;
 
@@ -87,7 +89,7 @@ export function redrawLampMap() {
   lampMapCenter = [player.x, player.y];
   isLampMapWinter = isWinter;
   const lightPoints = [];
-  const pointSizes = [];
+  const pointSizes: number[] = [];
   const beamPoints = [];
   const lamps = (lampData ||= new Float32Array(15000));
   let lampTotal = 0;
@@ -191,7 +193,7 @@ export function redrawLampMap() {
   if (groundHeightState.palaceBridge) {
     for (let along = 4; along < groundHeightState.palaceBridge.bridgeLength; along += 24) {
       for (const side of [1, -1]) {
-        const [worldX, worldZ] = groundHeightState.palaceBridge.fixedSpan.w(along, side * 13);
+        const [worldX, worldZ] = groundHeightState.palaceBridge.fixedSpan!.w(along, side * 13);
         lightPoints.push((worldX - player.x) / 512, (worldZ + player.y) / 512, 0);
       }
     }
@@ -255,4 +257,4 @@ export function redrawLampMap() {
   renderer.render(streetLightsState.lampMapScene, streetLightsState.lampMapCamera);
 }
 
-export const towerLightSpots = [...mastWarningLights];
+export const towerLightSpots: number[][] = [...mastWarningLights];

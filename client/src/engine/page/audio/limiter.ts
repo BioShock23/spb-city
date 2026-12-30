@@ -1,4 +1,3 @@
-// @ts-nocheck
 const LOUDEST_INPUT = 4;
 const CLEAN = 0.7;
 const ROOM = 0.29;
@@ -11,7 +10,7 @@ export const limit = (value: number) => {
 };
 
 /** ограничитель перед динамиками; звук не задерживает */
-export function createLimiter(context) {
+export function createLimiter(context: AudioContext) {
   const input = context.createGain();
   input.gain.value = 1 / LOUDEST_INPUT;
   const shaper = context.createWaveShaper();

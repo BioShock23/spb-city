@@ -403,7 +403,7 @@ export const seedlingGardenerGag: Scene = {
         for (const [passenger, i] of [
           [passengerMan, 0],
           [passengerWoman, 1],
-        ]) {
+        ] as [PosedPerson, number][]) {
           passenger.pose(
             applause > 0.2
               ? {

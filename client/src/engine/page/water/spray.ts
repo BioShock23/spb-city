@@ -1,4 +1,5 @@
-// @ts-nocheck
+import type { buildPropGeometry } from '../props/prop-geometries.ts';
+import type { addDynamicInstances } from '../boot/startup/instanced-meshes.ts';
 import { BufferAttribute, BufferGeometry } from 'three';
 import { gs } from '../ui/graphics-settings.ts';
 import { createBowWave } from './spray/bow-wave.ts';
@@ -9,8 +10,34 @@ import { createPointsAdder } from './spray/points.ts';
 import { seaMistFragment, seaMistVertex } from './spray/shaders.ts';
 import { createSurf } from './spray/surf.ts';
 import { sea } from './waves.ts';
+import type { CreateMaterial } from '../render/materials.ts';
+import type { Fountain } from '../../shared/city/fountains.ts';
+import type { Player } from '../player/placement.ts';
+import type { Scene } from 'three';
+import type { SharedUniforms } from '../render/shared-uniforms.ts';
+import type { WaterEffects } from './surface-effects.ts';
 
 /** фонтаны, пар, буруны катера, прибой, мусор при наводнении */
+export type WaterSpray = ReturnType<typeof createWaterSpray>;
+
+interface WaterSprayParts {
+  fountains: Fountain[];
+  jets: (fountain: Fountain) => number[][];
+  extraJets: number[][];
+  createMaterial: CreateMaterial;
+  scene: Scene;
+  addDynamicInstances: typeof addDynamicInstances;
+  proto: typeof buildPropGeometry;
+  player: Player;
+  sharedUniforms: SharedUniforms;
+  waterEffects: WaterEffects;
+  /** стены домов плитки */
+  segs: (tileIndex: number) => number[][];
+  tileOf: (x: number, y: number) => number;
+  isInsideBuilding: (x: number, y: number) => unknown;
+  isNavigable: (x: number, y: number) => boolean;
+}
+
 export function createWaterSpray({
   fountains,
   jets: getFountainJets,
@@ -26,7 +53,7 @@ export function createWaterSpray({
   tileOf,
   isInsideBuilding: isInBuilding,
   isNavigable: isFloatable,
-}) {
+}: WaterSprayParts) {
   const addPoints = createPointsAdder({ makeShader, scene });
   const { drops, addDrop, burst, areFlying, upload } = createDrops({ addPoints });
   const mistGeometry = new BufferGeometry().setAttribute(

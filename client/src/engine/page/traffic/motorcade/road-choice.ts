@@ -51,7 +51,7 @@ export const createRoadChoice = ({ traffic, city, isRoadShut, isOnTramTrack }) =
     isRelaxed ? isRoadShut(arc.r) || arc.r.roadClass > 3 || arc.r.w < 5 : !isMajorRoad(arc.r, 1) || isAlongTramTrack(arc);
 
   /** соседние улицы с оценкой: чем прямее и важнее, тем лучше */
-  const adjacentArcs = (arc, isIncoming?, isRelaxed?) => {
+  const adjacentArcs = (arc: RoadArc, isIncoming?, isRelaxed?) => {
     const node = isIncoming ? arc.from : arc.to;
     const headings = arcHeadings(arc);
     const ownHeading = isIncoming ? headings[0] : headings[1];

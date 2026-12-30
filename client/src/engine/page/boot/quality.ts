@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { reportStage } from './telemetry.ts';
 
 const CARE_STORAGE_KEY = 'spbcare';
@@ -7,7 +6,14 @@ const RECENT_CRASH_MS = 900000;
 
 const CARE_MEMORY_MS = 172800000;
 
-const saveCareState = (state) => {
+interface CareState {
+  l?: number;
+  t?: number;
+  on?: number;
+  w?: number;
+}
+
+const saveCareState = (state: CareState) => {
   try {
     localStorage.setItem(CARE_STORAGE_KEY, JSON.stringify(state));
   } catch {}
@@ -40,7 +46,27 @@ const qualityLevels = [
   },
 ];
 
-export const quality = {
+export interface Quality {
+  /** ступень бережного режима после падений */
+  lv: number;
+  /** множитель дальности подробных плиток */
+  r: number;
+  pixelBudgetScale: number;
+  shadowMapSize: number;
+  crowdScale: number;
+  landmarkDistanceScale: number;
+  wait: number;
+  weak: boolean;
+  mid: boolean;
+  go: boolean;
+  hold?: boolean;
+  onWeak: (() => void)[];
+  setWeak?: (reason?: string) => void;
+}
+
+type QualityCap = 'r' | 'crowdScale' | 'pixelBudgetScale' | 'landmarkDistanceScale';
+
+export const quality: Quality = {
   lv: 0,
   ...qualityLevels[0],
   weak: false,
@@ -66,7 +92,7 @@ let canAutoWeaken = false;
 
 let persistCareState = () => {};
 
-let startFrameSamples = [];
+let startFrameSamples: number[][] | null = [];
 
 let openDurationMs = 0;
 
@@ -80,7 +106,7 @@ const applyWeakCaps = () => {
   quality.weak = true;
   quality.mid = false;
   for (const key in weakQualityCaps) {
-    quality[key] = Math.min(quality[key], weakQualityCaps[key]);
+    quality[key as QualityCap] = Math.min(quality[key as QualityCap], weakQualityCaps[key as QualityCap]);
   }
 };
 
@@ -144,7 +170,7 @@ export const sampleStartFrame = (frameMs: number, now: number) => {
     persistCareState();
     quality.weak = false;
     for (const key in weakQualityCaps) {
-      quality[key] = qualityLevels[quality.lv][key];
+      quality[key as QualityCap] = qualityLevels[quality.lv][key as QualityCap];
     }
     reportStage('weak-off');
     notifyWeakListeners();
@@ -161,7 +187,7 @@ let midEnterCount = 0;
 
 const midFrameSamples: number[] = [];
 
-const setMidMode = (isOn: boolean, reason?) => {
+const setMidMode = (isOn: boolean, reason?: string) => {
   if (quality.mid != isOn) {
     quality.mid = isOn;
     fastWindows = 0;
@@ -198,25 +224,25 @@ export const sampleFrameForMidMode = (frameMs: number, now: number) => {
   }
 };
 
-const isLowMemoryDevice = () => navigator.deviceMemory <= 3;
+const isLowMemoryDevice = () => navigator.deviceMemory! <= 3;
 
 /** уровень качества по прошлым падениям, false если сдаёмся */
-export function startCrashCare(isEnabled: boolean, forcedLevel, weakParam: string, midParam) {
+export function startCrashCare(isEnabled: boolean, forcedLevel: string | null, weakParam: string | null, midParam: string | null) {
   if (!isEnabled) {
     return true;
   }
   canUseMidMode = midParam == null && /Android/.test(navigator.userAgent);
   quality.mid = midParam == '1';
-  let saved = {};
+  let saved: CareState = {};
   try {
-    saved = JSON.parse(localStorage.getItem(CARE_STORAGE_KEY)) || {};
+    saved = JSON.parse(localStorage.getItem(CARE_STORAGE_KEY)!) || {};
   } catch {}
   const now = Date.now();
   const diedWhileLoading = /^(gl|run|unpack|raw|open|workers|tex|marks|blocks|shaders|loop|near|ready|in|in10|gpu|in25|lmend|care\d)$/.test(
     self.__died || '',
   );
-  const hasCrashed = saved.on ? now - saved.t < RECENT_CRASH_MS : diedWhileLoading && !saved.t;
-  let level = now - (saved.t || 0) < CARE_MEMORY_MS ? saved.l | 0 : 0;
+  const hasCrashed = saved.on ? now - saved.t! < RECENT_CRASH_MS : diedWhileLoading && !saved.t;
+  let level = now - (saved.t || 0) < CARE_MEMORY_MS ? saved.l! | 0 : 0;
   if (hasCrashed) {
     level++;
   }
@@ -238,7 +264,7 @@ export function startCrashCare(isEnabled: boolean, forcedLevel, weakParam: strin
     return false;
   }
   canAutoWeaken = !weakParam && /Android/.test(navigator.userAgent);
-  weakSince = Date.now() - (saved.w || 0) < WEAK_MEMORY_MS ? saved.w : 0;
+  weakSince = Date.now() - (saved.w || 0) < WEAK_MEMORY_MS ? saved.w! : 0;
   let lastAlive = 1;
   const saveAlive = (isAlive: number) => {
     lastAlive = isAlive;

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { landmarkLodState } from '../../landmarks/landmark-lod.ts';
 import { placementState } from '../../player/placement.ts';
 import { pendingTickets } from '../../render/shader-queue.ts';
@@ -7,9 +6,12 @@ import { isWeakAndLow, missingTileCount } from '../../tiles/tile-streaming.ts';
 import { isMapOpen } from '../../ui/city-map.ts';
 import { frameCounters, qualityLevelState } from '../quality-level.ts';
 import { quality } from '../quality.ts';
+import type { FramePacing } from './frame-pacing.ts';
+import type { Loading } from './loading.ts';
+import type { FrameGovernor } from '../frame-governor.ts';
 
 /** признаки кадра для сбора статистики, по биту на признак */
-function frameFlags(loading, pacing, governorState) {
+function frameFlags(loading: Loading, pacing: FramePacing, governorState: FrameGovernor['state']) {
   return (
     (pacing.isIdle ? 1 : 0) +
     (governorState.isHalfRate ? 2 : 0) +
@@ -27,14 +29,14 @@ function frameFlags(loading, pacing, governorState) {
 }
 
 /** раз в 450 мс пересчитывает счётчики кадров и замечает смену размера окна */
-export function countFrame(loading, pacing, elapsed: number) {
+export function countFrame(loading: Loading, pacing: FramePacing, elapsed: number) {
   frameCounters.frameCount++;
   frameCounters.elapsedMs += elapsed;
   if (frameCounters.elapsedMs > 450) {
     if (innerWidth != windowWidth || innerHeight != windowHeight) {
       resizeRender();
     }
-    const governorState = qualityLevelState.frameGovernor.state;
+    const governorState = qualityLevelState.frameGovernor!.state;
     frameCounters.fps = Math.round((frameCounters.frameCount * 1000) / frameCounters.elapsedMs);
     frameCounters.frameMs = frameCounters.elapsedMs / frameCounters.frameCount;
     frameCounters.gpu = governorState.gpu;

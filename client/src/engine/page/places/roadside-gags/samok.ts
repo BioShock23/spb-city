@@ -17,6 +17,9 @@ import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone, Stage } from '../scene-engine/stage.ts';
+import type { PosedPerson } from '../../people/figure.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
 
 /** сетка прокатного самоката на кости */
 export const addScooter = (stage: Stage, bone: Bone, color: number) =>
@@ -97,7 +100,7 @@ export const samokScene: Scene = {
       });
       addScooterTo(bone, scooterColors[(i * 2) % 3]);
     }
-    const epitaphs = [
+    const epitaphs: [string, number, number][] = [
       [
         `\u0421\u0410\u041C\u041E\u041A\u0410\u0422 \u2116 4812
 2024 \u2013 2026

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { moreStreetSketches, wrappedStreetSketches } from './street-sketches.ts';
 import { hareScene } from './flood-hare/hare.ts';
 import { catsScene } from './flood-hare/cats.ts';

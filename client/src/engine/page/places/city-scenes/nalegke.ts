@@ -96,7 +96,7 @@ export const nalegkeScene: Scene = {
           [0.15, 1.2, 0.1, 0.3, '#d8c49a'],
           [-0.1, 0.76, -0.35, 0.32, '#c8b48a'],
           [0.45, 0.76, -0.35, 0.32, '#b8a478'],
-        ]) {
+        ] as [number, number, number, number, string][]) {
           addSphereShape(painter, x, y, z, radius, linearColor(color), 9, 0.92);
         }
         painter.box(1.1, 0.49, 0, 0.72, 0.5, 1.05, linearColor('#2f6fa8'));

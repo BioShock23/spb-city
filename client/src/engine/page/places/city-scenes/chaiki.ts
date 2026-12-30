@@ -27,6 +27,7 @@ import { namedPoses } from '../../people/pose-library.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Stage } from '../scene-engine/stage.ts';
 
 /** подвижная чайка с машущими или сложенными крыльями */
 const addSeagull = (scene: Stage, sizeScale = 1.7) => {

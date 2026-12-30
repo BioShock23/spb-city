@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { hooks } from '../../../game.ts';
 import { gs, renderPixelRatio, setSetting } from './graphics-settings.ts';
 import { createLookStick } from './look-stick.ts';
@@ -20,19 +19,21 @@ import { setupMapGestures } from './controls/map-gestures.ts';
 import { setupBackButton } from './controls/back-button.ts';
 import { hideForbiddenButtons } from './controls/actions.ts';
 import { setupSavedWalk } from './controls/saved-walk.ts';
+import type { LookDrag } from './controls/look-pointers.ts';
+import type { LookStick } from './look-stick.ts';
 
 export { joystick };
 
-export let lookStick = null;
+export let lookStick: LookStick = null!;
 
 /** подписки кнопок, поиска, джойстика, мыши, клавиш, карты и кнопки назад: порядок вызовов задаёт порядок обработчиков */
 export function setupControls() {
   qualityLevelState.graphicsPanel = createGraphicsPanel({
     touch: isMobile,
     getQualityLevel: () => requestedQuality,
-    auto: () => qualityLevelState.frameGovernor.on,
-    level: (level: string) => {
-      chooseQuality(level);
+    auto: () => qualityLevelState.frameGovernor!.on,
+    level: (level: number | string) => {
+      chooseQuality(level as string);
       updateHud();
     },
     set: (settingKey: string, settingValue: number) => {
@@ -40,7 +41,7 @@ export function setupControls() {
       if (settingKey == 'res') {
         qualityLevelState.resolutionScale = 1;
         qualityLevelState.economyLevel = 0;
-        qualityLevelState.frameGovernor.reset();
+        qualityLevelState.frameGovernor!.reset();
       }
       applySettingChange(settingKey);
     },
@@ -49,7 +50,7 @@ export function setupControls() {
     getSettingValue: (settingKey: string) => (settingKey == 'res' ? renderPixelRatio() : gs[settingKey]),
     hide: () => {
       toggleHud(false);
-      showToast.wasHudHidden = 1;
+      (showToast as { wasHudHidden?: number }).wasHudHidden = 1;
     },
     watch: (isWatching: boolean) => {
       qualityLevelState.isWatchingStats = isWatching;
@@ -64,7 +65,7 @@ export function setupControls() {
   setupMenuButtons();
   const gameCanvas = queryElement('#c');
   const joystickControl = createJoystick();
-  const look = { drag: null };
+  const look: LookDrag = { drag: null };
   lookStick = createLookStick(queryElement('#eye'), turnView);
   hooks.offerLook(lookStick.drag);
   setupLookPointers({ gameCanvas, joystickControl, lookStick, look });

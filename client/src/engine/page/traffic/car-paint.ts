@@ -3,7 +3,7 @@ import { buildCarBody } from './car-models/build-car-body.ts';
 import { carSpecsByKind, extraCarSpecsByKind } from './car-models.ts';
 
 /** модели машин по видам, ленивые hero и коробка для дали */
-export function buildCarModels(models, makeGeometry) {
+export function buildCarModels(models: PropGeometries, makeGeometry) {
   models.kinds = [];
   models.kindsLo = [];
   models.hero = [];
@@ -106,7 +106,7 @@ const carPaintCodes = [
 ];
 
 /** перекрашивает детали и заменяет диски колёс на объёмные */
-export function refineCarModels(models) {
+export function refineCarModels(models: PropGeometries) {
   const refineGeometry = (geometry) => {
     const colors = geometry.attributes.color.array;
     const vertexCount = colors.length / 4;

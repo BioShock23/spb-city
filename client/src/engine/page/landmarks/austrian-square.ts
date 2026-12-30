@@ -1,8 +1,9 @@
-// @ts-nocheck
 import { extrudeOutline } from '../../shared/landmarks/fortress-details.ts';
 import { PI, atan2, cos, sin } from '../../shared/landmarks/austrian-square.ts';
+import type { MeshBuilder } from '../../shared/geometry/mesh-builder.ts';
+import type { Vec3 } from '../../shared/math/vec3.ts';
 
-const extrudeOutlineColored = (builder, outline: number[][], backZ: number, frontZ: number, material, color: number[]) =>
+const extrudeOutlineColored = (builder: MeshBuilder, outline: number[][], backZ: number, frontZ: number, material: number, color: number[]) =>
   extrudeOutline(builder, outline, backZ, frontZ, color, material);
 
 const archOutline = (centerX: number, baseY: number, radiusX: number, radiusY: number, segments = 10) =>
@@ -15,14 +16,14 @@ const archOutline = (centerX: number, baseY: number, radiusX: number, radiusY: n
 
 const glassColor = [36, 42, 50];
 
-const buildWindow = (builder, x: number, y: number, z: number, width: number, height: number, isSideways?) => {
+const buildWindow = (builder: MeshBuilder, x: number, y: number, z: number, width: number, height: number, isSideways?: number) => {
   builder
-    .box(x, y - 0.12, z, ...(isSideways ? [0.14, height + 0.3, width + 0.4] : [width + 0.4, height + 0.3, 0.14]), 15, [232, 228, 220])
-    .box(x, y, z, ...(isSideways ? [0.14 + 0.08, height, width] : [width, height, 0.14 + 0.08]), 18, glassColor);
+    .box(x, y - 0.12, z, ...((isSideways ? [0.14, height + 0.3, width + 0.4] : [width + 0.4, height + 0.3, 0.14]) as Vec3), 15, [232, 228, 220])
+    .box(x, y, z, ...((isSideways ? [0.14 + 0.08, height, width] : [width, height, 0.14 + 0.08]) as Vec3), 18, glassColor);
 };
 
 /** башни и щипцы домов на Австрийской площади */
-function* buildAustrianSquareTowers(builder) {
+function* buildAustrianSquareTowers(builder: MeshBuilder) {
   const plasterColor = [226, 218, 208];
   const redColor = [166, 78, 58];
   const copperGreen = [112, 134, 104];

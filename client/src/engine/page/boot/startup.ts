@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { hooks } from '../../../game.ts';
 import { applyFilmLook } from '../camera/film-look.ts';
 import { buildPropCatalog } from '../props/prop-catalog.ts';
@@ -42,6 +41,8 @@ import { emptyStreets, setUpCarTraffic, setUpMetro, setUpMotorcade, setUpShips, 
 import { setUpBoat, setUpTramDrawing, setUpVehicleDrawing } from './startup/vehicle-drawing.ts';
 import { allowWallUpgrades } from './startup/wall-upgrade.ts';
 import { reportStage } from './telemetry.ts';
+import type { Loading } from './startup/loading.ts';
+import type { StreetTrams } from '../traffic/trams.ts';
 
 const yieldToBrowser = () => new Promise((resolve) => setTimeout(resolve)).then(() => waitUntilVisible(isMobile));
 
@@ -100,7 +101,7 @@ function setUpStreets() {
   setUpTramDrawing();
   setUpGulls();
   setUpGrass();
-  streetTrafficState.trams = createTrams(tileStreamingState.city);
+  streetTrafficState.trams = createTrams(tileStreamingState.city) as unknown as StreetTrams;
   setUpPlaceScenes();
   setUpParkAnimals();
   setUpStreetCats();
@@ -129,7 +130,7 @@ async function setUpPlayerAndLights() {
 }
 
 /** место старта, регулятор качества и цикл кадра */
-async function startFrames(loading, { precompilePromise, isDirect3D }) {
+async function startFrames(loading: Loading, { precompilePromise, isDirect3D }: ReturnType<typeof precompileShaders>) {
   const loop = createLoopState();
   const pacing = createFramePacing();
   enterStartPlace();

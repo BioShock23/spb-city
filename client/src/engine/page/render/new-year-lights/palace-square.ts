@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { TAU, sagLine } from './garland-builder.ts';
+import type { GarlandBuilder } from './garland-builder.ts';
 
 /** шатёр из гирлянд и огненные спирали вокруг ёлки на Дворцовой */
-export function addPalaceSquareTent(garland) {
+export function addPalaceSquareTent(garland: GarlandBuilder) {
   const { setOrigin, addWire, addBulbLine } = garland;
   setOrigin(-20.5, -24.3, 0);
   const tentRadius = 21;
@@ -52,7 +52,7 @@ export function addPalaceSquareTent(garland) {
 }
 
 /** световой тоннель из арок, ведущий к шатру */
-export function addLightTunnel({ setOrigin, addWire, addBulbLine }) {
+export function addLightTunnel({ setOrigin, addWire, addBulbLine }: GarlandBuilder) {
   const fromX = -118;
   const fromY = -88;
   const toX = -46;

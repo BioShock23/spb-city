@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { tileIndexAt } from '../../../shared/city/grid.ts';
 import { groundHeightAt } from '../../city/ground-height.ts';
 import { walkersState } from '../../people/walkers/kit.ts';
@@ -19,9 +18,10 @@ import { hiddenFrameSamples, sampleHiddenFrame } from '../enter-city.ts';
 import { createWarmupRunner } from '../frame-scheduler.ts';
 import { qualityLevel } from '../quality-level.ts';
 import { quality } from '../quality.ts';
+import type { LoopState } from './frame-loop.ts';
 
 /** Пока город закрыт заставкой, прогоняет по одному разу всё, что иначе дёрнуло бы первые кадры. */
-export function createVeilWarmup(startSpot: number[]) {
+export function createVeilWarmup(startSpot: LoopState['startSpot']) {
   const runWarmup = createWarmupRunner([
     () => {
       if (tileStreamingState.city.tram.length) {
@@ -32,16 +32,16 @@ export function createVeilWarmup(startSpot: number[]) {
       stepStreet(0.05);
     },
     () => hudState.placeScenes.warm(),
-    () => quality.weak || void movementState.looseProps.step(0.05, 1),
+    () => quality.weak || void movementState.looseProps!.step(0.05, 1),
     () => {
-      streetTrafficState.ships.step(0.05, player);
+      streetTrafficState.ships!.step(0.05, player);
     },
     () => renderFrameState.waterEffects.prepareShore(),
     () => {
       drawMinimap();
       return true;
     },
-    () => quality.weak || (hudState.streetCats.step(0.05), void hudState.parkAnimals.step(0.05)),
+    () => quality.weak || (hudState.streetCats!.step(0.05), void hudState.parkAnimals!.step(0.05)),
   ]);
   let wallWarmupStep = 0;
   let isTextWarm = false;
@@ -50,7 +50,7 @@ export function createVeilWarmup(startSpot: number[]) {
   const isAndroid = /Android/.test(navigator.userAgent);
 
   const warmText = () => {
-    const textContext = document.createElement('canvas').getContext('2d');
+    const textContext = document.createElement('canvas').getContext('2d')!;
     for (const fontWeight of [800, 700]) {
       textContext.font = fontWeight + ' 40px "Arial Narrow",Arial,sans-serif';
       textContext.fillText('Жщ «8»', 0, 40);

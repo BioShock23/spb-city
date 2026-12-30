@@ -1,11 +1,31 @@
-// @ts-nocheck
+import type { Matrix4, WebGLProperties } from 'three';
+import type { AnyTexture, TextureProps } from '../three-internals.ts';
+import type { BatchStats } from '../draw-batching.ts';
+import type { Uniform } from '../shared-uniforms.ts';
+
 const NUMBER = 0;
 const VECTOR = 1;
 const MATRIX = 2;
 /** вид значения «текстура» */
 export const TEXTURE = 3;
 
-const kindOf = (initial) => {
+/** Значение uniform, у которого есть либо координаты, либо цвет. */
+type VectorValue = { x?: number; y?: number; z?: number; w?: number; r?: number; g?: number; b?: number };
+type AnyValue = number | null | (VectorValue & { elements?: number[]; isTexture?: boolean });
+
+/** Общее значение, за изменениями которого следит пачечная отрисовка. */
+export interface TrackedUniform {
+  uniform: Uniform<unknown>;
+  changedVersion: number;
+  lastValue: unknown;
+  w: WebGLTexture | null | undefined;
+  kind: number;
+  components: Float64Array;
+}
+
+export type UniformTracker = ReturnType<typeof createUniformTracker>;
+
+const kindOf = (initial: AnyValue) => {
   if (typeof initial == 'number') {
     return NUMBER;
   }
@@ -15,7 +35,7 @@ const kindOf = (initial) => {
   return (initial && initial.isTexture) || initial === null ? TEXTURE : VECTOR;
 };
 
-const updateNumber = (cache, current) => {
+const updateNumber = (cache: Float64Array, current: number) => {
   if (cache[0] === current) {
     return false;
   }
@@ -23,22 +43,22 @@ const updateNumber = (cache, current) => {
   return true;
 };
 
-const updateVector = (cache, current) => {
+const updateVector = (cache: Float64Array, current: VectorValue) => {
   const x = current.x === undefined ? current.r : current.x;
   const y = current.x === undefined ? current.g : current.y;
   const z = current.x === undefined ? current.b : current.z;
   const w = current.w;
   if (cache[0] !== x || cache[1] !== y || (z !== undefined && cache[2] !== z) || (w !== undefined && cache[3] !== w)) {
-    cache[0] = x;
-    cache[1] = y;
-    cache[2] = z;
-    cache[3] = w;
+    cache[0] = x!;
+    cache[1] = y!;
+    cache[2] = z!;
+    cache[3] = w!;
     return true;
   }
   return false;
 };
 
-const updateMatrix = (cache, current) => {
+const updateMatrix = (cache: Float64Array, current: { elements: number[] }) => {
   const elements = current.elements;
   for (let i = 0; i < 16; i++) {
     if (cache[i] !== elements[i]) {
@@ -52,9 +72,9 @@ const updateMatrix = (cache, current) => {
 };
 
 /** следит, какие общие значения шейдеров изменились с прошлой проверки */
-export function createUniformTracker(glProperties, batchStats) {
-  const trackedByUniform = new Map();
-  const updateTexture = (tracked, current) => {
+export function createUniformTracker(glProperties: WebGLProperties, batchStats: BatchStats) {
+  const trackedByUniform = new Map<Uniform<unknown>, TrackedUniform>();
+  const updateTexture = (tracked: TrackedUniform, current: AnyTexture | null) => {
     if (current == null) {
       if (current !== tracked.lastValue) {
         tracked.lastValue = current;
@@ -62,7 +82,7 @@ export function createUniformTracker(glProperties, batchStats) {
       }
       return false;
     }
-    const textureProps = glProperties.get(current);
+    const textureProps = glProperties.get(current) as TextureProps;
     const glTexture = textureProps.__webglTexture;
     if (
       current !== tracked.lastValue ||
@@ -77,25 +97,25 @@ export function createUniformTracker(glProperties, batchStats) {
     return false;
   };
   /** запоминает новое значение; true, если оно отличается от прошлого */
-  const updateTracked = (tracked) => {
+  const updateTracked = (tracked: TrackedUniform) => {
     const current = tracked.uniform.value;
     const kind = tracked.kind;
     if (kind == TEXTURE) {
-      return updateTexture(tracked, current);
+      return updateTexture(tracked, current as AnyTexture | null);
     }
     if (kind == NUMBER) {
-      return updateNumber(tracked.components, current);
+      return updateNumber(tracked.components, current as number);
     }
-    return kind == MATRIX ? updateMatrix(tracked.components, current) : updateVector(tracked.components, current);
+    return kind == MATRIX ? updateMatrix(tracked.components, current as Matrix4) : updateVector(tracked.components, current as VectorValue);
   };
   const tracker = {
     /** растёт, когда изменилось хотя бы одно значение */
     version: 1,
-    trackedList: [],
-    trackUniform(uniform) {
+    trackedList: [] as TrackedUniform[],
+    trackUniform(uniform: Uniform<unknown>) {
       let tracked = trackedByUniform.get(uniform);
       if (!tracked) {
-        const initial = uniform.value;
+        const initial = uniform.value as AnyValue;
         trackedByUniform.set(
           uniform,
           (tracked = {

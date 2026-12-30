@@ -45,7 +45,7 @@ export function createRoutePlanner({ traffic, world, graph, laneOf, connectors }
 
   const chooseNextArc = (car, lane) => {
     const arc = lane.a;
-    const options = outArcs(arc.to).filter((option) => option.edge !== arc.edge && !world.isRoadShut(option.r) && (!cityEnabled || roadNet.turn(arc, option)));
+    const options = outArcs(arc.to).filter((option: RoadArc) => option.edge !== arc.edge && !world.isRoadShut(option.r) && (!cityEnabled || roadNet.turn(arc, option)));
     const endSample = samplePath(lane, lane.len);
     let totalWeight = 0;
     let fallbackTurn = null;

@@ -149,14 +149,14 @@ export const singleLiftGag: Scene = {
       );
       return bone;
     });
-    const passengers = [
+    const passengers = ([
       [-0.86, -0.28, '#2f6fb5', 0, 0.5],
       [-0.3, -0.36, '#c4392a', 1, 0],
       [0.3, -0.34, '#33415c', 0, 0],
       [0.86, -0.26, '#6a8f3a', 1, 0.5],
       [-0.55, 0.16, '#7a4fb0', 1, 0],
       [0.6, 0.18, '#c98f3a', 0, 0.2],
-    ].map(([x, z, topColor, isFemale, fat], i) => [
+    ] as [number, number, string, number, number][]).map(([x, z, topColor, isFemale, fat], i) => [
       stage.man({
         lite: 1,
         phone: i % 3 == 0 ? 1 : 0,
@@ -184,13 +184,13 @@ export const singleLiftGag: Scene = {
       hair: '#3a2a1e',
       solid: false,
     });
-    const queuers = [
+    const queuers = ([
       [-2.9, 0.7, 95, '#c96a1f', 0],
       [-3.75, 1, 88, '#2f8f8a', 1],
       [-4.6, 0.75, 92, '#7a2f3a', 0],
       [-5.5, 1.05, 85, '#33415c', 1],
       [-6.4, 0.8, 90, '#f2be2c', 0],
-    ].map(([x, z, heading, topColor, isFemale], i) =>
+    ] as [number, number, number, string, number][]).map(([x, z, heading, topColor, isFemale], i) =>
       stage.man({
         x,
         z,

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { HalfFloatType } from 'three';
 import { gs } from '../../ui/graphics-settings.ts';
 import { currentSky, dayStateState } from '../../weather/day-state.ts';
@@ -10,8 +9,35 @@ import { drawPass } from '../draw-pass.ts';
 import { clamp, lerp } from '../../../shared/math/scalar.ts';
 import { trackOwnVehicle, trackTraffic } from './motion-tracks.ts';
 import { renderFrameState, camera, gpuProfiler } from '../render-frame.ts';
+import type { CameraPose } from './camera-pose.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { Texture } from 'three';
 
-export const gradeSettings = {};
+/** что кадр передаёт в обработку: экспозиция, оттенки, сияние */
+export interface GradeSettings {
+  exp: number;
+  highlightTint: number[];
+  shadowTint: number[];
+  sat: number;
+  exposureStops: number;
+  warm: number;
+  lens: number;
+  /** текстура 1×1 с подстроенной экспозицией */
+  ev: Texture;
+  night: number;
+  shOn: boolean;
+  sunOn: boolean;
+  shaftStrength: number;
+  lampK: number;
+  bloomThreshold: number;
+  bloomStrength: number;
+  /** под землёй */
+  sub: boolean;
+  /** без лучей у огней */
+  nostar?: Flag;
+}
+
+export const gradeSettings = {} as GradeSettings;
 
 const exposureKey = () =>
   currentSky.key * (1 - 0.36 * currentSky.night * currentSky.night * clamp((sharedUniforms.uCam.value.y - 25) / 110, 0, 1));
@@ -31,7 +57,7 @@ export function drawInlineGraded(dt: number) {
   grade.exposureStops = gs.ev;
   grade.warm = gs.warm;
   grade.lens = gs.lens;
-  inlineGrade.begin(grade, renderWidth, renderHeight);
+  inlineGrade!.begin(grade, renderWidth, renderHeight);
   if (gpuProfiler && gpuProfiler.activePhase) {
     gpuProfiler.isolate(() => drawPass('m', camera));
   }
@@ -42,7 +68,7 @@ export function drawInlineGraded(dt: number) {
   renderer.clear();
   drawPass('m', camera);
   postPipeline.unjit(camera);
-  inlineGrade.end(grade, renderWidth, renderHeight, exposureKey(), dt || 0.016, postProcessingState.exposureSnapFrames > 0);
+  inlineGrade!.end(grade, renderWidth, renderHeight, exposureKey(), dt || 0.016, postProcessingState.exposureSnapFrames > 0);
   if (gpuProfiler) {
     gpuProfiler.z('m');
     gpuProfiler.z('x');
@@ -54,14 +80,14 @@ export function drawInlineGraded(dt: number) {
 }
 
 /** подстраивает экспозицию и заполняет настройки сборки кадра */
-const adaptExposure = (grade, dt: number) => {
+const adaptExposure = (grade: GradeSettings, dt: number) => {
   postProcessingState.exposureDt += dt || 0.016;
   if (
     colorBufferType == HalfFloatType &&
     (requestedQuality || postProcessingState.exposureSnapFrames > 0 || renderFrameState.framesSinceReset % 3 == 0)
   ) {
     exposureAdapter.step(
-      postPipeline.sceneTarget.texture,
+      postPipeline.sceneTarget!.texture,
       currentSky.exp,
       exposureKey(),
       postProcessingState.exposureDt,
@@ -86,7 +112,7 @@ const adaptExposure = (grade, dt: number) => {
 };
 
 /** сцена в буфер, затем постобработка */
-export function drawPostProcessed(dt: number, pose) {
+export function drawPostProcessed(dt: number, pose: CameraPose) {
   if (gpuProfiler && gpuProfiler.activePhase) {
     gpuProfiler.isolate(() => drawPass('m', camera));
   }

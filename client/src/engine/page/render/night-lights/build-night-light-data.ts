@@ -1,14 +1,23 @@
-// @ts-nocheck
 import { hash01 } from '../../../shared/city/grid.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
+import type { City } from '../../../shared/city/decode.ts';
 
 /** расставляет фонари, огни машин и свет у домов */
-export function* buildNightLightData(city, isNearWater) {
-  const positions = [];
-  const attributes = [];
+export interface NightLightData {
+  lampPositions: Float32Array<ArrayBuffer>;
+  lampAttributes: Uint8Array<ArrayBuffer>;
+  /** номера фонарей у воды */
+  waterLampIndices: number[];
+  carPaths: Float32Array<ArrayBuffer>;
+  carParams: Float32Array<ArrayBuffer>;
+}
+
+export function* buildNightLightData(city: City, isNearWater: (x: number, y: number) => boolean) {
+  const positions: number[] = [];
+  const attributes: number[] = [];
   const waterLamps: number[] = [];
-  const carPaths = [];
-  const carParams = [];
+  const carPaths: number[] = [];
+  const carParams: number[] = [];
   let processed = 0;
   const addLamp = (x: number, y: number, height: number, kind: number, phase: number) => {
     positions.push(x, -y);

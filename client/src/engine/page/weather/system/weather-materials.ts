@@ -1,14 +1,22 @@
-// @ts-nocheck
 import { cloudDomeFragment, cloudNoiseFragment, cloudShadowMapFragment } from '../../shaders/clouds.ts';
 import { lensDropsFragment } from '../../shaders/precipitation.ts';
+import type { EngineMaterial } from '../../render/materials.ts';
+import type { WeatherParts } from '../system.ts';
 
 /** материалы облаков и капель на стекле, собираются при первом шаге полной погоды */
-export function createWeatherMaterials({ three, makeMaterial, compileFirst, uniforms, cloudUniforms, fullscreenVertex, noDepth }) {
+export type WeatherMaterials = ReturnType<typeof createWeatherMaterials>['materials'];
+
+type WeatherMaterialsParts = Pick<
+  WeatherParts,
+  'three' | 'makeMaterial' | 'compileFirst' | 'uniforms' | 'cloudUniforms' | 'fullscreenVertex' | 'noDepth'
+>;
+
+export function createWeatherMaterials({ three, makeMaterial, compileFirst, uniforms, cloudUniforms, fullscreenVertex, noDepth }: WeatherMaterialsParts) {
   const materials = {
-    noise: undefined,
-    dome: undefined,
-    shadow: undefined,
-    drops: undefined,
+    noise: undefined as EngineMaterial | undefined,
+    dome: undefined as EngineMaterial | undefined,
+    shadow: undefined as EngineMaterial | undefined,
+    drops: undefined as EngineMaterial | undefined,
     aspect: { value: 1.8 },
     dropsAmount: { value: 0 },
     noiseSlice: { value: 0 },

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry } from 'three';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { quality } from '../boot/quality.ts';
@@ -20,12 +19,23 @@ import { hudState } from '../ui/hud.ts';
 import { farShaderDistances } from '../render/draw-pass.ts';
 import { stepTowerLods, updateLandmarkLevels } from '../landmarks/landmark-lod.ts';
 import { clamp } from '../../shared/math/scalar.ts';
+import type { BaseTile, LodGroup, LodLevel } from './tile-assembly/kit.ts';
+import type { BufferAttribute, BufferGeometry, Vector3 } from 'three';
+import type { EngineGeometry } from '../render/draw-batching.ts';
+import type { MaterialOptions } from '../render/materials.ts';
+import type { Uniform } from '../render/shared-uniforms.ts';
 
 export const visibilityStateVisibility = {
   sceneVersion: 0,
 };
 
-export const instancedGeometry = (baseGeometry, placements, parameters, instanceCount: number, releaseMemory?) => {
+export const instancedGeometry = (
+  baseGeometry: BufferGeometry,
+  placements: Float32Array,
+  parameters: Float32Array,
+  instanceCount: number,
+  releaseMemory?: number,
+) => {
   const geometry = new InstancedBufferGeometry();
   for (const attributeName in baseGeometry.attributes) {
     geometry.setAttribute(attributeName, baseGeometry.attributes[attributeName]);
@@ -34,7 +44,7 @@ export const instancedGeometry = (baseGeometry, placements, parameters, instance
   for (const [instanceAttributeName, contents] of [
     ['iA', placements],
     ['iB', parameters],
-  ]) {
+  ] as [string, Float32Array][]) {
     const attribute = new InstancedBufferAttribute(contents, 4);
     geometry.setAttribute(instanceAttributeName, releaseMemory ? releaseAfterUpload(attribute) : attribute);
   }
@@ -42,7 +52,15 @@ export const instancedGeometry = (baseGeometry, placements, parameters, instance
   return geometry;
 };
 
-export function addLodInstances(tile, levels, placements, parameters, originUniform, defines: string, options = {}) {
+export function addLodInstances(
+  tile: BaseTile,
+  levels: LodLevel[],
+  placements: Float32Array,
+  parameters: Float32Array,
+  originUniform: Uniform<Vector3>,
+  defines: string,
+  options: MaterialOptions = {},
+) {
   (tile.lodGroups || (tile.lodGroups = [])).push({
     levels,
     levelMeshes: levels.map(() => null),
@@ -62,7 +80,7 @@ export function addLodInstances(tile, levels, placements, parameters, originUnif
 }
 
 /** меш уровня детализации, создаёт при первом обращении */
-const ensureLodMesh = (tile, lodGroup, level: number) => {
+const ensureLodMesh = (tile: BaseTile, lodGroup: LodGroup, level: number) => {
   if (lodGroup.levelMeshes[level]) {
     return lodGroup.levelMeshes[level];
   }
@@ -73,8 +91,8 @@ const ensureLodMesh = (tile, lodGroup, level: number) => {
     new Float32Array(lodGroup.instanceCount * 4),
     0,
   );
-  geometry.attributes.iA.setUsage(DynamicDrawUsage);
-  geometry.attributes.iB.setUsage(DynamicDrawUsage);
+  (geometry.attributes.iA as BufferAttribute).setUsage(DynamicDrawUsage);
+  (geometry.attributes.iB as BufferAttribute).setUsage(DynamicDrawUsage);
   const mesh = addMesh(
     withBoundingSphere(geometry, tile.originX + 250, 8, -tile.originY - 250, 380),
     instancedVertex,
@@ -93,7 +111,7 @@ const ensureLodMesh = (tile, lodGroup, level: number) => {
   return (lodGroup.levelMeshes[level] = mesh);
 };
 
-const dropLodMesh = (tile, lodGroup, level: number) => {
+const dropLodMesh = (tile: BaseTile, lodGroup: LodGroup, level: number) => {
   const mesh = lodGroup.levelMeshes[level];
   if (mesh) {
     lodGroup.levelMeshes[level] = null;
@@ -103,8 +121,8 @@ const dropLodMesh = (tile, lodGroup, level: number) => {
 };
 
 /** раскладывает предметы плитки по уровням от расстояния */
-function updateTileLods(tile) {
-  for (const lodGroup of tile.lodGroups) {
+function updateTileLods(tile: BaseTile) {
+  for (const lodGroup of tile.lodGroups!) {
     const rangeScale = leanMode.rangeScale * (isWeakAndLow() ? (lodGroup.isLampGroup ? 0.6 : 0.35) : 1);
     const altitude = Math.max(0, player.eyeHeight - 14);
     const dx = Math.abs(lodGroup.originX + 250 - player.x);
@@ -129,7 +147,7 @@ function updateTileLods(tile) {
       for (let level = 0; level < levelCount; level++) {
         if (level == nearestLevel) {
           fillInstances(ensureLodMesh(tile, lodGroup, level).geometry, lodGroup.placements, lodGroup.parameters, lodGroup.instanceCount);
-          lodGroup.levelMeshes[level].userData.on = true;
+          lodGroup.levelMeshes[level]!.userData.on = true;
         } else {
           dropLodMesh(tile, lodGroup, level);
         }
@@ -147,7 +165,7 @@ function updateTileLods(tile) {
     lodGroup.y = player.y;
     lodGroup.z = player.eyeHeight;
     const counts = lodGroup.levelMeshes.map(() => 0);
-    const squaredRanges = lodGroup.levels.map((levelSpec: number[][]) => (levelSpec[1][qualityLevel] * rangeScale) ** 2);
+    const squaredRanges = lodGroup.levels.map((levelSpec) => (levelSpec[1][qualityLevel] * rangeScale) ** 2);
     const playerLocalX = player.x - lodGroup.originX;
     const playerLocalZ = lodGroup.originY - player.y;
     const squaredAltitude = altitude * altitude;
@@ -181,11 +199,11 @@ function updateTileLods(tile) {
   }
 }
 
-const setInstanceCount = (geometry, count: number) => {
+const setInstanceCount = (geometry: EngineGeometry, count: number) => {
   geometry.instanceCount = count;
   if (count) {
     for (const attributeName of ['iA', 'iB']) {
-      const attribute = geometry.attributes[attributeName];
+      const attribute = geometry.attributes[attributeName] as BufferAttribute;
       attribute.clearUpdateRanges();
       attribute.addUpdateRange(0, count * 4);
       attribute.needsUpdate = true;
@@ -193,7 +211,7 @@ const setInstanceCount = (geometry, count: number) => {
   }
 };
 
-const fillInstances = (geometry, placements, parameters, count: number) => {
+const fillInstances = (geometry: EngineGeometry, placements: Float32Array, parameters: Float32Array, count: number) => {
   geometry.attributes.iA.array.set(placements);
   geometry.attributes.iB.array.set(parameters);
   setInstanceCount(geometry, count);
@@ -235,7 +253,7 @@ const farWallDistances = [0, 350, 600, 1100];
 
 let visibilityUpdatedAt = 0;
 
-export let visibilityState = [1000000000, 0, 0, 0, 0];
+export let visibilityState: (number | boolean)[] = [1000000000, 0, 0, 0, 0];
 
 /** включает и упрощает меши плиток по расстоянию */
 export function updateVisibility() {
@@ -244,10 +262,10 @@ export function updateVisibility() {
   sharedUniforms.uPud.value = Math.max(currentSky.wet, 0.1 + (sharedUniforms.uPud.value - 0.1) * 0.9998) * (1 - currentSky.win);
   const isWet = sharedUniforms.uWet.value > 0.004;
   if (!(
-    Math.abs(player.x - visibilityState[0]) + Math.abs(player.y - visibilityState[1]) + Math.abs(player.eyeHeight - visibilityState[2]) <
+    Math.abs(player.x - (visibilityState[0] as number)) + Math.abs(player.y - (visibilityState[1] as number)) + Math.abs(player.eyeHeight - (visibilityState[2] as number)) <
       clamp(player.eyeHeight * (requestedQuality ? 0.04 : 0.12), 0.7, 12) &&
     visibilityState[3] == visibilityStateVisibility.sceneVersion &&
-    visibilityState[4] == qualityLevel + isLight * 4 &&
+    visibilityState[4] == qualityLevel + (isLight as unknown as number) * 4 &&
     visibilityState[5] == isWet
   )) {
     {
@@ -257,25 +275,25 @@ export function updateVisibility() {
         !isVeilUp &&
         !placementState.pendingJump &&
         now - visibilityUpdatedAt < 120 &&
-        visibilityState[3] >= 0 &&
-        visibilityState[4] == qualityLevel + isLight * 4 &&
-        Math.abs(player.x - visibilityState[0]) +
-          Math.abs(player.y - visibilityState[1]) +
-          Math.abs(player.eyeHeight - visibilityState[2]) <
+        (visibilityState[3] as number) >= 0 &&
+        visibilityState[4] == qualityLevel + (isLight as unknown as number) * 4 &&
+        Math.abs(player.x - (visibilityState[0] as number)) +
+          Math.abs(player.y - (visibilityState[1] as number)) +
+          Math.abs(player.eyeHeight - (visibilityState[2] as number)) <
           6
       ) {
         return;
       }
       visibilityUpdatedAt = now;
     }
-    visibilityState = [player.x, player.y, player.eyeHeight, visibilityStateVisibility.sceneVersion, qualityLevel + isLight * 4, isWet];
+    visibilityState = [player.x, player.y, player.eyeHeight, visibilityStateVisibility.sceneVersion, qualityLevel + (isLight as unknown as number) * 4, isWet];
     for (const tile of tiles.values()) {
       const distance = vectorLength(
         Math.max(0, Math.abs(tile.originX + 250 - player.x) - 250),
         Math.max(0, Math.abs(tile.originY + 250 - player.y) - 250),
         Math.max(0, player.eyeHeight - 30) * 0.8,
       );
-      const hasDetails = detailTiles.has(tile.tileIndex) && detailTiles.get(tile.tileIndex).isReady;
+      const hasDetails = detailTiles.has(tile.tileIndex) && detailTiles.get(tile.tileIndex)!.isReady;
       for (const mesh of tile.meshes) {
         mesh.userData.z = distance;
         if (!mesh.userData.lod) {
@@ -311,12 +329,12 @@ export function updateVisibility() {
         }
       }
       if (tile.land) {
-        const shouldShowLand = !hasDetails || !detailTiles.get(tile.tileIndex).meshes.length;
+        const shouldShowLand = !hasDetails || !detailTiles.get(tile.tileIndex)!.meshes.length;
         const roofInfo = tile.roof && tile.roof.userData;
         const isLandMerged = shouldShowLand && roofInfo && roofInfo.alternateMaterial && distance > 200 && !isWet;
         tile.land.userData.on = shouldShowLand && !isLandMerged;
         if (roofInfo && roofInfo.alternateMaterial && !!roofInfo.isMaterialSwapped != !!isLandMerged) {
-          roofInfo.isMaterialSwapped = isLandMerged;
+          roofInfo.isMaterialSwapped = isLandMerged as boolean | undefined;
           [roofInfo.mainMaterial, roofInfo.alternateMaterial] = [roofInfo.alternateMaterial, roofInfo.mainMaterial];
         }
       }

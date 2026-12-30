@@ -141,11 +141,11 @@ export const pianinoScene: Scene = {
       },
     );
     const ropes = [0, 1, 2].map(() => createStretchRod(stage, 0.028, linearColor('#d8c48a'), 5));
-    const movers = [
+    const movers = ([
       ['#2f5bb7', 0.6, 'cap', '#22252b'],
       ['#7a9a3a', 0.2, 'beanie', '#c8302a'],
       ['#e8502a', 0.9, 'none'],
-    ].map(([topColor, fat, hat, hatColor], i) =>
+    ] as [string, number, string, string?][]).map(([topColor, fat, hat, hatColor], i) =>
       stage.man({
         x: moverPulleyX + 0.5 * i,
         z: 0.5,

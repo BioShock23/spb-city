@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { hooks } from '../../../game.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from '../../shared/city/grid.ts';
@@ -13,6 +12,9 @@ import { roadsByTile } from '../city/ground-height.ts';
 import { floodState } from '../water/flood.ts';
 import { hudState } from './hud.ts';
 import { metroModeState } from '../player/metro-mode.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { Road } from '../../shared/city/decode/roads-and-water.ts';
+import type { Scene } from '../places/scene-engine.ts';
 
 export const cityMapState = {
   mapZoom: 1,
@@ -20,20 +22,29 @@ export const cityMapState = {
   mapCenterY: 0,
 };
 
-let cityMapCanvas = null;
+let cityMapCanvas: OffscreenCanvas | null = null;
 
 export let isMapOpen = false;
 
-export let mapPins = [];
+/** булавка: места, которые на этом масштабе слиплись */
+export interface MapPin {
+  screenX: number;
+  screenY: number;
+  places: Scene[];
+}
+
+type MapContext = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+
+export let mapPins: MapPin[] = [];
 
 const MAP_WIDTH = 4096;
 
 export const mapPixelsPerMeter = MAP_WIDTH / (TILE_COLUMNS * TILE_SIZE);
 
 const prepareMapContext = (pixelsPerMeter: number) => {
-  const context = cityMapCanvas.getContext('2d', snapshotCanvasOptions);
+  const context = cityMapCanvas!.getContext('2d', snapshotCanvasOptions)!;
   context.fillStyle = '#23262a';
-  context.fillRect(0, 0, cityMapCanvas.width, cityMapCanvas.height);
+  context.fillRect(0, 0, cityMapCanvas!.width, cityMapCanvas!.height);
   context.setTransform(
     pixelsPerMeter,
     0,
@@ -45,8 +56,10 @@ const prepareMapContext = (pixelsPerMeter: number) => {
   return context;
 };
 
+type WithReleaseTimer = { releaseTimer?: ReturnType<typeof setTimeout> };
+
 function ensureCityMap() {
-  clearTimeout(ensureCityMap.releaseTimer);
+  clearTimeout((ensureCityMap as WithReleaseTimer).releaseTimer);
   if (!cityMapCanvas) {
     cityMapCanvas = new OffscreenCanvas(MAP_WIDTH, Math.round(TILE_ROWS * TILE_SIZE * mapPixelsPerMeter));
     paintMapTiles(prepareMapContext(mapPixelsPerMeter), 0, 0, TILE_COLUMNS - 1, TILE_ROWS - 1, 1);
@@ -54,8 +67,8 @@ function ensureCityMap() {
 }
 
 const releaseCityMapLater = () => {
-  clearTimeout(ensureCityMap.releaseTimer);
-  ensureCityMap.releaseTimer = setTimeout(
+  clearTimeout((ensureCityMap as WithReleaseTimer).releaseTimer);
+  (ensureCityMap as WithReleaseTimer).releaseTimer = setTimeout(
     () => {
       if (cityMapCanvas && !isMapOpen) {
         cityMapCanvas.width = cityMapCanvas.height = 1;
@@ -67,10 +80,17 @@ const releaseCityMapLater = () => {
 };
 
 /** рисует дома, воду и дороги заданных плиток */
-function paintMapTiles(context, minColumn: number, minRow, maxColumn, maxRow, isWholeCity) {
+function paintMapTiles(
+  context: MapContext,
+  minColumn: number,
+  minRow: number,
+  maxColumn: number,
+  maxRow: number,
+  isWholeCity?: Flag,
+) {
   const buildings = tileStreamingState.city.buildings;
   const waterShapes = [];
-  const roads = new Set();
+  const roads = new Set<Road>();
   context.fillStyle = '#34383d';
   context.beginPath();
   for (let row = Math.max(0, minRow); row <= Math.min(TILE_ROWS - 1, maxRow); row++) {
@@ -136,10 +156,10 @@ const toMapPoint = (x: number, y: number) => [(x - CITY_MIN_X) * mapPixelsPerMet
 
 /** большая карта: метро, находки, видовые точки, игрок */
 export function drawCityMap() {
-  const mapCanvas = queryElement('#mapc');
+  const mapCanvas = queryElement<HTMLCanvasElement>('#mapc');
   const canvasWidth = (mapCanvas.width = innerWidth * devicePixelRatio);
   const canvasHeight = (mapCanvas.height = innerHeight * devicePixelRatio);
-  const context = mapCanvas.getContext('2d', snapshotCanvasOptions);
+  const context = mapCanvas.getContext('2d', snapshotCanvasOptions)!;
   context.fillStyle = '#1b1d20';
   context.fillRect(0, 0, canvasWidth, canvasHeight);
   context.imageSmoothingQuality = 'high';
@@ -153,12 +173,12 @@ export function drawCityMap() {
     canvasHeight / 2 - cityMapState.mapCenterY * pixelScale,
   );
   context.lineJoin = 'round';
-  context.drawImage(cityMapCanvas, 0, 0);
+  context.drawImage(cityMapCanvas!, 0, 0);
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.textBaseline = 'middle';
   if (cityMapState.mapZoom > 1.2 && hooks.allows('metro')) {
     const pixelRatio = devicePixelRatio;
-    const shownLabels = [];
+    const shownLabels: number[][] = [];
     context.font = `800 ${11 * pixelRatio}px system-ui`;
     context.textAlign = 'center';
     for (const [stationName, stationX, stationY] of metroModeState.metroStations) {
@@ -230,7 +250,7 @@ export function drawCityMap() {
         context.fill();
         context.fillStyle = '#fff';
         context.font = `800 ${pinRadius * 0.95}px system-ui`;
-        context.fillText(placeCount, x + pinRadius * 1.05, y - pinRadius * 0.9);
+        context.fillText(placeCount as unknown as string, x + pinRadius * 1.05, y - pinRadius * 0.9);
         continue;
       }
       const isFound = hudState.placeScenes.found[firstPlace.id];
@@ -239,8 +259,8 @@ export function drawCityMap() {
         context.font = `600 ${12 * pixelRatio}px system-ui`;
         context.strokeStyle = '#1b1d20';
         context.lineWidth = 4 * pixelRatio;
-        context.strokeText(firstPlace.title, x, y + 17 * pixelRatio);
-        context.fillText(firstPlace.title, x, y + 17 * pixelRatio);
+        context.strokeText(firstPlace.title!, x, y + 17 * pixelRatio);
+        context.fillText(firstPlace.title!, x, y + 17 * pixelRatio);
         context.font = `800 ${11 * pixelRatio}px system-ui`;
       }
     }
@@ -250,7 +270,7 @@ export function drawCityMap() {
     const fontSize = 13 * devicePixelRatio;
     context.font = `600 ${fontSize}px system-ui`;
     context.textBaseline = 'middle';
-    const shownBoxes = [];
+    const shownBoxes: number[][] = [];
     for (const [placeName, placeX, placeY] of VIEWPOINTS) {
       const mapPoint = toMapPoint(placeX, placeY);
       const x = canvasWidth / 2 + (mapPoint[0] - cityMapState.mapCenterX) * pixelScale;
@@ -310,7 +330,7 @@ export function drawCityMap() {
   context.stroke();
 }
 
-export function toggleCityMap(shouldOpen?) {
+export function toggleCityMap(shouldOpen?: boolean) {
   if (frameStats) {
     frameStats.note('map');
   }
@@ -342,23 +362,23 @@ let minimapCenterY = 0;
 
 const MINIMAP_BACK_SIZE = 520;
 
-const badgeCache = {};
+const badgeCache: Record<string, HTMLCanvasElement> = {};
 
-const drawBadge = (context, x: number, y: number, radius: number, symbol: string, isFound?) => {
+const drawBadge = (context: MapContext, x: number, y: number, radius: number, symbol: string, isFound?: Flag) => {
   const cacheKey = symbol + radius + (isFound ? 1 : 0);
   const halfSize = radius + 4;
   let badgeCanvas = badgeCache[cacheKey];
   if (!badgeCanvas) {
     badgeCanvas = badgeCache[cacheKey] = document.createElement('canvas');
     badgeCanvas.width = badgeCanvas.height = halfSize * 4;
-    const badgeContext = badgeCanvas.getContext('2d');
+    const badgeContext = badgeCanvas.getContext('2d')!;
     badgeContext.scale(2, 2);
-    paintBadge(badgeContext, halfSize, halfSize, radius, symbol, isFound);
+    paintBadge(badgeContext, halfSize, halfSize, radius, symbol, isFound!);
   }
   context.drawImage(badgeCanvas, x - halfSize, y - halfSize, halfSize * 2, halfSize * 2);
 };
 
-const paintBadge = (context, x: number, y: number, radius: number, symbol: string, isFound) => {
+const paintBadge = (context: MapContext, x: number, y: number, radius: number, symbol: string, isFound: Flag) => {
   context.beginPath();
   context.arc(x, y, radius, 0, 7);
   context.fillStyle = isFound ? '#ff2d8a' : '#ffd12e';
@@ -375,8 +395,8 @@ const paintBadge = (context, x: number, y: number, radius: number, symbol: strin
 
 /** миникарта: город, вода, находки, полиция, стрелка игрока */
 export function drawMinimap() {
-  const miniCanvas = queryElement('#mini');
-  const context = miniCanvas.getContext('2d', snapshotCanvasOptions);
+  const miniCanvas = queryElement<HTMLCanvasElement>('#mini');
+  const context = miniCanvas.getContext('2d', snapshotCanvasOptions)!;
   const canvasSize = miniCanvas.width;
   const pixelScale =
     1.6 *
@@ -395,7 +415,7 @@ export function drawMinimap() {
       minimapBackCanvas = document.createElement('canvas');
       minimapBackCanvas.width = minimapBackCanvas.height = MINIMAP_BACK_SIZE;
     }
-    const backContext = minimapBackCanvas.getContext('2d', snapshotCanvasOptions);
+    const backContext = minimapBackCanvas.getContext('2d', snapshotCanvasOptions)!;
     backContext.setTransform(1, 0, 0, 1, 0, 0);
     backContext.fillStyle = '#23262a';
     backContext.fillRect(0, 0, MINIMAP_BACK_SIZE, MINIMAP_BACK_SIZE);
@@ -409,12 +429,12 @@ export function drawMinimap() {
     );
     paintMapTiles(
       backContext,
-      ...[
+      ...([
         minimapCenterX - halfSpan - CITY_MIN_X,
         minimapCenterY - halfSpan - CITY_MIN_Y,
         minimapCenterX + halfSpan - CITY_MIN_X,
         minimapCenterY + halfSpan - CITY_MIN_Y,
-      ].map((edge) => Math.floor(edge / TILE_SIZE)),
+      ].map((edge) => Math.floor(edge / TILE_SIZE)) as [number, number, number, number]),
     );
   }
   context.setTransform(1, 0, 0, 1, 0, 0);

@@ -1,10 +1,10 @@
-// @ts-nocheck
 import { discardSamples, isMostly30 } from './frame-samples.ts';
 import { applyResolution, isResolutionAuto, setHalfRate, switchLevel } from './quality-control.ts';
 import { estimateCpu } from './quality-steps.ts';
+import type { Governor } from './governor-state.ts';
 
 /** опускает уровень и запоминает прежний, чтобы вернуться, если станет хуже */
-const lowerLevel = (governor, cpuMs: number, frameMs: number) => {
+const lowerLevel = (governor: Governor, cpuMs: number, frameMs: number) => {
   const { host, quality, desktop } = governor;
   const back =
     desktop.previousSetup && frameMs > desktop.previousSetup.frameMs * 0.92
@@ -24,7 +24,7 @@ const lowerLevel = (governor, cpuMs: number, frameMs: number) => {
 };
 
 /** кадр слишком долгий: убирает чёткость, уровень или эффекты, смотря что тормозит */
-export const downgrade = (governor, gpuMs: number, cpuMs: number, frameMs: number) => {
+export const downgrade = (governor: Governor, gpuMs: number, cpuMs: number, frameMs: number) => {
   const { host, isMobile, resolutionSteps, samples, quality, desktop } = governor;
   if (
     isMobile &&

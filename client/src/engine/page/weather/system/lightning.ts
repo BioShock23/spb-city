@@ -1,17 +1,19 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
+import type { SharedUniforms, Uniform } from '../../render/shared-uniforms.ts';
+import type { Vector3 } from 'three';
+import type { WeatherParts } from '../system.ts';
 
 export const peterPaulSpire = [37, -1241, 121];
 
 /** молния: ломаный ствол и девять ветвей */
-export function createLightning({ meshes, cloudParams }) {
+export function createLightning({ meshes, cloudParams }: Pick<WeatherParts, 'meshes' | 'cloudParams'>) {
   let segmentCount = 0;
   const addBoltSegment = (from: number[], to: number[], width: number) => {
     if (segmentCount >= 420) {
       return;
     }
-    const positions = meshes.boltPositions.array;
-    const ends = meshes.boltEnds.array;
+    const positions = meshes.boltPositions!.array;
+    const ends = meshes.boltEnds!.array;
     const base = segmentCount++ * 16;
     for (let corner = 0; corner < 4; corner++) {
       const point = corner > 1 ? to : from;
@@ -26,7 +28,7 @@ export function createLightning({ meshes, cloudParams }) {
       ends[base + corner * 4 + 3] = width;
     }
   };
-  function jaggedPath(from, to, depth: number, spread: number) {
+  function jaggedPath(from: number[], to: number[], depth: number, spread: number) {
     let path = [from, to];
     for (let level = 0; level < depth; level++) {
       const refined = [path[0]];
@@ -65,19 +67,19 @@ export function createLightning({ meshes, cloudParams }) {
         addBoltSegment(branch[i - 1], branch[i], 0.42 * (1 - i / branch.length) + 0.06);
       }
     }
-    meshes.lightning.geometry.setDrawRange(0, segmentCount * 6);
-    meshes.boltPositions.needsUpdate = meshes.boltEnds.needsUpdate = true;
+    meshes.lightning!.geometry.setDrawRange(0, segmentCount * 6);
+    meshes.boltPositions!.needsUpdate = meshes.boltEnds!.needsUpdate = true;
   }
   return strikeLightning;
 }
 
 /** подсвечивает солнце, небо и горизонт вспышкой */
-export const lightByFlash = (uniforms, flash: number) => {
+export const lightByFlash = (uniforms: SharedUniforms, flash: number) => {
   if (flash < 0.004) {
     return;
   }
   const boost = uniforms.uNight.value > 0.9 ? 1 : 1.7;
-  const addLight = (uniform, r: number, g: number, b: number) => {
+  const addLight = (uniform: Uniform<Vector3>, r: number, g: number, b: number) => {
     uniform.value.x += r * flash * boost;
     uniform.value.y += g * flash * boost;
     uniform.value.z += b * flash * boost;

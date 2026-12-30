@@ -20,6 +20,7 @@ import { Vector3 } from 'three';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 export const atlantScene: Scene = {
   id: 'atlant',
@@ -196,7 +197,7 @@ export const atlantScene: Scene = {
         textColor: '#ffffff',
       },
     );
-    const touristLooks = [
+    const touristLooks: [string, number, string, string?][] = [
       ['#e8452c', 0, 'cap', '#f2f2f2'],
       ['#2fae6e', 1, 'none'],
       ['#8a4fd0', 0, 'beanie', '#f2c21a'],
@@ -297,7 +298,7 @@ export const atlantScene: Scene = {
             if (time >= 24) {
               const back = smoothStepPose(time, 24.2, 26);
               tourist
-                .at(lerp(4.9, queueX, back), lerp(1.7, queueZ, back), (back > 0 && back < 1, -90))
+                .at(lerp(4.9, queueX, back), lerp(1.7, queueZ, back), ((back > 0 && back < 1) as boolean, -90))
                 .pose(back > 0 && back < 1 ? makeWalkPose(back * 3, 0.8) : namedPoses.relax);
               return;
             }

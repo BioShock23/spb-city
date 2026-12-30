@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { IRON_BLACK, addSceneProp, cityScenesState, holdBetweenHands, newspaperGrip, walkRoute } from './kit.ts';
 import { addSignPanel, addSphereShape, createThoughtSign, linearColor, loopTime, rampUpDown } from '../scene-kit.ts';
 import { handPoses } from '../../people/hand-poses.ts';

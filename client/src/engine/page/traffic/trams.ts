@@ -1,9 +1,49 @@
 // @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { clamp, lerp } from '../../shared/math/scalar.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { SignalPost } from '../../shared/traffic/signals.ts';
+import type { PassengerTram } from '../people/tram-passengers.ts';
+
+/** трамвай на линии */
+export interface StreetTram extends PassengerTram {
+  /** точки пути: x, y, расстояние от начала */
+  path: number[][];
+  used: Set<ArrayLike<number>>;
+  last: ArrayLike<number>;
+  yaw?: number;
+  headingX: number;
+  headingY: number;
+  /** 1: внутри игрок */
+  in?: number;
+  prefersStraight?: number;
+  /** смаз движения каждой секции */
+  sectionMotion?: MotionOwner[];
+  sectionHalfLength?: number;
+}
+
+/** все трамваи и вызов нового */
+export interface StreetTrams extends Array<StreetTram> {
+  at: (tram: PassengerTram, distance: number) => number[];
+  spawn: (playerX: number, playerY: number, keepAway?: Flag) => void;
+  /** подаёт трамвай к точке */
+  call: (x: number, y: number, heading: number) => StreetTram | null;
+  step: (
+    dt: number,
+    player: { x: number; y: number },
+    isPlayerInTheWay: Flag,
+    groundHeight: (x: number, y: number, z: number) => number | null,
+    ringBell: (tram: StreetTram, isDoors?: number) => void,
+  ) => void;
+  warm?: number;
+  findBlockDistance?: (tram: StreetTram) => number;
+  free?: (x: number, y: number) => boolean;
+  signals?: SignalPost[];
+  lightStateOf?: (phase: number) => number;
+}
 
 /** трамваи: выбор пути, остановки, светофоры, торможение перед препятствиями */
-export function createTrams(city) {
+export function createTrams(city: City) {
   const tracksByStart = new Map();
   const startKey = (x: number, y: number) => Math.round(x) * 200003 + Math.round(y);
   const trams = [];

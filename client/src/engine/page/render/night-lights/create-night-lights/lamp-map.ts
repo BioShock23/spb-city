@@ -1,14 +1,15 @@
-// @ts-nocheck
 import { Camera, GLSL3, Points, RGFormat, RawShaderMaterial, Scene, UnsignedByteType, Vector3, WebGLRenderTarget } from 'three';
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { LAMP_MAP_SIZE } from '../../../../shared/render/night-lights.ts';
 import { additiveBlend, uniformOf } from './light-mesh.ts';
 import { lampMapFragment, lampMapVertex } from './shaders.ts';
+import type { BufferGeometry, WebGLRenderer } from 'three';
+import type { SharedUniforms } from '../../shared-uniforms.ts';
 
 /** карта света фонарей вокруг игрока: по ней светлеют дома и улицы */
-export function createLampMap({ renderer, sharedUniforms }) {
-  let lampMapScene;
-  let lampMapPoints;
+export function createLampMap({ renderer, sharedUniforms }: { renderer: WebGLRenderer; sharedUniforms: SharedUniforms }) {
+  let lampMapScene: Scene;
+  let lampMapPoints: Points<BufferGeometry, RawShaderMaterial>;
   let lampMapCenter = [1000000000, 0];
   const lampMapCamera = new Camera();
   const lampMapTarget = new WebGLRenderTarget(2048, 2048, {
@@ -17,7 +18,7 @@ export function createLampMap({ renderer, sharedUniforms }) {
     type: UnsignedByteType,
   });
   sharedUniforms.uLampF.value = lampMapTarget.texture;
-  const fill = (geometry) => {
+  const fill = (geometry: BufferGeometry) => {
     lampMapScene = new Scene();
     lampMapPoints = new Points(
       geometry,

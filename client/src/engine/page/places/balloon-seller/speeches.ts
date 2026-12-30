@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { rampUpDown } from '../scene-kit.ts';
 import { isPlayerWithin } from '../dumskaya.ts';
+import type { Stage } from '../scene-engine/stage.ts';
 
 /** реплики по ходу сценки, вторая тройка только при облаве */
 export const showSpeeches = (scene: Stage, speeches, { sellers, buyers, passingGirls, police }, { cycleTime, hasPoliceRaid }) => {

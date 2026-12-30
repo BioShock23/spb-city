@@ -1,4 +1,3 @@
-// @ts-nocheck
 /** зацикленный белый шум, стык начала с концом сглажен */
 export const makeNoise = (audioContext: AudioContext, seconds: number) => {
   const buffer = audioContext.createBuffer(1, seconds * audioContext.sampleRate, audioContext.sampleRate);

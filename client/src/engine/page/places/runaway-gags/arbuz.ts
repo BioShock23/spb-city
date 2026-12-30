@@ -275,13 +275,13 @@ export const arbuzScene: Scene = {
           6,
         ),
     );
-    const chasers = [
+    const chasers = ([
       ['#e0402a', 0, 'none'],
       ['#2f7fd0', 1, 'none'],
       ['#8a4fd0', 0, 'cap'],
       ['#f2c21a', 1, 'beanie'],
       ['#2fae6e', 0, 'beanie'],
-    ].map(([topColor, isFemale, hat], i) => {
+    ] as [string, number, string][]).map(([topColor, isFemale, hat], i) => {
       const chaser = stage.man({
         x: -1.5,
         z: 0,

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat } from 'three';
 import { releaseBuffer } from '../../../shared/geometry/mesh-unpack.ts';
 import { sharedUniforms } from '../../render/shared-uniforms.ts';
@@ -7,15 +6,16 @@ import { tileStreamingState } from '../../tiles/tile-streaming.ts';
 import { snapshotCanvasOptions } from '../enter-city.ts';
 import { qualityLevel } from '../quality-level.ts';
 import { reportStage } from '../telemetry.ts';
+import type { Loading } from './loading.ts';
 
 /** картинка деревьев из воркера попадает в поле деревьев */
-export function applyTreePixels(loading) {
-  tileStreamingState.treeField.setTreeTexture(loading.treePixels);
+export function applyTreePixels(loading: Loading) {
+  tileStreamingState.treeField.setTreeTexture(loading.treePixels as Uint8Array<ArrayBuffer>);
   loading.treePixels = null;
 }
 
 /** принимает нарисованные воркером фасады и деревья */
-export function applyDrawnTextures(loading, messageEvent) {
+export function applyDrawnTextures(loading: Loading, messageEvent: MessageEvent<Uint8Array[]>) {
   const facadeTexture = new DataTexture(messageEvent.data[0], 1024, 1536, RGBAFormat);
   facadeTexture.magFilter = LinearFilter;
   facadeTexture.minFilter = LinearMipmapLinearFilter;
@@ -35,7 +35,7 @@ export function applyDrawnTextures(loading, messageEvent) {
 }
 
 /** рисунки фасадов и деревьев: на компьютере своим воркером, на телефоне заодно с памятниками */
-export function startDrawnTextures(loading) {
+export function startDrawnTextures(loading: Loading) {
   loading.textureRequest = {
     foliageAtlasSize: isMobile || (qualityLevel < 1 && innerWidth < 900) ? 1024 : 2048,
     canvasOptions: snapshotCanvasOptions,

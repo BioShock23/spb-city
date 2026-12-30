@@ -1,13 +1,14 @@
-// @ts-nocheck
 import { discardSamples, pushLimited, sumOf } from './frame-samples.ts';
 import { repeatJump, retreatFromJump, settleJump } from './phone-jump.ts';
 import { isResolutionAuto, isWeakDevice, mayResize, setEco, setHalfRate, setStep } from './quality-control.ts';
 import { mobileResolutionSteps, MOBILE_START_STEP, pixelLoad } from './quality-steps.ts';
+import type { FrameWindow } from './frame-window.ts';
+import type { Governor, PhoneTrial } from './governor-state.ts';
 
 const LAST_STEP = mobileResolutionSteps.length - 1;
 
 /** телефон показывает каждый второй кадр */
-const adaptHalfRate = (governor, frameMs: number, gpuMs: number, cpuMs: number) => {
+const adaptHalfRate = (governor: Governor, frameMs: number, gpuMs: number, cpuMs: number) => {
   const { host, samples, quality, phone } = governor;
   if (frameMs > 41) {
     samples.goodWindows = 0;
@@ -38,7 +39,7 @@ const adaptHalfRate = (governor, frameMs: number, gpuMs: number, cpuMs: number) 
 };
 
 /** проверяет, помогло ли последнее упрощение, и откатывает бесполезное; true, если откатил */
-const judgeTrial = (governor, trial, frameMs: number) => {
+const judgeTrial = (governor: Governor, trial: PhoneTrial, frameMs: number) => {
   const { quality, phone } = governor;
   if (frameMs > 18.4 && frameMs > trial.frameMs * (trial.economyLevel ? 0.97 : 0.9)) {
     if (trial.economyLevel) {
@@ -49,10 +50,10 @@ const judgeTrial = (governor, trial, frameMs: number) => {
     phone.trialFailedAt = performance.now();
     phone.trialsWon++;
     if (frameMs > 40) {
-      phone.returnStep = trial.step;
+      phone.returnStep = trial.step!;
       phone.returnCount = 0;
     } else {
-      setStep(governor, trial.step, 700);
+      setStep(governor, trial.step!, 700);
     }
     return true;
   }
@@ -63,7 +64,7 @@ const judgeTrial = (governor, trial, frameMs: number) => {
 };
 
 /** на более резкой ступени опять медленно: возвращается на гладкую и запоминает, что резче нельзя */
-const relapse = (governor, isLoading: boolean) => {
+const relapse = (governor: Governor, isLoading: boolean) => {
   const { quality, phone } = governor;
   if (isLoading) {
     phone.relapsesByStep[quality.step] = (phone.relapsesByStep[quality.step] || 0) + 1;
@@ -72,13 +73,13 @@ const relapse = (governor, isLoading: boolean) => {
     }
   } else {
     phone.relapses++;
-    phone.stepFloor = phone.relapses > 1 ? phone.slowStep : Math.min(phone.slowStep, quality.step + 1);
+    phone.stepFloor = phone.relapses > 1 ? phone.slowStep! : Math.min(phone.slowStep!, quality.step + 1);
   }
-  setStep(governor, Math.min(phone.slowStep, isLoading ? quality.step + 2 : phone.slowStep), 700);
+  setStep(governor, Math.min(phone.slowStep!, isLoading ? quality.step + 2 : phone.slowStep!), 700);
 };
 
 /** медленно второе окно подряд: по очереди пробует чёткость, экономию и половинную частоту */
-const adaptToSlowFrames = (governor, frameMs: number, gpuMs: number, cpuMs: number) => {
+const adaptToSlowFrames = (governor: Governor, frameMs: number, gpuMs: number, cpuMs: number) => {
   const { samples, quality, phone } = governor;
   const time = performance.now();
   const isLoading = time - phone.loadingAt < 1500;
@@ -137,7 +138,7 @@ const adaptToSlowFrames = (governor, frameMs: number, gpuMs: number, cpuMs: numb
 };
 
 /** несколько гладких окон подряд: возвращает эффекты и добавляет чёткость */
-const sharpenWhenSmooth = (governor, frameMs: number, gpuMs: number) => {
+const sharpenWhenSmooth = (governor: Governor, frameMs: number, gpuMs: number) => {
   const { samples, quality, phone } = governor;
   const time = performance.now();
   samples.goodWindows++;
@@ -171,7 +172,7 @@ const sharpenWhenSmooth = (governor, frameMs: number, gpuMs: number) => {
 };
 
 /** решение по окну кадров на телефоне с минимальным уровнем */
-export const adaptPhone = (governor, { mean, gpuMs, cpuMs, slowShare }) => {
+export const adaptPhone = (governor: Governor, { mean, gpuMs, cpuMs, slowShare }: FrameWindow) => {
   const { samples, quality, phone } = governor;
   if (quality.isHalfRate) {
     adaptHalfRate(governor, mean, gpuMs, cpuMs);
@@ -210,7 +211,7 @@ export const adaptPhone = (governor, { mean, gpuMs, cpuMs, slowShare }) => {
 };
 
 /** добавляет или убирает чёткость, пока телефон подгружает город */
-export const adaptPhoneWhileLoading = (governor, frameMs: number) => {
+export const adaptPhoneWhileLoading = (governor: Governor, frameMs: number) => {
   const { host, samples, quality, phone } = governor;
   settleJump(governor);
   if (phone.jump || phone.trial || quality.isHalfRate || quality.economyLevel || !isResolutionAuto() || host.qualityLevel()) {

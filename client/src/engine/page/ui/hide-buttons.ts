@@ -1,4 +1,3 @@
-// @ts-nocheck
 const readFlag = (key: string) => {
   try {
     return localStorage.getItem(key);
@@ -9,16 +8,16 @@ const readFlag = (key: string) => {
 
 const setFlag = (key: string) => {
   try {
-    localStorage.setItem(key, 1);
+    localStorage.setItem(key, 1 as unknown as string);
   } catch {}
 };
 
 /** кнопка прятать кнопки и всплывающие подсказки к ней */
 export function initHideButtonsToggle() {
-  const button = document.querySelector('#bhid');
-  const hint = document.querySelector('#hh');
+  const button = document.querySelector<HTMLElement>('#bhid')!;
+  const hint = document.querySelector<HTMLElement>('#hh')!;
   const bodyClasses = document.body.classList;
-  let hideTimer = 0;
+  let hideTimer: number | ReturnType<typeof setTimeout> = 0;
   const visibleButtonRect = () => {
     const rect = button.getBoundingClientRect();
     return rect.width > 2 && getComputedStyle(button).visibility != 'hidden' ? rect : null;
@@ -28,7 +27,7 @@ export function initHideButtonsToggle() {
     hint.classList.remove('on');
     button.classList.remove('hi');
   };
-  const showHint = (flagKey: string, text, duration) => {
+  const showHint = (flagKey: string, text: string, duration: number) => {
     const rect = visibleButtonRect();
     if (!rect || readFlag(flagKey)) {
       return !!rect;

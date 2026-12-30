@@ -21,6 +21,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { clamp01, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 export const sealScene: Scene = {
   id: 'seal',
@@ -349,7 +350,7 @@ export const sealScene: Scene = {
         }
         sealHeading = -90;
         if (cycleTime > 5.8 && cycleTime < 11.2) {
-          sealHeading = -90 + 180 * smoothStepPose(cycleTime, 5.8, 6.8) + (cycleTime > 10.6, 0);
+          sealHeading = -90 + 180 * smoothStepPose(cycleTime, 5.8, 6.8) + ((cycleTime > 10.6) as boolean, 0);
         }
         if (cycleTime >= 11.2) {
           sealHeading = 90 - 180 * smoothStepPose(cycleTime, 11.2, 12.2);

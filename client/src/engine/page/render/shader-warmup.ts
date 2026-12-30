@@ -1,13 +1,39 @@
-// @ts-nocheck
+import type { Camera, InterleavedBuffer, InterleavedBufferAttribute, Scene, WebGLRenderTarget, WebGLRenderer } from 'three';
+import type { EngineGeometry, EngineMesh } from './draw-batching.ts';
+import type { EngineMaterial } from './materials.ts';
+import type { MaterialProps, UploadedBuffer } from './three-internals.ts';
+import type { ShadowMap } from './shadow-maps.ts';
+
 /** прогревает шейдеры порциями до показа, ждёт GPU */
-export function createShaderWarmup({ renderer, scene, camera, getSceneTarget: getTarget, shadowMaps }) {
-  const gl = renderer.getContext();
+interface ShaderWarmupParts {
+  renderer: WebGLRenderer;
+  scene: Scene;
+  camera: Camera;
+  getSceneTarget: () => WebGLRenderTarget;
+  shadowMaps: ShadowMap[];
+}
+
+/** Рисует каждую новую связку шейдера и геометрии в угол 2 на 2 точки, чтобы видеокарта не споткнулась в игре. */
+export interface ShaderWarmup {
+  steps: number;
+  keys: number;
+  busy(): boolean;
+  mark(): void;
+  /** true: греть больше нечего */
+  step(meshLists: Iterable<EngineMesh[]>): boolean;
+  own(material: EngineMaterial): void;
+  go(meshLists: Iterable<EngineMesh[]>, isReady: boolean, onFirstFrame: () => void): boolean;
+  say(): string;
+}
+
+export function createShaderWarmup({ renderer, scene, camera, getSceneTarget: getTarget, shadowMaps }: ShaderWarmupParts) {
+  const gl = renderer.getContext() as WebGL2RenderingContext;
   const properties = renderer.properties;
-  const compiledKeys = new Set();
-  const meshState = new WeakMap();
-  const geometrySignatures = new WeakMap();
+  const compiledKeys = new Set<string>();
+  const meshState = new WeakMap<EngineMesh, number>();
+  const geometrySignatures = new WeakMap<EngineGeometry, string>();
   const sceneChildren = scene.children;
-  let fence = null;
+  let fence: WebGLSync | null = null;
   let fenceTime = 0;
   let batchLimit = 2;
   const unused = 0;
@@ -19,28 +45,32 @@ export function createShaderWarmup({ renderer, scene, camera, getSceneTarget: ge
   const warmup = {
     steps: 0,
     keys: 0,
-  };
-  const geometrySignature = (geometry) => {
+  } as ShaderWarmup;
+  const geometrySignature = (geometry: EngineGeometry) => {
     let signature = geometrySignatures.get(geometry);
     if (!signature) {
       signature = geometry.index ? geometry.index.array.BYTES_PER_ELEMENT + '' : '';
       for (const attributeName in geometry.attributes) {
         const attribute = geometry.attributes[attributeName];
-        const buffer = attribute.isInterleavedBufferAttribute ? attribute.data : attribute;
+        const buffer = (
+          (attribute as InterleavedBufferAttribute).isInterleavedBufferAttribute ? (attribute as InterleavedBufferAttribute).data : attribute
+        ) as UploadedBuffer;
         signature +=
           attributeName +
           attribute.itemSize +
           buffer.array.constructor.name[0] +
           buffer.array.BYTES_PER_ELEMENT +
           (attribute.normalized ? 'n' : '') +
-          (attribute.isInterleavedBufferAttribute ? attribute.offset + '/' + buffer.stride : '') +
+          ((attribute as InterleavedBufferAttribute).isInterleavedBufferAttribute
+            ? (attribute as InterleavedBufferAttribute).offset + '/' + (buffer as InterleavedBuffer).stride
+            : '') +
           (buffer.isInstancedBufferAttribute || buffer.isInstancedInterleavedBuffer ? 'i' : '');
       }
       geometrySignatures.set(geometry, signature);
     }
     return signature;
   };
-  const programKey = (mesh, material, prefix: string) => {
+  const programKey = (mesh: EngineMesh, material: EngineMaterial, prefix: string) => {
     if (!material || Array.isArray(material)) {
       return 0;
     }
@@ -57,7 +87,7 @@ export function createShaderWarmup({ renderer, scene, camera, getSceneTarget: ge
           geometrySignature(mesh.geometry)
       : 0;
   };
-  const renderBatch = (target, batch, batchCamera) => {
+  const renderBatch = (target: WebGLRenderTarget, batch: EngineMesh[], batchCamera: Camera) => {
     if (!batch.length) {
       return;
     }
@@ -107,8 +137,8 @@ export function createShaderWarmup({ renderer, scene, camera, getSceneTarget: ge
         renderer.initRenderTarget(shadowMap.r);
       }
     }
-    const colorBatch = [];
-    const depthBatch = [];
+    const colorBatch: EngineMesh[] = [];
+    const depthBatch: EngineMesh[] = [];
     batchCount = 0;
     t: for (const meshList of meshLists) {
       for (const mesh2 of meshList) {
@@ -118,11 +148,11 @@ export function createShaderWarmup({ renderer, scene, camera, getSceneTarget: ge
           !flags.mainMaterial ||
           meshGeometry.instanceCount === 0 ||
           meshGeometry.drawRange.count === 0 ||
-          (meshState.get(mesh2) | 0) == 3
+          (meshState.get(mesh2)! | 0) == 3
         ) {
           continue;
         }
-        let doneBits = meshState.get(mesh2) | 0;
+        let doneBits = meshState.get(mesh2)! | 0;
         if (!(doneBits & 1)) {
           let mainMaterial = flags.mainMaterial;
           let colorKey = programKey(mesh2, mainMaterial, 'm');
@@ -134,8 +164,8 @@ export function createShaderWarmup({ renderer, scene, camera, getSceneTarget: ge
             if (mainMaterial === flags.mainMaterial) {
               doneBits |= 1;
             }
-            if (!compiledKeys.has(colorKey)) {
-              compiledKeys.add(colorKey);
+            if (!compiledKeys.has(colorKey as string)) {
+              compiledKeys.add(colorKey as string);
               mesh2.material = mainMaterial;
               colorBatch.push(mesh2);
               batchCount++;
@@ -148,7 +178,7 @@ export function createShaderWarmup({ renderer, scene, camera, getSceneTarget: ge
             doneBits |= 2;
             if (depthKey !== 1 && !compiledKeys.has(depthKey) && !colorBatch.includes(mesh2)) {
               compiledKeys.add(depthKey);
-              mesh2.material = flags.depthMaterial;
+              mesh2.material = flags.depthMaterial!;
               depthBatch.push(mesh2);
               batchCount++;
             } else if (depthKey !== 1 && !compiledKeys.has(depthKey)) {
@@ -173,7 +203,7 @@ export function createShaderWarmup({ renderer, scene, camera, getSceneTarget: ge
     return true;
   };
   warmup.own = (ownedMesh) => {
-    ownedMesh.userData.ok.program = properties.get(ownedMesh).currentProgram;
+    ownedMesh.userData.ok.program = (properties.get(ownedMesh) as MaterialProps).currentProgram;
   };
   warmup.go = (goLists, isReady, onFirstFrame) => {
     const now = performance.now();

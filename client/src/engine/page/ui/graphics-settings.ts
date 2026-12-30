@@ -1,9 +1,16 @@
-// @ts-nocheck
 import { cityGraphics } from '../driving/graphics.ts';
 
 const graphicsSettingGroups = ['Картинка', 'Свет', 'Вода и погода', 'Город', 'Камера'];
 
-export const graphicsSettingDefs = [
+/** ключ, подпись, варианты или [от, до, шаг], значения для четырёх уровней, раздел */
+export type GraphicsSettingDef = [key: string, label: string, options: string[] | number[], presets: number[], group: string];
+
+/** значения настроек графики, заполняются из уровня и выбора игрока */
+export interface GraphicsSettings {
+  [key: string]: number;
+}
+
+export const graphicsSettingDefs: GraphicsSettingDef[] = [
   ['res', 'Чёткость', [0.5, 2, 0.05], [1, 1.25, 1.5, 1.75], 'Картинка'],
   ['aa', 'Сглаживание', ['нет', 'обычное', 'временное'], [1, 1, 2, 2], 'Картинка'],
   ['ups', 'Точность кадра', [0.5, 1, 0.05], [0.7, 0.75, 0.85, 1], 'Картинка'],
@@ -51,9 +58,9 @@ export const deviceModeFlags = {
   mid: () => false,
 };
 
-export const gs = {};
+export const gs: GraphicsSettings = {};
 
-let userSettings = {};
+let userSettings: Record<string, number> = {};
 
 const saveUserSettings = () => {
   try {
@@ -65,18 +72,18 @@ const saveUserSettings = () => {
   } catch {}
 };
 
-const isValidSetting = (definition, candidate) =>
+const isValidSetting = (definition: GraphicsSettingDef, candidate: unknown): candidate is number =>
   typeof candidate == 'number' &&
   isFinite(candidate) &&
   (typeof definition[2][0] == 'string'
     ? Number.isInteger(candidate) && candidate >= 0 && candidate < definition[2].length
-    : candidate >= definition[2][0] && candidate <= definition[2][1]);
+    : candidate >= (definition[2][0] as number) && candidate <= (definition[2][1] as number));
 
-export const settingDependencies = {
+export const settingDependencies: Record<string, [parent: string, level: number, note: string]> = {
   ups: ['aa', 2, 'работает с временным сглаживанием'],
 };
 
-export const heavySettingThresholds = {
+export const heavySettingThresholds: Record<string, number> = {
   res: 1,
   shadow: 3,
   ao: 2,
@@ -98,7 +105,7 @@ const nativePixelRatio = () => devicePixelRatio || 1;
 
 export const renderPixelRatio = () => userSettings.res ?? Math.min(nativePixelRatio(), gs.res);
 
-export function setSetting(key, chosen: number, level: number) {
+export function setSetting(key: string, chosen: number, level: number) {
   const definition = graphicsSettingDefs.find((candidate) => candidate[0] == key);
   if (!definition || !isValidSetting(definition, chosen)) {
     return false;
@@ -115,7 +122,7 @@ export function setSetting(key, chosen: number, level: number) {
 
 export const isUserChanged = (key: string) => userSettings[key] !== undefined;
 
-export function resetSetting(key, level: number) {
+export function resetSetting(key: string, level: number) {
   delete userSettings[key];
   saveUserSettings();
   applyLevelDefaults(level);
@@ -137,12 +144,12 @@ export function resetQualitySettings(level: number) {
   applyLevelDefaults(level);
 }
 
-const sanitizeSettings = (raw) => {
-  const clean = {};
+const sanitizeSettings = (raw: Record<string, unknown> | null) => {
+  const clean: Record<string, number> = {};
   if (raw && typeof raw == 'object') {
     for (const definition of graphicsSettingDefs) {
       if (isValidSetting(definition, raw[definition[0]])) {
-        clean[definition[0]] = raw[definition[0]];
+        clean[definition[0]] = raw[definition[0]] as number;
       }
     }
   }
@@ -150,13 +157,13 @@ const sanitizeSettings = (raw) => {
 };
 
 try {
-  userSettings = sanitizeSettings(JSON.parse(localStorage.getItem('spbgs')));
+  userSettings = sanitizeSettings(JSON.parse(localStorage.getItem('spbgs')!));
 } catch {}
 
 {
   const query = new URLSearchParams(location.search).get('gs');
   if (query) {
-    const parsed = {};
+    const parsed: Record<string, number> = {};
     for (const pair of query.split(',')) {
       const [key, text] = pair.split(':');
       parsed[key] = +text;

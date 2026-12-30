@@ -109,10 +109,10 @@ export const couriersMeetingScene = (slug: string, x: number, y: number, yaw: nu
         playRouteActor(firstCourier, firstRoute, Math.max(0, loopTime));
         playRouteActor(secondCourier, secondRoute, Math.max(0, loopTime));
         secondPhone();
-        [
+        ([
           [firstCourier, 5.8, 8.6],
           [secondCourier, 7.2, 10.4],
-        ].forEach(([man, from, to], i) => {
+        ] as [PosedPerson, number, number][]).forEach(([man, from, to], i) => {
           const head = man.head();
           bubbles[i].show(
             head.x + (i ? 0.45 : -0.45),

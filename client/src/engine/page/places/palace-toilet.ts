@@ -3,6 +3,8 @@ import { smoothStepPose } from '../people/pose-math.ts';
 import { namedPoses } from '../people/pose-library.ts';
 import { addSignPanel, createThoughtSign, isWinterScene, linearColor, pathLength, walkAlongPath } from './scene-kit.ts';
 import { prepareScenes } from './scene-props.ts';
+import type { PosedPerson } from '../people/figure.ts';
+import type { PropShape } from '../../shared/geometry/prop-shape.ts';
 
 const toiletQueueSpots = [
   [-2.15, 0.1],

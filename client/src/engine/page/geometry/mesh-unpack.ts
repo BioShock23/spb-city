@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   CHUNKED_MAGIC,
   boundRequestFrame,
@@ -9,7 +8,7 @@ import {
 } from '../../shared/geometry/mesh-unpack.ts';
 
 const yieldToTasks = () =>
-  new Promise((resolve) => {
+  new Promise<void>((resolve) => {
     const channel = new MessageChannel();
     channel.port1.onmessage = () => {
       channel.port1.close();
@@ -20,17 +19,17 @@ const yieldToTasks = () =>
 
 const yieldToFrame = () =>
   boundRequestFrame && typeof document < 'u' && !document.hidden
-    ? new Promise((resolve) => boundRequestFrame(() => yieldToTasks().then(resolve)))
+    ? new Promise<void>((resolve) => boundRequestFrame!(() => yieldToTasks().then(resolve)))
     : yieldToTasks();
 
 /** склеивает байтовые плоскости и дельты порциями */
-async function decodeMeshColumns(counts, packed: ArrayBuffer, sliceMs: number) {
+async function decodeMeshColumns(counts: number[], packed: ArrayBuffer, sliceMs: number) {
   const output = new ArrayBuffer(packed.byteLength);
   const bytes = new Uint8Array(packed);
   let offset = 0;
   let sliceStart = performance.now();
   for (const [valueCount, components, elementBytes] of meshColumnLayout(counts)) {
-    const column = new typedArrayByBytes[elementBytes](output, offset, valueCount);
+    const column = new typedArrayByBytes[elementBytes as 1](output, offset, valueCount);
     for (let component = 0; component < components; component++) {
       const perComponent = valueCount / components;
       const planeStart = offset + component * perComponent * elementBytes;
@@ -49,7 +48,7 @@ async function decodeMeshColumns(counts, packed: ArrayBuffer, sliceMs: number) {
   return output;
 }
 
-const decodeDeltaRange = (bytes, output, planeStart: number, planeSize: number, components: number, component: number, elementBytes: number, from: number, to: number, running: number) => {
+const decodeDeltaRange = (bytes: Uint8Array, output: Uint8Array | Uint16Array | Uint32Array, planeStart: number, planeSize: number, components: number, component: number, elementBytes: number, from: number, to: number, running: number) => {
   for (let i = from; i < to; i++) {
     let delta = bytes[planeStart + i];
     if (elementBytes > 1) {
@@ -64,13 +63,13 @@ const decodeDeltaRange = (bytes, output, planeStart: number, planeSize: number, 
   return running;
 };
 
-async function inflateChunked(buffer) {
+async function inflateChunked(buffer: ArrayBuffer) {
   const head = buffer.byteLength > 8 && new Uint32Array(buffer, 0, 2);
   if (!head || head[0] != CHUNKED_MAGIC) {
     return inflateToBuffer(buffer);
   }
   const chunkSizes = new Uint32Array(buffer, 8, head[1]);
-  const parts = [];
+  const parts: ArrayBuffer[] = [];
   let offset = 8 + head[1] * 4;
   for (const chunkSize of chunkSizes) {
     parts.push(await inflateToBuffer(new Uint8Array(buffer, offset, chunkSize)));
@@ -79,7 +78,7 @@ async function inflateChunked(buffer) {
   return new Blob(parts).arrayBuffer();
 }
 
-export const unpackMesh = async (counts, buffer, sliceMs = 3) => {
+export const unpackMesh = async (counts: number[], buffer: ArrayBuffer, sliceMs = 3) => {
   const inflated = await inflateChunked(buffer);
   const decoded = await decodeMeshColumns(counts, inflated, sliceMs);
   releaseBuffer(inflated);

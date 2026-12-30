@@ -18,6 +18,7 @@ import { pritolokaScene } from './city-scenes/pritoloka.ts';
 import { nalegkeScene } from './city-scenes/nalegke.ts';
 import { chaikiScene } from './city-scenes/chaiki.ts';
 import type { Scene } from './scene-engine.ts';
+import type { PosedPerson } from '../people/figure.ts';
 
 export const cityScenes: Scene[] = [];
 

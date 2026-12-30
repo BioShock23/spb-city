@@ -1,5 +1,6 @@
-// @ts-nocheck
 import { Matrix4 } from 'three';
+import type { PerspectiveCamera } from 'three';
+import type { PostParts } from '../post-pipeline.ts';
 
 const halton = (index: number, base: number) => {
   let fraction = 1;
@@ -15,7 +16,12 @@ const halton = (index: number, base: number) => {
 const JITTER_OFFSETS = [...Array(32)].map((_hole, i) => [halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5]);
 
 /** дрожание камеры для сглаживания и перевод точек кадра в прошлый кадр */
-export function createViewHistory({ frame, targets, uniforms, sharedUniforms }) {
+export function createViewHistory({
+  frame,
+  targets,
+  uniforms,
+  sharedUniforms,
+}: Pick<PostParts, 'frame' | 'targets' | 'uniforms' | 'sharedUniforms'>) {
   const viewProj = new Matrix4();
   const prevViewProj = new Matrix4();
   const invViewProj = new Matrix4();
@@ -24,7 +30,7 @@ export function createViewHistory({ frame, targets, uniforms, sharedUniforms }) 
   let savedProj9 = 0;
   let reflectionProj8 = 0;
   let reflectionProj9 = 0;
-  const jitterCamera = (camera) => {
+  const jitterCamera = (camera: PerspectiveCamera) => {
     viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     const projection = camera.projectionMatrix.elements;
     savedProj8 = projection[8];
@@ -41,29 +47,29 @@ export function createViewHistory({ frame, targets, uniforms, sharedUniforms }) 
     }
     sharedUniforms.uFr.value = frame.useTaa ? frame.frameIndex % 64 : 0;
   };
-  const restoreCamera = (camera) => {
+  const restoreCamera = (camera: PerspectiveCamera) => {
     const projection = camera.projectionMatrix.elements;
     invViewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert();
     projection[8] = savedProj8;
     projection[9] = savedProj9;
   };
-  const jitterMirror = (camera) => {
+  const jitterMirror = (camera: PerspectiveCamera) => {
     const projection = camera.projectionMatrix.elements;
     reflectionProj8 = projection[8];
     reflectionProj9 = projection[9];
     if (frame.useTaa) {
       const jitter = JITTER_OFFSETS[(frame.frameIndex * 5 + 3) % 16];
-      projection[8] -= (2 * jitter[0]) / targets.reflection.width;
-      projection[9] -= (2 * jitter[1]) / targets.reflection.height;
+      projection[8] -= (2 * jitter[0]) / targets.reflection!.width;
+      projection[9] -= (2 * jitter[1]) / targets.reflection!.height;
     }
   };
-  const restoreMirror = (camera) => {
+  const restoreMirror = (camera: PerspectiveCamera) => {
     const projection = camera.projectionMatrix.elements;
     projection[8] = reflectionProj8;
     projection[9] = reflectionProj9;
   };
-  const loadCamera = (camera, tanHalfFov: number) => {
-    uniforms.tD.value = targets.scene.depthTexture;
+  const loadCamera = (camera: PerspectiveCamera, tanHalfFov: number) => {
+    uniforms.tD.value = targets.scene!.depthTexture;
     uniforms.uNF.value.set(camera.near, camera.far);
     uniforms.uPr.value.set(tanHalfFov * camera.aspect, tanHalfFov);
     uniforms.uIV.value.copy(invViewProj);
@@ -78,7 +84,7 @@ export function createViewHistory({ frame, targets, uniforms, sharedUniforms }) 
     uniforms.uPM.value.multiplyMatrices(reprojectFrom, invViewProj);
     uniforms.uPV.value.copy(reprojectFrom);
   };
-  const loadDirections = (camera, tanHalfFov: number) => {
+  const loadDirections = (camera: PerspectiveCamera, tanHalfFov: number) => {
     const world = camera.matrixWorld.elements;
     uniforms.uFd3.value.set(-world[8], -world[9], -world[10]);
     uniforms.uFd.value.copy(uniforms.uFd3.value);

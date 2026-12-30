@@ -226,12 +226,12 @@ export const krakenScene: Scene = {
         },
       );
     }
-    const tourists = [
+    const tourists = ([
       [-7.2, 0.9, '#e0337a'],
       [-4.6, -0.8, '#33a05a'],
       [-1.9, 1, '#f2be2c'],
       [0.6, -0.9, '#4a7bd0'],
-    ].map(([touristX, touristZ, shirtColor], touristIndex) => ({
+    ] as [number, number, string][]).map(([touristX, touristZ, shirtColor], touristIndex) => ({
       x: touristX,
       z: touristZ,
       man: scene.man({

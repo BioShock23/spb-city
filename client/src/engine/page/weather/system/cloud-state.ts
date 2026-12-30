@@ -1,17 +1,40 @@
-// @ts-nocheck
+import type { Vector3, Vector4 } from 'three';
 import { cloudParamsByWeather } from '../sky.ts';
+import type { Data3DTexture, Texture } from 'three';
+import type { DomeCapture } from '../system.ts';
+import type { SharedUniforms, Uniform } from '../../render/shared-uniforms.ts';
+import type { ThreeLibrary } from '../../player/car-cockpit/cockpit-mesh.ts';
 
 export const CLOUD_WIND = [7.5, -3.2];
 
 /** форма облаков, их параметры в шейдерах и места, откуда снят нарисованный купол */
-export function createCloudState({ three, uniforms }) {
-  const uniform = (value) => ({
+/** свои копии света: облака считаются несколько кадров и не должны мигать */
+type CloudLight = Pick<
+  SharedUniforms,
+  'uSun' | 'uSunC' | 'uAmbT' | 'uAmbB' | 'uZen' | 'uHor' | 'uHr2' | 'uGlow' | 'uNight' | 'uFog' | 'uWinter'
+>;
+
+export interface CloudUniforms extends CloudLight {
+  uN3: Uniform<Data3DTexture | null>;
+  uK0: Uniform<Vector4>;
+  uK1: Uniform<Vector4>;
+  uK2: Uniform<Vector4>;
+  uO: Uniform<Vector3>;
+  uJ: Uniform<number>;
+  uNs: Uniform<number>;
+  uAc: Uniform<Vector4>;
+  uPv: Uniform<Texture | null>;
+  [uniformName: string]: Uniform<unknown>;
+}
+
+export function createCloudState({ three, uniforms }: { three: ThreeLibrary; uniforms: SharedUniforms }) {
+  const uniform = <T>(value: T): Uniform<T> => ({
     value,
   });
   const Vector3 = three.Vector3;
   const Vector4 = three.Vector4;
   const cloudUniforms = {
-    uN3: uniform(null),
+    uN3: uniform<Data3DTexture | null>(null),
     uK0: uniform(new Vector4()),
     uK1: uniform(new Vector4()),
     uK2: uniform(new Vector4()),
@@ -19,12 +42,12 @@ export function createCloudState({ three, uniforms }) {
     uJ: uniform(0),
     uNs: uniform(40),
     uAc: uniform(new Vector4()),
-    uPv: uniform(null),
-  };
-  const lightUniformNames = ['uSun', 'uSunC', 'uAmbT', 'uAmbB', 'uZen', 'uHor', 'uHr2', 'uGlow', 'uNight', 'uFog', 'uWinter'];
+    uPv: uniform<Texture | null>(null),
+  } as CloudUniforms;
+  const lightUniformNames = ['uSun', 'uSunC', 'uAmbT', 'uAmbB', 'uZen', 'uHor', 'uHr2', 'uGlow', 'uNight', 'uFog', 'uWinter'] as const;
   for (const key of lightUniformNames) {
-    if (uniforms[key]) {
-      cloudUniforms[key] = uniform(uniforms[key].value.clone ? uniforms[key].value.clone() : uniforms[key].value);
+    if (uniforms[key as 'uSun']) {
+      cloudUniforms[key as 'uSun'] = uniform((uniforms[key as 'uSun'].value as { clone?: unknown }).clone ? uniforms[key as 'uSun'].value.clone() : uniforms[key as 'uSun'].value);
     }
   }
   const cloudParams = cloudParamsByWeather.clear.slice();
@@ -46,16 +69,16 @@ export function createCloudState({ three, uniforms }) {
   /** запоминает свет неба, при котором рисуется новый купол */
   const copyLight = () => {
     for (const key of lightUniformNames) {
-      if (cloudUniforms[key]) {
-        if (cloudUniforms[key].value.copy) {
-          cloudUniforms[key].value.copy(uniforms[key].value);
+      if (cloudUniforms[key as 'uSun']) {
+        if ((cloudUniforms[key as 'uSun'].value as { copy?: unknown }).copy) {
+          cloudUniforms[key as 'uSun'].value.copy(uniforms[key as 'uSun'].value);
         } else {
-          cloudUniforms[key].value = uniforms[key].value;
+          cloudUniforms[key as 'uSun'].value = uniforms[key as 'uSun'].value;
         }
       }
     }
   };
-  const shiftCapture = (capture, shift, now: number, eye, cloudHeight) => {
+  const shiftCapture = (capture: DomeCapture, shift: Vector3, now: number, eye: Vector3, cloudHeight: number) => {
     const inverseHeight = 1 / Math.max(300, (cloudHeight || 1600) - eye.y);
     const age = now - capture.capturedAt;
     shift.set(
@@ -65,7 +88,7 @@ export function createCloudState({ three, uniforms }) {
     );
   };
   /** сдвигает снятые купола на движение игрока и ветер */
-  const shiftCaptures = (now: number, eye, cloudHeight) => {
+  const shiftCaptures = (now: number, eye: Vector3, cloudHeight: number) => {
     shiftCapture(domeCaptures.older, uniforms.uCa.value, now, eye, cloudHeight);
     shiftCapture(domeCaptures.newer, uniforms.uCb.value, now, eye, cloudHeight);
   };

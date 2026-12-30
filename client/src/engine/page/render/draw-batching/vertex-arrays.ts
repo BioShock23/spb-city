@@ -1,8 +1,36 @@
-// @ts-nocheck
-const hasUploadCallback = (attribute) => Object.hasOwn(attribute, 'onUploadCallback');
+import type { BatchState } from './batch-state.ts';
+import type { BufferAttribute, InterleavedBuffer, InterleavedBufferAttribute } from 'three';
+import type { EngineGeometry, EngineMesh } from '../draw-batching.ts';
+import type { ThreeProgram, UploadedBuffer } from '../three-internals.ts';
+
+/** Массив, из которого программа читает вершины, и буфер видеокарты под него. */
+interface VertexBuffer {
+  source: UploadedBuffer;
+  b: WebGLBuffer | null;
+  stride: number;
+  isInstanced: number;
+  attribute: BufferAttribute | InterleavedBufferAttribute;
+  attributeName: string;
+}
+
+/** Запомненная связка буферов одной сетки для одной программы. */
+export interface VertexArray {
+  glHandle: WebGLVertexArrayObject | null;
+  /** индексы вершин */
+  x: BufferAttribute | null;
+  indexVersion: number;
+  a: VertexBuffer[];
+  indexType: number;
+  /** байт на индекс */
+  b: number;
+  /** буферы, которые мы обновляем сами */
+  w: VertexBuffer[];
+}
+
+const hasUploadCallback = (attribute: UploadedBuffer) => Object.hasOwn(attribute, 'onUploadCallback');
 
 /** последние два набора лежат прямо в состоянии меша: почти всегда нужен один из них */
-const findVertexArray = (meshState, programId: number) => {
+const findVertexArray = (meshState: BatchState, programId: number) => {
   if (meshState.lastProgramId === programId) {
     return meshState.lastVertexArray;
   }
@@ -20,11 +48,11 @@ const findVertexArray = (meshState, programId: number) => {
 };
 
 /** помнит наборы буферов мешей и дозагружает в них изменения без участия three */
-export function createVertexArrays(gl) {
+export function createVertexArrays(gl: WebGL2RenderingContext) {
   const ARRAY_BUFFER = gl.ARRAY_BUFFER;
-  const captureVertexArray = (meshState, geometry, program) => {
+  const captureVertexArray = (meshState: BatchState, geometry: EngineGeometry, program: ThreeProgram) => {
     const index = geometry.index;
-    const buffers = [];
+    const buffers: VertexBuffer[] = [];
     const programAttributes = program.getAttributes();
     for (const attributeName in programAttributes) {
       const attribute = geometry.attributes[attributeName];
@@ -32,14 +60,16 @@ export function createVertexArrays(gl) {
       if (!attribute || attribLocation < 0) {
         continue;
       }
-      const source = attribute.isInterleavedBufferAttribute ? attribute.data : attribute;
+      const source = (
+        (attribute as InterleavedBufferAttribute).isInterleavedBufferAttribute ? (attribute as InterleavedBufferAttribute).data : attribute
+      ) as UploadedBuffer;
       let entry = buffers.find((entry) => entry.source === source);
       if (!entry) {
         buffers.push(
           (entry = {
             source,
             b: gl.getVertexAttrib(attribLocation, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING),
-            stride: attribute.isInterleavedBufferAttribute ? source.stride : attribute.itemSize,
+            stride: (attribute as InterleavedBufferAttribute).isInterleavedBufferAttribute ? (source as InterleavedBuffer).stride : attribute.itemSize,
             isInstanced: source.isInstancedBufferAttribute || source.isInstancedInterleavedBuffer ? 1 : 0,
             attribute,
             attributeName,
@@ -69,7 +99,7 @@ export function createVertexArrays(gl) {
     meshState.lastProgramId = meshState.previousProgramId = -1;
     return vertexArray;
   };
-  const syncBuffers = (mesh, geometry, programId: number) => {
+  const syncBuffers = (mesh: EngineMesh, geometry: EngineGeometry, programId: number) => {
     const vertexArray = findVertexArray(mesh.userData, programId);
     if (!vertexArray || vertexArray.x !== geometry.index || (vertexArray.x && vertexArray.indexVersion !== vertexArray.x.version)) {
       return null;
@@ -80,7 +110,7 @@ export function createVertexArrays(gl) {
       const source = entry.source;
       const version = source.version;
       if (source.upV === version) {
-        if (!entry.isInstanced || source.upN === source.array.length || geometry.instanceCount * entry.stride <= source.upN) {
+        if (!entry.isInstanced || source.upN === source.array.length || geometry.instanceCount! * entry.stride <= source.upN!) {
           continue;
         }
       } else if (hasUploadCallback(source) || !entry.b) {
@@ -90,8 +120,8 @@ export function createVertexArrays(gl) {
       const arrayLength = array.length;
       const updateRanges = source.updateRanges;
       let uploadLength = arrayLength;
-      if (entry.isInstanced && geometry.instanceCount * entry.stride < arrayLength) {
-        uploadLength = geometry.instanceCount * entry.stride;
+      if (entry.isInstanced && geometry.instanceCount! * entry.stride < arrayLength) {
+        uploadLength = geometry.instanceCount! * entry.stride;
       }
       gl.bindBuffer(ARRAY_BUFFER, entry.b);
       if (updateRanges.length) {
@@ -101,8 +131,8 @@ export function createVertexArrays(gl) {
         }
         source.clearUpdateRanges();
         source.upN = arrayLength;
-        if (version === source.tv + 1) {
-          source.version = source.upV = source.tv;
+        if (version === source.tv! + 1) {
+          source.version = source.upV = source.tv!;
           continue;
         }
       } else if (uploadLength) {
@@ -114,7 +144,7 @@ export function createVertexArrays(gl) {
     return vertexArray;
   };
   /** набор буферов, с которым three только что нарисовал меш */
-  const readVertexArray = (meshState, geometry, program) => {
+  const readVertexArray = (meshState: BatchState, geometry: EngineGeometry, program: ThreeProgram) => {
     const vertexArray = meshState.vertexArrays && meshState.vertexArrays[program.id];
     if (
       !vertexArray ||

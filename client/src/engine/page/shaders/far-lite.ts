@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { commonLibGlsl } from './common.ts';
 import { wallFragment } from './wall.ts';
 import { genericFragment } from './main.ts';
@@ -30,7 +29,7 @@ const pickDetailFunction = (signature: string) => extractGlslFunction(genericFra
 
 const pickCommonFunction = (signature: string) => extractGlslFunction(commonLibGlsl, signature);
 
-const sliceBetween = (source, fromMarker: string, toMarker: string) => source.slice(source.indexOf(fromMarker), source.indexOf(toMarker));
+const sliceBetween = (source: string, fromMarker: string, toMarker: string) => source.slice(source.indexOf(fromMarker), source.indexOf(toMarker));
 
 const vertexLightingChunk = `
 #define PHL

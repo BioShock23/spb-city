@@ -18,6 +18,8 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { Stage } from '../scene-engine/stage.ts';
 
 /** анимируемый голубь: тело, голова, крылья */
 export const createPigeon = (stage: Stage, scale = 1, bodyColor = '#77808e') => {

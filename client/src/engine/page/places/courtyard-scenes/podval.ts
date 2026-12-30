@@ -8,6 +8,7 @@ import { createCat } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
 
 const crawlPose = (phase: number) => ({
   rightGrip: floorPalmGrip(-0.2, 1.4 + 0.17 * Math.sin(phase)),
@@ -166,12 +167,12 @@ export const podvalScene: Scene = {
       },
       '#8a8f98',
     );
-    const tourists = [
+    const tourists = ([
       ['#2f5bb7', 0, 0.1, 'cap', '#f4f4f0'],
       ['#e0467a', 1, 0.2, 'none'],
       ['#3a7a4a', 0, 0.2, 'beanie', '#f2b705'],
       ['#e8a81e', 0, 1, 'none'],
-    ].map(([topColor, isWoman, fat, hat, hatColor]) =>
+    ] as [string, number, number, string, string?][]).map(([topColor, isWoman, fat, hat, hatColor]) =>
       stage.man({
         x: 0,
         z: 0,

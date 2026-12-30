@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { sagLine } from './garland-builder.ts';
+import type { StreetGarlands } from './nevsky-garlands.ts';
 
 /** нити лампочек над пешеходными улицами у Невского */
-export function* addSideStreetGarlands({ city, garland, distanceToWall }) {
+export function* addSideStreetGarlands({ city, garland, distanceToWall }: StreetGarlands) {
   const { setOrigin, addWire, addBulbLine } = garland;
   for (const streetName of [
     'Малая Конюшенная улица',

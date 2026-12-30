@@ -79,7 +79,7 @@ export const ploshadScene: Scene = {
         flagYellow,
       );
     });
-    const tourists = [
+    const tourists = ([
       [
         -13.2,
         10.2,
@@ -120,7 +120,7 @@ export const ploshadScene: Scene = {
           hatc: '#f4f2ea',
         },
       ],
-    ].map(([x, z, outfit]) => ({
+    ] as [number, number, PersonSpec][]).map(([x, z, outfit]) => ({
       man: addBystander(scene, {
         x,
         z,
@@ -466,11 +466,11 @@ export const ploshadScene: Scene = {
         const cycleNumber = Math.floor(time / 14);
         const isStrolling = strollCycle < 10;
         const strollAngle = (cycleNumber * 10 + Math.min(strollCycle, 10)) * 0.86;
-        [
+        ([
           [backpacker, 0, 1.15],
           [actorPeter, -0.95, 1],
           [empress, -1.75, 0.8],
-        ].forEach(([royal, angleOffset, strideScale], i) => {
+        ] as [PosedPerson, number, number][]).forEach(([royal, angleOffset, strideScale], i) => {
           const angle = strollAngle + angleOffset;
           const x = signX + Math.cos(angle) * 3.2;
           const z = signZ + Math.sin(angle) * 2.5;

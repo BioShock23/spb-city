@@ -1,8 +1,9 @@
-// @ts-nocheck
 import { uploadBatch } from '../mesh-registry.ts';
 import { selection, sortKeys, drawnMeshes } from './mesh-selection.ts';
+import type { BufferGeometry } from 'three';
+import type { EngineMesh } from '../draw-batching.ts';
 
-export const savedDrawRanges = [];
+export const savedDrawRanges: [drawRange: BufferGeometry['drawRange'], count: number][] = [];
 
 /** ставит в конец меши, чья геометрия ещё загружается: рисуются с нулевой длиной */
 export const addUploadBatch = () => {
@@ -22,7 +23,7 @@ export const addUploadBatch = () => {
   }
 };
 
-const hasSameGeometry = (meshList, mesh) => {
+const hasSameGeometry = (meshList: EngineMesh[], mesh: EngineMesh) => {
   for (let i = 0; i < meshList.length; i++) {
     if (meshList[i].geometry === mesh.geometry) {
       return true;

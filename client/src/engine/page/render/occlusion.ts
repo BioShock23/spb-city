@@ -1,6 +1,6 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from '../../shared/city/grid.ts';
+import type { City } from '../../shared/city/decode.ts';
 
 const HORIZON_BINS = 2880;
 
@@ -13,11 +13,22 @@ const HORIZON_FAR_RADIUS = 420;
 const HORIZON_NEAR_RADIUS = 70;
 
 /** отсекает скрытое за домами по горизонту с земли */
-export function createHorizonOcclusion(city) {
+export interface HorizonOcclusion {
+  far: Float32Array[];
+  near: Float32Array[];
+  /** 1: ничего не прятать */
+  off?: number;
+  /** до какого расстояния рисовать глубину стен заранее */
+  prepassDistance?: number;
+  eye(x: number, y: number, z: number, isEnabled: boolean): void;
+  isBoxHidden(minX: number, minY: number, maxX: number, maxY: number, topZ: number): boolean;
+}
+
+export function createHorizonOcclusion(city: City): HorizonOcclusion {
   const buildings = city.buildings;
   const farHorizon = HORIZON_RINGS.map(() => new Float32Array(HORIZON_BINS));
   const nearHorizon = HORIZON_RINGS.map(() => new Float32Array(HORIZON_BINS));
-  const occluderCache = new Map();
+  const occluderCache = new Map<number, Float64Array>();
   let farX = 1000000000;
   let farY = 0;
   let farZ = 0;
@@ -28,7 +39,7 @@ export function createHorizonOcclusion(city) {
   let eyeY = 0;
   let eyeZ = 0;
   let isActive = false;
-  const passageGrid = new Map();
+  const passageGrid = new Map<number, number[]>();
   const gridKey = (x: number, y: number) => Math.floor(x / 60) * 4096 + Math.floor(y / 60);
   for (const passage of city.passages) {
     const points = passage.path;
@@ -66,7 +77,7 @@ export function createHorizonOcclusion(city) {
     if (cached) {
       return cached;
     }
-    const boxes = [];
+    const boxes: number[] = [];
     const tileStart = buildings.firstInTile[tileId];
     if (tileStart >= 0) {
       for (let building = tileStart; building < tileStart + buildings.countInTile[tileId]; building++) {
@@ -99,11 +110,11 @@ export function createHorizonOcclusion(city) {
     }
     occluderCache.set(tileId, (cached = Float64Array.from(boxes)));
     if (occluderCache.size > 60) {
-      occluderCache.delete(occluderCache.keys().next().value);
+      occluderCache.delete(occluderCache.keys().next().value!);
     }
     return cached;
   };
-  const drawWall = (horizon: number[][], startX: number, startY: number, endX: number, endY: number, height: number) => {
+  const drawWall = (horizon: Float32Array[], startX: number, startY: number, endX: number, endY: number, height: number) => {
     const cross = startX * endY - startY * endX;
     if (Math.abs(cross) < 0.001) {
       return;
@@ -141,7 +152,7 @@ export function createHorizonOcclusion(city) {
       }
     }
   };
-  const rebuildHorizon = (horizon, minRadius: number, maxRadius: number) => {
+  const rebuildHorizon = (horizon: Float32Array[], minRadius: number, maxRadius: number) => {
     for (const ringBins of horizon) {
       ringBins.fill(-9);
     }

@@ -1,21 +1,21 @@
-// @ts-nocheck
 import { queryElement } from '../../boot/page-context.ts';
 import { enterCity } from '../../boot/enter-city.ts';
 import { cancelJump, goToBuilding, placePlayer, placementState } from '../../player/placement.ts';
 import { showToast } from '../hud.ts';
 import { rideToStation } from '../../player/metro-mode.ts';
 import { searchPlaces } from '../place-search.ts';
+import type { SearchOption } from '../place-search.ts';
 
 /** строка поиска адреса и список найденного */
 export function createSearchBox() {
   const resultList = queryElement('#res');
-  const searchInput = queryElement('#q');
-  let searchResults = [];
+  const searchInput = queryElement<HTMLInputElement>('#q');
+  let searchResults: SearchOption[] = [];
   const closeSearch = () => {
     resultList.classList.remove('on');
     searchInput.blur();
   };
-  const openResult = (option) => {
+  const openResult = (option: SearchOption | undefined) => {
     if (option) {
       closeSearch();
 
@@ -33,7 +33,7 @@ export function createSearchBox() {
         placementState.playerMode = 'walk';
         placePlayer(option.viewpoint[1], option.viewpoint[2], option.viewpoint[3]);
       } else {
-        goToBuilding(option.b);
+        goToBuilding(option.b!);
       }
       showToast(option.title);
       enterCity();

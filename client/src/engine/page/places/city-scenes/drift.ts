@@ -26,6 +26,8 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, fract, lerp, lerpDegrees } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PosedPerson } from '../../people/figure.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
 
 const twoHandHoldAt = (forward: number, height: number, man: PosedPerson) => {
   const rightGrip = {
@@ -151,10 +153,10 @@ export const driftScene: Scene = {
         buildCone,
       );
     }
-    const racers = [
+    const racers = ([
       ['#d8241c', '#f2c21a', '#22304a', 0],
       ['#1f6fd0', '#3fae5a', '#2a2a30', 3.14],
-    ].map(([accentColor, pusherTop, pusherPants, startPhase]) => ({
+    ] as [string, string, string, number][]).map(([accentColor, pusherTop, pusherPants, startPhase]) => ({
       startPhase,
       b: addSceneProp(scene, (painter) => addShoppingCart(painter, accentColor)),
       pusher: scene.man({
@@ -274,11 +276,11 @@ export const driftScene: Scene = {
         textColor: '#d8241c',
       },
     );
-    const spectators = [
+    const spectators = ([
       [-5.6, -3.2, '#4a6a8a', 30],
       [-6.6, -2.3, '#a83a5a', 45],
       [6.4, -2.6, '#5a7a4a', -40],
-    ].map(([x, z, color, heading], i) =>
+    ] as [number, number, string, number][]).map(([x, z, color, heading], i) =>
       scene.man({
         x,
         z,

@@ -276,13 +276,13 @@ export const usyScene: Scene = {
         }
       },
     );
-    const passengers = [
+    const passengers = ([
       ['#c8302a', 1, -4.6, 2.7],
       ['#5a6a3a', 0, -3.4, 3.1],
       ['#7a5a9a', 1, -2.2, 2.8],
       ['#8a8f98', 0, 3.6, 2.9],
       ['#e0a81e', 1, 4.6, 2.6],
-    ].map(([topColor, isFemale, x, z], i) =>
+    ] as [string, number, number, number][]).map(([topColor, isFemale, x, z], i) =>
       stage.man({
         x,
         z,
@@ -358,7 +358,7 @@ export const usyScene: Scene = {
           -12 + 5 * Math.sin(clock * 18) * (clock < 16 ? 1 : 0),
           hookAttempt,
         );
-        const driverX = -1.2 - driveOffset + (clock > 8.8 && clock < 9.8, 0);
+        const driverX = -1.2 - driveOffset + ((clock > 8.8 && clock < 9.8) as boolean, 0);
         const castSwing = firstCast + secondCast;
         const cheer = smoothStepPose(clock, 17, 17.3) * (1 - smoothStepPose(clock, 22.5, 22.8));
         const heldRodAngle = lerp(rodAngle, 20, cheer);

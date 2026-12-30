@@ -173,7 +173,7 @@ export const tram3Scene: Scene = {
       shoes: '#4a2a1a',
       solid: false,
     });
-    const passengers = [
+    const passengers = ([
       [
         -6.4,
         0.4,
@@ -193,7 +193,7 @@ export const tram3Scene: Scene = {
           pants: '#23262e',
         },
       ],
-    ].map(([standX, standZ, look]) => ({
+    ] as [number, number, PersonSpec][]).map(([standX, standZ, look]) => ({
       man: stage.man({
         ...look,
         x: standX,

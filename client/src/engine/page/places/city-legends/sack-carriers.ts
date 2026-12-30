@@ -202,7 +202,7 @@ export const sackCarriersScene: Scene = {
           for (const [man, end] of [
             [thinMan, -1],
             [fatMan, 1],
-          ]) {
+          ] as [PosedPerson, number][]) {
             const manX = carrier.x + end * axisX * 1.34;
             const manZ = carrier.z + end * axisZ * 1.34;
             const sideYaw = lerp(carrier.a, end < 0 ? -90 : 90, settle);
@@ -303,7 +303,7 @@ export const sackCarriersScene: Scene = {
           for (const [man, route, side, delay] of [
             [thinMan, thinExit, -1, 0],
             [fatMan, fatExit, 1, 0.5],
-          ]) {
+          ] as [PosedPerson, number[][], number, number][]) {
             const at = sampleTrack(route, elapsed);
             const hasArrived = elapsed > route[2][0];
             const glance = Math.max(lookWindow(throwEnd + 6 + delay * 2), lookWindow(throwEnd + 9 + delay * 2));

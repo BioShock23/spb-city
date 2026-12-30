@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { hooks } from '../../../game.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { timeOfDayPresets } from '../render/time-of-day.ts';
@@ -15,18 +14,26 @@ import { rideState } from '../player/ride-mode.ts';
 import { metroModeState } from '../player/metro-mode.ts';
 import { joystick } from './controls.ts';
 import { keepAllowedHints } from './controls/actions.ts';
+import type { LocalDetails } from '../landmarks/local-details.ts';
+import type { SceneManager } from '../places/scene-engine.ts';
+import type { TimeOfDay } from '../render/time-of-day.ts';
+import type { createParkAnimals } from '../places/park-animals/create-park-animals.ts';
+import type { createStreetCats } from '../places/street-cats.ts';
 
 export const hudState = {
   placeNoteHoldUntil: 0,
   wasInMetroTrain: false,
-  placeScenes: null,
-  streetCats: null,
-  localDetailsHud: null,
-  parkAnimals: null,
+  placeScenes: null! as SceneManager,
+  streetCats: null as ReturnType<typeof createStreetCats> | null,
+  localDetailsHud: null as LocalDetails | null,
+  parkAnimals: null as ReturnType<typeof createParkAnimals> | null,
   shownNoteKey: '',
 };
 
-export const showToast = (message: string, duration = 2600) => {
+export const showToast: ((message: string, duration?: number) => void) & { hideTimer?: ReturnType<typeof setTimeout> } = (
+  message,
+  duration = 2600,
+) => {
   const toastElement = queryElement('#toast');
   toastElement.textContent = message;
   toastElement.classList.add('on');
@@ -36,9 +43,9 @@ export const showToast = (message: string, duration = 2600) => {
 
 /** подсвечивает кнопки режима, времени, погоды и меняет подсказку */
 export function updateHud() {
-  document.querySelector('#mm [data-m=car]').hidden = !isCarEnabled;
+  document.querySelector<HTMLElement>('#mm [data-m=car]')!.hidden = !isCarEnabled;
   const isIceSeason = dayStateState.targetSky.win > 0.5 && floodState.waterLevel < -1;
-  const boatButton = document.querySelector('#mm [data-m=boat]');
+  const boatButton = document.querySelector<HTMLElement>('#mm [data-m=boat]')!;
   boatButton.hidden = isIceSeason && placementState.playerMode != 'boat';
   qualityLevelState.graphicsPanel?.sync();
   qualityLevelState.graphicsPanel?.caps([
@@ -49,14 +56,14 @@ export function updateHud() {
       floodState.isFlooding || weather.now != 'clear',
     ],
   ]);
-  for (const modeButton of document.querySelectorAll('[data-m]')) {
+  for (const modeButton of document.querySelectorAll<HTMLElement>('[data-m]')) {
     modeButton.classList.toggle('on', modeButton.dataset.m == placementState.playerMode);
   }
-  for (const timeButton of document.querySelectorAll('[data-t]')) {
-    timeButton.hidden = !timeOfDayPresets[timeButton.dataset.t];
+  for (const timeButton of document.querySelectorAll<HTMLElement>('[data-t]')) {
+    timeButton.hidden = !timeOfDayPresets[timeButton.dataset.t as TimeOfDay];
     timeButton.classList.toggle('on', timeButton.dataset.t == dayStateState.timeOfDayKey);
   }
-  for (const weatherButton of document.querySelectorAll('[data-w]')) {
+  for (const weatherButton of document.querySelectorAll<HTMLElement>('[data-w]')) {
     weatherButton.classList.toggle('on', weatherButton.dataset.w == weather.now);
   }
   const isTouch = matchMedia('(pointer:coarse)').matches;
@@ -79,7 +86,7 @@ export function updateHud() {
   queryElement('#road').classList.toggle('on', placementState.playerMode == 'car' && playerCar.stuck && placementState.isHudVisible);
   queryElement('#road').textContent = isTouch ? 'Вернуть на дорогу' : 'Вернуть на дорогу · Backspace';
   const hint = isTouch
-    ? joystick.ok[placementState.playerMode] > 1.5
+    ? joystick.ok[placementState.playerMode]! > 1.5
       ? ''
       : placementState.playerMode == 'boat'
         ? 'Левый круг — плыть и рулить. Потяни дальше — быстрее'
@@ -116,7 +123,7 @@ export function updateHud() {
   queryElement('#hint').textContent = keepAllowedHints(hint, placementState.playerMode, hooks.allows);
 }
 
-export function toggleHud(shouldShow?) {
+export function toggleHud(shouldShow?: boolean) {
   placementState.isHudVisible = shouldShow ?? !placementState.isHudVisible;
   document.body.classList.toggle('bare', !placementState.isHudVisible);
   updateHud();
@@ -184,4 +191,4 @@ export function updatePlaceNote() {
   }
 }
 
-export const findScene = (id) => hudState.placeScenes.entries.find((place) => place.description.id == id);
+export const findScene = (id: string) => hudState.placeScenes.entries.find((place) => place.description.id == id);

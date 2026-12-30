@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { streetGagList } from './roadside-gags.ts';
 import { chemodanScene } from './courtyard-scenes/chemodan.ts';
 import { podvalScene } from './courtyard-scenes/podval.ts';

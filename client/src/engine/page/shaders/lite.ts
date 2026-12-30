@@ -1,4 +1,3 @@
-// @ts-nocheck
 const clipBelowGlsl = 'if(uClip>.5&&vP.y<uClip-9.)discard;';
 
 const liteLightGlsl = `
@@ -78,7 +77,7 @@ void main(){${clipBelowGlsl}vec3 c=vK.rgb;float w=vK.w;if(vT.x<-1.5)w=0.;else if
  bool g=w>1.;float A=g&&!f?(w-1.)*k:g?w-1.:w*k;if(A<.004)discard;O=vec4(fog(g?c*mix(1.2,3.2,uNight):l1(c,N,1.)+c*uNight*.12,vP),A);}`;
 
 /** вырезает разметку из общего шейдера в лёгкий */
-export const makeLiteDecalFragment = (source, decalGlsl: string) => {
+export const makeLiteDecalFragment = (source: string, decalGlsl: string) => {
   const start = source.indexOf(' else if(m==5){');
   const end = source.indexOf('#elif defined(LM)', start);
   if (start < 0 || end < 0) {

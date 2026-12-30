@@ -1,6 +1,9 @@
-// @ts-nocheck
+import type { buildPropGeometry } from '../../props/prop-geometries.ts';
+import type { addDynamicInstances } from '../../boot/startup/instanced-meshes.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { waveHeight } from '../waves.ts';
+import type { BufferAttribute } from 'three';
+import type { Player } from '../../player/placement.ts';
 
 const darkWood = [0.3, 0.2, 0.11, 0];
 const lightWood = [0.46, 0.34, 0.2, 0];
@@ -9,7 +12,29 @@ const benchGreen = [0.16, 0.26, 0.2, 0];
 const caseRed = [0.42, 0.08, 0.06, 0];
 
 /** ящик, бочка, поддон, скамейка и чемодан */
-const buildDebrisProtos = (prepareProto) => [
+type PrepareProto = typeof buildPropGeometry;
+
+interface DebrisPiece {
+  kind: number;
+  a: number;
+  w: number;
+  x: number;
+  y: number;
+  /** 1: плавает */
+  ok?: number;
+  hasSpawned?: number;
+  velocityX?: number;
+  velocityY?: number;
+}
+
+interface DebrisParts {
+  prepareProto: PrepareProto;
+  addInstanced: typeof addDynamicInstances;
+  player: Player;
+  isFloatable: (x: number, y: number) => boolean;
+}
+
+const buildDebrisProtos = (prepareProto: PrepareProto) => [
   prepareProto((builder) => {
     builder.box(0, -0.35, 0, 0.9, 0.7, 0.9, lightWood);
     for (const side of [-0.38, 0.38]) {
@@ -72,11 +97,11 @@ const buildDebrisProtos = (prepareProto) => [
 ];
 
 /** мусор, который несёт по улицам в наводнение */
-export function createDebris({ prepareProto, addInstanced, player, isFloatable }) {
+export function createDebris({ prepareProto, addInstanced, player, isFloatable }: DebrisParts) {
   const debrisMeshes = buildDebrisProtos(prepareProto).map((build) => addInstanced(build, 10, ''));
-  const debris = [];
+  const debris: DebrisPiece[] = [];
   const rand = Math.random;
-  const respawnDebris = (piece) => {
+  const respawnDebris = (piece: DebrisPiece) => {
     for (let i = 0; i < 5; i++) {
       const angle = player.yaw + (rand() - 0.5) * (piece.hasSpawned ? 5 : 2.2);
       const distance = 8 + rand() * (piece.hasSpawned ? 95 : 60);
@@ -92,13 +117,13 @@ export function createDebris({ prepareProto, addInstanced, player, isFloatable }
     }
     piece.ok = 0;
   };
-  const steer = (piece) => {
+  const steer = (piece: DebrisPiece) => {
     const distance = vectorLength(piece.x - player.x, piece.y - player.y);
     if (!piece.ok || distance > 120) {
       respawnDebris(piece);
-    } else if (isFloatable(piece.x + piece.velocityX * 1.6, piece.y + piece.velocityY * 1.6)) {
-      piece.velocityX += (1.35 - piece.velocityX) * 0.3;
-      piece.velocityY += (0.25 - piece.velocityY) * 0.3;
+    } else if (isFloatable(piece.x + piece.velocityX! * 1.6, piece.y + piece.velocityY! * 1.6)) {
+      piece.velocityX! += (1.35 - piece.velocityX!) * 0.3;
+      piece.velocityY! += (0.25 - piece.velocityY!) * 0.3;
     } else {
       const sideways = isFloatable(piece.x, piece.y + 2) ? 1 : isFloatable(piece.x, piece.y - 2) ? -1 : 0;
       if (!sideways && !isFloatable(piece.x, piece.y)) {
@@ -115,15 +140,15 @@ export function createDebris({ prepareProto, addInstanced, player, isFloatable }
       if ((frame + i) % 14 == 0) {
         steer(piece);
       }
-      piece.x += piece.velocityX * dt;
-      piece.y += piece.velocityY * dt;
+      piece.x += piece.velocityX! * dt;
+      piece.y += piece.velocityY! * dt;
       piece.a += piece.w * dt;
     }
   };
   const draw = (waterLevel: number) => {
     for (let kind = 0; kind < 5; kind++) {
       const mesh = debrisMeshes[kind];
-      const attributes = mesh.geometry.attributes;
+      const attributes = mesh.geometry.attributes as Record<string, BufferAttribute>;
       let count = 0;
       for (const piece of debris) {
         if (piece.kind == kind && piece.ok) {
@@ -135,7 +160,7 @@ export function createDebris({ prepareProto, addInstanced, player, isFloatable }
       }
       attributes.iA.needsUpdate = attributes.iB.needsUpdate = true;
       mesh.geometry.instanceCount = count;
-      mesh.userData.originUniform.value.set(player.x, 0, -player.y);
+      mesh.userData.originUniform!.value.set(player.x, 0, -player.y);
       mesh.userData.on = count > 0;
     }
   };

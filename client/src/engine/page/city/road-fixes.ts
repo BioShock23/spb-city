@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
+import type { City } from '../../shared/city/decode.ts';
 
 /** превращает бордюры дорог в отрезки в плане */
-export const collectCurbSegments = (city) => {
+export const collectCurbSegments = (city: City) => {
   const segments = [];
   for (let i = 0; i < city.roads.length; i++) {
     const road = city.roads[i];

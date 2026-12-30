@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { hooks } from '../../../../game.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_ROWS, TILE_SIZE } from '../../../shared/city/grid.ts';
@@ -12,8 +11,9 @@ import { clamp } from '../../../shared/math/scalar.ts';
 /** карта города: перетаскивание, щипок, колёсико, переход по нажатию */
 export function setupMapGestures() {
   const mapCanvas = queryElement('#mapc');
-  let mapDrag = null;
-  const mapPointers = new Map();
+  /** где палец сейчас, как далеко ушёл и откуда начал */
+  let mapDrag: [x: number, y: number, moved: number, startX: number, startY: number] | null = null;
+  const mapPointers = new Map<number, number[]>();
   const measurePinch = () => {
     const [firstPointer, secondPointer] = [...mapPointers.values()];
     return [

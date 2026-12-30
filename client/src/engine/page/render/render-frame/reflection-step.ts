@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { tileIndexAt } from '../../../shared/city/grid.ts';
 import { gs } from '../../ui/graphics-settings.ts';
 import { applyObliqueClipPlane, clipState } from '../reflection.ts';
@@ -13,6 +12,7 @@ import { postPipeline } from '../post-processing.ts';
 import { drawMobilePanorama, drawPanorama, drawPass } from '../draw-pass.ts';
 import { landmarkEntries, setLandmarkLevel } from '../../landmarks/landmark-lod.ts';
 import { renderFrameState, camera, reflectionCamera, waterProbe, gpuProfiler } from '../render-frame.ts';
+import type { CameraPose } from './camera-pose.ts';
 
 const isWaterNearPlayer = () => {
   for (let rowOffset = -1; rowOffset < 2; rowOffset++) {
@@ -26,7 +26,7 @@ const isWaterNearPlayer = () => {
 };
 
 /** рисует отражённый мир под зеркалом воды или лужи */
-const drawMirror = (pose, mirrorHeight, isPuddleReflection: boolean) => {
+const drawMirror = (pose: CameraPose, mirrorHeight: number, isPuddleReflection: boolean) => {
   const { position: cameraPosition, yaw: cameraYaw, pitch: cameraPitch, roll: cameraRoll } = pose;
   reflectionCamera.fov = isPuddleReflection ? camera.fov : camera.fov * 1.055;
   reflectionCamera.position.set(cameraPosition.x, 2 * mirrorHeight - cameraPosition.y, cameraPosition.z);
@@ -41,7 +41,7 @@ const drawMirror = (pose, mirrorHeight, isPuddleReflection: boolean) => {
   if (inlineGrade || isAppleDesktop) {
     applyObliqueClipPlane(sharedUniforms.uVP.value, reflectionCamera, mirrorHeight + (isPuddleReflection ? 0.1 : 0.15));
   }
-  weather.show(false);
+  weather.show!(false);
   const nearLandmarks = landmarkEntries.filter((landmark) => landmark.mesh.userData.on && !landmark.level && landmark.g[1]);
   for (const landmark of nearLandmarks) {
     setLandmarkLevel(landmark, 1);
@@ -66,7 +66,7 @@ const drawMirror = (pose, mirrorHeight, isPuddleReflection: boolean) => {
 };
 
 /** решает, нужно ли отражение в этом кадре, и обновляет его */
-export function stepReflection(pose) {
+export function stepReflection(pose: CameraPose) {
   const { position: cameraPosition, yaw: cameraYaw, pitch: cameraPitch, height: cameraHeight } = pose;
   const isWaterNear = isWaterNearPlayer();
   const isPuddleReflection =
@@ -97,7 +97,7 @@ export function stepReflection(pose) {
     sharedUniforms.uSt.value.w = 1;
     if (shouldDrawReflection) {
       if (renderFrameState.waterEffects.isReady) {
-        renderFrameState.waterEffects.mirror(postPipeline.reflectionTarget, postPipeline.w, postPipeline.h);
+        renderFrameState.waterEffects.mirror(postPipeline.reflectionTarget!, postPipeline.w, postPipeline.h);
       }
       renderFrameState.waterEffects.uniforms.uMVP.value.multiplyMatrices(
         reflectionCamera.projectionMatrix,

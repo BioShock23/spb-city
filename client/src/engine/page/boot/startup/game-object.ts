@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { tileIndexAt } from '../../../shared/city/grid.ts';
 import { pendingTileJobs } from '../../../shared/tiles/tile-streaming.ts';
 import {
@@ -98,6 +97,7 @@ import {
   updateScheduler,
 } from '../quality-level.ts';
 import { quality } from '../quality.ts';
+import type { Loading } from './loading.ts';
 
 /** рисование, шейдеры, качество */
 const describeRendering = () => ({
@@ -138,7 +138,7 @@ const describeRendering = () => ({
     applyQuality(level);
     updateHud();
   },
-  setG: (settingKey, settingValue: number) => {
+  setG: (settingKey: string, settingValue: number) => {
     const result = setSetting(settingKey, settingValue, requestedQuality);
     applySettingChange(settingKey);
     return result;
@@ -174,7 +174,7 @@ const describeRendering = () => ({
       economyLevel: qualityLevelState.economyLevel,
       scale: qualityLevelState.resolutionScale,
       hero: isVeilUp,
-      ...qualityLevelState.frameGovernor.state,
+      ...(qualityLevelState.frameGovernor!.state as Partial<NonNullable<typeof qualityLevelState.frameGovernor>['state']>),
     };
   },
   frameGovernor: qualityLevelState.frameGovernor,
@@ -182,7 +182,7 @@ const describeRendering = () => ({
     return qualityLevelState.graphicsPanel;
   },
   pickQ: chooseQuality,
-  setEconomyLevel: (economyLevel) => {
+  setEconomyLevel: (economyLevel: number) => {
     qualityLevelState.economyLevel = economyLevel;
     resizeRender();
   },
@@ -210,7 +210,7 @@ const describeRendering = () => ({
 });
 
 /** город: плитки, дома, вода, поиск места */
-const describeCity = (loading) => ({
+const describeCity = (loading: Loading) => ({
   segs: wallSegmentsOf,
   tileOf: tileIndexAt,
   isInsideBuilding,
@@ -230,9 +230,9 @@ const describeCity = (loading) => ({
     return tileStreamingState.treeField;
   },
   propGeometries,
-  isWaterBlocked: (x, y, margin) => floodState.isWaterBlocked(x, y, margin),
+  isWaterBlocked: (x: number, y: number, margin?: number) => floodState.isWaterBlocked(x, y, margin),
   freeAt: findClearSpot,
-  wet: (x, y) => groundHeightState.isInsidePier(x, y),
+  wet: (x: number, y: number) => groundHeightState.isInsidePier(x, y),
   deck: roadDeckHeightAt,
   water: isWaterAt,
   ground: groundHeightAt,
@@ -287,7 +287,7 @@ const describeStreet = () => ({
     return streetTrafficState.carTraffic;
   },
   get flow() {
-    return [movingCars.length, streetTrafficState.carTraffic.want, walkers.length, walkers.want];
+    return [movingCars.length, streetTrafficState.carTraffic!.want, walkers.length, walkers.want];
   },
   get trafficSignals() {
     return streetTrafficState.trafficSignals;
@@ -357,7 +357,7 @@ const describePlayer = () => ({
   get keys() {
     return placementState.pressedKeys;
   },
-  keys_: (keys) => {
+  keys_: (keys: typeof placementState.pressedKeys) => {
     placementState.pressedKeys = keys;
   },
   move: movePlayer,
@@ -371,7 +371,7 @@ const describePlayer = () => ({
     return placementState.pendingJump;
   },
   cross: coverWithSnapshot,
-  iceAt: (x, y) => (movementState.locomotion.ice ? movementState.locomotion.ice(x, y) : 0),
+  iceAt: (x: number, y: number) => ((movementState.locomotion as { ice?: unknown }).ice ? movementState.locomotion!.ice(x, y) : 0),
   get looseProps() {
     return movementState.looseProps;
   },
@@ -428,16 +428,21 @@ const describePlayer = () => ({
   get carMarked() {
     return isCarMarked();
   },
-  carHit: (x, y, height) => playerCar.hit(x, y, height),
+  carHit: (x: number, y: number, height: number) => playerCar.hit(x, y, height),
   collideWithParkedCars,
   citySound,
 });
 
 /** Объект игры: им движок отдаёт себя частям вокруг и тестам. Поля с get читают текущее состояние. */
-export function createGameObject(loading) {
+export type Game = ReturnType<typeof describeRendering> &
+  ReturnType<typeof describeCity> &
+  ReturnType<typeof describeStreet> &
+  ReturnType<typeof describePlayer>;
+
+export function createGameObject(loading: Loading): Game {
   const game = {};
   for (const part of [describeRendering(), describeCity(loading), describeStreet(), describePlayer()]) {
     Object.defineProperties(game, Object.getOwnPropertyDescriptors(part));
   }
-  return game;
+  return game as Game;
 }

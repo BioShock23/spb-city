@@ -1,6 +1,5 @@
-// @ts-nocheck
 /** название улицы в адресе не повторяется, если оно уже стоит строкой выше */
-export function formatAddress(placeName, addressParts) {
+export function formatAddress(placeName: string | null | undefined, addressParts: string[] | '' | null) {
   if (!addressParts) {
     return '';
   }

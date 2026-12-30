@@ -161,12 +161,12 @@ export const flyingCastleGag: Scene = {
       createPropBone(stage, (painter) => painter.box(0, -0.5, 0, 0.035, 1, 0.035, linearColor('#e9e4d2'))),
     ]);
     const handRope = createPropBone(stage, (painter) => painter.box(0, -0.5, 0, 0.04, 1, 0.04, linearColor('#e9e4d2')));
-    const jumpers = [
+    const jumpers = ([
       ['#e0508a', 1.18, 1],
       ['#3aa0c8', 1.25, 0],
       ['#7a8f3a', 1.8, 0],
       ['#c96a1f', 1.3, 1],
-    ].map(([topColor, manHeight, isFemale], i) =>
+    ] as [string, number, number][]).map(([topColor, manHeight, isFemale], i) =>
       stage.man({
         lite: 1,
         top: topColor,

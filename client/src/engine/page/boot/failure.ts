@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { reportStage } from './telemetry.ts';
 
 let hasFailed = false;
@@ -6,7 +5,7 @@ let hasFailed = false;
 export const isFailed = () => hasFailed;
 
 /** заменяет загрузку сообщением с кнопкой повтора */
-export function showFailureScreen(message, errorDetail: string, buttonLabel?) {
+export function showFailureScreen(message: string, errorDetail: string, buttonLabel?: string) {
   const loader = document.getElementById('ld');
   if (hasFailed || !loader) {
     return;

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { player } from '../../player/placement.ts';
 import { citySound } from '../../player/surroundings.ts';
 import { renderFrame, renderFrameState } from '../../render/render-frame.ts';
@@ -21,9 +20,11 @@ import { reportStage } from '../telemetry.ts';
 import { assembleFirstTiles } from './arrived-tiles.ts';
 import { applyTreePixels } from './drawn-textures.ts';
 import { requestFullShaders } from './shader-requests.ts';
+import type { Loading } from './loading.ts';
+import type { LoopState } from './frame-loop.ts';
 
 /** ждёт того, без чего нельзя начать кадры: первых шейдеров, памятников, рисунков */
-export async function waitForFirstFrame(loading, loop) {
+export async function waitForFirstFrame(loading: Loading, loop: LoopState) {
   for (; !loop.areFirstShadersReady || !loading.hasLandmarks || (!loading.treePixels && !isMobile);) {
     if (loading.startupError) {
       throw loading.startupError;
@@ -57,7 +58,7 @@ function drawHiddenFrame() {
   renderFrameState.framesSinceReset = 0;
 }
 
-function markCityReady(loop) {
+function markCityReady(loop: LoopState) {
   loop.isCityReady = enterCityState.isWorldReady = true;
   if (shaderWarmupShaderQueue && isVeilUp) {
     reportStage('heat', shaderWarmupShaderQueue.say());
@@ -87,7 +88,7 @@ function markCityReady(loop) {
 }
 
 /** когда плитки у места старта и шейдеры готовы, город можно показывать */
-export function finishLoading(loading, loop) {
+export function finishLoading(loading: Loading, loop: LoopState) {
   updateLoadingProgress();
   loop.areStartTilesReady = areTilesReady(loop.startSpot[1], loop.startSpot[2], ...loading.readyRadii) || missingTileCount == 0;
   const areShadersWarm =

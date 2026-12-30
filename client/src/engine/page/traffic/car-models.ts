@@ -2153,7 +2153,7 @@ const minibusSpec = {
 };
 
 /** регистрация такси-служб: полиция, скорая, маршрутка */
-export function registerServiceCars(fleet, makeMesh) {
+export function registerServiceCars(fleet: PropGeometries, makeMesh) {
   const policeBaseSpecs = [sedanSpec, crossoverSpec];
   const policeCar = (specIndex: number, isLow: number, isMedium) => (mesh) => {
     const spec = policeBaseSpecs[specIndex];

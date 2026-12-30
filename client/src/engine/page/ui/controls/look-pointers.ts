@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { hooks } from '../../../../game.ts';
 import { gs } from '../graphics-settings.ts';
 import { placementState, player } from '../../player/placement.ts';
@@ -6,6 +5,8 @@ import { carState } from '../../player/vehicle-modes.ts';
 import { toggleHud } from '../hud.ts';
 import { clamp } from '../../../shared/math/scalar.ts';
 import { joystick } from './joystick.ts';
+import type { JoystickControl } from './joystick.ts';
+import type { LookStick } from '../look-stick.ts';
 
 /** поворачивает взгляд на сдвиг указателя */
 export const turnView = (dx: number, dy: number, sensitivity = 0.0021) => {
@@ -16,7 +17,18 @@ export const turnView = (dx: number, dy: number, sensitivity = 0.0021) => {
 };
 
 /** мышь и касания по игре: захват курсора, джойстик, взгляд */
-export function setupLookPointers({ gameCanvas, joystickControl, lookStick, look }) {
+/** откуда тянут взгляд; третьим номер пальца, у мыши его нет */
+export interface LookDrag {
+  drag: [x: number, y: number, pointerId?: number] | null;
+}
+
+export interface PointerControls {
+  joystickControl: JoystickControl;
+  lookStick: LookStick;
+  look: LookDrag;
+}
+
+export function setupLookPointers({ gameCanvas, joystickControl, lookStick, look }: PointerControls & { gameCanvas: HTMLElement }) {
   gameCanvas.addEventListener('pointerdown', (pointerEvent) => {
     if (placementState.playerMode != 'intro') {
       if (!placementState.isHudVisible && pointerEvent.pointerType != 'mouse') {
@@ -64,7 +76,7 @@ export function setupLookPointers({ gameCanvas, joystickControl, lookStick, look
       look.drag[1] = pointerEvent.clientY;
     }
   });
-  for (const eventName of ['pointerup', 'pointercancel']) {
+  for (const eventName of ['pointerup', 'pointercancel'] as const) {
     addEventListener(eventName, (pointerEvent) => {
       if (joystick.id === pointerEvent.pointerId) {
         joystickControl.release();

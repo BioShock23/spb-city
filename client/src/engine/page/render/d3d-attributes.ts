@@ -1,7 +1,8 @@
-// @ts-nocheck
 import { BufferAttribute, BufferGeometry, IntType } from 'three';
+import type { WebGLRenderer } from 'three';
+import type { UniformMap } from './three-internals.ts';
 
-const INTEGER_ATTRIBUTES = {
+const INTEGER_ATTRIBUTES: { [attributeName: string]: string } = {
   aP: 'i',
   aN: 'i',
   aT: 'i',
@@ -16,7 +17,7 @@ const INTEGER_ATTRIBUTES = {
 
 const FIXED_POINT_SCALE = 1024;
 
-const isIntegerArray = (array) => array && !(array instanceof Float32Array) && !(array instanceof Float64Array);
+const isIntegerArray = (array: ArrayLike<number>) => array && !(array instanceof Float32Array) && !(array instanceof Float64Array);
 
 let isDirect3D = false;
 
@@ -32,7 +33,7 @@ export function enableD3dIntegerAttributes(renderer: WebGLRenderer) {
   const originalSetAttribute = geometryProto.setAttribute;
   geometryProto.setAttribute = function (attributeName, attribute) {
     if (
-      INTEGER_ATTRIBUTES[attributeName] &&
+      INTEGER_ATTRIBUTES[attributeName as string] &&
       !attribute.normalized &&
       !attribute.isInterleavedBufferAttribute &&
       isIntegerArray(attribute.array)
@@ -50,7 +51,7 @@ export const rewriteShaderIntegerInputs = (source: string) =>
         let declarations = '';
         let defines = '';
         for (const attributeName of names.split(',').map((part: string) => part.trim())) {
-          const kind = INTEGER_ATTRIBUTES[attributeName];
+          const kind = INTEGER_ATTRIBUTES[attributeName as string];
           if (kind) {
             declarations += `in ${kind == 'u' ? 'u' : 'i'}vec${size} ${attributeName};`;
             defines += `
@@ -65,7 +66,7 @@ export const rewriteShaderIntegerInputs = (source: string) =>
     : source;
 
 /** переводит дробные координаты мелочи в целые */
-export function toFixedPointGeometry(geometry, uniforms, shaderSource) {
+export function toFixedPointGeometry(geometry: BufferGeometry, uniforms: UniformMap, shaderSource: string): UniformMap {
   if (
     !isDirect3D ||
     !shaderSource.includes(`#define LM
@@ -77,7 +78,7 @@ export function toFixedPointGeometry(geometry, uniforms, shaderSource) {
   for (const [attributeName, itemSize] of [
     ['aP', 4],
     ['aT', 2],
-  ]) {
+  ] as [string, number][]) {
     const attribute = geometry.attributes[attributeName];
     if (!attribute) {
       continue;
@@ -88,8 +89,8 @@ export function toFixedPointGeometry(geometry, uniforms, shaderSource) {
       fixed[i] = Math.round(itemSize == 4 && (i & 3) == 3 ? source[i] : source[i] * FIXED_POINT_SCALE);
     }
     const converted = new BufferAttribute(fixed, itemSize);
-    if (attribute.onUploadCallback) {
-      converted.onUploadCallback = attribute.onUploadCallback;
+    if ((attribute as BufferAttribute).onUploadCallback) {
+      converted.onUploadCallback = (attribute as BufferAttribute).onUploadCallback;
     }
     geometry.setAttribute(attributeName, converted);
   }

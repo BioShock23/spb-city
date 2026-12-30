@@ -1,7 +1,8 @@
-// @ts-nocheck
 import { cloudParamsByTimeOfDay, cloudParamsByWeather } from '../sky.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import { CLOUD_WIND } from './cloud-state.ts';
+import type { Vector3, WebGLRenderTarget } from 'three';
+import type { WeatherParts } from '../system.ts';
 
 /** объёмные облака: купол дорисовывается полосами за несколько кадров */
 export function createVolumeClouds({
@@ -22,10 +23,13 @@ export function createVolumeClouds({
   materials,
   isBakingNoise,
   updateCloudShadow,
+}: WeatherParts & {
+  isBakingNoise: (hasFineClouds: number) => boolean;
+  updateCloudShadow: (now: number, eye: Vector3, domeSize: number) => void;
 }) {
-  let olderDome = null;
-  let newerDome = null;
-  let workingDome = null;
+  let olderDome: WebGLRenderTarget | null = null;
+  let newerDome: WebGLRenderTarget | null = null;
+  let workingDome: WebGLRenderTarget | null = null;
   let domeSize = 0;
   let domeRow = 0;
   let jitterFrame = 0;
@@ -50,7 +54,7 @@ export function createVolumeClouds({
     clouds.domeFrames = 0;
     clouds.urgentFrames = 3;
   };
-  const startDome = (now: number, eye, hasFineClouds) => {
+  const startDome = (now: number, eye: Vector3, hasFineClouds: number) => {
     copyLight();
     if (weather.day) {
       weather.day(cloudUniforms);
@@ -70,7 +74,7 @@ export function createVolumeClouds({
     cloudUniforms.uJ.value = ++jitterFrame % 16;
     const inverseHeight = 1 / Math.max(300, weather.cloudHeight - eye.y);
     const age = now - domeCaptures.newer.capturedAt;
-    cloudUniforms.uPv.value = newerDome.texture;
+    cloudUniforms.uPv.value = newerDome!.texture;
     cloudUniforms.uAc.value.set(
       (eye.x - domeCaptures.newer.eyePosition.x - CLOUD_WIND[0] * age) * inverseHeight,
       0,
@@ -94,12 +98,12 @@ export function createVolumeClouds({
     if (clouds.urgentFrames > 0) {
       clouds.urgentFrames--;
     }
-    uniforms.uClA.value = olderDome.texture;
-    uniforms.uClB.value = newerDome.texture;
+    uniforms.uClA.value = olderDome!.texture;
+    uniforms.uClB.value = newerDome!.texture;
   };
-  return (dt: number, eye) => {
+  return (dt: number, eye: Vector3) => {
     const now = performance.now() / 1000;
-    const goalParams = (weather.now == 'clear' && cloudParamsByTimeOfDay[weather.timeOfDay]?.[0]) || cloudParamsByWeather[weather.now];
+    const goalParams = (weather.now == 'clear' && cloudParamsByTimeOfDay[weather.timeOfDay!]?.[0]) || cloudParamsByWeather[weather.now];
     const ease = 1 - Math.exp(-dt * (weather.fast ? 60 : 0.9));
     for (let i = 0; i < 8; i++) {
       cloudParams[i] = lerp(cloudParams[i], goalParams[i], ease);
@@ -136,9 +140,9 @@ export function createVolumeClouds({
       startDome(now, eye, hasFineClouds);
     }
     const rowsPerStep = Math.ceil(domeSize / sliceCount);
-    workingDome.scissorTest = true;
-    workingDome.scissor.set(0, domeRow, domeSize, Math.min(rowsPerStep, domeSize - domeRow));
-    pass(materials.dome, workingDome);
+    workingDome!.scissorTest = true;
+    workingDome!.scissor.set(0, domeRow, domeSize, Math.min(rowsPerStep, domeSize - domeRow));
+    pass(materials.dome!, workingDome!);
     domeRow += rowsPerStep;
     if (domeRow >= domeSize) {
       finishDome();

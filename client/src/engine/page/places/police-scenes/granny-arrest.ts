@@ -25,6 +25,7 @@ import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
 
 const knitSittingPose = (time: number) =>
   posedWith('sit', {
@@ -292,7 +293,7 @@ export const grannyArrestScene = (slug: string, x: number, y: number, yaw: numbe
       leftElbow: 4,
       rightElbow: 4,
     };
-    const courierRoute = [
+    const courierRoute: [number, number, number, null | number, number | PoseAnimation | Pose | string, (string | number)?, number?][] = [
       [0, -6.6, 2.9, null, 0, 'pockets'],
       [
         2.8,
@@ -327,7 +328,7 @@ export const grannyArrestScene = (slug: string, x: number, y: number, yaw: numbe
       [20.2, -4.7, -0.55, 0, namedPoses.relax],
       [21, -4.8, -1.25, 0, knitSittingPose, 0, 0.8],
     ];
-    const officerRoute = [
+    const officerRoute: [number, number, number, number | null, Pose | string | number, (number | Pose | string)?, number?][] = [
       [0, 1, -1.7, 0, atEasePose],
       [10.5, 1, -1.7, 0, grabPose, 0, 0.35],
       [11.8, 1, -0.65, 30, grabPose, 0, 0.4],

@@ -1,6 +1,8 @@
-// @ts-nocheck
 import { NearestFilter } from 'three';
 import { gs } from '../../ui/graphics-settings.ts';
+import type { GradeSettings } from '../render-frame/main-pass.ts';
+import type { PerspectiveCamera } from 'three';
+import type { PostParts } from '../post-pipeline.ts';
 
 /** лучи солнца и свет фонарей в дымке */
 export function createShaftsPass({
@@ -14,8 +16,8 @@ export function createShaftsPass({
   drawFresh,
   createTarget,
   selectNearLamps,
-}) {
-  return (camera, frameParams) => {
+}: PostParts) {
+  return (camera: PerspectiveCamera, frameParams: GradeSettings) => {
     const isUnderground = frameParams.sub;
     effects.useShafts = frame.isHalfFloat && !isUnderground && gs.shafts > 0 && !!frameParams.shOn && gs.haze > 0;
     if (effects.useShafts) {
@@ -43,7 +45,7 @@ export function createShaftsPass({
         shaftBlur.uniforms.tA.value = targets.shaft.texture;
         shaftBlur.uniforms.uD.value.set(1 / targets.shaft.width, 0);
         drawFresh(shaftBlur, targets.shaftBlur);
-        shaftBlur.uniforms.tA.value = targets.shaftBlur.texture;
+        shaftBlur.uniforms.tA.value = targets.shaftBlur!.texture;
         shaftBlur.uniforms.uD.value.set(0, 1 / targets.shaft.height);
         drawFresh(shaftBlur, targets.shaft);
         uniforms.tSH.value = targets.shaft.texture;

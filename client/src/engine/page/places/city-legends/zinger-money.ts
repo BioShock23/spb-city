@@ -17,6 +17,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { fract, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 /** сценка: самолётики из пятитысячных из башни Дома Зингера */
 export const zingerMoneyScene: Scene = {

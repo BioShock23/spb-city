@@ -187,7 +187,7 @@ export const homePeterhofGag: Scene = {
         }
       }),
     );
-    const loungerSpots = [
+    const loungerSpots: [number, number, number, string][] = [
       [-4.6, 2.1, 64, '#e0508a'],
       [-3.2, 3.6, 44, '#2f6fb5'],
       [4.7, 2.3, -62, '#f2be2c'],

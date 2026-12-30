@@ -1,4 +1,6 @@
-// @ts-nocheck
+import type { SharedUniforms, makeUniform } from '../render/shared-uniforms.ts';
+import type { createScreenMaterial } from '../render/post-processing.ts';
+import type { createColorTarget } from '../render/webgl-renderer.ts';
 import { BufferGeometry, Camera, Mesh, Scene } from 'three';
 import { createPassMaterials } from './surface-effects/pass-materials.ts';
 import { createWaterPanorama } from './surface-effects/panorama.ts';
@@ -8,8 +10,41 @@ import { buildSeaGeometry } from './surface-effects/sea-geometry.ts';
 import { createShipWakes } from './surface-effects/ship-wakes.ts';
 import { createShoreMap } from './surface-effects/shore-map.ts';
 import { createWaterUniforms } from './surface-effects/water-uniforms.ts';
+import type { City } from '../../shared/city/decode.ts';
+import type { EngineMesh } from '../render/draw-batching.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { PierIndex } from '../city/bridge-piers.ts';
+import type { Player } from '../player/placement.ts';
+import type { ScreenPass } from '../render/exposure.ts';
+import type { WaterObstacleTest } from '../city/water-obstacles.ts';
+import type { WebGLRenderTarget, WebGLRenderer } from 'three';
 
 /** берега, кильватер, рябь, панорама отражений, меш воды */
+export type WaterEffects = ReturnType<typeof createWaterEffects>;
+
+interface WaterEffectsParts {
+  isMobile: boolean;
+  useObliqueClip: boolean;
+  /** раз в сколько кадров обновлять панораму отражений */
+  rate: () => number;
+  renderer: WebGLRenderer;
+  sharedUniforms: SharedUniforms;
+  city: City;
+  makeUniform: MakeUniform;
+  createColorTarget: CreateColorTarget;
+  createScreenMaterial: CreateScreenMaterial;
+  pass: ScreenPass;
+  player: Player;
+  mustCompileInSequence: boolean;
+  wet: PierIndex;
+  isWaterBlocked: WaterObstacleTest;
+  water: (x: number, y: number) => boolean;
+}
+
+export type MakeUniform = typeof makeUniform;
+export type CreateColorTarget = typeof createColorTarget;
+export type CreateScreenMaterial = typeof createScreenMaterial;
+
 export function createWaterEffects({
   isMobile,
   useObliqueClip,
@@ -26,7 +61,7 @@ export function createWaterEffects({
   wet: waterObstacles,
   isWaterBlocked: floatingBoxes,
   water: isWater,
-}) {
+}: WaterEffectsParts) {
   const uniforms = createWaterUniforms(globalUniforms, makeUniform);
   const materials = createPassMaterials({ uniforms, globalUniforms, makeUniform, makeScreenMaterial });
   const { rippleBakeMaterial, shoreMaterial, wakeMaterial, blurMaterial } = materials;
@@ -43,7 +78,7 @@ export function createWaterEffects({
   });
   const { trackShip, addSplashRing, renderWakes } = createShipWakes({ isMobile, player, renderer, uniforms, wakeMaterial, passCamera });
   let isReady = false;
-  let rippleTarget = null;
+  let rippleTarget: WebGLRenderTarget | null = null;
   if (!isSyncCompile) {
     const warmupScene = new Scene();
     for (const material of [rippleBakeMaterial, shoreMaterial, wakeMaterial, blurMaterial]) {
@@ -53,7 +88,7 @@ export function createWaterEffects({
   }
   let geometryLevel = -1;
   const SEGMENTS_BY_LEVEL = [isMobile ? 52 : 72, 128, 220];
-  const setGeometryLevel = (seaMesh, level: number) => {
+  const setGeometryLevel = (seaMesh: EngineMesh, level: number) => {
     if (geometryLevel == level) {
       return;
     }
@@ -76,8 +111,8 @@ export function createWaterEffects({
     player,
     isWater,
   });
-  let mirrorBlurTarget = null;
-  const blurMirror = (source, width: number, height: number) => {
+  let mirrorBlurTarget: WebGLRenderTarget | null = null;
+  const blurMirror = (source: WebGLRenderTarget, width: number, height: number) => {
     const blurWidth = Math.max(2, width >> 2);
     const blurHeight = Math.max(2, height >> 2);
     if (!mirrorBlurTarget || mirrorBlurTarget.width != blurWidth || mirrorBlurTarget.height != blurHeight) {
@@ -109,7 +144,7 @@ export function createWaterEffects({
       }
       return isReady;
     },
-    frame(seaMesh, level: number, isForced, fov: number, viewHeight: number, isLowDetail) {
+    frame(seaMesh: EngineMesh, level: number, isForced: Flag, fov: number, viewHeight: number, isLowDetail: Flag) {
       if (!isReady) {
         if (!isSyncCompile || !isForced) {
           return;

@@ -1,16 +1,26 @@
-// @ts-nocheck
 import { loopClip, playClip } from '../play-clip.ts';
+import type { AudioState, Voices } from './voices.ts';
+import type { LoopedClip } from '../play-clip.ts';
 
 const TURN = 0.3;
 
 /** метро: зал, поезд, эскалатор, двери и шаги */
-export function createMetroSound(audio, { playTone }, step) {
-  const loops = {};
+/** поездка в метро, какой её слышно */
+export interface MetroNoise {
+  rideShake: number;
+  near: number;
+  isOnEscalator: number;
+  bobPhase: number;
+  step?: unknown;
+}
+
+export function createMetroSound(audio: AudioState, { playTone }: Voices, step: (surface: string) => void) {
+  const loops: Record<string, LoopedClip | null> = {};
   let lastStepPhase = 0;
   const glide = (name: string, level: number, rate = 1) => {
     if (!loops[name]) return;
-    loops[name].gain.setTargetAtTime(level, audio.context.currentTime, TURN);
-    loops[name].rate.setTargetAtTime(rate, audio.context.currentTime, TURN);
+    loops[name]!.gain.setTargetAtTime(level, audio.context.currentTime, TURN);
+    loops[name]!.rate.setTargetAtTime(rate, audio.context.currentTime, TURN);
   };
   const silence = () => Object.keys(loops).forEach((name) => glide(name, 0));
   const load = (names: string[]) => {
@@ -30,7 +40,7 @@ export function createMetroSound(audio, { playTone }, step) {
       const doors = audio.pick?.('metro-doors');
       if (doors) playClip(audio.context, doors, audio.world, { level: 0.35 });
     },
-    sub(metro) {
+    sub(metro: MetroNoise | null) {
       if (!audio.context) return;
       if (!metro) return silence();
       if (!audio.isOn) return;

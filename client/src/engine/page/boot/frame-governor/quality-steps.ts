@@ -1,4 +1,5 @@
-// @ts-nocheck
+import type { Governor } from './governor-state.ts';
+
 /** во сколько раз уровень качества дороже минимального для видеокарты и процессора */
 const gpuCostByLevel = [1, 2.1, 2.3, 3];
 
@@ -19,7 +20,7 @@ export const MOBILE_START_STEP = 5;
 
 export const MOBILE_SLOW_STEP = 7;
 
-export const resolutionStepsFor = (isMobile) => (isMobile ? [mobileResolutionSteps, ...resolutionSteps.slice(1)] : resolutionSteps);
+export const resolutionStepsFor = (isMobile: boolean) => (isMobile ? [mobileResolutionSteps, ...resolutionSteps.slice(1)] : resolutionSteps);
 
 /** чёткость до первых замеров */
 export const initialResolutionScale = (isMobile: boolean, hasUserResolution: number, slowness: number) =>
@@ -28,18 +29,18 @@ export const initialResolutionScale = (isMobile: boolean, hasUserResolution: num
     : 1;
 
 /** выше какого уровня подниматься нельзя */
-export const effectiveLimit = ({ host, isMobile, quality }) =>
+export const effectiveLimit = ({ host, isMobile, quality }: Governor) =>
   Math.min(quality.levelLimit, isMobile || host.compilesInSequence ? 0 : quality.isOnBattery ? 1 : 3);
 
-export const gpuBudget = ({ isMobile, quality }) => (isMobile ? 6 : quality.isOnBattery ? 8 : 12.5);
+export const gpuBudget = ({ isMobile, quality }: Governor) => (isMobile ? 6 : quality.isOnBattery ? 8 : 12.5);
 
-export const cpuBudget = ({ quality }) => (quality.isOnBattery ? 8 : 12);
+export const cpuBudget = ({ quality }: Governor) => (quality.isOnBattery ? 8 : 12);
 
 /** относительное число пикселей на уровне level при чёткости stepIndex */
-export const pixelLoad = ({ host, resolutionSteps }, level: number, stepIndex: number) =>
+export const pixelLoad = ({ host, resolutionSteps }: Governor, level: number, stepIndex: number) =>
   (Math.min(host.dpr(), host.resOf(level)) * resolutionSteps[level][stepIndex]) ** 2;
 
-const estimateGpu = (governor, ms: number, level: number, stepIndex: number) => {
+const estimateGpu = (governor: Governor, ms: number, level: number, stepIndex: number) => {
   const { host, quality } = governor;
   return (
     ((ms * gpuCostByLevel[level]) / gpuCostByLevel[host.qualityLevel()]) *
@@ -48,10 +49,10 @@ const estimateGpu = (governor, ms: number, level: number, stepIndex: number) => 
 };
 
 /** сколько процессор будет считать кадр на другом уровне */
-export const estimateCpu = ({ host }, ms: number, level: number) => (ms * cpuCostByLevel[level]) / cpuCostByLevel[host.qualityLevel()];
+export const estimateCpu = ({ host }: Governor, ms: number, level: number) => (ms * cpuCostByLevel[level]) / cpuCostByLevel[host.qualityLevel()];
 
 /** самый высокий уровень и чёткость, которые потянут и видеокарта, и процессор */
-export const pickUpgrade = (governor, gpuMs: number, cpuMs: number) => {
+export const pickUpgrade = (governor: Governor, gpuMs: number, cpuMs: number) => {
   const { host } = governor;
   for (let level = effectiveLimit(governor); level > host.qualityLevel(); level--) {
     if (estimateCpu(governor, cpuMs, level) < cpuBudget(governor)) {

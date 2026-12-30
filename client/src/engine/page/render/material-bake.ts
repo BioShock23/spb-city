@@ -1,4 +1,3 @@
-// @ts-nocheck
 /** шумы для генерации текстур материалов */
 const materialBakeHeader = `#version 300 es
 precision highp float;precision highp int;precision highp sampler2D;out vec4 O;uniform vec2 uZ;uniform int uI;
@@ -43,7 +42,10 @@ const bakeTriangleVertex = `#version 300 es
 void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0,1);}`;
 
 /** рецепты текстур: размер, глубина, функция слоя */
-const materialRecipes = [
+/** Рецепт слоя: метров в плитке, глубина рельефа, сила затенения, сила уклона, код шейдера. */
+type MaterialRecipe = [tileMeters: number, heightDepth: number, occlusionStrength: number, slopeScale: number, source: string];
+
+const materialRecipes: MaterialRecipe[] = [
   [
     3,
     0.012,
@@ -204,10 +206,10 @@ vec4 L(vec2 u){vec2 p=u*16.;return vec4(f4(p,1),f4(p,11),vn(p,ivec2(16),21),vn(p
 /** сворачивает вызовы шума в циклы ради быстрой компиляции */
 const optimizeMaterialRecipe = (source: string) => {
   const noiseCalls: string[] = [];
-  const crackCalls = [];
-  const pitCalls = [];
+  const crackCalls: [cells: string, width: string, seed: string, noise: number, widthNoise: number][] = [];
+  const pitCalls: string[][] = [];
   const entryMarker = 'vec4 L(vec2 u){';
-  const addNoiseCall = (cellsX: number, cellsY: number, octaves: number, seed: number) => {
+  const addNoiseCall = (cellsX: string | number, cellsY: string | number, octaves: string | number, seed: string | number) => {
     const call = `ivec4(${cellsX},${cellsY},${octaves},${seed})`;
     const found = noiseCalls.indexOf(call);
     return found < 0 ? noiseCalls.push(call) - 1 : found;
@@ -221,16 +223,16 @@ const optimizeMaterialRecipe = (source: string) => {
     .slice(bodyStart)
     .replace(
       /\bcr\(u,ivec2\((\d+)\),(\.\d+),(\d+)\)/g,
-      (match, cells: number, width, seed: number) =>
-        `C_[${crackCalls.push([cells, width, seed, addNoiseCall(cells * 2, cells * 2, 4, +seed + 5), addNoiseCall(cells * 2, cells * 2, 4, +seed + 9)]) - 1}]`,
+      (match: string, cells: string, width: string, seed: string) =>
+        `C_[${crackCalls.push([cells, width, seed, addNoiseCall((cells as unknown as number) * 2, (cells as unknown as number) * 2, 4, +seed + 5), addNoiseCall((cells as unknown as number) * 2, (cells as unknown as number) * 2, 4, +seed + 9)]) - 1}]`,
     )
-    .replace(/\bpt\(u,(\d+),(\d+),(\.\d+)\)/g, (match, cells, seed, threshold) => `P_[${pitCalls.push([cells, seed, threshold]) - 1}]`)
+    .replace(/\bpt\(u,(\d+),(\d+),(\.\d+)\)/g, (match: string, cells: string, seed: string, threshold: string) => `P_[${pitCalls.push([cells, seed, threshold]) - 1}]`)
     .replace(
       /\bfb\(u,ivec2\((\d+)(?:,(\d+))?\),(\d+),(\d+)\)/g,
-      (match, cellsX, cellsY, octaves, seed) => `F_[${addNoiseCall(cellsX, cellsY || cellsX, octaves, seed)}]`,
+      (match: string, cellsX: string, cellsY: string | undefined, octaves: string, seed: string) => `F_[${addNoiseCall(cellsX, cellsY || cellsX, octaves, seed)}]`,
     );
-  const makeLoop = (calls, statement: string) => `for(int i=0;i<${calls.length}+uI;i++){${statement}}`;
-  const makeConstArray = (type: string, arrayName: string, values) =>
+  const makeLoop = (calls: unknown[], statement: string) => `for(int i=0;i<${calls.length}+uI;i++){${statement}}`;
+  const makeConstArray = (type: string, arrayName: string, values: string[]) =>
     `const ${type} ${arrayName}[${values.length}]=${type}[${values.length}](${values.join()});`;
   let prelude = '';
   if (noiseCalls.length) {
@@ -273,18 +275,29 @@ const optimizeMaterialRecipe = (source: string) => {
 };
 
 /** по слою за шаг печёт массив текстур материалов */
-export function createMaterialBaker(gl, { gpuFences: fences, size, anisotropy = 8, done: onReady, isReducedSet }) {
+interface MaterialBakerParts {
+  gpuFences: GpuFences | false;
+  size?: number;
+  anisotropy?: number;
+  done: (texture: WebGLTexture) => void;
+  /** печь ли только самые нужные слои */
+  isReducedSet: () => boolean;
+}
+
+export type MaterialBaker = ReturnType<typeof createMaterialBaker>;
+
+export function createMaterialBaker(gl: WebGL2RenderingContext, { gpuFences: fences, size, anisotropy = 8, done: onReady, isReducedSet }: MaterialBakerParts) {
   const parallelCompile = gl.getExtension('KHR_parallel_shader_compile');
   const anisotropyExt = gl.getExtension('EXT_texture_filter_anisotropic');
-  const compileShader = (type, source: string) => {
-    const shader = gl.createShader(type);
+  const compileShader = (type: number, source: string) => {
+    const shader = gl.createShader(type)!;
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
     return shader;
   };
   const vertexShader = compileShader(gl.VERTEX_SHADER, bakeTriangleVertex);
   const linkProgram = (fragmentSource: string) => {
-    const program = gl.createProgram();
+    const program = gl.createProgram()!;
     const fragmentShader = compileShader(gl.FRAGMENT_SHADER, fragmentSource);
     gl.attachShader(program, vertexShader);
     gl.attachShader(program, fragmentShader);
@@ -293,17 +306,17 @@ export function createMaterialBaker(gl, { gpuFences: fences, size, anisotropy = 
     return program;
   };
   const fullLayerOrder = [13, 3, 0, 4, 5, 2, 1, 6, 9, 8, 10, 12, 16, 7, 11, 14, 15];
-  let readyTexture = null;
-  let heightTexture;
-  let layerFramebuffer;
-  let heightFramebuffer;
-  const layerPrograms = [];
-  let normalProgram;
-  let queue = [];
-  let fence = null;
+  let readyTexture: WebGLTexture | null = null;
+  let heightTexture: WebGLTexture | null;
+  let layerFramebuffer: WebGLFramebuffer;
+  let heightFramebuffer: WebGLFramebuffer;
+  const layerPrograms: WebGLProgram[] = [];
+  let normalProgram: WebGLProgram;
+  let queue: number[] = [];
+  let fence: GpuFence | null = null;
   let bakedCount = 0;
   let textureSize = 0;
-  const setSampling = (target, filter) => {
+  const setSampling = (target: number, filter: number) => {
     gl.texParameteri(target, gl.TEXTURE_WRAP_S, gl.REPEAT);
     gl.texParameteri(target, gl.TEXTURE_WRAP_T, gl.REPEAT);
     gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, filter);
@@ -357,7 +370,7 @@ export function createMaterialBaker(gl, { gpuFences: fences, size, anisotropy = 
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, buildingTexture);
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
   };
-  let buildingTexture = null;
+  let buildingTexture: WebGLTexture | null = null;
   const createTargets = () => {
     buildingTexture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, buildingTexture);
@@ -376,7 +389,7 @@ export function createMaterialBaker(gl, { gpuFences: fences, size, anisotropy = 
       gl.clear(gl.COLOR_BUFFER_BIT);
     }
   };
-  const isLinked = (program) => !parallelCompile || gl.getProgramParameter(program, parallelCompile.COMPLETION_STATUS_KHR);
+  const isLinked = (program: WebGLProgram) => !parallelCompile || gl.getProgramParameter(program, parallelCompile.COMPLETION_STATUS_KHR);
   return {
     start,
     step: () => {
@@ -384,7 +397,7 @@ export function createMaterialBaker(gl, { gpuFences: fences, size, anisotropy = 
         return false;
       }
       if (fence) {
-        if (!fences.done(fence)) {
+        if (!(fences as GpuFences).done(fence)) {
           return false;
         }
         fence = null;
@@ -443,7 +456,7 @@ export function createMaterialBaker(gl, { gpuFences: fences, size, anisotropy = 
           }
           readyTexture = buildingTexture;
           setAnisotropy(anisotropy);
-          onReady(readyTexture);
+          onReady(readyTexture!);
         }
         if (!queue.length) {
           gl.deleteTexture(heightTexture);
@@ -454,7 +467,7 @@ export function createMaterialBaker(gl, { gpuFences: fences, size, anisotropy = 
       console.error(
         'материал ' + layer,
         gl.getProgramInfoLog(program),
-        ...gl.getAttachedShaders(program).map((shader) => gl.getShaderInfoLog(shader)),
+        ...gl.getAttachedShaders(program)!.map((shader) => gl.getShaderInfoLog(shader)),
       );
       return true;
     },
@@ -468,10 +481,18 @@ export function createMaterialBaker(gl, { gpuFences: fences, size, anisotropy = 
 }
 
 /** отметки готовности GPU, с опросом через воркер */
-export function createGpuFences(gl) {
+/** Метка в очереди видеокарты: по ней видно, что всё до неё уже выполнено. */
+export interface GpuFence {
+  y: WebGLSync;
+  id: number;
+}
+
+export type GpuFences = ReturnType<typeof createGpuFences>;
+
+export function createGpuFences(gl: WebGL2RenderingContext) {
   let lastId = 0;
   let doneId = 0;
-  let worker = null;
+  let worker: Worker | null = null;
   const dropWorker = () => {
     worker = null;
     doneId = 0;
@@ -503,16 +524,16 @@ export function createGpuFences(gl) {
     }
   }
   return {
-    mark() {
+    mark(): GpuFence {
       const mark = {
-        y: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0),
+        y: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)!,
         id: ++lastId,
       };
       gl.flush();
       worker?.postMessage(lastId);
       return mark;
     },
-    done(mark) {
+    done(mark: GpuFence) {
       if (!(worker && doneId >= mark.id) && gl.getSyncParameter(mark.y, gl.SYNC_STATUS) != gl.SIGNALED) {
         return false;
       }

@@ -50,7 +50,7 @@ export function buildCabin(mesh, spec, cab, body) {
       lerp(baseZ, rail[2], up),
     ];
   };
-  const makeScreen = (along: number, lowerCorner, upperCorner) => (x: number, t: number) => {
+  const makeScreen = (along: number, lowerCorner: number[], upperCorner: number[]) => (x: number, t: number) => {
     const edge = sidePoint(along, t);
     const y = lerp(lowerCorner[1], upperCorner[1], t);
     const z = lerp(lowerCorner[0], upperCorner[0], t);

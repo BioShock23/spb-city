@@ -6,6 +6,8 @@ import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
+import type { PosedPerson } from '../../people/figure.ts';
 
 export const manLocalToScene = (man: PosedPerson, point: number[]) => {
   const headingRad = man.a * man.yawSign * DEGREE;

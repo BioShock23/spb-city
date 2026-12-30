@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { TAU } from './garland-builder.ts';
+import type { GarlandBuilder } from './garland-builder.ts';
 
 /** разведённый мост со звёздами */
-const addDrawbridgeMotif = ({ addBulbLine, addStar }, height: number) => {
+const addDrawbridgeMotif = ({ addBulbLine, addStar }: GarlandBuilder, height: number) => {
   for (const side of [1, -1]) {
     addBulbLine(
       [
@@ -61,7 +61,7 @@ const addDrawbridgeMotif = ({ addBulbLine, addStar }, height: number) => {
 };
 
 /** парусник на волнах */
-const addShipMotif = ({ addBulbLine, addStar }, height: number) => {
+const addShipMotif = ({ addBulbLine, addStar }: GarlandBuilder, height: number) => {
   addBulbLine(
     [
       [0, height + 1.2, -4],
@@ -174,7 +174,7 @@ const addShipMotif = ({ addBulbLine, addStar }, height: number) => {
 };
 
 /** шпиль и снежинки по бокам */
-const addSpireMotif = ({ addBulbLine }, height: number) => {
+const addSpireMotif = ({ addBulbLine }: GarlandBuilder, height: number) => {
   addBulbLine(
     [
       [0, height, -0.9],

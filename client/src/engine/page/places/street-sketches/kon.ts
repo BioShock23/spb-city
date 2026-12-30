@@ -15,6 +15,7 @@ import { handPoses } from '../scene-kit/hand-poses.ts';
 import { makeHandPose } from '../scene-kit/kit.ts';
 import { namedPoses } from '../../people/pose-library.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 export const konScene: Scene = {
   id: 'kon',
@@ -273,11 +274,11 @@ export const konScene: Scene = {
         }
       },
     );
-    const viewers = [
+    const viewers = ([
       ['#1f5fb5', 0, -4.6, 1.6, 140],
       ['#1d8a5a', 1, -3.3, 2.7, 160],
       ['#8a6a3a', 0, 4.7, 1.5, -115],
-    ].map(([color, female, x, z, yaw], i) =>
+    ] as [string, number, number, number, number][]).map(([color, female, x, z, yaw], i) =>
       stage.man({
         x,
         z,

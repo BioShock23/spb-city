@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { attachMeshToHand, createSpeechBubble, fadeWindow, mirrorHandPose, poseWithHands, sampleTrack } from '../scene-kit.ts';
 import { handPoses } from '../scene-kit/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';

@@ -1,13 +1,16 @@
-// @ts-nocheck
 import { Vector2, Vector3, Vector4 } from 'three';
 import { gs } from '../../ui/graphics-settings.ts';
 import { photoLook } from '../../camera/film-look.ts';
 import { compositeFragment, compositeVertex } from '../../shaders/post-effects.ts';
 import { makeUniform } from '../shared-uniforms.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { GradeSettings } from '../render-frame/main-pass.ts';
+import type { PostParts } from '../post-pipeline.ts';
+import type { Texture } from 'three';
 
 /** последний проход на экран: блик солнца, цвет, капли, резкость */
-export function createFinalPass({ frame, targets, effects, uniforms, sharedUniforms, viewProj, getMaterial, keepCompiled, drawFresh }) {
-  const placeSunFlare = (frameParams) => {
+export function createFinalPass({ frame, targets, effects, uniforms, sharedUniforms, viewProj, getMaterial, keepCompiled, drawFresh }: PostParts) {
+  const placeSunFlare = (frameParams: GradeSettings) => {
     const isUnderground = frameParams.sub;
     effects.useSunFlare = false;
     if (gs.flare && !isUnderground && frameParams.sunOn) {
@@ -50,7 +53,7 @@ export function createFinalPass({ frame, targets, effects, uniforms, sharedUnifo
     uFk: makeUniform(new Vector4()),
     uPx: makeUniform(new Vector2()),
   });
-  const chooseFinalMaterial = (useFilm, useDrops: boolean, useChroma, useSharpen: boolean) =>
+  const chooseFinalMaterial = (useFilm: Flag, useDrops: boolean, useChroma: Flag, useSharpen: boolean) =>
     keepCompiled(
       'out',
       getMaterial(
@@ -109,7 +112,7 @@ export function createFinalPass({ frame, targets, effects, uniforms, sharedUnifo
         },
       ),
     );
-  return (colorTexture, frameParams) => {
+  return (colorTexture: Texture, frameParams: GradeSettings) => {
     placeSunFlare(frameParams);
     const saturation = photoLook.toneParams[0] * (gs.sat ?? 1);
     const contrast = photoLook.toneParams[1] * (gs.con ?? 1);

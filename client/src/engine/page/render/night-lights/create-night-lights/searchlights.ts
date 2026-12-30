@@ -1,8 +1,9 @@
-// @ts-nocheck
 import { BufferAttribute, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh } from 'three';
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { additiveBlend, uniformOf } from './light-mesh.ts';
 import { searchlightFragment, searchlightVertex } from './shaders.ts';
+import type { CreateMaterial } from '../../materials.ts';
+import type { Scene } from 'three';
 
 /** прожекторы: x, y, высота */
 const searchlightSpots = [
@@ -17,7 +18,7 @@ const searchlightSpots = [
 ];
 
 /** лучи прожекторов в небо */
-export function createSearchlights({ createShader, scene }) {
+export function createSearchlights({ createShader, scene }: { createShader: CreateMaterial; scene: Scene }) {
   const beamGeometry = new InstancedBufferGeometry()
     .setAttribute('position', new BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 0.25, 0, -1, 0.25, 0, 1, 1, 0, -1, 1, 0]), 3))
     .setAttribute(
@@ -46,7 +47,7 @@ export function createSearchlights({ createShader, scene }) {
   beamMesh.renderOrder = 4;
   beamMesh.visible = false;
   scene.add(beamMesh);
-  return function stepBeams(isActive, dt: number, cameraPos, night: number) {
+  return function stepBeams(isActive: boolean, dt: number, cameraPos: { x: number; y: number }, night: number) {
     beamStrength.value = Math.max(0, Math.min(1, beamStrength.value + (isActive ? dt * 0.5 : -dt * 0.4)));
     beamMesh.visible = beamStrength.value > 0 || (night > 0.3 && vectorLength(cameraPos.x + 6414, cameraPos.y - 4732) < 4500);
   };

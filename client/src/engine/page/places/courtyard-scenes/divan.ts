@@ -105,10 +105,10 @@ export const divanScene: Scene = {
         );
       },
     );
-    const movers = [
+    const movers = ([
       ['#2f6fc0', 'cap', '#22252b', 0.6, 1.78],
       ['#e8a81e', 'beanie', '#33363c', 0.15, 1.86],
-    ].map(([topColor, hat, hatColor, fat, height]) =>
+    ] as [string, string, string, number, number][]).map(([topColor, hat, hatColor, fat, height]) =>
       stage.man({
         x: 0,
         z: 0,

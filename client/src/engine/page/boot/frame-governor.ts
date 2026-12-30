@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { feedCadence } from './frame-governor/desktop-30.ts';
 import { adaptDesktopWhileLoading } from './frame-governor/desktop-loading.ts';
 import { clearWindow, discardSamples, gpuMedian, median, pushLimited } from './frame-governor/frame-samples.ts';
@@ -13,12 +12,14 @@ import { applyPlannedStart, planStartWithoutTimer, probeStartLevel } from './fra
 import { isResolutionAuto, isWeakDevice, setHalfRate, setStep, startStep } from './frame-governor/quality-control.ts';
 import { MOBILE_SLOW_STEP } from './frame-governor/quality-steps.ts';
 import { beginSubmitProbe, endSubmitProbe } from './frame-governor/submit-probe.ts';
+import type { Governor, GovernorHost } from './frame-governor/governor-state.ts';
+import type { TimerQueryExtension } from './frame-governor/gpu-timer.ts';
 
 export { initialResolutionScale } from './frame-governor/quality-steps.ts';
 
 const isFixedQuality = !!new URLSearchParams(location.search).get('fix');
 
-const watchBattery = (quality) => {
+const watchBattery = (quality: Governor['quality']) => {
   navigator
     .getBattery?.()
     .then((battery) => {
@@ -30,7 +31,7 @@ const watchBattery = (quality) => {
 };
 
 /** на экране 90 Гц кадр через один длится 22 мс: если работы на нём мало, это не перегрузка */
-const ignoreSkippedRefresh = ({ host, samples, probe }, frameMs: number) => {
+const ignoreSkippedRefresh = ({ host, samples, probe }: Governor, frameMs: number) => {
   if (frameMs > 19 && frameMs < 25.5 && host.hz90?.()) {
     const gpuMs = gpuMedian(samples) || probe.state;
     if (gpuMs && Math.max(gpuMs, median(samples.cpu)) < 15) {
@@ -41,17 +42,17 @@ const ignoreSkippedRefresh = ({ host, samples, probe }, frameMs: number) => {
 };
 
 /** город подгружается, в первые секунды после входа или смены уровня */
-const isCityLoading = ({ host, quality }) => {
+const isCityLoading = ({ host, quality }: Governor) => {
   const runningMs = performance.now() - quality.runningSince;
   return (host.queue() && runningMs < 20000) || (host.build() && runningMs < 14000);
 };
 
 /** видеокарта измеряется отдельно, поэтому загрузка не мешает судить о кадре */
-const canJudgeWhileLoading = ({ host, hasGpuTimer, quality }) =>
+const canJudgeWhileLoading = ({ host, hasGpuTimer, quality }: Governor) =>
   hasGpuTimer && !host.qualityLevel() && quality.isAuto && host.ready() && !host.build() && performance.now() - quality.runningSince > 1500;
 
 /** особые случаи телефона до обычных правил; true, если кадр уже разобран */
-const handlePhoneFrame = (governor, frameMs: number, isLoading) => {
+const handlePhoneFrame = (governor: Governor, frameMs: number, isLoading: boolean) => {
   const { host, samples, quality, phone } = governor;
   if (host.build() || host.queue() || (host.load && host.load())) {
     phone.loadingAt = performance.now();
@@ -87,7 +88,7 @@ const handlePhoneFrame = (governor, frameMs: number, isLoading) => {
 };
 
 /** решение по накопленному окну кадров */
-const adaptToWindow = (governor, isLoading) => {
+const adaptToWindow = (governor: Governor, isLoading: boolean) => {
   const { host, isMobile, samples } = governor;
   const frameWindow = summarizeWindow(governor);
   retryWhenStuck(governor, frameWindow);
@@ -99,7 +100,7 @@ const adaptToWindow = (governor, isLoading) => {
   }
 };
 
-const stepGovernor = (governor, measuredMs: number, isActive) => {
+const stepGovernor = (governor: Governor, measuredMs: number, isActive: boolean) => {
   const { isMobile, cadence, samples, quality, desktop, phone } = governor;
   const frameMs = ignoreSkippedRefresh(governor, measuredMs);
   if (isMobile && !document.hidden) {
@@ -137,7 +138,7 @@ const stepGovernor = (governor, measuredMs: number, isActive) => {
   }
 };
 
-const resetGovernor = (governor) => {
+const resetGovernor = (governor: Governor) => {
   const { host, cadence, quality, desktop } = governor;
   forgetPhoneDecisions(governor);
   quality.isCapped30 = desktop.hasRestoredAt30 = 0;
@@ -160,9 +161,11 @@ const resetGovernor = (governor) => {
 };
 
 /** по времени кадра меняет уровень, чёткость и экономию */
-export function createFrameGovernor(host) {
-  const gl = host.renderer.getContext();
-  const timerExt = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+export type FrameGovernor = ReturnType<typeof createFrameGovernor>;
+
+export function createFrameGovernor(host: GovernorHost) {
+  const gl = host.renderer.getContext() as WebGL2RenderingContext;
+  const timerExt = gl.getExtension('EXT_disjoint_timer_query_webgl2') as TimerQueryExtension | null;
   const governor = createGovernorState(host, !!timerExt);
   const { cadence, isMobile, probe, quality, samples } = governor;
   const gpuTimer = timerExt && createGpuTimer(gl, timerExt, samples.gpu);
@@ -198,12 +201,12 @@ export function createFrameGovernor(host) {
     get resolutionStep() {
       return quality.step;
     },
-    set(isOn) {
+    set(isOn: boolean) {
       quality.isAuto = isOn;
       forgetDesktopDecisions(governor);
     },
     reset: () => resetGovernor(governor),
-    begin(isForced?) {
+    begin(isForced?: boolean) {
       beginSubmitProbe(governor);
       probe.beginAt = performance.now();
       if (gpuTimer && (!isFixedQuality || isForced)) {
@@ -227,6 +230,6 @@ export function createFrameGovernor(host) {
     work(ms: number) {
       pushLimited(samples.cpu, ms, 30);
     },
-    step: (frameMs: number, isActive) => stepGovernor(governor, frameMs, isActive),
+    step: (frameMs: number, isActive: boolean) => stepGovernor(governor, frameMs, isActive),
   };
 }

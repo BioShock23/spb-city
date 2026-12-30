@@ -6,6 +6,7 @@ import { buildOfficer, phoneScrollPose, poseFacingPlayer } from './kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Stage } from '../scene-engine/stage.ts';
 
 const passportHandTarget = makeHandPose('R', [-0.1, 1.24, 0.3], [0.1, 1, 0.1], [0.3, 0.15, -1]);
 
@@ -98,10 +99,10 @@ export const metroPatrolScene = (slug, x: number, y: number, yaw: number, isDocu
         const progress = loopTime < 5 ? loopTime / 5 : loopTime < 15 ? 1 : loopTime < 20 ? 1 - (loopTime - 15) / 5 : 0;
         const isWalking = loopTime < 5 || (loopTime > 15 && loopTime < 20);
         const walkYaw = isWalking ? (loopTime < 5 ? -90 : 90) : null;
-        [
+        ([
           [officer, -0.2, namedPoses.belt],
           [partner, 0.75, phoneScrollPose],
-        ].forEach(([man, z, idlePose], i) => {
+        ] as [PosedPerson, number, Pose][]).forEach(([man, z, idlePose], i) => {
           man.at(-3 + i * 0.25 + 5.6 * progress, z, walkYaw ?? -12 + i * 20);
           if (isWalking && time >= 0) {
             man.pose(makeWalkPose((5.6 * progress) / walkCycleLength + i * 0.3, 0.75, i ? undefined : namedPoses.belt));

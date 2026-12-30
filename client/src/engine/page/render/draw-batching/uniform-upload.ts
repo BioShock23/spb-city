@@ -1,15 +1,48 @@
-// @ts-nocheck
 import { floatSizesOf, samplerTypesOf } from './uniform-kinds.ts';
 import { TEXTURE } from './uniform-tracker.ts';
+import type { WebGLState } from 'three';
+import type { BatchInProgress, BatchStats } from '../draw-batching.ts';
+import type { ProgramUniform, ThreeTextures, UniformMap, UploadUniforms } from '../three-internals.ts';
+import type { SharedUniforms, Uniform } from '../shared-uniforms.ts';
+import type { TrackedUniform, UniformTracker } from './uniform-tracker.ts';
 
 /** передаёт шейдеру значения; общие для всех шейдеров только тогда, когда они изменились */
-export function createUniformUpload({ gl, glState, sharedUniforms, batchStats, tracker, batch }) {
-  let fixedTextureManager = null;
+/** Менеджер текстур three, которому мы сами назначаем номер блока. */
+interface FixedTextures extends ThreeTextures {
+  nextUnit: number;
+}
+
+interface UniformSplit {
+  uniformValues: UniformMap;
+  ownSetters: ProgramUniform[];
+  ownUniforms: Uniform<unknown>[];
+  ownUnits: number[];
+  sharedSetters: ProgramUniform[];
+  sharedTracked: TrackedUniform[];
+  sharedUnits: number[];
+  needsFallback: number;
+  fallbackMark?: number;
+}
+
+/** Список uniforms программы; разбиение на общие и свои мы храним прямо на нём. */
+type SplitUniformList = ProgramUniform[] & { uniformSplit?: UniformSplit };
+
+interface UploadParts {
+  gl: WebGL2RenderingContext;
+  glState: WebGLState;
+  sharedUniforms: SharedUniforms;
+  batchStats: BatchStats;
+  tracker: UniformTracker;
+  batch: BatchInProgress;
+}
+
+export function createUniformUpload({ gl, glState, sharedUniforms, batchStats, tracker, batch }: UploadParts): UploadUniforms {
+  let fixedTextureManager: FixedTextures = null!;
   const samplerTypes = samplerTypesOf(gl);
   const floatSizes = floatSizesOf(gl);
-  const sharedSet = new Set(Object.values(sharedUniforms));
-  const splitUniformList = (uniformList, values) => {
-    const split = {
+  const sharedSet = new Set<unknown>(Object.values(sharedUniforms));
+  const splitUniformList = (uniformList: SplitUniformList, values: UniformMap) => {
+    const split: UniformSplit = {
       uniformValues: values,
       ownSetters: [],
       ownUniforms: [],
@@ -23,9 +56,9 @@ export function createUniformUpload({ gl, glState, sharedUniforms, batchStats, t
     for (const uniformSetter of uniformList) {
       const uniform = values[uniformSetter.id];
       let unit = -1;
-      let isShared = 0;
+      let isShared: number | boolean = 0;
       if (samplerTypes.has(uniformSetter.type)) {
-        if (uniformSetter.size > 1 || uniformSetter.seq) {
+        if (uniformSetter.size! > 1 || uniformSetter.seq) {
           split.needsFallback = 1;
         } else {
           unit = sharedSet.has(uniform) ? batchStats.unit(uniform) : -1;
@@ -35,7 +68,7 @@ export function createUniformUpload({ gl, glState, sharedUniforms, batchStats, t
             isShared = 1;
           }
         }
-      } else if (!uniformSetter.seq && !(uniformSetter.size > 1) && floatSizes[uniformSetter.type]) {
+      } else if (!uniformSetter.seq && !(uniformSetter.size! > 1) && floatSizes[uniformSetter.type]) {
         if (Array.isArray(uniformSetter.cache)) {
           uniformSetter.cache = new Float64Array(floatSizes[uniformSetter.type]).fill(NaN);
         }
@@ -60,16 +93,16 @@ export function createUniformUpload({ gl, glState, sharedUniforms, batchStats, t
     return (uniformList.uniformSplit = split);
   };
   /** рисует цепочку так, как three; после неё текстуры могли смениться */
-  const uploadWithThree = (context, uniformList, values, textures) => {
+  const uploadWithThree = (context: WebGL2RenderingContext, uniformList: ProgramUniform[], values: UniformMap, textures: ThreeTextures) => {
     textures.resetTextureUnits();
-    batch.originalUpload(context, uniformList, values, textures);
+    batch.originalUpload!(context, uniformList, values, textures);
     for (const tracked of tracker.trackedList) {
       if (tracked.kind == TEXTURE) {
         tracked.lastValue = undefined;
       }
     }
   };
-  const uploadShared = (split, textures) => {
+  const uploadShared = (split: UniformSplit, textures: ThreeTextures) => {
     const sharedSetters = split.sharedSetters;
     if (sharedSetters.length) {
       if (!batch.isInBatch) {
@@ -80,7 +113,7 @@ export function createUniformUpload({ gl, glState, sharedUniforms, batchStats, t
       for (let i = 0; i < sharedSetters.length; i++) {
         const setter = sharedSetters[i];
         const tracked = sharedTracked[i];
-        if (setter.gt >= tracked.changedVersion) {
+        if (setter.gt! >= tracked.changedVersion) {
           continue;
         }
         setter.gt = tracker.version;
@@ -94,7 +127,7 @@ export function createUniformUpload({ gl, glState, sharedUniforms, batchStats, t
       }
     }
   };
-  const uploadOwn = (split, textures) => {
+  const uploadOwn = (split: UniformSplit, textures: ThreeTextures) => {
     const ownSetters = split.ownSetters;
     const ownUniforms = split.ownUniforms;
     const ownUnits = split.ownUnits;
@@ -115,7 +148,7 @@ export function createUniformUpload({ gl, glState, sharedUniforms, batchStats, t
       }
     }
   };
-  return function uploadUniforms(context, uniformList, values, textures) {
+  return function uploadUniforms(context, uniformList: SplitUniformList, values, textures) {
     if (textures !== batch.textureManager) {
       batch.textureManager = textures;
       fixedTextureManager = {

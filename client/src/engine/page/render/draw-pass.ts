@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createHorizonOcclusion } from './occlusion.ts';
 import { createDrawBatcher } from './draw-batching.ts';
 import { sharedUniforms } from './shared-uniforms.ts';
@@ -16,30 +15,37 @@ import { readFrustumPlanes } from './draw-pass/view-frustum.ts';
 import { addDepthPrepass } from './draw-pass/depth-prepass.ts';
 import { selection, selectMeshes, sortKeys, drawnMeshes } from './draw-pass/mesh-selection.ts';
 import { addUploadBatch, savedDrawRanges } from './draw-pass/upload-batch.ts';
+import type { OrthographicCamera, PerspectiveCamera } from 'three';
+import type { BatchStats, EngineMesh } from './draw-batching.ts';
+import type { EngineMaterial } from './materials.ts';
+import type { HorizonOcclusion } from './occlusion.ts';
 
-let sceneChildren;
+let sceneChildren: EngineMesh[];
 
-export let horizonOcclusion = null;
+export let horizonOcclusion: HorizonOcclusion | null = null;
 
-let drawBatcher;
+let drawBatcher: ReturnType<typeof createDrawBatcher>;
 
-export let batchState;
+export let batchState: BatchStats;
 
-let packDrawList;
+let packDrawList: typeof drawBatcher.pack;
 
 export function startDrawPass() {
-  sceneChildren = scene.children;
+  sceneChildren = scene.children as EngineMesh[];
   drawBatcher = createDrawBatcher(renderer, sharedUniforms);
   batchState = drawBatcher.batchStats;
   packDrawList = drawBatcher.pack;
 }
 
-const drawList = [];
+const drawList: EngineMesh[] = [];
 
-const packedList = [];
+const packedList: EngineMesh[] = [];
 
 /** отбирает и рисует меши прохода: тень d, отражение r, экран m */
-export function drawPass(pass: string, passCamera: PerspectiveCamera, cascadeIndex = 0) {
+/** у теней камера прямоугольная, у остальных проходов обычная */
+export type PassCamera = PerspectiveCamera | OrthographicCamera;
+
+export function drawPass(pass: string, passCamera: PassCamera, cascadeIndex = 0) {
   const shadowCasterFilter = pass == 'd' ? streamingShadowCascades.casterFilter || mobileShadowCascades.casterFilter : 0;
   if (pass != 'd') {
     const mainPosition = pass == 'r' ? camera.position : passCamera.position;
@@ -48,7 +54,7 @@ export function drawPass(pass: string, passCamera: PerspectiveCamera, cascadeInd
       mainPosition.x,
       -mainPosition.z,
       mainPosition.y,
-      !horizonOcclusion.off && Math.abs(mainPosition.x - cameraPosition.x) + Math.abs(mainPosition.z - cameraPosition.z) < 0.5,
+      !horizonOcclusion!.off && Math.abs(mainPosition.x - cameraPosition.x) + Math.abs(mainPosition.z - cameraPosition.z) < 0.5,
     );
   }
   readFrustumPlanes();
@@ -83,8 +89,8 @@ export function drawPass(pass: string, passCamera: PerspectiveCamera, cascadeInd
         sceneChild.visible &&
         geometry.instanceCount !== 0 &&
         geometry.drawRange.count &&
-        (!sceneChild.material.fxc || isCarShaderReady()) &&
-        sceneChild.material.userData.ok.isReady
+        (!(sceneChild.material as EngineMaterial).fxc || isCarShaderReady()) &&
+        (sceneChild.material as EngineMaterial).userData.ok.isReady
       ) {
         orderedMeshes.push(sceneChild);
       }
@@ -104,7 +110,7 @@ export function drawPass(pass: string, passCamera: PerspectiveCamera, cascadeInd
   }
 }
 
-export const drawMobilePanorama = (pass: string, passCamera) => {
+export const drawMobilePanorama = (pass: string, passCamera: PassCamera) => {
   if (!drawGate || qualityLevel || !postProcessingState.usesInlineGrade) {
     return drawPass(pass, passCamera);
   }
@@ -113,7 +119,7 @@ export const drawMobilePanorama = (pass: string, passCamera) => {
   return drawGate.end();
 };
 
-export const drawPanorama = (pass: string, passCamera) => {
+export const drawPanorama = (pass: string, passCamera: PassCamera) => {
   for (const landmark of landmarkEntries) {
     if (!setLandmarkLevel(landmark, Math.max(landmark.level, 2))) {
       setLandmarkLevel(landmark, landmark.level);

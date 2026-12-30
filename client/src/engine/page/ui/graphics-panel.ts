@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { cityGraphics } from '../driving/graphics.ts';
 import {
   graphicsSettingDefs,
@@ -10,6 +9,9 @@ import {
   resetSetting,
   settingDependencies,
 } from './graphics-settings.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { FrameCounters } from '../boot/quality-level.ts';
+import type { GraphicsSettingDef } from './graphics-settings.ts';
 
 /** стили панели настроек графики */
 const graphicsPanelCss = `#gp{position:fixed;z-index:4;right:16px;top:74px;bottom:16px;width:392px;display:flex;flex-direction:column;border-radius:14px;background:rgba(18,21,25,.93);transform:translateX(24px);opacity:0;visibility:hidden;transition:opacity .16s,transform .16s,visibility .16s;overflow:hidden;font-size:14px}
@@ -33,7 +35,7 @@ const resetIcon = makeSvgIcon('M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6
 
 const closeIcon = makeSvgIcon('M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z');
 
-const createElement = (tag: string, className?, html?) => {
+const createElement = (tag: string, className?: string, html?: string) => {
   const element = document.createElement(tag);
   if (className) {
     element.className = className;
@@ -54,19 +56,50 @@ const pluralRussian = (count: number, one: string, few: string, many: string) =>
   count % 10 == 1 && count % 100 != 11 ? one : count % 10 > 1 && count % 10 < 5 && (count % 100 < 12 || count % 100 > 14) ? few : many;
 
 /** панель настроек графики и выпадающие меню */
-export function createGraphicsPanel(host) {
-  let panel = null;
-  let rows = [];
+export type GraphicsPanel = ReturnType<typeof createGraphicsPanel>;
+
+/** чем панель управляет в игре */
+export interface GraphicsHost {
+  touch: boolean;
+  getQualityLevel: () => number;
+  auto: () => unknown;
+  /** номер уровня или 'a': подбирать самой */
+  level: (level: number | string) => void;
+  set: (key: string, value: number) => void;
+  apply: (key?: string) => void;
+  dpr: () => number;
+  getSettingValue: (key: string) => number;
+  hide: () => void;
+  watch: (isWatching: boolean) => void;
+  stat: () => FrameCounters;
+}
+
+/** панель помнит свои части: подвал, строку состояния и ряд уровней */
+type PanelElement = HTMLElement & { f: HTMLCollection; st: HTMLElement; lv: HTMLElement };
+
+interface PanelRow {
+  definition: GraphicsSettingDef;
+  key: string;
+  r: HTMLElement;
+  /** у выбора из вариантов это div с кнопками */
+  control: HTMLInputElement;
+  out: HTMLElement | undefined;
+  isChoice: boolean;
+}
+
+export function createGraphicsPanel(host: GraphicsHost) {
+  let panel: PanelElement | null = null;
+  let rows: PanelRow[] = [];
   let isOpen = false;
-  let statsTimer = 0;
+  let statsTimer: number | ReturnType<typeof setTimeout> = 0;
   const doc = document;
   const body = doc.body;
-  const isChoice = (definition) => typeof definition[2][0] == 'string';
-  const currentValue = (key) => host.getSettingValue(key);
-  const formatValue = (definition, amount: number) =>
+  const isChoice = (definition: GraphicsSettingDef) => typeof definition[2][0] == 'string';
+  const currentValue = (key: string) => host.getSettingValue(key);
+  const formatValue = (definition: GraphicsSettingDef, amount: number) =>
     definition[0] == 'res'
       ? Math.round((amount * 100) / host.dpr()) + ' %'
-      : definition[2][0] < 0
+      : (definition[2][0] as number) < 0
         ? (amount > 0 ? '+' : amount < 0 ? '−' : '') + formatRussianNumber(Math.abs(amount), 1)
         : Math.round(amount * 100) + ' %';
   const buildPanel = () => {
@@ -75,7 +108,7 @@ export function createGraphicsPanel(host) {
         textContent: graphicsPanelCss,
       }),
     );
-    panel = createElement('aside');
+    panel = createElement('aside') as PanelElement;
     panel.id = 'gp';
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', 'Настройки графики');
@@ -93,9 +126,9 @@ export function createGraphicsPanel(host) {
     closeButton.setAttribute('aria-label', 'Закрыть');
     closeButton.onclick = () => togglePanel(false);
     header.append(hideButtonsButton, closeButton);
-    let swipeStartY = null;
+    let swipeStartY: number | null = null;
     header.onpointerdown = (pointer) => {
-      swipeStartY = pointer.target.closest('button') ? null : pointer.clientY;
+      swipeStartY = (pointer.target as Element).closest('button') ? null : pointer.clientY;
       if (swipeStartY != null) {
         header.setPointerCapture(pointer.pointerId);
       }
@@ -111,7 +144,7 @@ export function createGraphicsPanel(host) {
     levelBar.setAttribute('role', 'group');
     ['Авто', ...qualityLevelNames.map((levelName) => levelName[0].toUpperCase() + levelName.slice(1))].forEach((label, i) => {
       const levelButton = createElement('button', '', label);
-      levelButton.dataset.q = i ? i - 1 : 'a';
+      levelButton.dataset.q = (i ? i - 1 : 'a') as string;
       levelButton.onclick = () => {
         host.level(i ? i - 1 : 'a');
         syncPanel();
@@ -139,8 +172,8 @@ export function createGraphicsPanel(host) {
       const title = createElement('div', 'n', `<span>${definition[1]}</span>`);
       const undoButton = createElement('button', 'u', resetIcon);
       const isOptions = isChoice(definition);
-      let control;
-      let output;
+      let control: HTMLInputElement;
+      let output: HTMLElement | undefined;
       undoButton.title = 'Вернуть как в наборе';
       undoButton.setAttribute('aria-label', definition[1] + ': вернуть как в наборе');
       undoButton.onclick = () => {
@@ -151,10 +184,10 @@ export function createGraphicsPanel(host) {
       title.append(undoButton);
       row.append(title);
       if (isOptions) {
-        control = createElement('div', 'sg');
+        control = createElement('div', 'sg') as HTMLInputElement;
         control.setAttribute('role', 'group');
         control.setAttribute('aria-label', definition[1]);
-        definition[2].forEach((label: number, i: number) => {
+        (definition[2] as string[]).forEach((label: string, i: number) => {
           const optionButton = createElement(
             'button',
             '',
@@ -177,21 +210,21 @@ export function createGraphicsPanel(host) {
         }
       } else {
         row.classList.add('r');
-        control = createElement('input');
+        control = createElement('input') as HTMLInputElement;
         control.type = 'range';
-        control.min = definition[2][0];
-        control.max = definition[2][1];
-        control.step = definition[2][2];
+        control.min = definition[2][0] as string;
+        control.max = definition[2][1] as string;
+        control.step = definition[2][2] as string;
         control.setAttribute('aria-label', definition[1]);
         output = createElement('output');
         if (heavySettingThresholds[key] !== undefined) {
           title.insertBefore(createElement('i', 'hv'), undoButton).title = 'Заметно грузит видеокарту';
         }
-        let applyTimer = 0;
+        let applyTimer: number | ReturnType<typeof setTimeout> = 0;
         control.oninput = () => {
           const chosen = +control.value;
           if (key == 'res') {
-            output.textContent = formatValue(definition, chosen);
+            output!.textContent = formatValue(definition, chosen);
             paintSlider(control);
             clearTimeout(applyTimer);
             applyTimer = setTimeout(() => {
@@ -224,7 +257,7 @@ export function createGraphicsPanel(host) {
     panel.append(header, levelBar, statusLine, list, footer);
     panel.addEventListener('click', (click) => {
       if (click.detail > 0) {
-        click.target.closest?.('button')?.blur();
+        (click.target as Element).closest?.('button')?.blur();
       }
     });
     panel.addEventListener('pointerdown', (pointer) => pointer.stopPropagation());
@@ -234,22 +267,23 @@ export function createGraphicsPanel(host) {
     panel.lv = levelBar;
     panel.offsetWidth;
   };
-  const paintSlider = (slider) => slider.style.setProperty('--v', ((slider.value - slider.min) / (slider.max - slider.min)) * 100 + '%');
+  const paintSlider = (slider: HTMLInputElement) =>
+    slider.style.setProperty('--v', (((slider.value as unknown as number) - (slider.min as unknown as number)) / ((slider.max as unknown as number) - (slider.min as unknown as number))) * 100 + '%');
   const syncPanel = () => {
     if (!panel) {
       return;
     }
     const level = host.getQualityLevel();
     const isAuto = host.auto();
-    for (const button of panel.lv.children) {
-      const isActive = button.dataset.q == (isAuto ? 'a' : level);
+    for (const button of panel.lv.children as HTMLCollectionOf<HTMLElement>) {
+      const isActive = button.dataset.q == ((isAuto ? 'a' : level) as string);
       button.classList.toggle('on', isActive);
-      button.setAttribute('aria-pressed', isActive);
+      button.setAttribute('aria-pressed', isActive as unknown as string);
     }
     let changedCount = 0;
     for (const row of rows) {
-      const isChanged = isUserChanged(row.key, level);
-      changedCount += isChanged;
+      const isChanged = (isUserChanged as (key: string, level: number) => boolean)(row.key, level);
+      changedCount += isChanged as unknown as number;
       row.r.classList.toggle('ch', isChanged);
       {
         const dependency = settingDependencies[row.key];
@@ -263,23 +297,23 @@ export function createGraphicsPanel(host) {
       if (row.isChoice) {
         [...row.control.children].forEach((button, i) => {
           button.classList.toggle('on', i == current);
-          button.setAttribute('aria-pressed', i == current);
+          button.setAttribute('aria-pressed', (i == current) as unknown as string);
         });
       } else {
         if (doc.activeElement != row.control || +row.control.value != current) {
-          row.control.value = current;
+          row.control.value = current as unknown as string;
         }
         paintSlider(row.control);
-        row.out.textContent = formatValue(row.definition, current);
+        row.out!.textContent = formatValue(row.definition, current);
       }
     }
     const changedText = changedCount
       ? `, ${changedCount} ${pluralRussian(changedCount, 'пункт изменён', 'пункта изменено', 'пунктов изменено')}`
       : '';
-    panel.st.firstChild.textContent =
+    panel.st.firstChild!.textContent =
       (cityGraphics ? 'Город · ' : '') +
       (isAuto ? 'Город сам подбирает. Сейчас ' + qualityLevelNames[level] : 'Набор: ' + qualityLevelNames[level]) + changedText;
-    panel.st.lastChild.style.display = changedCount ? '' : 'none';
+    (panel.st.lastChild as HTMLElement).style.display = changedCount ? '' : 'none';
   };
   const showStats = () => {
     const stats = host.stat();
@@ -289,7 +323,7 @@ export function createGraphicsPanel(host) {
       panel.f[2].textContent = stats.name;
     }
   };
-  const togglePanel = (wantOpen) => {
+  const togglePanel = (wantOpen?: boolean) => {
     wantOpen = wantOpen ?? !isOpen;
     if (wantOpen != isOpen) {
       if (!panel) {
@@ -303,10 +337,10 @@ export function createGraphicsPanel(host) {
       if (wantOpen) {
         doc.exitPointerLock?.();
       }
-      panel.classList.toggle('on', wantOpen);
+      panel!.classList.toggle('on', wantOpen);
       body.classList.toggle('gpon', wantOpen);
-      doc.querySelector('#bq').classList.toggle('on', wantOpen);
-      doc.querySelector('#top').classList.remove('m');
+      doc.querySelector('#bq')!.classList.toggle('on', wantOpen);
+      doc.querySelector('#top')!.classList.remove('m');
       host.watch(wantOpen);
       clearInterval(statsTimer);
       if (wantOpen) {
@@ -316,17 +350,17 @@ export function createGraphicsPanel(host) {
       }
     }
   };
-  const menus = [...doc.querySelectorAll('.mn')];
-  const openMenu = (menu?) => {
+  const menus = [...doc.querySelectorAll<HTMLElement>('.mn')];
+  const openMenu = (menu?: HTMLElement) => {
     if (menu) {
-      doc.querySelector('#toast').classList.remove('on');
+      doc.querySelector('#toast')!.classList.remove('on');
     }
     for (const other of menus) {
       const shouldOpen = other == menu && !other.classList.contains('op');
       other.classList.toggle('op', shouldOpen);
-      other.firstElementChild.setAttribute('aria-expanded', shouldOpen);
+      other.firstElementChild!.setAttribute('aria-expanded', shouldOpen as unknown as string);
       if (shouldOpen) {
-        const dropdown = other.lastElementChild;
+        const dropdown = other.lastElementChild as HTMLElement;
         dropdown.style.right = '';
         dropdown.style.left = '';
         if (dropdown.getBoundingClientRect().left < 8) {
@@ -338,21 +372,21 @@ export function createGraphicsPanel(host) {
   };
   const hasOpenMenu = () => menus.some((menu) => menu.classList.contains('op'));
   for (const menu of menus) {
-    menu.firstElementChild.onclick = (click) => {
+    (menu.firstElementChild as HTMLElement).onclick = (click) => {
       openMenu(menu);
       if (click.detail > 0) {
-        click.currentTarget.blur();
+        (click.currentTarget as HTMLElement).blur();
       }
     };
-    menu.lastElementChild.addEventListener('click', (click) => {
-      const button = click.target.closest('button');
+    (menu.lastElementChild as HTMLElement).addEventListener('click', (click) => {
+      const button = (click.target as Element).closest('button');
       if (button) {
         if (click.detail > 0) {
           button.blur();
         }
         setTimeout(() => {
           openMenu();
-          doc.querySelector('#top').classList.remove('m');
+          doc.querySelector('#top')!.classList.remove('m');
         }, 0);
       }
     });
@@ -360,7 +394,7 @@ export function createGraphicsPanel(host) {
   addEventListener(
     'pointerdown',
     (pointer) => {
-      if (hasOpenMenu() && !pointer.target.closest?.('.mn')) {
+      if (hasOpenMenu() && !(pointer.target as Element).closest?.('.mn')) {
         openMenu();
       }
     },
@@ -370,7 +404,7 @@ export function createGraphicsPanel(host) {
     open: togglePanel,
     sync: syncPanel,
     menu: openMenu,
-    own: (keyEvent) => !!keyEvent.target.closest?.('#gp,.mn') && /^(Arrow|Home|End|Page|Space|Enter|Tab)/.test(keyEvent.code),
+    own: (keyEvent: KeyboardEvent) => !!(keyEvent.target as Element).closest?.('#gp,.mn') && /^(Arrow|Home|End|Page|Space|Enter|Tab)/.test(keyEvent.code),
     handleEscape: () => {
       if (hasOpenMenu()) {
         openMenu();
@@ -385,20 +419,20 @@ export function createGraphicsPanel(host) {
     get on() {
       return isOpen;
     },
-    caps: (captions) => {
+    caps: (captions: [id: string, label: string, isActive: Flag][]) => {
       const isNarrow = innerWidth < 1500;
       for (const [id, label, isActive] of captions) {
         const button = doc.querySelector('#' + id + ' .mb');
         if (button) {
           const caption =
             (isNarrow &&
-              {
+              ({
                 'Зимний вечер': 'Зима',
                 'Зимний день': 'Мороз',
                 'Северное сияние': 'Сияние',
-              }[label]) ||
+              } as Record<string, string>)[label]) ||
             label;
-          const captionNode = button.firstElementChild;
+          const captionNode = button.firstElementChild!;
           if (captionNode.textContent != caption) {
             captionNode.textContent = caption;
           }

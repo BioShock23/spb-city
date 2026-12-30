@@ -1,8 +1,9 @@
-// @ts-nocheck
 import { playClip } from '../play-clip.ts';
+import type { AudioState, Voices } from './voices.ts';
+import type { LoadClip } from '../clips.ts';
 
 /** сирена и трамвайный звонок */
-export function createSignals(audio, { now, glide }) {
+export function createSignals(audio: AudioState, { now, glide }: Voices) {
   const createSirenChannel = () => {
     const sawWave = audio.context.createOscillator();
     const squareWave = audio.context.createOscillator();
@@ -40,10 +41,10 @@ export function createSignals(audio, { now, glide }) {
       wobbleFrequency: wobble.frequency,
     };
   };
-  let bell = null;
+  let bell: AudioBuffer | null = null;
   return {
-    useBell: (loadClip) => loadClip('city/tram-bell').then((clip) => (bell = clip)),
-    siren(distance: number, pan) {
+    useBell: (loadClip: LoadClip) => loadClip('city/tram-bell').then((clip) => (bell = clip)),
+    siren(distance: number, pan: number) {
       if (audio.context) {
         if (distance > 600 || !audio.isOn) {
           if (audio.channels.siren) {
@@ -54,15 +55,15 @@ export function createSignals(audio, { now, glide }) {
         if (!audio.channels.siren) {
           createSirenChannel();
         }
-        audio.channels.siren.g.cancelScheduledValues(now());
-        glide(audio.channels.siren.g, (0.1 / (1 + (distance * distance) / 3600)) * Math.max(0, 1 - distance / 420), 0.2);
-        audio.channels.siren.g.setTargetAtTime(0, now() + 1, 0.3);
-        audio.channels.siren.frequency.setTargetAtTime(500 + 2600 / (1 + distance / 60), now(), 0.2);
-        audio.channels.siren.pan.setTargetAtTime(pan, now(), 0.15);
-        audio.channels.siren.wobbleFrequency.setTargetAtTime(Math.floor(now() / 6) % 3 == 2 ? 3.2 : 0.42, now(), 0.05);
+        audio.channels.siren!.g.cancelScheduledValues(now());
+        glide(audio.channels.siren!.g, (0.1 / (1 + (distance * distance) / 3600)) * Math.max(0, 1 - distance / 420), 0.2);
+        audio.channels.siren!.g.setTargetAtTime(0, now() + 1, 0.3);
+        audio.channels.siren!.frequency.setTargetAtTime(500 + 2600 / (1 + distance / 60), now(), 0.2);
+        audio.channels.siren!.pan.setTargetAtTime(pan, now(), 0.15);
+        audio.channels.siren!.wobbleFrequency.setTargetAtTime(Math.floor(now() / 6) % 3 == 2 ? 3.2 : 0.42, now(), 0.05);
       }
     },
-    tramBell(tram, panAt) {
+    tramBell(tram: { x: number; y: number; distance: number }, panAt: (x: number, y: number) => number) {
       if (!audio.context || !audio.isOn) {
         return;
       }

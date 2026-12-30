@@ -14,7 +14,7 @@ export const devyatkinoStargazersScene = stargazerScene(
     note: 'Девяткино. Любуются на звёзды в любое время суток. Не падают: закон притяжения тут работает по желанию.',
   },
   (stage) => {
-    const gazers = [
+    const gazers = ([
       [
         -1.9,
         0,
@@ -51,7 +51,7 @@ export const devyatkinoStargazersScene = stargazerScene(
           rightHandPose: 1,
         },
       ],
-    ].map(([x, z, yaw, poseKey, look]) => [
+    ] as [number, number, number, string, PersonSpec][]).map(([x, z, yaw, poseKey, look]) => [
       stage.man({
         x,
         z,

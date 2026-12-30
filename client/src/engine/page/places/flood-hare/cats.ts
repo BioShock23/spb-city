@@ -15,6 +15,7 @@ import { addBroom, createCat } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
 
 export const catsScene: Scene = {
   id: 'cats',
@@ -105,12 +106,12 @@ export const catsScene: Scene = {
         belly: boostColor('#d0d6e0', 1.6),
       },
     );
-    const throwers = [
+    const throwers = ([
       ['#c0304a', 1, -2.3, 0.2],
       ['#1f5fb5', 0, -1, 0.7],
       ['#1d8a5a', 0, 1.1, 0.6],
       ['#e0a81e', 1, 2.3, 0.1],
-    ].map(([shirtColor, isWoman, spotX, spotZ], i) =>
+    ] as [string, number, number, number][]).map(([shirtColor, isWoman, spotX, spotZ], i) =>
       stage.man({
         x: spotX,
         z: spotZ,

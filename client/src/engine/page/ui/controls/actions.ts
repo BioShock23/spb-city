@@ -1,6 +1,5 @@
-// @ts-nocheck
 /** действия города, которые можно запретить целиком: какой клавишей и какими кнопками они вызываются */
-const KEYS = {
+const KEYS: Record<string, string> = {
   KeyZ: 'car',
   KeyG: 'walk',
   KeyF: 'fly',
@@ -21,7 +20,7 @@ const KEYS = {
   Enter: 'search',
 };
 
-const BUTTONS = {
+const BUTTONS: Record<string, string> = {
   '#mm [data-m=car]': 'car',
   '#mm [data-m=walk]': 'walk',
   '#mm [data-m=fly]': 'fly',
@@ -42,7 +41,7 @@ const BUTTONS = {
 export const actionOfKey = (keyCode: string, mode: string) => (keyCode == 'KeyL' && mode == 'car' ? undefined : KEYS[keyCode]);
 
 /** прячет кнопки запрещённых действий, что бы их ни пыталось показать */
-export function hideForbiddenButtons(isAllowed) {
+export function hideForbiddenButtons(isAllowed: (action: string) => boolean) {
   const forbidden = Object.keys(BUTTONS).filter((selector) => !isAllowed(BUTTONS[selector]));
   if (!forbidden.length) {
     return;
@@ -53,7 +52,7 @@ export function hideForbiddenButtons(isAllowed) {
 }
 
 /** убирает из подсказки клавиши запрещённых действий */
-export const keepAllowedHints = (hint: string, mode: string, isAllowed) =>
+export const keepAllowedHints = (hint: string, mode: string, isAllowed: (action: string, mode: string) => boolean) =>
   hint
     .split(/,\s+(?=[^,]*—)/)
     .filter((part: string) => {

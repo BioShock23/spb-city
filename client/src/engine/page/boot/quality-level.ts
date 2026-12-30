@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { reportStage } from './telemetry.ts';
 import { quality } from './quality.ts';
 import { applyLevelDefaults, deviceModeFlags, graphicsSettingDefs, gs, resetQualitySettings } from '../ui/graphics-settings.ts';
@@ -18,19 +17,51 @@ import { movingCars } from '../traffic/street-traffic.ts';
 import { placementState, player } from '../player/placement.ts';
 import { walkers } from '../people/walkers/kit.ts';
 import { renderFrameState } from '../render/render-frame.ts';
+import type { FrameGovernor } from './frame-governor.ts';
+import type { FrameStats } from './frame-stats.ts';
+import type { UpdateScheduler } from './frame-scheduler.ts';
+import type { GraphicsPanel } from '../ui/graphics-panel.ts';
 
-export const qualityLevelState = {
+interface QualityLevelState {
+  frameGovernor: FrameGovernor | undefined;
+  graphicsPanel: GraphicsPanel | undefined;
+  isHalfRateOn: boolean;
+  resolutionScale: number;
+  economyLevel: number;
+  isWatchingStats: boolean;
+}
+
+/** счётчики для строки состояния */
+export interface FrameCounters {
+  fps: number;
+  frameMs: number;
+  gpu: number;
+  w: number;
+  h: number;
+  triangles: number;
+  calls: number;
+  name: string;
+  frameCount: number;
+  elapsedMs: number;
+  cpu?: number;
+  /** сводка состояния кадра битами */
+  frameFlags?: number;
+  previousTriangles?: number;
+  previousCalls?: number;
+}
+
+export const qualityLevelState: QualityLevelState = {
   frameGovernor: undefined,
   graphicsPanel: undefined,
   isHalfRateOn: false,
   resolutionScale: 1,
-  economyLevel: undefined,
+  economyLevel: undefined!,
   isWatchingStats: false,
 };
 
-export let frameStats;
+export let frameStats: FrameStats | null;
 
-export let updateScheduler;
+export let updateScheduler: UpdateScheduler;
 
 export let isAutoQuality = false;
 
@@ -53,11 +84,11 @@ export function startQuality() {
   frameStats = self.__bt
     ? createFrameStats({
         send: (report) => reportStage('jank', report),
-        gl: renderer.getContext(),
+        gl: renderer.getContext() as WebGL2RenderingContext,
         busy: () => compilingCount > 0 || performance.now() < compileQuietUntil - 1300,
       })
     : null;
-  isMobile && (graphicsSettingDefs.find((settingDef) => settingDef[0] == 'res')[3][0] = 1.75);
+  isMobile && (graphicsSettingDefs.find((settingDef) => settingDef[0] == 'res')![3][0] = 1.75);
   qualityLevel = (() => {
     const savedLevel =
       urlParams.get('q') ??
@@ -72,8 +103,8 @@ export function startQuality() {
       isAutoQuality = true;
       return 0;
     }
-    if (/^[0-3]$/.test(savedLevel)) {
-      return +savedLevel;
+    if (/^[0-3]$/.test(savedLevel!)) {
+      return +savedLevel!;
     }
     isAutoQuality = true;
     return 0;
@@ -100,13 +131,13 @@ export function applyQuality(level: number, scale = initialResolutionScale(isMob
   qualityLevelState.resolutionScale = scale;
   qualityLevelState.economyLevel = isWeakAndLow() ? 2 : 0;
   qualityLevelState.frameGovernor?.reset();
-  shadowMaps.forEach((shadowMap, cascadeIndex: string) => {
+  shadowMaps.forEach((shadowMap, cascadeIndex: number) => {
     const size = shadowMapSize(cascadeIndex);
     if (size != shadowMap.mapSize) {
-      shadowMap.r.depthTexture.dispose();
+      shadowMap.r.depthTexture!.dispose();
       shadowMap.r.dispose();
       shadowMap.r = createShadowMap((shadowMap.mapSize = size), cascadeIndex).r;
-      sharedUniforms['uS' + cascadeIndex].value = shadowMap.r.depthTexture;
+      sharedUniforms[('uS' + cascadeIndex) as 'uS0'].value = shadowMap.r.depthTexture;
     }
   });
   updateShadowTexel();
@@ -128,8 +159,8 @@ export function chooseQuality(choice: string) {
     }
   } catch {}
   if (!isAuto) {
-    resetQualitySettings(choice);
-    applyQuality(choice);
+    resetQualitySettings(choice as unknown as number);
+    applyQuality(choice as unknown as number);
   }
   qualityLevelState.frameGovernor?.set(isAuto);
 }
@@ -142,11 +173,11 @@ export let isIntegratedGpu: boolean;
 
 export const isLightDesktop = () => !isMobile && qualityLevel < 2 && (isIntegratedGpu || qualityLevelState.economyLevel > 0);
 
-let isLitePreset;
+let isLitePreset: () => boolean;
 
-let isMidPreset;
+let isMidPreset: () => boolean;
 
-export let frameCounters;
+export let frameCounters: FrameCounters;
 
 export function detectGpu() {
   gpuString = (() => {
@@ -180,15 +211,18 @@ export function detectGpu() {
 }
 
 /** применяет изменённую настройку графики */
-export function applySettingChange(settingKey) {
+/** помнит прошлую густоту толпы, чтобы проредить её во столько же раз */
+type SettingChange = typeof applySettingChange & { lastCrowd?: number };
+
+export function applySettingChange(settingKey?: string) {
   if ((settingKey == 'film' || !settingKey) && (applyFilmLook(gs.film), settingKey)) {
     return;
   }
   if (settingKey == 'crowd' || !settingKey) {
     const carCount = movingCars.length;
     const walkerCount = walkers.length;
-    const crowdRatio = gs.crowd / (applySettingChange.lastCrowd ?? 1);
-    applySettingChange.lastCrowd = gs.crowd;
+    const crowdRatio = gs.crowd / ((applySettingChange as SettingChange).lastCrowd ?? 1);
+    (applySettingChange as SettingChange).lastCrowd = gs.crowd;
     if (crowdRatio < 1) {
       movingCars.length = (carCount * crowdRatio) | 0;
       walkers.length = (walkerCount * crowdRatio) | 0;

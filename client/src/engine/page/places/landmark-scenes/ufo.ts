@@ -446,7 +446,7 @@ export const ufoScene: Scene = {
                   y: Math.max(0, shoeDropHeight - 4.9 * fallT * fallT),
                   a: i ? -24 : 15,
                   pitch: fallT < 1.2 ? fallT * 220 : 0,
-                  roll: (i && fallT > 1.2, 0),
+                  roll: ((i && fallT > 1.2) as number | boolean, 0),
                 },
           );
         });

@@ -14,6 +14,8 @@ export interface PersonAct {
 
 /** всё, что нужно толпе, чтобы нарисовать человека: место, походка, внешность, взгляд */
 export interface CrowdPerson {
+  /** след прошлого положения, пишет render/post-pipeline/motion.ts */
+  motionTrack?: number[];
   x: number;
   y: number;
   z?: number;

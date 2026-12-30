@@ -163,10 +163,10 @@ export const tvgraveScene: Scene = {
         ['завтра: тоже', 32, '#cfe3ff'],
       ]),
     );
-    [
+    ([
       [-1.5, -0.25, 18, 'ОТ ПУЛЬТА'],
       [1.5, -0.25, -18, 'ОТ ДИВАНА'],
-    ].forEach(([wreathX, wreathZ, heading, ribbonText]) => {
+    ] as [number, number, number, string][]).forEach(([wreathX, wreathZ, heading, ribbonText]) => {
       stage.mesh(
         {
           x: wreathX,
@@ -204,7 +204,7 @@ export const tvgraveScene: Scene = {
         }),
       );
     });
-    const mourners = [
+    const mourners = ([
       [
         -2.5,
         1.2,
@@ -241,7 +241,7 @@ export const tvgraveScene: Scene = {
           hair: '#8a8a86',
         },
       ],
-    ].map(([standX, standZ, heading, look]) => ({
+    ] as [number, number, number, PersonSpec][]).map(([standX, standZ, heading, look]) => ({
       man: stage.man({
         ...look,
         x: standX,

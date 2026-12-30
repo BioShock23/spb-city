@@ -214,10 +214,10 @@ export const pyshkaScene: Scene = {
         }
       },
     );
-    const gunners = [
+    const gunners = ([
       [4.6, -6, '#c4121a'],
       [-5.4, -5, '#17233f'],
-    ].map(([offsetX, offsetZ, coatColor], gunnerIndex) => {
+    ] as [number, number, string][]).map(([offsetX, offsetZ, coatColor], gunnerIndex) => {
       const yawRadians = cannonYaw * DEGREE;
       const gunnerX = cannonX + offsetX * Math.cos(yawRadians) - offsetZ * Math.sin(yawRadians) * 1;
       const gunnerZ = cannonZ + offsetX * Math.sin(yawRadians) + offsetZ * Math.cos(yawRadians);

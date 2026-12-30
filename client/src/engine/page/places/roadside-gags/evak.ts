@@ -6,6 +6,7 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 export const evakScene: Scene = {
   id: 'evak',
@@ -342,7 +343,7 @@ export const evakScene: Scene = {
           [-0.6, 3.1],
           [-2.9, 1.9],
         ];
-        const unusedZero = (clock < 12, 0);
+        const unusedZero = ((clock < 12) as boolean, 0);
         let ownerX = 4.2;
         let ownerZ = 2.6;
         let ownerHeading = -110;

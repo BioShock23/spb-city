@@ -1,8 +1,25 @@
-// @ts-nocheck
 import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Points } from 'three';
+import type { CreateMaterial } from './materials.ts';
+import type { Scene } from 'three';
 
 /** брызги, искры, снег: общие точечные частицы */
-export function createParticles({ scene, createMaterial: makeShader, ground, getWaterLevel, floorY: getFloorY }) {
+interface ParticleParts {
+  scene: Scene;
+  createMaterial: CreateMaterial;
+  ground?: unknown;
+  getWaterLevel?: () => number;
+  /** ниже этой высоты частицы гаснут */
+  floorY: () => number;
+}
+
+export type Particles = ReturnType<typeof createParticles>;
+
+/** круги на воде подключает тот, кто завёл частицы */
+interface WaterRings {
+  ring?: (x: number, y: number, strength: number) => void;
+}
+
+export function createParticles({ scene, createMaterial: makeShader, ground, getWaterLevel, floorY: getFloorY }: ParticleParts) {
   const positionSizes = new Float32Array(1680);
   const colors = new Float32Array(420 * 4);
   const velocities = new Float32Array(420 * 3);
@@ -86,8 +103,8 @@ export function createParticles({ scene, createMaterial: makeShader, ground, get
       );
       particles.emit((6 + strength * 16) | 0, x, y, z, 0, 1.3 + 1.8 * power, 0, 1.8 + 2.6 * power, 0.045, 0.7, 9.8, 0.82, 0.87, 0.9, 0.8);
       particles.emit((3 + strength * 6) | 0, x, y + 0.1, z, 0, 0.7, 0, 0.7 + power, 0.3 + 0.3 * power, 0.7, 1.5, 0.8, 0.85, 0.88, 0.22);
-      if (particles.ring) {
-        particles.ring(x, -z, strength);
+      if ((particles as unknown as WaterRings).ring) {
+        (particles as unknown as WaterRings).ring!(x, -z, strength);
       }
     },
     step(dt: number, viewHeight: number, fov: number) {
@@ -136,5 +153,5 @@ export function createParticles({ scene, createMaterial: makeShader, ground, get
       }
     },
   };
-  return particles;
+  return particles as typeof particles & WaterRings;
 }

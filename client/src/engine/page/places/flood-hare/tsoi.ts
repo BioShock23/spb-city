@@ -20,6 +20,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 export const tsoiScene: Scene = {
   id: 'tsoi',
@@ -291,11 +292,11 @@ export const tsoiScene: Scene = {
         }
       },
     );
-    const fans = [
+    const fans = ([
       ['#e6e0d2', 0, 'none', 1],
       ['#c0304a', 1, 'none', 1],
       ['#2f6fc0', 0, 'beanie', 0],
-    ].map(([shirtColor, isWoman, hatKind, hasLongHair], i) =>
+    ] as [string, number, string, number][]).map(([shirtColor, isWoman, hatKind, hasLongHair], i) =>
       stage.man({
         x: 1.95 + i * 1.05,
         z: 0.35 + i * 0.1,

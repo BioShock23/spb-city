@@ -71,7 +71,7 @@ export const rubinScene: Scene = {
         [1.15, '#b3202a'],
         [3.3, '#d9a531'],
         [3.55, '#e8e0c8'],
-      ]) {
+      ] as [number, string][]) {
         tablesMesh.cylinder(
           x,
           1.1,

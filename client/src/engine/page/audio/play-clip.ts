@@ -1,6 +1,5 @@
-// @ts-nocheck
 /** играет запись один раз; air: верхняя частота, которая долетает, delay: через сколько секунд, возвращает источник */
-export const playClip = (context, clip, output, { level = 1, rate = 1, pan = 0, air = 0, delay = 0 } = {}) => {
+export const playClip = (context: AudioContext, clip: AudioBuffer, output: AudioNode, { level = 1, rate = 1, pan = 0, air = 0, delay = 0 } = {}) => {
   const source = context.createBufferSource();
   const gain = context.createGain();
   const panner = context.createStereoPanner();
@@ -24,7 +23,9 @@ export const playClip = (context, clip, output, { level = 1, rate = 1, pan = 0, 
 };
 
 /** запускает замкнутую в кольцо запись, сначала неслышно; края у файла повторены, поэтому стыка нет */
-export const loopClip = (context, clip, output) => {
+export type LoopedClip = ReturnType<typeof loopClip>;
+
+export const loopClip = (context: AudioContext, clip: AudioBuffer, output: AudioNode) => {
   const source = context.createBufferSource();
   const gain = context.createGain();
   source.buffer = clip;

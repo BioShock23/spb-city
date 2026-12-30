@@ -15,6 +15,7 @@ import {
 import { createHorse } from '../scene-props.ts';
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 export const karkonScene: Scene = {
   id: 'karkon',

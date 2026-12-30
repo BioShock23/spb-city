@@ -86,7 +86,7 @@ for (const [layout, stationNames] of Object.entries({
   }
 }
 
-export const listMetroStations = (city) => {
+export const listMetroStations = (city: City) => {
   const stations = new Map();
   for (const [kind, x, y, nameIndex] of city.streetNodes) {
     if (kind != 4 || !nameIndex) {

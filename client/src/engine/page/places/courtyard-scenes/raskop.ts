@@ -133,7 +133,7 @@ export const raskopScene: Scene = {
       [-3.5, 0.9, 14, 'XVIII ВЕК'],
       [-1.75, -1.75, 4, 'XX ВЕК'],
       [3.6, 1.1, -14, '2019 ГОД'],
-    ]) {
+    ] as [number, number, number, string][]) {
       stage.mesh(
         {
           x: signX,
@@ -531,7 +531,7 @@ export const raskopScene: Scene = {
             : HIDDEN_PLACE,
         );
         drawRopes.forEach((drawRope, i) => (boardRaise > 0.01 && isPulling ? drawRope(ropeEnds[i][0], ropeEnds[i][1]) : drawRope()));
-        professor.at(-2.9 + (clock > 5 && clock < 8.6, 0), -0.6, 60).pose(
+        professor.at(-2.9 + ((clock > 5 && clock < 8.6) as boolean, 0), -0.6, 60).pose(
           clock > 5 && clock < 8.4
             ? composePose('relax', handPoses.showHand)
             : clock > 12.4 && clock < 15.4

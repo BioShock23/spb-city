@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { cityGraphics } from '../../driving/graphics.ts';
 import {
   DepthTexture,
@@ -11,28 +10,46 @@ import {
   WebGLRenderTarget,
 } from 'three';
 import { deviceModeFlags, gs } from '../../ui/graphics-settings.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { PostUniforms } from './uniforms.ts';
+import type { RenderTargetOptions, TextureDataType } from 'three';
+import type { SharedUniforms } from '../shared-uniforms.ts';
+
+type OptionalTarget = WebGLRenderTarget | null;
 
 const createEmptyTargets = () => ({
-  scene: null,
-  reflection: null,
-  ao: null,
-  aoBlur: null,
-  shaft: null,
-  shaftBlur: null,
-  screenReflection: null,
-  giTrace: null,
-  gi: null,
-  giBlur: null,
-  mix: null,
-  taaHistory: null,
-  taaOutput: null,
-  effects: null,
-  star: null,
-  bloom: [],
+  scene: null as OptionalTarget,
+  reflection: null as OptionalTarget,
+  ao: null as OptionalTarget,
+  aoBlur: null as OptionalTarget,
+  shaft: null as OptionalTarget,
+  shaftBlur: null as OptionalTarget,
+  screenReflection: null as OptionalTarget,
+  giTrace: null as OptionalTarget,
+  gi: null as OptionalTarget,
+  giBlur: null as OptionalTarget,
+  mix: null as OptionalTarget,
+  taaHistory: null as OptionalTarget,
+  taaOutput: null as OptionalTarget,
+  effects: null as OptionalTarget,
+  star: null as OptionalTarget,
+  bloom: [] as WebGLRenderTarget[],
 });
 
 /** размеры кадра и буферы, в которые рисуют проходы */
-export function createTargets({ hdrType, maxSamples, uniforms, sharedUniforms }) {
+export type PostTargets = ReturnType<typeof createTargets>;
+
+/** размеры кадра и состояние накопления */
+export type PostFrame = PostTargets['frame'];
+
+interface PostTargetsParts {
+  hdrType: TextureDataType;
+  maxSamples: number;
+  uniforms: PostUniforms;
+  sharedUniforms: SharedUniforms;
+}
+
+export function createTargets({ hdrType, maxSamples, uniforms, sharedUniforms }: PostTargetsParts) {
   const frame = {
     isHalfFloat: hdrType == HalfFloatType,
     outputWidth: 2,
@@ -47,7 +64,7 @@ export function createTargets({ hdrType, maxSamples, uniforms, sharedUniforms })
     lowMode: 0,
   };
   const targets = createEmptyTargets();
-  const createTarget = (width: number, height: number, options = {}) =>
+  const createTarget = (width: number, height: number, options: RenderTargetOptions = {}) =>
     new WebGLRenderTarget(Math.max(2, width | 0), Math.max(2, height | 0), {
       type: hdrType,
       minFilter: LinearFilter,
@@ -55,13 +72,13 @@ export function createTargets({ hdrType, maxSamples, uniforms, sharedUniforms })
       depthBuffer: false,
       ...options,
     });
-  const hdrFormat = frame.isHalfFloat
+  const hdrFormat: RenderTargetOptions = frame.isHalfFloat
     ? {
         format: RGBFormat,
         type: UnsignedInt101111Type,
       }
     : {};
-  const aoFormat = frame.isHalfFloat
+  const aoFormat: RenderTargetOptions = frame.isHalfFloat
     ? {
         format: RGFormat,
       }
@@ -88,7 +105,7 @@ export function createTargets({ hdrType, maxSamples, uniforms, sharedUniforms })
     frame.lowMode || (gs.aa != 1 && (frame.useTaa || !gs.aa))
       ? 0
       : Math.min(maxSamples, [2, deviceModeFlags.mid() ? 4 : 2, 4][frame.qualityTier]);
-  const createSceneTarget = (width, height, samples: number) => {
+  const createSceneTarget = (width: number, height: number, samples: number) => {
     const target = createTarget(width, height, {
       depthBuffer: true,
       samples,
@@ -97,7 +114,7 @@ export function createTargets({ hdrType, maxSamples, uniforms, sharedUniforms })
     target.depthTexture = new DepthTexture(width, height, UnsignedIntType);
     return target;
   };
-  const resize = (width: number, height: number, tier: number, low: number, upscale: number, isMinimal) => {
+  const resize = (width: number, height: number, tier: number, low: number, upscale: number, isMinimal?: Flag) => {
     for (const target of allTargets()) {
       if (target) {
         target.dispose();

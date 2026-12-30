@@ -139,7 +139,7 @@ export function createRoadGraph({ traffic, nodeIndex }) {
         : null) || 0);
 
   /** ведёт ли направление в тупик, где придётся разворачиваться */
-  const isDeadEndArc = (arc, depth = 7) => {
+  const isDeadEndArc = (arc: RoadArc, depth = 7) => {
     if (arc.isDeadEnd !== undefined) {
       return arc.isDeadEnd;
     }
@@ -147,7 +147,7 @@ export function createRoadGraph({ traffic, nodeIndex }) {
       return false;
     }
     const heading = headingAtEnd(arc.edge, arc.direction);
-    const isDeadEnd = outArcs(arc.to).every((following) => {
+    const isDeadEnd = outArcs(arc.to).every((following: RoadArc) => {
       if (following.edge === arc.edge || (cityEnabled && !roadNet.turn(arc, following))) {
         return 1;
       }

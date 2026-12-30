@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { HIDDEN_PLACE, addSphereShape, addTubePath, createThoughtSign, linearColor, rampUpDown } from '../scene-kit.ts';
 import {
   addGroundSlab,

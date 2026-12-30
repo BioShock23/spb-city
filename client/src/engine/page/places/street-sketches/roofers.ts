@@ -60,12 +60,12 @@ export const roofersScene: Scene = {
         flagMesh.box(0.22, 0.68, 0, 0.42, 0.3, 0.02, linearColor('#ff2d8a'));
       },
     );
-    const tourists = [
+    const tourists = ([
       ['#e0a81e', 1],
       ['#1f7fd5', 0],
       ['#c8302a', 1],
       ['#1d8a5a', 0],
-    ].map(([color, female], i) => {
+    ] as [string, number][]).map(([color, female], i) => {
       const tourist = stage.man({
         x: 0,
         z: 0,

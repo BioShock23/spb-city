@@ -15,6 +15,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 const armsUpPose = {
   leftArm: [165, 18, 0],
@@ -100,13 +101,13 @@ export const gdeermScene: Scene = {
       0.88,
       mapTexture,
     );
-    const passersby = [
+    const passersby = ([
       ['#3a5a8a', 1, -3.2, 0.5, 'none'],
       ['#8a3a5a', 0, 3, 0.7, 'cap'],
       ['#3f7f4a', 1, -2.1, -1.5, 'beanie'],
       ['#4a4f58', 0, 2.3, -1.4, 'none'],
       ['#c8a030', 0, -0.7, -2.4, 'cap'],
-    ].map(([topColor, isFemale, x, z, hat], i) => {
+    ] as [string, number, number, number, string][]).map(([topColor, isFemale, x, z, hat], i) => {
       const passerby = stage.man({
         x,
         z,

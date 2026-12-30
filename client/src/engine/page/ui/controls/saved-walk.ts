@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from '../../../shared/city/grid.ts';
 import { timeOfDayPresets } from '../../render/time-of-day.ts';
@@ -9,11 +8,23 @@ import { enterCity, enterCityState, isContextLost, saveResumeState } from '../..
 import { jumpWhenReady, placePlayer, placementState, player, setPlayerMode } from '../../player/placement.ts';
 import { streetNameAt } from '../../city/ground-height.ts';
 import { isMapOpen } from '../city-map.ts';
+import type { TimeOfDay } from '../../render/time-of-day.ts';
+
+/** место прошлой прогулки в localStorage */
+export interface SavedPlace {
+  x: number;
+  y: number;
+  /** куда смотрел, градусы */
+  a: number;
+  t: TimeOfDay;
+  /** улица */
+  n: string;
+}
 
 const isFiniteNumber = (candidate: number) => typeof candidate == 'number' && isFinite(candidate);
 
 /** можно ли вернуть игрока на место: оно внутри города и не у точки начала */
-export const canReturnTo = (lastWalk) =>
+export const canReturnTo = (lastWalk: SavedPlace | null) =>
   lastWalk &&
   isFiniteNumber(lastWalk.x) &&
   isFiniteNumber(lastWalk.y) &&
@@ -25,9 +36,9 @@ export const canReturnTo = (lastWalk) =>
 
 /** кнопка возврата на прошлое место и запись места раз в четыре секунды */
 export function setupSavedWalk() {
-  let lastWalk = null;
+  let lastWalk: SavedPlace = null!;
   try {
-    lastWalk = JSON.parse(localStorage.getItem('spbp'));
+    lastWalk = JSON.parse(localStorage.getItem('spbp')!);
   } catch {}
   if (canReturnTo(lastWalk)) {
     if (!isFiniteNumber(lastWalk.a)) {

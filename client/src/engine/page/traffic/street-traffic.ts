@@ -22,16 +22,20 @@ import { showToast } from '../ui/hud.ts';
 import { riddenTram } from '../player/tram-mode.ts';
 import { isMapOpen, toggleCityMap } from '../ui/city-map.ts';
 import { clamp } from '../../shared/math/scalar.ts';
+import type { Road } from '../../shared/city/decode/roads-and-water.ts';
+import type { TrafficSignals } from '../../shared/traffic/signals.ts';
+import type { StandingCar, StreetCar } from './cars/car-record.ts';
+import type { StreetTrams } from './trams.ts';
 
 export const streetTrafficState = {
-  roadsByNode: undefined,
-  vehicleMeshes: undefined,
-  trafficSignals: undefined,
-  carTraffic: undefined,
-  motorcade: undefined,
-  vehicleRenderer: undefined,
-  trams: [],
-  ships: undefined,
+  roadsByNode: undefined as unknown as Map<number, [road: Road, pointIndex: number][]>,
+  vehicleMeshes: undefined! as ReturnType<typeof createVehicleRenderer>['meshes'],
+  trafficSignals: undefined as unknown as TrafficSignals,
+  carTraffic: undefined! as ReturnType<typeof createCarTraffic>,
+  motorcade: undefined! as ReturnType<typeof createMotorcade>,
+  vehicleRenderer: undefined! as ReturnType<typeof createVehicleRenderer>,
+  trams: [] as unknown as StreetTrams,
+  ships: undefined! as ReturnType<typeof createShipTraffic>,
 };
 
 export const randomCarModel = (random: number) => {
@@ -65,9 +69,9 @@ export const randomCarModel = (random: number) => {
                             : 13;
 };
 
-export const movingCars = [];
+export const movingCars: StreetCar[] = [];
 
-export const standingCars = [];
+export const standingCars: StandingCar[] = [];
 
 let tramRailsByCell;
 
@@ -156,7 +160,7 @@ let lastRoadsNear;
 
 let drivableRoads;
 
-let roadsWithYards;
+let roadsWithYards: Road[];
 
 /** обновляет дороги вокруг игрока и их границы */
 export const updateRoadsNear = () => {
@@ -298,7 +302,7 @@ export function startMotorcade() {
   });
 }
 
-export const isRoadShut = (road) =>
+export const isRoadShut = (road: Road) =>
   !!road.nameIndex && groundHeightState.bridgeRaise > 0.02 && tileStreamingState.city.names[road.nameIndex - 1] == 'Дворцовый мост';
 
 /** рисует машины, стоянки, трамваи, суда и машину игрока */
@@ -370,7 +374,7 @@ const emptyList = [];
 
 const noParkedCars = () => emptyList;
 
-const carsWithPlayer = [];
+const carsWithPlayer: StreetCar[] = [];
 
 let playerCarDrawing;
 

@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { playClip } from '../play-clip.ts';
+import type { AudioState, Voices } from './voices.ts';
 
 /** чем звучит удар: набор записей и громкость при силе 1; остального в записях нет, его играет синтез */
-const RECORDED = {
+const RECORDED: Record<string, { set: string; level: number; rate?: number }> = {
   metal: { set: 'hit-metal', level: 0.5 },
   glass: { set: 'hit-glass', level: 0.6 },
   melon: { set: 'hit-body', level: 0.8 },
@@ -12,7 +12,7 @@ const RECORDED = {
 };
 
 /** удары предметов, крики, мурлыканье и свист пуль */
-export function createImpacts(audio, { playTone, playNoise }) {
+export function createImpacts(audio: AudioState, { playTone, playNoise }: Voices) {
   return {
     hit(kind: string, strength: number, pan = 0) {
       if (!audio.context || !audio.isOn || strength < 0.02) {
@@ -59,7 +59,7 @@ export function createImpacts(audio, { playTone, playNoise }) {
       if (clip) playClip(audio.context, clip, audio.world, { level: 0.35 });
     },
     /** пуля прошла рядом; closeness: 1 у самого уха */
-    whizz(closeness: number, pan) {
+    whizz(closeness: number, pan: number) {
       const clip = audio.isOn && audio.pick?.('whizz');
       if (clip) playClip(audio.context, clip, audio.world, { level: 0.25 + 0.5 * closeness, rate: 0.95 + Math.random() * 0.3, pan });
     },

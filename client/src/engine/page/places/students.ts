@@ -7,6 +7,7 @@ import { prepareScenes } from './scene-props.ts';
 import { DUMSKAYA_YAW, dodgePlayerZ, dumskayaPoint, dumskayaScenes, isPlayerWithin, pingPong, randomLook, skinTones } from './dumskaya.ts';
 import { createBalloon } from './balloon-seller.ts';
 import { lerp, wrapDegrees } from '../../shared/math/scalar.ts';
+import type { PosedPerson } from '../people/figure.ts';
 
 dumskayaScenes.push({
   id: 'finek',
@@ -154,7 +155,7 @@ dumskayaScenes.push({
           const groupOffset = [0, 14, 70, 120][student.g];
           const [travel, direction] = pingPong(1.32 * walkTime + groupOffset + (student.index % 2) * 0.12, -76, 82);
           const x = -travel;
-          const laneOffset = (student.index % 2 ? 0.62 : 0) + (direction > 0, -0.02);
+          const laneOffset = (student.index % 2 ? 0.62 : 0) + ((direction > 0) as boolean, -0.02);
           student.heading += wrapDegrees(-direction * 90 - student.heading) * Math.min(1, dt * 3);
           const moved = student.x === null ? 0 : Math.abs(x - student.x);
           student.x = x;
@@ -332,7 +333,7 @@ dumskayaScenes.push({
           4,
         ),
     );
-    const speeches = [
+    const speeches = ([
       [
         `\u0418\u043D\u0444\u043B\u044F\u0446\u0438\u044F \u2014 \u044D\u0442\u043E
 \u043A\u043E\u0433\u0434\u0430 \u0448\u0430\u0440\u0438\u043A
@@ -362,7 +363,7 @@ dumskayaScenes.push({
 \u043D\u0430 \u0414\u0443\u043C\u0441\u043A\u043E\u0439`,
         2.5,
       ],
-    ].map((phrase) => createThoughtSign(scene, ...phrase));
+    ] as [string, number][]).map((phrase) => createThoughtSign(scene, ...phrase));
     const bookGrip = gripLibrary.mirrorGrip({
       handPoint: [-0.02, 1.2, 0.27],
       fingerDirection: [0.8, 0.25, 0.5],

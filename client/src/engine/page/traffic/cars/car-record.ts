@@ -3,6 +3,55 @@ import { placeCar } from './car-position.ts';
 
 const { random } = Math;
 
+/** машина в потоке, каким её видят остальные: где стоит, куда смотрит, как едет */
+export interface StreetCar {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+  speed: number;
+  halfLength: number;
+  halfWidth: number;
+  /** модель, у машин подвоза и автобусов свои номера */
+  kind: number;
+  colorSeed: number;
+  bus: number;
+  big?: number;
+  long?: number;
+  wide?: number;
+  /** место в кортеже */
+  convoyPlace?: number;
+  /** тело для столкновений и отброса */
+  collisionBody?: unknown;
+  /** прошлое место для смаза движения */
+  motionTrack?: number[];
+}
+
+/** машина, которая стоит: на стоянке, в бою, после аварии, у другого игрока */
+export interface StandingCar {
+  x: number;
+  y: number;
+  /** высота осей над землёй вычтена: дорога на 0.15 выше */
+  z: number;
+  yaw: number;
+  kind: number;
+  colorSeed: number;
+  lit: number;
+  /** 0: не рисуется и не мешает */
+  on: number;
+  /** общая машина боя: авария её не уносит */
+  anchored?: boolean;
+  number?: number;
+  isBodyHidden?: boolean;
+  speed?: number;
+  big?: number;
+  long?: number;
+  wide?: number;
+  /** тело после удара */
+  body?: unknown;
+}
+
 /** обычная скорость по классу дороги, метры в секунду */
 export const carSpeedByClass = [16, 13, 10.5, 7.5, 9];
 

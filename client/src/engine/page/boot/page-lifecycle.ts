@@ -1,10 +1,9 @@
-// @ts-nocheck
 const pageDocument = document;
 
 export const waitUntilVisible = (shouldWait: boolean) =>
   !shouldWait || !pageDocument.hidden
     ? Promise.resolve()
-    : new Promise((resolve) => {
+    : new Promise<void>((resolve) => {
         const onShown = () => {
           if (!pageDocument.hidden) {
             pageDocument.removeEventListener('visibilitychange', onShown);
@@ -16,8 +15,8 @@ export const waitUntilVisible = (shouldWait: boolean) =>
         addEventListener('pageshow', onShown);
       });
 
-export function suspendWhenHidden(suspend, resume, delayMs = 2500) {
-  let timer = 0;
+export function suspendWhenHidden(suspend: () => unknown, resume: () => void, delayMs = 2500) {
+  let timer: ReturnType<typeof setTimeout> | 0 = 0;
   let isSuspended = false;
   const onVisibilityChange = () => {
     clearTimeout(timer);
@@ -37,7 +36,7 @@ export function suspendWhenHidden(suspend, resume, delayMs = 2500) {
   onVisibilityChange();
 }
 
-export function afterVisibleTime(requiredMs: number, callback) {
+export function afterVisibleTime(requiredMs: number, callback: () => void) {
   let visibleMs = 0;
   let previousTime = performance.now();
   const interval = setInterval(() => {

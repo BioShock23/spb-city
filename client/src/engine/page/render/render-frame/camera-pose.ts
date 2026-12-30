@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { hooks } from '../../../../game.ts';
 import { Vector3 } from 'three';
 import { gs } from '../../ui/graphics-settings.ts';
@@ -25,7 +24,7 @@ export const targetFov = () => {
         : placementState.playerMode == 'car'
           ? 58 + Math.min(14, Math.abs(carState.speed) * 0.36)
           : placementState.playerMode == 'glide'
-            ? 54 + Math.abs(currentGlider().speed) * 0.4 + Math.max(0, currentGlider().sink - 12) * 0.25
+            ? 54 + Math.abs(currentGlider()!.speed) * 0.4 + Math.max(0, currentGlider()!.sink - 12) * 0.25
             : placementState.playerMode == 'fly'
               ? 52
               : placementState.playerMode == 'roof' || placementState.playerMode == 'top'
@@ -50,23 +49,25 @@ export const stepFov = (dt: number) => {
   camera.fov = currentFov;
 };
 
-const pose = { position: null, yaw: 0, pitch: 0, roll: 0, height: 0 };
+export type CameraPose = typeof pose;
+
+const pose = { position: null! as Vector3, yaw: 0, pitch: 0, roll: 0, height: 0 };
 
 /** наклон и тряска головы пешком и на катере */
 const swayHead = (dt: number) => {
   if ((placementState.playerMode == 'walk' || placementState.playerMode == 'boat') && !placementState.pendingJump) {
     pose.roll = player.roll || 0;
     pose.pitch += player.pitchOffset || 0;
-    if (player.shake > 0.004) {
-      player.shake *= Math.exp(-dt * 6);
-      pose.pitch += Math.sin(renderFrameState.framesSinceReset * 2.1) * player.shake * 0.05;
-      pose.roll += Math.sin(renderFrameState.framesSinceReset * 1.7) * player.shake * 0.06;
+    if (player.shake! > 0.004) {
+      player.shake! *= Math.exp(-dt * 6);
+      pose.pitch += Math.sin(renderFrameState.framesSinceReset * 2.1) * player.shake! * 0.05;
+      pose.roll += Math.sin(renderFrameState.framesSinceReset * 1.7) * player.shake! * 0.06;
     }
   }
 };
 
 /** ставит камеру по игроку и его транспорту, возвращает положение и углы */
-export function aimCamera(dt: number, cameraHeight) {
+export function aimCamera(dt: number, cameraHeight: number) {
   const cameraPosition = (pose.position = new Vector3(player.x, cameraHeight, -player.y));
   pose.height = cameraHeight;
   pose.yaw = -player.yaw;

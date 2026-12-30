@@ -1,8 +1,9 @@
-// @ts-nocheck
 import { DataTexture } from 'three';
 import { gs } from '../../ui/graphics-settings.ts';
 import { makeAtmosphereCompositeFragment, motionBlurFragment } from '../../shaders/post-effects.ts';
 import { makeUniform } from '../shared-uniforms.ts';
+import type { PostParts } from '../post-pipeline.ts';
+import type { Texture } from 'three';
 
 /** сборка кадра: свет поверх сцены, сглаживание по истории, глубина резкости и смаз */
 export function createComposePass({
@@ -16,7 +17,7 @@ export function createComposePass({
   keepCompiled,
   drawFresh,
   createTarget,
-}) {
+}: PostParts) {
   const whiteTexture = new DataTexture(new Uint8Array(4).fill(255), 1, 1);
   whiteTexture.needsUpdate = true;
   const describeLight = () => {
@@ -61,7 +62,7 @@ uniform vec2 uAoP;
       (effects.useGi ? 'g' : '') +
       (effects.useScreenReflections ? 'r' : '');
   };
-  const applyMotionBlur = (colorTexture, motionBlur: number) => {
+  const applyMotionBlur = (colorTexture: Texture, motionBlur: number) => {
     const effectMaterial = getMaterial(
       'fx',
       () => motionBlurFragment,
@@ -81,7 +82,7 @@ uniform vec2 uAoP;
   };
   return () => {
     describeLight();
-    let colorTexture = targets.scene.texture;
+    let colorTexture = targets.scene!.texture;
     const motionBlur = gs.mblur * 0.5 * (frame.historyResetFrames ? 0 : 1);
     const useEffects = motionBlur > 0.01;
     effects.composeInFinal = !frame.useTaa && !useEffects;
@@ -97,7 +98,7 @@ uniform vec2 uAoP;
           }),
         ),
       );
-      mixMaterial.uniforms.tC.value = targets.scene.texture;
+      mixMaterial.uniforms.tC.value = targets.scene!.texture;
       drawFresh(mixMaterial, targets.mix);
       colorTexture = targets.mix.texture;
     }
@@ -105,12 +106,12 @@ uniform vec2 uAoP;
       frame.historyResetFrames = 2;
     } else if (frame.useTaa) {
       const taa = programs.temporalAntialias();
-      taa.uniforms.tC.value = targets.mix.texture;
-      taa.uniforms.tH.value = targets.taaHistory.texture;
+      taa.uniforms.tC.value = targets.mix!.texture;
+      taa.uniforms.tH.value = targets.taaHistory!.texture;
       taa.uniforms.uRe.value = frame.historyResetFrames ? 1 : 0;
       drawFresh(taa, targets.taaOutput);
       [targets.taaHistory, targets.taaOutput] = [targets.taaOutput, targets.taaHistory];
-      colorTexture = targets.taaHistory.texture;
+      colorTexture = targets.taaHistory!.texture;
     }
     return useEffects ? applyMotionBlur(colorTexture, motionBlur) : colorTexture;
   };

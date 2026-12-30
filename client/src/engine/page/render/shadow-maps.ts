@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   DepthTexture,
   LessEqualCompare,
@@ -30,6 +29,12 @@ import { player } from '../player/placement.ts';
 import { renderFrameState, waterProbe } from './render-frame.ts';
 import { drawPass } from './draw-pass.ts';
 import { landmarkEntries, setLandmarkLevel } from '../landmarks/landmark-lod.ts';
+import type { BatchState } from './draw-batching/batch-state.ts';
+import type { EngineMesh } from './draw-batching.ts';
+import type { ShadowCascades } from './shadow-cascades/create-shadow-cascades.ts';
+import type { StreamingShadowCascades } from './shadow-cascades/create-streaming-shadow-cascades.ts';
+import type { Texture } from 'three';
+import type { LandmarkEntry } from './landmark-streaming/create-landmark-streamer.ts';
 
 export const shadowMapsState = {
   hasSimpleShadowMaterials: 0,
@@ -66,8 +71,8 @@ export const upgradeSimpleShadows = () => {
         }
       };
       const previousCallback = ticket.onReady;
-      ticket.want(material.shaderTicket.r ? 1.2 : material.shaderTicket.w);
-      if (ticket.r || !material.shaderTicket.r) {
+      ticket.want(material.shaderTicket!.r ? 1.2 : material.shaderTicket!.w);
+      if (ticket.r || !material.shaderTicket!.r) {
         upgradeMaterial();
       } else {
         ticket.onReady = () => {
@@ -81,16 +86,32 @@ export const upgradeSimpleShadows = () => {
   }
 };
 
-let sharedShadowColor = null;
+let sharedShadowColor: Texture | null = null;
 
 /** карта теней с камерой солнца */
-export const createShadowMap = (size, cascadeIndex: number) => {
+/** Карта теней одного каскада: свет вблизи, средний и дальний. */
+export interface ShadowMap {
+  r: WebGLRenderTarget;
+  /** последняя целиком нарисованная карта */
+  ok?: WebGLRenderTarget;
+  mapSize: number;
+  camera: OrthographicCamera;
+  spareCamera?: OrthographicCamera;
+  halfSize?: number;
+  skippedFrames?: number;
+  center?: Vector3 | null;
+  drawnFrame?: number;
+  sceneVersion?: number;
+  sunDirection?: Vector3;
+}
+
+export const createShadowMap = (size: number, cascadeIndex?: number): ShadowMap => {
   const target = new WebGLRenderTarget(size, size, {
     depthBuffer: true,
     format: RedFormat,
     type: UnsignedByteType,
   });
-  if (sharedShadowColor && sharedShadowColor.image.width == size) {
+  if (sharedShadowColor && (sharedShadowColor.image as { width: number }).width == size) {
     target.texture = sharedShadowColor;
   } else {
     sharedShadowColor = target.texture;
@@ -105,15 +126,15 @@ export const createShadowMap = (size, cascadeIndex: number) => {
   };
 };
 
-export const shadowMapSize = () => (qualityLevel || !isMobile ? 2048 : quality.shadowMapSize);
+export const shadowMapSize: (cascadeIndex?: number) => number = () => (qualityLevel || !isMobile ? 2048 : quality.shadowMapSize);
 
 export const updateShadowTexel = () => sharedUniforms.uTx.value.set(0.05, 0.18, 0.8).multiplyScalar(2048 / shadowMapSize());
 
-export let shadowMaps;
+export let shadowMaps: ShadowMap[];
 
 export function startShadowMaps() {
   shadowMaps = [0, 1, 2].map((cascadeIndex) => createShadowMap(shadowMapSize(cascadeIndex), cascadeIndex));
-  shadowMaps.forEach((shadowMap, cascadeIndex: string) => (sharedUniforms['uS' + cascadeIndex].value = shadowMap.r.depthTexture));
+  shadowMaps.forEach((shadowMap, cascadeIndex) => (sharedUniforms[('uS' + cascadeIndex) as 'uS0'].value = shadowMap.r.depthTexture));
   updateShadowTexel();
 }
 
@@ -131,7 +152,7 @@ export const plainShadowMode = {
   isEnabled: 0,
 };
 
-export const isMovingCaster = (mesh, meshInfo, isFromTile: number) => {
+export const isMovingCaster = (mesh: EngineMesh, meshInfo: BatchState, isFromTile: number) => {
   if (isFromTile || meshInfo.lod || meshInfo.lastShadowCascade == 2) {
     return false;
   }
@@ -147,9 +168,9 @@ export const isMovingCaster = (mesh, meshInfo, isFromTile: number) => {
   return meshInfo.casterKind == 1;
 };
 
-export let mobileShadowCascades;
+export let mobileShadowCascades: ShadowCascades;
 
-export let streamingShadowCascades;
+export let streamingShadowCascades: StreamingShadowCascades;
 
 let cascadeCenters: Vector3[];
 
@@ -164,7 +185,7 @@ export function startShadowCascades() {
     renderer,
     draw: drawPass,
     getLandmarks: () => landmarkEntries,
-    lmSet: (landmark, level: number) => setLandmarkLevel(landmark, level),
+    lmSet: (landmark: LandmarkEntry, level: number) => setLandmarkLevel(landmark, level),
     bias: shadowBiasMatrix,
   });
   streamingShadowCascades = createStreamingShadowCascades({
@@ -174,7 +195,7 @@ export function startShadowCascades() {
     renderer,
     draw: drawPass,
     getLandmarks: () => landmarkEntries,
-    lmSet: (landmark, level: number) => setLandmarkLevel(landmark, level),
+    lmSet: (landmark: LandmarkEntry, level: number) => setLandmarkLevel(landmark, level),
     bias: shadowBiasMatrix,
   });
   cascadeCenters = [new Vector3(), new Vector3(), new Vector3()];
@@ -269,11 +290,11 @@ export function drawShadows() {
       !level &&
       shadowMap.halfSize == halfSize &&
       renderFrameState.framesSinceReset > 9 &&
-      (shadowMap.skippedFrames < Math.max(1, updateScheduler.frameDivisor - 1) ||
-        (updateScheduler.now && shadowMap.skippedFrames < 4) ||
-        (isFarCascadeDrawn && shadowMap.skippedFrames < 2))
+      (shadowMap.skippedFrames! < Math.max(1, updateScheduler.frameDivisor - 1) ||
+        (updateScheduler.now && shadowMap.skippedFrames! < 4) ||
+        (isFarCascadeDrawn && shadowMap.skippedFrames! < 2))
     ) {
-      shadowMap.skippedFrames++;
+      shadowMap.skippedFrames!++;
       continue;
     }
     if (!cascadeIndex) {
@@ -285,14 +306,14 @@ export function drawShadows() {
       halfSize * 0.62,
     );
     if (cascadeIndex && renderFrameState.framesSinceReset > 9 && shadowMap.center && shadowMap.halfSize == halfSize) {
-      const age = renderFrameState.framesSinceReset - shadowMap.drawnFrame;
+      const age = renderFrameState.framesSinceReset - shadowMap.drawnFrame!;
       const drift = shadowMap.center.distanceTo(center) / halfSize;
       if (
         !(
           age > shadowRefreshFrames[level][cascadeIndex - 1] ||
           drift > 0.09 ||
           (shadowMap.sceneVersion != tileVersion && age > 12) ||
-          (shadowMap.sunDirection.dot(sunDirection) < 0.99999 && age > 3)
+          (shadowMap.sunDirection!.dot(sunDirection) < 0.99999 && age > 3)
         ) ||
         ((isFarCascadeDrawn ||
           (qualityLevel && waterProbe.isVisible && !waterProbe.drew && age < shadowRefreshFrames[level][cascadeIndex - 1] + 3)) &&
@@ -331,7 +352,7 @@ export function drawShadows() {
     sunCamera.updateProjectionMatrix();
     sunCamera.matrixWorldInverse.copy(sunCamera.matrixWorld).invert();
     sharedUniforms.uVP.value.multiplyMatrices(sunCamera.projectionMatrix, sunCamera.matrixWorldInverse);
-    sharedUniforms['uM' + cascadeIndex].value.multiplyMatrices(shadowBiasMatrix, sharedUniforms.uVP.value);
+    sharedUniforms[('uM' + cascadeIndex) as 'uM0'].value.multiplyMatrices(shadowBiasMatrix, sharedUniforms.uVP.value);
     if (cascadeIndex) {
       for (const landmark of landmarkEntries) {
         landmark.mesh.userData.isHidden = !setLandmarkLevel(landmark, Math.max(landmark.level, cascadeIndex + 1));

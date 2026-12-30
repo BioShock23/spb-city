@@ -1,13 +1,20 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_SIZE, tileIndexAt } from '../../../shared/city/grid.ts';
 import { sea } from '../waves.ts';
 import { clearTarget, makeByteTarget, makeSingleMeshScene } from './pass-targets.ts';
 import { flowAt } from './river-flow.ts';
 import { SHORE_REACH, SHORE_SPAN, createShoreQuads } from './shore-quads.ts';
+import type { Buildings } from '../../../shared/city/decode/buildings.ts';
+import type { Camera, RawShaderMaterial, WebGLRenderTarget, WebGLRenderer } from 'three';
+import type { City } from '../../../shared/city/decode.ts';
+import type { PierIndex } from '../../city/bridge-piers.ts';
+import type { Player } from '../../player/placement.ts';
+import type { ShoreQuads } from './shore-quads.ts';
+import type { WaterObstacleTest } from '../../city/water-obstacles.ts';
+import type { WaterUniforms } from './water-uniforms.ts';
 
 const findTilesAround = (centerX: number, centerY: number) => {
-  const tileKeys = new Set();
+  const tileKeys = new Set<number>();
   for (let j = -2; j < 3; j++) {
     for (let i = -2; i < 3; i++) {
       tileKeys.add(tileIndexAt(centerX + i * 260, centerY + j * 260));
@@ -19,7 +26,7 @@ const findTilesAround = (centerX: number, centerY: number) => {
 const isOnTileEdge = (a: number, b: number, edge: number) => Math.abs(a - edge) < 0.35 && Math.abs(b - edge) < 0.35;
 
 /** берега рек и каналов в клетке, без разрезов по её границам */
-const addWaterEdges = ({ addShoreSegment }, city, tileKey) => {
+const addWaterEdges = ({ addShoreSegment }: ShoreQuads, city: City, tileKey: number) => {
   const tileX = CITY_MIN_X + (tileKey % TILE_COLUMNS) * TILE_SIZE;
   const tileY = CITY_MIN_Y + ((tileKey / TILE_COLUMNS) | 0) * TILE_SIZE;
   for (const waterPolygon of city.waterByTile.get(tileKey) || []) {
@@ -44,7 +51,7 @@ const addWaterEdges = ({ addShoreSegment }, city, tileKey) => {
 };
 
 /** след течения за опорой моста: возвращает его начало, направление и полуширину */
-const addPierWake = ({ addQuad }, [x, y, axisX, axisY, halfA, halfB], flow: number[]) => {
+const addPierWake = ({ addQuad }: ShoreQuads, [x, y, axisX, axisY, halfA, halfB]: number[], flow: number[]) => {
   const isBLonger = halfB >= halfA;
   const halfLong = isBLonger ? halfB : halfA;
   const halfShort = isBLonger ? halfA : halfB;
@@ -68,7 +75,7 @@ const addPierWake = ({ addQuad }, [x, y, axisX, axisY, halfA, halfB], flow: numb
 };
 
 /** в наводнение берегом становятся и стены домов */
-const addFloodedBuildings = ({ addShoreSegment }, buildings, tileKeys, centerX: number, centerY: number) => {
+const addFloodedBuildings = ({ addShoreSegment }: ShoreQuads, buildings: Buildings, tileKeys: Set<number>, centerX: number, centerY: number) => {
   const BUILDING_RADIUS = 330;
   for (const tileKey of tileKeys) {
     const firstBuilding = buildings.firstInTile[tileKey];
@@ -94,13 +101,33 @@ const addFloodedBuildings = ({ addShoreSegment }, buildings, tileKeys, centerX: 
 };
 
 /** карта расстояний до берега вокруг игрока */
-export function createShoreMap({ city, player, renderer, uniforms, shoreMaterial, passCamera, waterObstacles, floatingBoxes }) {
+interface ShoreMapParts {
+  city: City;
+  player: Player;
+  renderer: WebGLRenderer;
+  uniforms: WaterUniforms;
+  shoreMaterial: RawShaderMaterial;
+  passCamera: Camera;
+  waterObstacles: PierIndex;
+  floatingBoxes: WaterObstacleTest;
+}
+
+export function createShoreMap({
+  city,
+  player,
+  renderer,
+  uniforms,
+  shoreMaterial,
+  passCamera,
+  waterObstacles,
+  floatingBoxes,
+}: ShoreMapParts) {
   const [shoreScene, shoreMesh] = makeSingleMeshScene(shoreMaterial);
   /** следы за опорами мостов: начало, направление, полуширина */
-  const pierWakes = [];
-  let shoreTarget = null;
-  let shoreCenter = null;
-  const addPiers = (quads, centerX: number, centerY: number) => {
+  const pierWakes: number[][] = [];
+  let shoreTarget: WebGLRenderTarget | null = null;
+  let shoreCenter: [x: number, y: number, isFlooded: boolean] | null = null;
+  const addPiers = (quads: ShoreQuads, centerX: number, centerY: number) => {
     pierWakes.length = 0;
     for (const pier of waterObstacles.all) {
       const [x, y] = pier;
@@ -119,7 +146,7 @@ export function createShoreMap({ city, player, renderer, uniforms, shoreMaterial
     const tileKeys = findTilesAround(centerX, centerY);
     for (const tileKey of tileKeys) {
       addWaterEdges(quads, city, tileKey);
-      for (const box of floatingBoxes.list(tileKey)) {
+      for (const box of floatingBoxes.list!(tileKey)) {
         if (!box[6]) {
           quads.addBoxOutline(box);
         }
@@ -135,7 +162,7 @@ export function createShoreMap({ city, player, renderer, uniforms, shoreMaterial
     const isFlooded = sea.floodAmount > 0.02;
     if (
       ((shoreCenter ? vectorLength(player.x - shoreCenter[0], player.y - shoreCenter[1]) : 1000000000) < (isFlooded ? 90 : 180) &&
-        shoreCenter[2] == isFlooded) ||
+        shoreCenter![2] == isFlooded) ||
       player.eyeHeight > 900
     ) {
       return;

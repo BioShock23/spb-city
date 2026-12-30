@@ -1,12 +1,19 @@
-// @ts-nocheck
 import { TAU } from './garland-builder.ts';
+import type { Vector3 } from 'three';
 
 const FIR_SPECIES = 4;
 
 const fraction = (value: number) => value - Math.floor(value);
 
 /** лампочки по спирали вокруг кроны ели */
-const addFirSpiral = (addTreeBulb) => {
+type AddTreeBulb = (x: number, y: number, z: number, phase: number) => void;
+
+/** Дерево с ветками: по ним развешивают лампочки. У ели веток нет. */
+export interface BranchedTree {
+  branches: { points: Vector3[]; r: number }[];
+}
+
+const addFirSpiral = (addTreeBulb: AddTreeBulb) => {
   for (let i = 0; i < 210; i++) {
     const t = i / 210;
     const y = 1 + 8.4 * t;
@@ -17,7 +24,7 @@ const addFirSpiral = (addTreeBulb) => {
 };
 
 /** лампочки вдоль ствола и веток лиственного дерева */
-const addBranchBulbs = (addTreeBulb, branches) => {
+const addBranchBulbs = (addTreeBulb: AddTreeBulb, branches: BranchedTree['branches']) => {
   branches.forEach(({ points: branchPoints, r: branchRadius }, branchIndex: number) => {
     let bulbIndex = 0;
     let branchLength = 0;
@@ -50,10 +57,10 @@ const addBranchBulbs = (addTreeBulb, branches) => {
 };
 
 /** места лампочек на модели дерева одного вида */
-export function placeTreeBulbs(species: number, treeModel) {
-  const positions = [];
+export function placeTreeBulbs(species: number, treeModel: BranchedTree) {
+  const positions: number[] = [];
   const attributes: number[] = [];
-  const addTreeBulb = (x, y, z, phase: number) => {
+  const addTreeBulb = (x: number, y: number, z: number, phase: number) => {
     positions.push(x, y, z);
     attributes.push(0, fraction(phase) * 255, (attributes.length / 4) % 6 == 5 ? 2 : 0, 60);
   };

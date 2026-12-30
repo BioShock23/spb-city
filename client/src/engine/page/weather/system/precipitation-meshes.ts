@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   lightningFragment,
   lightningVertex,
@@ -9,22 +8,34 @@ import {
   snowFragment,
   snowVertex,
 } from '../../shaders/precipitation.ts';
+import type { BufferAttribute, BufferGeometry, Mesh, Points } from 'three';
+import type { EngineMaterial } from '../../render/materials.ts';
+import type { WeatherParts } from '../system.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
 
 /** меши дождя, брызг, снега и молнии: создаются один раз скрытыми */
-export function createPrecipitationMeshes({ three, makeMaterial, scene }) {
+/** осадки: движок сам решает, показывать ли их (`on`), и плавно вводит дальние облака (`a`) */
+export type PrecipitationMesh = (Mesh<BufferGeometry, EngineMaterial> | Points<BufferGeometry, EngineMaterial>) & {
+  on?: Flag;
+  a?: number;
+};
+
+export type PrecipitationMeshes = ReturnType<typeof createPrecipitationMeshes>['meshes'];
+
+export function createPrecipitationMeshes({ three, makeMaterial, scene }: Pick<WeatherParts, 'three' | 'makeMaterial' | 'scene'>) {
   const meshes = {
-    rain: undefined,
-    splash: undefined,
-    snow: undefined,
-    aerial: undefined,
-    lightning: undefined,
-    boltPositions: undefined,
-    boltEnds: undefined,
+    rain: undefined as PrecipitationMesh | undefined,
+    splash: undefined as PrecipitationMesh | undefined,
+    snow: undefined as PrecipitationMesh | undefined,
+    aerial: undefined as PrecipitationMesh | undefined,
+    lightning: undefined as PrecipitationMesh | undefined,
+    boltPositions: undefined as BufferAttribute | undefined,
+    boltEnds: undefined as BufferAttribute | undefined,
   };
   const precipitationNearUniform = {
     value: 0,
   };
-  const makeQuadGeometry = (vertexCount: number, fill) => {
+  const makeQuadGeometry = (vertexCount: number, fill: (vertices: Float32Array) => void) => {
     const vertices = new Float32Array(vertexCount * 4);
     fill(vertices);
     return new three.BufferGeometry().setAttribute('position', new three.BufferAttribute(vertices, 4));
@@ -39,7 +50,7 @@ export function createPrecipitationMeshes({ three, makeMaterial, scene }) {
       blendSrcAlpha: three.OneFactor,
       blendDstAlpha: three.OneFactor,
     };
-    const addHidden = (mesh, order: number) => {
+    const addHidden = (mesh: PrecipitationMesh, order: number) => {
       mesh.frustumCulled = false;
       mesh.renderOrder = order;
       mesh.visible = false;
@@ -48,7 +59,7 @@ export function createPrecipitationMeshes({ three, makeMaterial, scene }) {
     };
     const random = Math.random;
     {
-      const geometry = makeQuadGeometry(20800, (vertices) => {
+      const geometry = makeQuadGeometry(20800, (vertices: Float32Array) => {
         for (let i = 0; i < 5200; i++) {
           const x = random();
           const y = random();
@@ -82,7 +93,7 @@ export function createPrecipitationMeshes({ three, makeMaterial, scene }) {
       );
     }
     {
-      const geometry = makeQuadGeometry(2800, (vertices) => {
+      const geometry = makeQuadGeometry(2800, (vertices: Float32Array) => {
         for (let i = 0; i < 700; i++) {
           for (let corner = 0; corner < 4; corner++) {
             vertices.set([(corner % 2) * 2 - 1, (corner >> 1) * 2 - 1, 0, i + 0.5], (i * 4 + corner) * 4);
@@ -154,12 +165,12 @@ export function createPrecipitationMeshes({ three, makeMaterial, scene }) {
 }
 
 /** включает осадки, молнию и облака под игроком для прохода рисования */
-export const showPrecipitation = (meshes, isShown) => {
+export const showPrecipitation = (meshes: PrecipitationMeshes, isShown: boolean) => {
   if (meshes.rain) {
     meshes.rain.visible = isShown && !!meshes.rain.on;
-    meshes.splash.visible = isShown && !!meshes.splash.on;
-    meshes.snow.visible = isShown && !!meshes.snow.on;
-    meshes.lightning.visible = !!meshes.lightning.on;
+    meshes.splash!.visible = isShown && !!meshes.splash!.on;
+    meshes.snow!.visible = isShown && !!meshes.snow!.on;
+    meshes.lightning!.visible = !!meshes.lightning!.on;
   }
   if (meshes.aerial) {
     meshes.aerial.visible = isShown && !!meshes.aerial.on;

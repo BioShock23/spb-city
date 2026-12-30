@@ -5,6 +5,7 @@ import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../peo
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { lerpDegrees } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { PosedPerson } from '../../people/figure.ts';
 
 /** сценка: интеллигентные гопники читают стихи */
 export const politeGopnikScene: Scene = {

@@ -19,6 +19,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { clampUnit } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Stage } from '../scene-engine/stage.ts';
 
 const createLeash = (scene: Stage, radius: number, color: number[], sides = 5) => {
   const leashBone = scene.bone(HIDDEN_PLACE);
@@ -82,7 +83,7 @@ export const korgi2Scene: Scene = {
           [-2.05, 0.9],
           [0.62, 2.04],
         ]) {
-          painter.box(wallX + (wallX < 0, 0), 0, 0, wallWidth, 3, 0.16, brickDark);
+          painter.box(wallX + ((wallX < 0) as boolean, 0), 0, 0, wallWidth, 3, 0.16, brickDark);
         }
         painter.box(-1 - 0.02, 2.3, 0, 1.24, 0.7, 0.16, brickDark);
         painter.box(-1, 0, -0.06, 1.2, 2.3, 0.03, linearColor('#0c0d10'));

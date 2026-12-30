@@ -585,7 +585,7 @@ export const kinoScene: Scene = {
         for (const [performer, umbrella, i] of [
           [actress, pinkUmbrella, 0],
           [actor, blackUmbrella, 1],
-        ]) {
+        ] as [PosedPerson, Bone, number][]) {
           const hand = performer.hand('R');
           const age = time - 7.8;
           umbrella.set(

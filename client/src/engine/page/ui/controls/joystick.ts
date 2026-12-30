@@ -1,22 +1,37 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { queryElement } from '../../boot/page-context.ts';
+import type { PlayerMode } from '../../player/placement.ts';
 
-export const joystick = {
+interface Joystick {
+  x: number;
+  y: number;
+  /** сколько игрок уже ходил кругом в каждом режиме: потом подсказка не нужна */
+  ok: { [mode in PlayerMode]?: number };
+  centerX?: number;
+  centerY?: number;
+  /** палец, который держит круг */
+  id?: number | null;
+  run?: boolean;
+  pulledSince?: number;
+}
+
+export const joystick: Joystick = {
   x: 0,
   y: 0,
   ok: {},
 };
 
 /** джойстик ходьбы для касаний */
+export type JoystickControl = ReturnType<typeof createJoystick>;
+
 export function createJoystick() {
   const joystickElement = queryElement('#joy');
-  const knobElement = joystickElement.firstElementChild;
+  const knobElement = joystickElement.firstElementChild as HTMLElement;
   const getJoystickCenter = () => {
     const bounds = joystickElement.getBoundingClientRect();
     return [bounds.left + bounds.width / 2, bounds.top + bounds.height / 2];
   };
-  const grabJoystick = (pointerEvent) => {
+  const grabJoystick = (pointerEvent: PointerEvent) => {
     if (!joystickElement.classList.contains('on')) {
       return false;
     }
@@ -34,9 +49,9 @@ export function createJoystick() {
     joystickElement.style.transform = `translate(${pointerEvent.clientX - center[0]}px,${pointerEvent.clientY - center[1]}px)`;
     return true;
   };
-  const moveJoystick = (pointerEvent) => {
-    const dx = pointerEvent.clientX - joystick.centerX;
-    const dy = pointerEvent.clientY - joystick.centerY;
+  const moveJoystick = (pointerEvent: PointerEvent) => {
+    const dx = pointerEvent.clientX - joystick.centerX!;
+    const dy = pointerEvent.clientY - joystick.centerY!;
     const pullLength = vectorLength(dx, dy);
     const knobRadius = 46;
     const pullScale = pullLength < 7 ? 0 : Math.min(1, pullLength / knobRadius) / pullLength;

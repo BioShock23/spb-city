@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from '../../shared/city/grid.ts';
 import { clamp01 } from '../../shared/math/scalar.ts';
@@ -17,7 +16,17 @@ const waveComponents = waveSpectrum.map(([directionDegrees, wavelength, amplitud
   return [Math.cos(angle) * waveNumber, Math.sin(angle) * waveNumber, Math.sqrt(9.81 * waveNumber), amplitude, phase, wavelength];
 });
 
-export const sea = {
+/** карты воды: клетка 50 м, `map` открытость, `flowMap` и `dir` ещё и течение */
+export interface Sea {
+  time: number;
+  waveStrength: number;
+  floodAmount: number;
+  map: Uint8Array | null;
+  flowMap: Uint8Array | null;
+  dir?: Uint8Array;
+}
+
+export const sea: Sea = {
   time: 0,
   waveStrength: 1,
   floodAmount: 0,
@@ -50,9 +59,9 @@ export function seaOpenness(x: number, y: number) {
 
 const waveAmplitude = (x: number, y: number) => (0.22 + 0.78 * Math.max(seaOpenness(x, y), sea.floodAmount * 0.45)) * sea.waveStrength;
 
-const bigWaves = [];
+const bigWaves: [x: number, y: number, startTime: number, strength: number][] = [];
 
-export function addBigWave(x, y, strength: number) {
+export function addBigWave(x: number, y: number, strength: number) {
   if (!(sea.waveStrength < 0.05)) {
     if (bigWaves.length > 7) {
       bigWaves.shift();
@@ -82,7 +91,7 @@ const bigWaveHeight = (x: number, y: number) => {
 const waveGustFactor = (x: number, y: number, time: number) =>
   0.75 + 0.25 * Math.sin(x * 0.021 + y * 0.034 + time * 0.11) * Math.sin(y * 0.017 - x * 0.029 - time * 0.07);
 
-export function waveHeight(x: number, y, time = sea.time) {
+export function waveHeight(x: number, y: number, time = sea.time) {
   const amplitude = waveAmplitude(x, y) * waveGustFactor(x, y, time);
   let sum = 0;
   for (const wave of waveComponents) {
@@ -155,7 +164,7 @@ float waveH(vec2 p,float t){return waveD(p,t,seaA(seaT(p).r),0.).x;}
 `;
 
 /** карта открытости воды и течений */
-export function buildSeaMap(waterMask, maskWidth: number, maskHeight: number, flowLines) {
+export function buildSeaMap(waterMask: ArrayLike<number>, maskWidth: number, maskHeight: number, flowLines: { points: ArrayLike<number> }[]) {
   const cellCount = SEA_MAP_WIDTH * SEA_MAP_HEIGHT;
   const openness = new Float32Array(cellCount);
   const scratch = new Float32Array(cellCount);
@@ -168,7 +177,7 @@ export function buildSeaMap(waterMask, maskWidth: number, maskHeight: number, fl
         (waterMask[source] + waterMask[source + 1] + waterMask[source + maskWidth] + waterMask[source + maskWidth + 1]) / 1020;
     }
   }
-  const boxBlur = (input, output, step: number, lineStep: number, lineLength: number, lineCount: number) => {
+  const boxBlur = (input: Float32Array, output: Float32Array, step: number, lineStep: number, lineLength: number, lineCount: number) => {
     for (let line = 0; line < lineCount; line++) {
       let sum = 0;
       for (let i = -3; i < lineLength; i++) {

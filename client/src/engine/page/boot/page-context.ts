@@ -1,7 +1,7 @@
-// @ts-nocheck
 import { hooks } from '../../../game.ts';
+import type { PlayerMode } from '../player/placement.ts';
 
-export const queryElement = (selector: string) => document.querySelector(selector);
+export const queryElement = <ElementType extends Element = HTMLElement>(selector: string) => document.querySelector(selector) as ElementType;
 
 export let urlParams: URLSearchParams;
 
@@ -14,7 +14,21 @@ export const base64ToBytes = (base64: string) => {
   return bytes;
 };
 
-export let resumeState;
+/** место игрока, которое переживает перезагрузку страницы */
+export interface ResumeState {
+  x: number;
+  y: number;
+  /** азимут в градусах */
+  a: number;
+  h: number;
+  m: PlayerMode;
+  t: string;
+  at: number;
+  n: number;
+  t0: number;
+}
+
+export let resumeState: ResumeState | null;
 
 export function readPageContext() {
   urlParams = new URLSearchParams(location.search);
@@ -24,7 +38,7 @@ export function readPageContext() {
   }
   resumeState = (() => {
     try {
-      const saved = JSON.parse(sessionStorage.getItem('spbre'));
+      const saved = JSON.parse(sessionStorage.getItem('spbre')!) as ResumeState | null;
       sessionStorage.removeItem('spbre');
       if (!saved || Date.now() - saved.at > 900000 || urlParams.get('at') || saved.x * 0 !== 0 || saved.y * 0 !== 0) {
         return null;

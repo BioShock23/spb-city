@@ -1,13 +1,13 @@
-// @ts-nocheck
 import { createEcho } from './echo.ts';
 import { createLimiter } from './limiter.ts';
+import type { Space } from './space.ts';
 
 const LEVEL = 0.8;
 /** тихое отдаётся только от близких стен: во дворе и в метро */
 const QUIET_ECHO = { yard: 0.3, hall: 0.5 };
 const DUCK = { deepest: 0.4, attack: 0.012, hold: 0.14, release: 0.45 };
 
-const createPress = (context, output) => {
+const createPress = (context: AudioContext, output: AudioNode) => {
   const press = context.createDynamicsCompressor();
   press.threshold.value = -16;
   press.ratio.value = 5;
@@ -19,7 +19,7 @@ const createPress = (context, output) => {
  * Пульт: shots для выстрелов, hands для перезарядки и гильз, world для машин, шагов и ударов, city для фона.
  * У стрельбы свой компрессор, поэтому выстрел не давит остальное; фон под неё уступает сам, через duck.
  */
-export function createMixer(context, isOn: boolean) {
+export function createMixer(context: AudioContext, isOn: boolean) {
   const master = context.createGain();
   master.gain.value = isOn ? 1 : 0;
   master.connect(createLimiter(context));
@@ -27,7 +27,7 @@ export function createMixer(context, isOn: boolean) {
   analyser.fftSize = 16384;
   master.connect(analyser);
 
-  const bus = (output) => {
+  const bus = (output: AudioNode) => {
     const input = context.createGain();
     input.gain.value = LEVEL;
     input.connect(output);
@@ -49,11 +49,11 @@ export function createMixer(context, isOn: boolean) {
 
   return {
     ...buses,
-    place(space) {
+    place(space: Space) {
       echo.place(space);
       quiet.gain.setTargetAtTime(space.yard * QUIET_ECHO.yard + space.hall * QUIET_ECHO.hall, context.currentTime, 0.35);
     },
-    turn(on) {
+    turn(on: boolean) {
       master.gain.setTargetAtTime(on ? 1 : 0, context.currentTime, 0.08);
     },
     /** фон ненадолго уступает выстрелу; loudness: 1 у своего, меньше у далёкого */

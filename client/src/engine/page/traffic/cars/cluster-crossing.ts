@@ -52,7 +52,7 @@ export function createClusterCrossing({ traffic, world, graph, laneOf }) {
     }
     let skippedLength = 0;
     for (; innerCluster(nextArc) === cluster && skippedLength < 40;) {
-      const options = outArcs(nextArc.to).filter((option) => option.edge !== nextArc.edge && !world.isRoadShut(option.r) && (!cityEnabled || roadNet.turn(nextArc, option)));
+      const options = outArcs(nextArc.to).filter((option: RoadArc) => option.edge !== nextArc.edge && !world.isRoadShut(option.r) && (!cityEnabled || roadNet.turn(nextArc, option)));
       if (!options.length) {
         break;
       }

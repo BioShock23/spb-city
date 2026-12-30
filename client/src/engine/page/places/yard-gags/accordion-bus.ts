@@ -24,6 +24,7 @@ import { handPoses } from '../../people/hand-poses.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { clampUnit } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 /** сценка «Автобус-гармошка»: растянутый автобус и баянист */
 export const accordionBusGag: Scene = {

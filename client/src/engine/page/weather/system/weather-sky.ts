@@ -1,8 +1,9 @@
-// @ts-nocheck
 import { weatherSkyModifiers } from '../sky.ts';
+import type { Sky } from '../../render/time-of-day.ts';
+import type { WeatherKind } from '../sky.ts';
 
 /** небо времени суток под погодой, после дождя земля ещё мокрая */
-export const skyUnderWeather = (preset, kind: string, isDrying: boolean) => {
+export const skyUnderWeather = (preset: Sky, kind: WeatherKind, isDrying: boolean) => {
   const sky = {
     ...weatherSkyModifiers[kind](preset),
     antiSunHorizon: weatherSkyModifiers[kind]({

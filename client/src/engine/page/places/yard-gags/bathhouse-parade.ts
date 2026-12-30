@@ -33,7 +33,7 @@ export const bathhouseParadeGag: Scene = {
   cameraView: [0, 9.2, 0, 0, 3],
   note: 'Каждое лето горячую воду отключают, и двор вспоминает, что он коллектив',
   build(stage) {
-    const batherLooks = [
+    const batherLooks: [string, string, number, number][] = [
       ['#c4392a', '#e6d8b8', 0, 0.4],
       ['#2f6fb5', '#f2be2c', 1, 0],
       ['#6a8f3a', '#e6d8b8', 0, 0.9],

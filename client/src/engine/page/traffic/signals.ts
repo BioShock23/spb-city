@@ -1,4 +1,3 @@
-// @ts-nocheck
 export const TRAFFIC_LIGHT_PERIOD = 30;
 
 export const trafficLightState = (time: number, phaseShift: number) => {

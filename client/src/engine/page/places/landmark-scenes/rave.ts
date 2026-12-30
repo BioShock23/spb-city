@@ -278,13 +278,13 @@ export const raveScene: Scene = {
         painter.box(0, -0.03, 0.1, 0.17, 0.05, 0.03, [0.01, 0.01, 0.02, 0.3]);
       },
     );
-    const dancers = [
+    const dancers = ([
       [-2.9, -0.2, '#17181b', '#39ff9a'],
       [2.2, -0.5, '#1c1d22', '#ff2d8a'],
       [-1.6, 1, '#17181b', '#22b8ff'],
       [1.5, 1.2, '#202127', '#ffd21c'],
       [3.1, 1, '#dfe3e6', '#ff7a1c'],
-    ].map(([spotX, spotZ, shirtColor, neonColor], i) => {
+    ] as [number, number, string, string][]).map(([spotX, spotZ, shirtColor, neonColor], i) => {
       const dancer = stage.man({
         x: spotX,
         z: spotZ,

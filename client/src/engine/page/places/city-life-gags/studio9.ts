@@ -218,11 +218,11 @@ export const studio9Scene: Scene = {
         }
       },
     );
-    const rivals = [
+    const rivals = ([
       ['#8a4fd0', 1],
       ['#3f7f5a', 0],
       ['#a8442a', 1],
-    ].map(([topColor, isFemale], i) =>
+    ] as [string, number][]).map(([topColor, isFemale], i) =>
       stage.man({
         x: 3 + i * 0.75,
         z: 0.9 + i * 0.12,

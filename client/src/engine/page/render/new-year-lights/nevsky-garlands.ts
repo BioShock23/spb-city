@@ -1,12 +1,14 @@
-// @ts-nocheck
 import { hash01 } from '../../../shared/city/grid.ts';
 import { sagLine } from './garland-builder.ts';
 import { NEVSKY_MOTIFS } from './nevsky-motifs.ts';
+import type { City } from '../../../shared/city/decode.ts';
+import type { DistanceToWall } from './wall-distance.ts';
+import type { GarlandBuilder } from './garland-builder.ts';
 
 /** места перетяжек вдоль Невского: точка и направление улицы */
-const findNevskySpans = (city) => {
+const findNevskySpans = (city: City) => {
   const nevskyNameId = city.names.indexOf('Невский проспект') + 1;
-  const spans = [];
+  const spans: number[][] = [];
   for (const road of city.roads) {
     if (road.nameIndex != nevskyNameId || road.isBridge || road.roadClass > 4 || road.w < 11) {
       continue;
@@ -29,7 +31,7 @@ const findNevskySpans = (city) => {
 };
 
 /** расстояния до стен по обе стороны; где стены нет, перетяжке нужен столб */
-const measureSpanSides = (distanceToWall, [x, y, directionX, directionY]) => {
+const measureSpanSides = (distanceToWall: DistanceToWall, [x, y, directionX, directionY]: number[]) => {
   const wallSide = (sideX: number, sideY: number) => {
     const hit = distanceToWall(x, y, sideX, sideY, 36);
     return hit > 8 ? [hit, 0] : [0, 1];
@@ -49,7 +51,7 @@ const measureSpanSides = (distanceToWall, [x, y, directionX, directionY]) => {
 };
 
 /** растяжки с лампочками и свисающие с них нити */
-const addGuyLines = ({ addWire, addBulbLine }, motifHeight: number, halfSpan: number, spanIndex: number) => {
+const addGuyLines = ({ addWire, addBulbLine }: GarlandBuilder, motifHeight: number, halfSpan: number, spanIndex: number) => {
   for (const side of [1, -1]) {
     const guyLine = sagLine([0, motifHeight + 7, side * halfSpan], [0, motifHeight + 1.2, side * 10.6], 0.8, 8);
     addWire(guyLine);
@@ -79,7 +81,7 @@ const addGuyLines = ({ addWire, addBulbLine }, motifHeight: number, halfSpan: nu
 };
 
 /** одна перетяжка: столбы, фигура и тросы; false, если крепить не к чему */
-const addNevskyGarland = (garland, distanceToWall, span, spanIndex: number) => {
+const addNevskyGarland = (garland: GarlandBuilder, distanceToWall: DistanceToWall, span: number[], spanIndex: number) => {
   const sides = measureSpanSides(distanceToWall, span);
   if (!sides) {
     return false;
@@ -115,7 +117,13 @@ const addNevskyGarland = (garland, distanceToWall, span, spanIndex: number) => {
 };
 
 /** перетяжки с фигурами поперёк Невского */
-export function* addNevskyGarlands({ city, garland, distanceToWall }) {
+export interface StreetGarlands {
+  city: City;
+  garland: GarlandBuilder;
+  distanceToWall: DistanceToWall;
+}
+
+export function* addNevskyGarlands({ city, garland, distanceToWall }: StreetGarlands) {
   let spanIndex = 0;
   for (const span of findNevskySpans(city)) {
     yield;

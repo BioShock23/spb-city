@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { CustomBlending, OneFactor, Vector2 } from 'three';
 import { ambientOcclusionFragment, occlusionBlurFragment } from '../../shaders/postprocess.ts';
 import { deviceModeFlags, gs } from '../../ui/graphics-settings.ts';
@@ -19,9 +18,18 @@ import {
   wideBloomFragment,
 } from '../../shaders/post-effects.ts';
 import { makeUniform } from '../shared-uniforms.ts';
+import type { ScreenMaterials } from './screen-materials.ts';
+import type { SharedUniforms } from '../shared-uniforms.ts';
 
 /** материалы проходов по текущим настройкам графики */
-export const createPrograms = ({ getMaterial, sharedUniforms }) => {
+export type PostPrograms = ReturnType<typeof createPrograms>;
+
+interface PostProgramsParts {
+  getMaterial: ScreenMaterials['getMaterial'];
+  sharedUniforms: SharedUniforms;
+}
+
+export const createPrograms = ({ getMaterial, sharedUniforms }: PostProgramsParts) => {
   const sharedOnly = () => ({
     ...sharedUniforms,
   });
@@ -114,7 +122,7 @@ export const createPrograms = ({ getMaterial, sharedUniforms }) => {
         tH: makeUniform(null),
         uRe: makeUniform(0),
       })),
-    bloomDownsample: (isFirst: string, isCheap: string) =>
+    bloomDownsample: (isFirst: number, isCheap: number) =>
       getMaterial(
         'dn' + isFirst + isCheap,
         () =>

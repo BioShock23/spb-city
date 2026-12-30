@@ -1,9 +1,8 @@
-// @ts-nocheck
 /** пробные кадры: экран держит 30 или 60 */
-export function createCadenceProbe(onDetected) {
+export function createCadenceProbe(onDetected?: (refreshRate: number) => void) {
   let framesLeft = 0;
   let retries = 0;
-  const frameTimes = [];
+  const frameTimes: number[] = [];
   const probe = {
     who: 0,
     get on() {
@@ -19,7 +18,7 @@ export function createCadenceProbe(onDetected) {
     reset() {
       framesLeft = frameTimes.length = probe.who = retries = 0;
     },
-    feed(frameMs) {
+    feed(frameMs: number) {
       if (!framesLeft || (frameTimes.push(frameMs), --framesLeft)) {
         return false;
       }

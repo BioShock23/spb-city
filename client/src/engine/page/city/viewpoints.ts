@@ -1,5 +1,7 @@
 /** видовые точки: название, координаты, направление */
-export const VIEWPOINTS = [
+export type Viewpoint = [name: string, x: number, y: number, heading: number, pitch?: number, searchWords?: string];
+
+export const VIEWPOINTS: Viewpoint[] = [
   ['Александровский сад', -580, -352, 35],
   ['Дворцовая площадь', 52, -60, 318],
   ['Невский у Дома книги', 588, -425, 333, 0.17],

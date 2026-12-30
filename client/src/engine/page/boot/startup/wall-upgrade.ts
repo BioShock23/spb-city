@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { placementState, player } from '../../player/placement.ts';
 import { LITE_DEFINE, WET_GROUND_DEFINE, swapShaderDefines } from '../../render/materials.ts';
 import { requestShader, shaderQueueState } from '../../render/shader-queue.ts';
@@ -46,10 +45,10 @@ export function allowWallUpgrades() {
     tileAssemblyState.pendingWallUpgrade = null;
     swapShaderDefines(genericVertex, genericFragment, WET_GROUND_DEFINE, '#define WETR\n', 0.9);
     swapShaderDefines(carVertex, carFragment, LITE_DEFINE, '', 0.8);
-    tileAssemblyState.onWallUpgradeDrawn();
+    tileAssemblyState.onWallUpgradeDrawn!();
   };
   shaderQueueState.isBootCompile = false;
   if (qualityLevel || (!mustCompileInSequence && !isMobile)) {
-    tileAssemblyState.pendingWallUpgrade();
+    tileAssemblyState.pendingWallUpgrade!();
   }
 }

@@ -1,9 +1,40 @@
-// @ts-nocheck
+import type { LoadClip } from '../clips.ts';
+
 /** простые звуки, из которых собраны остальные: тон и всплеск шума */
-export function createVoices(audio) {
+/** звук города: пока он не запущен, `context` и шин ещё нет */
+export interface AudioState {
+  context: AudioContext;
+  world: GainNode;
+  city: GainNode;
+  isOn: boolean;
+  channels: { siren?: SirenChannel };
+  loadClip: LoadClip;
+  /** случайная запись из набора */
+  pick: ((name: string) => AudioBuffer | undefined) | undefined;
+  whiteNoise: AudioBuffer;
+}
+
+/** ручки сирены: громкость, срез, сторона и скорость завывания */
+interface SirenChannel {
+  g: AudioParam;
+  frequency: AudioParam;
+  pan: AudioParam;
+  wobbleFrequency: AudioParam;
+}
+
+export type Voices = ReturnType<typeof createVoices>;
+
+export function createVoices(audio: AudioState) {
   const now = () => audio.context.currentTime;
-  const glide = (parameter, target, timeConstant = 0.15) => parameter.setTargetAtTime(target, now(), timeConstant);
-  const playTone = (frequency, duration: number, volume, pan = 0, waveform = 'sine', endFrequency) => {
+  const glide = (parameter: AudioParam, target: number, timeConstant = 0.15) => parameter.setTargetAtTime(target, now(), timeConstant);
+  const playTone = (
+    frequency: number,
+    duration: number,
+    volume: number,
+    pan = 0,
+    waveform: OscillatorType = 'sine',
+    endFrequency?: number,
+  ) => {
     const oscillator = audio.context.createOscillator();
     const gain = audio.context.createGain();
     const panner = audio.context.createStereoPanner();
@@ -23,7 +54,14 @@ export function createVoices(audio) {
     oscillator.start(startTime);
     oscillator.stop(startTime + duration + 0.05);
   };
-  const playNoise = (frequency, resonance, duration: number, volume, filterType = 'bandpass', noise) => {
+  const playNoise = (
+    frequency: number,
+    resonance: number,
+    duration: number,
+    volume: number,
+    filterType: BiquadFilterType = 'bandpass',
+    noise?: AudioBuffer,
+  ) => {
     const source = audio.context.createBufferSource();
     const filter = audio.context.createBiquadFilter();
     const gain = audio.context.createGain();
