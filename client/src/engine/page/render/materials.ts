@@ -1,32 +1,34 @@
 import { Color, DataArrayTexture, DoubleSide, GLSL3, RawShaderMaterial } from 'three';
-import { roadDecalGlsl } from '../shaders/ground.ts';
-import {
-  basicDecalFragment,
-  liteAtlasFragment,
-  liteAtlasTranslucentFragment,
-  liteCorniceFragment,
-  liteGenericFragment,
-  liteInstancedFragment,
-  litePeopleFragment,
-  liteVehicleFragment,
-  liteWaterFragment,
-  makeLiteDecalFragment,
-  makeLiteFoliageFragment,
-} from '../shaders/lite.ts';
+import roadDecalGlsl from '../shaders/road-decal.glsl';
+import { litePeopleFragment, makeLiteDecalFragment, makeLiteFoliageFragment } from '../shaders/lite.ts';
+import basicDecalFragment from '../shaders/lite/basic-decal.frag.glsl';
+import liteAtlasFragment from '../shaders/lite/lite-atlas.frag.glsl';
+import liteAtlasTranslucentFragment from '../shaders/lite/lite-atlas-translucent.frag.glsl';
+import liteCorniceFragment from '../shaders/lite/lite-cornice.frag.glsl';
+import liteGenericFragment from '../shaders/lite/lite-generic.frag.glsl';
+import liteInstancedFragment from '../shaders/lite/lite-instanced.frag.glsl';
+import liteVehicleFragment from '../shaders/lite/lite-vehicle.frag.glsl';
+import liteWaterFragment from '../shaders/lite/lite-water.frag.glsl';
 import { waterFragment } from '../water/shaders.ts';
-import { commonLibGlsl, commonUniformsGlsl } from '../shaders/common.ts';
-import { wallFragment, wallVertex } from '../shaders/wall.ts';
-import { genericFragment, genericVertex, instancedFragment } from '../shaders/main.ts';
+import commonLibGlsl from '../shaders/common/common-lib.glsl';
+import commonUniformsGlsl from '../shaders/common/common-uniforms.glsl';
+import wallFragment from '../shaders/wall.frag.glsl';
+import wallVertex from '../shaders/wall.vert.glsl';
+import genericFragment from '../shaders/surface/generic.frag.glsl';
+import genericVertex from '../shaders/surface/generic.vert.glsl';
+import instancedFragment from '../shaders/surface/instanced.frag.glsl';
 import { createMaterialBaker } from './material-bake.ts';
 import { gs } from '../ui/graphics-settings.ts';
 import { rewriteShaderIntegerInputs } from './d3d-attributes.ts';
 import { farDetailVertex, farFacadeVertex } from '../shaders/far-lite.ts';
-import { inlineGradeChunk, renameMainChunk } from './inline-grade.ts';
+import { renameMainChunk } from './inline-grade.ts';
+import inlineGradeChunk from './shaders/inline-grade.glsl';
 import { removeClipDiscard } from './reflection.ts';
-import { personFragment } from '../people/shader.ts';
-import { crowdFragment, crowdVertex } from '../people/crowd/create-crowd.ts';
+import personFragment from '../people/shaders/person.frag.glsl';
+import crowdFragment from '../people/crowd/create-crowd/shaders/crowd.frag.glsl';
+import crowdVertex from '../people/crowd/create-crowd/shaders/crowd.vert.glsl';
 import { carFragment } from '../traffic/car-rendering.ts';
-import { treeFragment } from '../props/trees.ts';
+import treeFragment from '../props/shaders/tree.frag.glsl';
 import { sharedUniforms } from './shared-uniforms.ts';
 import { gl, inlineGrade, isAppleDesktop, isMobile, isSoftwareRendering, mustCompileInSequence, renderer } from './webgl-renderer.ts';
 import { compileScheduler, gpuFences, lastPlayerMoveAt, requestShader, shaderTickets } from './shader-queue.ts';

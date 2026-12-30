@@ -1,13 +1,11 @@
-import {
-  lightningFragment,
-  lightningVertex,
-  rainFragment,
-  rainSplashFragment,
-  rainSplashVertex,
-  rainVertex,
-  snowFragment,
-  snowVertex,
-} from '../../shaders/precipitation.ts';
+import lightningFragment from '../../shaders/precipitation/lightning.frag.glsl';
+import lightningVertex from '../../shaders/precipitation/lightning.vert.glsl';
+import rainFragment from '../../shaders/precipitation/rain.frag.glsl';
+import rainSplashFragment from '../../shaders/precipitation/rain-splash.frag.glsl';
+import rainSplashVertex from '../../shaders/precipitation/rain-splash.vert.glsl';
+import rainVertex from '../../shaders/precipitation/rain.vert.glsl';
+import snowFragment from '../../shaders/precipitation/snow.frag.glsl';
+import snowVertex from '../../shaders/precipitation/snow.vert.glsl';
 import type { BufferAttribute, BufferGeometry, Mesh, Points } from 'three';
 import type { EngineMaterial } from '../../render/materials.ts';
 import type { WeatherParts } from '../system.ts';

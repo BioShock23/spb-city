@@ -1,3 +1,5 @@
+import skidVertex from './shaders/skid.vert.glsl';
+import skidFragment from './shaders/skid.frag.glsl';
 import type { BufferAttribute } from 'three';
 import type { DrawKit } from '../world/instances.ts';
 
@@ -16,14 +18,6 @@ const LIMIT = 900;
 const HALF_WIDTH = 0.12;
 const SHORTEST = 0.22;
 const LONGEST = 4;
-
-const skidVertex = `
-in vec3 position;in vec2 aT;uniform mat4 uVP;out vec3 vP;out vec2 vT;
-void main(){vP=position;vT=aT;gl_Position=uVP*vec4(vP-uCam,0)+uVP*vec4(uCam,1);gl_Position.z-=.00002*gl_Position.w+.0004;}`;
-
-const skidFragment = `
-in vec3 vP;in vec2 vT;out vec4 O;
-void main(){float a=vT.x*(1.-smoothstep(45.,60.,uTime-vT.y));if(a<.01)discard;O=vec4(fog(lit(vec3(.012),vec3(0,1,0),vP,1.,1.),vP),a);}`;
 
 const between = (from: number[], to: number[]) => Math.hypot(...from.map((value: number, i: number) => value - to[i]));
 

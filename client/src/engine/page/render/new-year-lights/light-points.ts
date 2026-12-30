@@ -8,7 +8,8 @@ import {
   OneFactor,
   Points,
 } from 'three';
-import { treeGarlandFragment, treeGarlandVertex } from './bulb-shader.ts';
+import treeGarlandFragment from './shaders/tree-garland.frag.glsl';
+import treeGarlandVertex from './shaders/tree-garland.vert.glsl';
 import { placeTreeBulbs } from './tree-bulbs.ts';
 import type { BranchedTree } from './tree-bulbs.ts';
 import type { CreateMaterial } from '../materials.ts';

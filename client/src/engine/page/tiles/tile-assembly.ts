@@ -1,7 +1,8 @@
 import { frameStats, qualityLevel } from '../boot/quality-level.ts';
 import { tiles } from './tile-streaming.ts';
 import { acquireMaterial } from '../render/materials.ts';
-import { wallFragment, wallVertex } from '../shaders/wall.ts';
+import wallFragment from '../shaders/wall.frag.glsl';
+import wallVertex from '../shaders/wall.vert.glsl';
 import { visibilityStateVisibility } from './visibility.ts';
 import { gl } from '../render/webgl-renderer.ts';
 import { makeUniform } from '../render/shared-uniforms.ts';

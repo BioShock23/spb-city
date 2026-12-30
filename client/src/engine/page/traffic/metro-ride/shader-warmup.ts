@@ -1,4 +1,4 @@
-import { crowdVertex } from '../../people/crowd/create-crowd.ts';
+import crowdVertex from '../../people/crowd/create-crowd/shaders/crowd.vert.glsl';
 import { slowPeopleFragment } from '../../shaders/lite.ts';
 import { metroLines } from '../metro-data.ts';
 import { metroFragment, metroVertexHighp } from '../metro-shaders.ts';

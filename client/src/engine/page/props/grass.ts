@@ -6,24 +6,6 @@ import type { EngineMesh } from '../render/draw-batching.ts';
 import type { DetailTile } from '../tiles/tile-assembly/kit.ts';
 import type { BufferAttribute } from 'three';
 
-export const grassVertex = `
-in vec3 position,normal;in vec4 color;in vec4 iA;in vec4 iB;uniform mat4 modelMatrix,uVP;uniform float uR;
-out vec3 vP,vN;out vec4 vK;flat out float vS;flat out float vG;
-float gust(vec2 b){float u=dot(b,vec2(.86,-.51)),v=dot(b,vec2(-.51,-.86)),k=clamp(.62*sin(u*.052-uTime*.46+sin(v*.021+uTime*.11)*1.7)+.55*sin(u*.021-uTime*.173+v*.013+1.3)+.05,0.,1.);return .3+.75*k;}
-void main(){vec3 p=position;float r=iB.w,y=p.y;if(color.w>.5&&(r<.955||iB.z<.5))p*=0.;
- p.xz*=iB.x;p.y*=iB.y*(.75+.75*r*r);float c=cos(iA.w),s=sin(iA.w);p=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c);vec3 n=vec3(normal.x*c+normal.z*s,normal.y,-normal.x*s+normal.z*c),b=iA.xyz+modelMatrix[3].xyz;
- float d=length(b.xz-uCam.xz),k=smoothstep(uR,uR*.6,d);float w=sin(uTime*1.7+b.x*.35+b.z*.22)*.5+sin(uTime*3.1+b.x*1.3-b.z*.9)*.22;float g=dot(b.xz,vec2(.86,-.51))*.42-uTime*2.1+1.6*sin(dot(b.xz,vec2(-.11,.19))+uTime*.13);vG=smoothstep(.25,1.,sin(g))*(gust(b.xz)-.15)*(1.+.4*uWet);p.xz+=vec2(.86,-.51)*(w*.16+.05+.75*max(vG,0.))*y*y*max(iB.y,.12);p.y*=1.-.22*max(vG,0.)*y;p.y*=k;
- // \u043F\u043E\u0434 \u043D\u043E\u0433\u0430\u043C\u0438 \u043F\u0440\u0438\u043C\u0438\u043D\u0430\u0435\u0442\u0441\u044F
- float f=smoothstep(.55,.1,d);p.y*=1.-.75*f;if(uWinter>.5||k<.01)p*=0.;
- vP=p+b;vN=n;vK=vec4(color.rgb,color.w>.5?2.:y);vS=r;gl_Position=uVP*vec4(vP,1);}`;
-
-export const grassFragment = `
-in vec3 vP,vN;in vec4 vK;flat in float vS;flat in float vG;out vec4 O;
-void main(){if((vP.y-uClip)<0.)discard;vec3 V=normalize(uCam-vP),N=normalize(vec3(0,1,0)+vN*.45),c;
- if(vK.w>1.5){c=fract(vS*613.)<.6?vec3(.8,.58,.03):vK.r>.5?vec3(.78,.77,.72):vec3(.8,.58,.03);O=vec4(fog(lit(c,N,vP,1.,1.),vP),1);return;}
- float a=fbm(vP.xz*.21),d=smoothstep(.55,.8,fbm(vP.xz*.083+3.)),y=vK.w;c=mix(vec3(.05,.076,.021),vec3(.092,.112,.036),a);c=mix(c,vec3(.125,.115,.05),d*.45);c*=(.62+.8*y)*(.82+.4*fract(vS*37.));if(fract(vS*91.)>.93)c=mix(c,vec3(.2,.17,.075),.6*y);
- c=mix(c,vec3(.13,.125,.035)*(.5+.8*y),uAut*(.12+.2*y));vec3 q=lit(c,N,vP,.55+.45*y,1.);q*=1.+.45*max(vG,0.)*y;q+=c*uSunC*pow(max(dot(-V,uSun),0.),4.)*.7*y;O=vec4(fog(q,vP),1);}`;
-
 /** пучок из листьев травы и цветок на стебле */
 export function buildGrassTuft(mesh: PropShape, isLite: boolean) {
   let seed = 5;

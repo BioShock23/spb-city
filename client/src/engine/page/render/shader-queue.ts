@@ -1,27 +1,31 @@
 import { BufferGeometry, Mesh, PerspectiveCamera, Scene } from 'three';
-import {
-  liteAtlasFragment,
-  liteCloudDomeFragment,
-  liteGenericFragment,
-  liteInstancedFragment,
-  litePeopleFragment,
-  liteVehicleFragment,
-  liteWaterFragment,
-} from '../shaders/lite.ts';
+import { litePeopleFragment } from '../shaders/lite.ts';
+import liteAtlasFragment from '../shaders/lite/lite-atlas.frag.glsl';
+import liteCloudDomeFragment from '../shaders/lite/lite-cloud-dome.frag.glsl';
+import liteGenericFragment from '../shaders/lite/lite-generic.frag.glsl';
+import liteInstancedFragment from '../shaders/lite/lite-instanced.frag.glsl';
+import liteVehicleFragment from '../shaders/lite/lite-vehicle.frag.glsl';
+import liteWaterFragment from '../shaders/lite/lite-water.frag.glsl';
 import { waterFragment, waterVertex } from '../water/shaders.ts';
-import { wallFragment, wallVertex } from '../shaders/wall.ts';
-import { genericFragment, genericVertex, instancedFragment } from '../shaders/main.ts';
-import { skyFragmentExport } from '../shaders/screen-quad.ts';
-import { farGroundFragment } from '../shaders/far.ts';
+import wallFragment from '../shaders/wall.frag.glsl';
+import wallVertex from '../shaders/wall.vert.glsl';
+import genericFragment from '../shaders/surface/generic.frag.glsl';
+import genericVertex from '../shaders/surface/generic.vert.glsl';
+import instancedFragment from '../shaders/surface/instanced.frag.glsl';
+import skyFragment from '../shaders/sky.frag.glsl';
+import farGroundFragment from '../shaders/far-ground.frag.glsl';
 import { createGpuFences } from './material-bake.ts';
 import { createCompileScheduler, createDrawGate, makeShaderClassifier } from './shader-compile.ts';
-import { farDetailFragment, farFacadeFragment } from '../shaders/far-lite.ts';
-import { personFragment } from '../people/shader.ts';
-import { crowdFragment } from '../people/crowd/create-crowd.ts';
-import { carFragment, carLightsFragment } from '../traffic/car-rendering.ts';
+import { farDetailFragment } from '../shaders/far-lite.ts';
+import farFacadeFragment from '../shaders/far-lite/far-facade.frag.glsl';
+import personFragment from '../people/shaders/person.frag.glsl';
+import crowdFragment from '../people/crowd/create-crowd/shaders/crowd.frag.glsl';
+import { carFragment } from '../traffic/car-rendering.ts';
+import carLightsFragment from '../traffic/shaders/car-lights.frag.glsl';
 import { createShaderWarmup } from './shader-warmup.ts';
-import { treeFragment, treeImpostorFragment } from '../props/trees.ts';
-import { lightDotFragment } from './night-lights/create-night-lights.ts';
+import treeFragment from '../props/shaders/tree.frag.glsl';
+import treeImpostorFragment from '../props/shaders/tree-impostor.frag.glsl';
+import lightDotFragment from './night-lights/create-night-lights/shaders/light-dot.frag.glsl';
 import { urlParams } from '../boot/page-context.ts';
 import { gl, isMobile, mustCompileInSequence, renderer } from './webgl-renderer.ts';
 import { createMaterial, liteFragmentFor, liteFragments, shaderIdOf } from './materials.ts';
@@ -149,7 +153,7 @@ export const shaderRank = (ticket: ShaderTicket) => {
       ? 1
       : defines.includes('CORN')
         ? 6.5
-        : fragment === genericFragment || fragment === liteGenericFragment || fragment === wallFragment || fragment === skyFragmentExport
+        : fragment === genericFragment || fragment === liteGenericFragment || fragment === wallFragment || fragment === skyFragment
           ? 0
           : fragment === farGroundFragment || fragment === farFacadeFragment || fragment === farDetailFragment
             ? 0.1
@@ -407,7 +411,7 @@ export function startShaderQueue() {
     [personFragment, 'scene', 560],
     [crowdFragment, 'people', 370],
     [instancedFragment, 'things', 370],
-    [skyFragmentExport, 'sky', 280],
+    [skyFragment, 'sky', 280],
     [treeImpostorFragment, 'tree', 110],
     [farFacadeFragment, 'farwall', 270],
     [farDetailFragment, 'farground', 110],

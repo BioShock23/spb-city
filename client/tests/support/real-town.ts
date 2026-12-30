@@ -5,6 +5,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { build } from 'esbuild';
 
+import { glslFiles } from '../../scripts/glsl.ts';
+
 const root = new URL('../../', import.meta.url);
 
 const ENTRY = `
@@ -50,7 +52,7 @@ const loadEngine = async () => {
     stdin: { contents: ENTRY, resolveDir: fileURLToPath(root) },
     bundle: true, format: 'esm', platform: 'node', target: 'es2022', write: false, logLevel: 'error',
     define: { 'globalThis.__SPB_CITY__': 'true', __SPB_MODELS__: '{}' },
-    plugins: [{
+    plugins: [glslFiles, {
       name: 'no-game',
       setup(context) {
         context.onLoad({ filter: /[\\/]src[\\/]game\.ts$/ }, () => ({ contents: HOOKS }));

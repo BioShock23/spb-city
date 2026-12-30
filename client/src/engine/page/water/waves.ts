@@ -1,3 +1,5 @@
+import seaWavesGlsl from './shaders/sea-waves.glsl';
+import { fillSlots, withDefines } from '../../shared/glsl.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from '../../shared/city/grid.ts';
 import { clamp01 } from '../../shared/math/scalar.ts';
@@ -149,19 +151,21 @@ const glslFloat = (number: number) => {
   return text.includes('.') ? text : text + '.';
 };
 
-export const waveGlsl = `uniform sampler2D uSea;uniform vec4 uSt; // uSt: \u0432\u043E\u043B\u043D\u0435\u043D\u0438\u0435, \u043D\u0430\u0432\u043E\u0434\u043D\u0435\u043D\u0438\u0435, gs.water, \u043E\u0442\u0440\u0430\u0436\u0435\u043D\u0438\u0435
-vec4 seaT(vec2 p){return textureLod(uSea,vec2((p.x-(${glslFloat(CITY_MIN_X)}))/${glslFloat(TILE_COLUMNS * TILE_SIZE)},((${glslFloat(CITY_MIN_Y + TILE_ROWS * TILE_SIZE)})-p.y)/${glslFloat(TILE_ROWS * TILE_SIZE)}),0.);}
-float iceE(vec2 p,float o,float sh){float k=.5+.3*sin(p.x*.0061+1.7*sin(p.y*.0043))*sin(p.y*.0078+1.3*sin(p.x*.0052+2.))+.12*sin(p.x*.031+p.y*.017)*sin(p.y*.029-p.x*.011);return smoothstep(.36,.5,k+(1.-o)*.3+sh*.4);}
-float seaA(float o){return(.22+.78*max(o,uSt.y*.45))*uSt.x;}
-vec3 waveD(vec2 p,float t,float a,float c){vec3 r=vec3(0);float q,k,m;
-${waveComponents.map(
+export const waveGlsl = withDefines(
+  fillSlots(seaWavesGlsl, {
+    waveSum: waveComponents.map(
   (wave) =>
     `q=(${glslFloat(wave[0])})*p.x+(${glslFloat(wave[1])})*p.y-(${glslFloat(wave[2])})*t+(${glslFloat(wave[4])});k=cos(q);m=${glslFloat(wave[3])}*(1.-smoothstep(${glslFloat(wave[5] * 0.2)},${glslFloat(wave[5] * 0.5)},c));r+=m*vec3(k+.3*(2.*k*k-1.),-sin(q)*(1.+1.2*k)*vec2(${glslFloat(wave[0])},${glslFloat(wave[1])}));`,
 ).join(`
-`)}
-return r*a*(.75+.25*sin(p.x*.021+p.y*.034+t*.11)*sin(p.y*.017-p.x*.029-t*.07));}
-float waveH(vec2 p,float t){return waveD(p,t,seaA(seaT(p).r),0.).x;}
-`;
+`),
+  }),
+  {
+    CITY_LEFT: glslFloat(CITY_MIN_X),
+    CITY_WIDTH: glslFloat(TILE_COLUMNS * TILE_SIZE),
+    CITY_TOP: glslFloat(CITY_MIN_Y + TILE_ROWS * TILE_SIZE),
+    CITY_HEIGHT: glslFloat(TILE_ROWS * TILE_SIZE),
+  },
+);
 
 /** карта открытости воды и течений */
 export function buildSeaMap(waterMask: ArrayLike<number>, maskWidth: number, maskHeight: number, flowLines: { points: ArrayLike<number> }[]) {

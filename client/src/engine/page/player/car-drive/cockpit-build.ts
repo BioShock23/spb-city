@@ -1,5 +1,7 @@
 import { buildCarCockpitGeometry } from '../car-cockpit.ts';
-import { cabinFragment, cabinVertex, drawDashboardAtlas } from '../car-interior.ts';
+import { drawDashboardAtlas } from '../car-interior.ts';
+import cabinFragment from '../shaders/cabin.frag.glsl';
+import cabinVertex from '../shaders/cabin.vert.glsl';
 import type { BufferGeometry, DataTexture, Mesh, Texture } from 'three';
 import type { EngineMaterial } from '../../render/materials.ts';
 import type { ThreeLibrary } from '../car-cockpit/cockpit-mesh.ts';

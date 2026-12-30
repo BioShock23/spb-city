@@ -14,7 +14,8 @@ import { createScreenMaterial, runScreenPass } from '../../render/post-processin
 import { renderFrameState, waterProbe } from '../../render/render-frame.ts';
 import { makeUniform, sharedUniforms } from '../../render/shared-uniforms.ts';
 import { createColorTarget, isAppleDesktop, isMobile, mustCompileInSequence, renderer } from '../../render/webgl-renderer.ts';
-import { skyFragmentExport, skyVertex } from '../../shaders/screen-quad.ts';
+import skyVertex from '../../shaders/sky.vert.glsl';
+import skyFragment from '../../shaders/sky.frag.glsl';
 import { tileStreamingState } from '../../tiles/tile-streaming.ts';
 import { canBoatBeAt, floodState } from '../../water/flood.ts';
 import { waterFragment, waterVertex } from '../../water/shaders.ts';
@@ -29,7 +30,7 @@ export function setUpSky() {
     'position',
     new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3),
   );
-  renderFrameState.skyMesh = addMesh(fullscreenTriangle, skyVertex, skyFragmentExport, {}, '', {
+  renderFrameState.skyMesh = addMesh(fullscreenTriangle, skyVertex, skyFragment, {}, '', {
     noShadow: true,
     renderOrder: 1,
     depthWrite: false,

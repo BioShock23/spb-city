@@ -43,6 +43,12 @@ declare module 'clipper-lib' {
   export default ClipperLib;
 }
 
+/** шейдер: текст файла вместе с подключёнными кусками, см. scripts/glsl.ts */
+declare module '*.glsl' {
+  const source: string;
+  export default source;
+}
+
 declare module 'gun-models' {
   const models: Record<string, unknown>;
   export default models;

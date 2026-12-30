@@ -1,5 +1,7 @@
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
-import { pickTreeSpecies, treeImpostorFragment, treeImpostorVertex } from '../trees.ts';
+import { pickTreeSpecies } from '../trees.ts';
+import treeImpostorFragment from '../shaders/tree-impostor.frag.glsl';
+import treeImpostorVertex from '../shaders/tree-impostor.vert.glsl';
 import type { Uniform } from '../../render/shared-uniforms.ts';
 import type { Tile } from '../../tiles/tile-assembly/kit.ts';
 import type { TreeUniforms } from '../greenery.ts';

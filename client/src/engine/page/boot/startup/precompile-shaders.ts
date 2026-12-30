@@ -1,14 +1,25 @@
 import { BufferGeometry, Mesh, PerspectiveCamera, Scene } from 'three';
-import { treeFragment, treeImpostorFragment, treeImpostorVertex, treeVertex } from '../../props/trees.ts';
+import treeFragment from '../../props/shaders/tree.frag.glsl';
+import treeImpostorFragment from '../../props/shaders/tree-impostor.frag.glsl';
+import treeImpostorVertex from '../../props/shaders/tree-impostor.vert.glsl';
+import treeVertex from '../../props/shaders/tree.vert.glsl';
 import { LITE_DEFINE, WET_GROUND_DEFINE, createMaterial } from '../../render/materials.ts';
 import { shaderWarmupShaderQueue } from '../../render/shader-queue.ts';
 import { isMobile, mustCompileInSequence, renderer } from '../../render/webgl-renderer.ts';
-import { farCityVertex, farGroundFragment } from '../../shaders/far.ts';
-import { fireworkFragment, fireworkVertex } from '../../shaders/fireworks.ts';
-import { genericFragment, genericVertex, instancedFragment, instancedVertex } from '../../shaders/main.ts';
-import { skyFragmentExport, skyVertex } from '../../shaders/screen-quad.ts';
-import { wallFragment, wallVertex } from '../../shaders/wall.ts';
-import { carFragment, carVertex } from '../../traffic/car-rendering.ts';
+import farCityVertex from '../../shaders/far-city.vert.glsl';
+import farGroundFragment from '../../shaders/far-ground.frag.glsl';
+import fireworkFragment from '../../shaders/firework.frag.glsl';
+import fireworkVertex from '../../shaders/firework.vert.glsl';
+import genericFragment from '../../shaders/surface/generic.frag.glsl';
+import genericVertex from '../../shaders/surface/generic.vert.glsl';
+import instancedFragment from '../../shaders/surface/instanced.frag.glsl';
+import instancedVertex from '../../shaders/surface/instanced.vert.glsl';
+import skyVertex from '../../shaders/sky.vert.glsl';
+import skyFragment from '../../shaders/sky.frag.glsl';
+import wallFragment from '../../shaders/wall.frag.glsl';
+import wallVertex from '../../shaders/wall.vert.glsl';
+import { carFragment } from '../../traffic/car-rendering.ts';
+import carVertex from '../../traffic/shaders/car.vert.glsl';
 import { waterFragment, waterVertex } from '../../water/shaders.ts';
 import { gpuString } from '../quality-level.ts';
 import { BAKE_DEFINE, CORNICE_DEFINE, DEPTH_DEFINE, LANDMARK_DEFINE, requestSequentialShaders } from './shader-requests.ts';
@@ -32,14 +43,14 @@ function addPrecompileMeshes(
 const firstShaders = (): PrecompileSpec[] => [
   [genericVertex, genericFragment, [LANDMARK_DEFINE, WET_GROUND_DEFINE]],
   [wallVertex, wallFragment, [LITE_DEFINE]],
-  [skyVertex, skyFragmentExport, ['']],
+  [skyVertex, skyFragment, ['']],
 ];
 
 /** Direct3D собирает шейдеры долго, поэтому там заранее идёт почти весь набор */
 const direct3DShaders = (): PrecompileSpec[] => [
   [genericVertex, genericFragment, ['', WET_GROUND_DEFINE, LANDMARK_DEFINE], 1],
   [wallVertex, wallFragment, [LITE_DEFINE], 1],
-  [skyVertex, skyFragmentExport, ['']],
+  [skyVertex, skyFragment, ['']],
   [waterVertex, waterFragment, ['']],
   [farCityVertex, farGroundFragment, ['']],
   [wallVertex, wallFragment, [CORNICE_DEFINE], 1],

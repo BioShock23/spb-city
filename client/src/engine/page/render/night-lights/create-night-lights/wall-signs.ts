@@ -10,7 +10,8 @@ import {
   OneMinusSrcAlphaFactor,
 } from 'three';
 import { hash01 } from '../../../../shared/city/grid.ts';
-import { wallSignFragment, wallSignVertex } from './shaders.ts';
+import wallSignFragment from './shaders/wall-sign.frag.glsl';
+import wallSignVertex from './shaders/wall-sign.vert.glsl';
 import type { CreateMaterial } from '../../materials.ts';
 import type { Scene } from 'three';
 

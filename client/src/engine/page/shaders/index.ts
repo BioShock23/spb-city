@@ -1,11 +1,22 @@
 import { waterFragment, waterVertex } from '../water/shaders.ts';
-import { commonLibGlsl, commonUniformsGlsl } from './common.ts';
-import { wallFragment, wallVertex } from './wall.ts';
-import { genericFragment, genericVertex, instancedFragment, instancedSimpleFragment, instancedVertex } from './main.ts';
-import { skyFragmentExport, skyVertex } from './screen-quad.ts';
-import { ambientOcclusionFragment, occlusionBlurFragment, screenVertex } from './postprocess.ts';
-import { farCityVertex, farGroundFragment } from './far.ts';
-import { fireworkFragment, fireworkVertex } from './fireworks.ts';
+import commonLibGlsl from './common/common-lib.glsl';
+import commonUniformsGlsl from './common/common-uniforms.glsl';
+import wallFragment from './wall.frag.glsl';
+import wallVertex from './wall.vert.glsl';
+import genericFragment from './surface/generic.frag.glsl';
+import genericVertex from './surface/generic.vert.glsl';
+import instancedFragment from './surface/instanced.frag.glsl';
+import instancedSimpleFragment from './surface/instanced-simple.frag.glsl';
+import instancedVertex from './surface/instanced.vert.glsl';
+import skyVertex from './sky.vert.glsl';
+import skyFragment from './sky.frag.glsl';
+import ambientOcclusionFragment from './postprocess/ambient-occlusion.frag.glsl';
+import occlusionBlurFragment from './postprocess/occlusion-blur.frag.glsl';
+import screenVertex from './postprocess/screen.vert.glsl';
+import farCityVertex from './far-city.vert.glsl';
+import farGroundFragment from './far-ground.frag.glsl';
+import fireworkFragment from './firework.frag.glsl';
+import fireworkVertex from './firework.vert.glsl';
 
 export const shaderSources = {
   ambientOcclusionFragment,
@@ -22,7 +33,7 @@ export const shaderSources = {
   instancedSimpleFragment,
   instancedVertex,
   commonLibrary: commonLibGlsl,
-  skyFragment: skyFragmentExport,
+  skyFragment,
   skyVertex,
   wallFragment,
   wallVertex,

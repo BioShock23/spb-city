@@ -1,22 +1,32 @@
-import { crowdFragment, crowdVertex } from '../../people/crowd/create-crowd.ts';
-import { treeFragment, treeImpostorFragment, treeImpostorVertex, treeVertex } from '../../props/trees.ts';
+import crowdFragment from '../../people/crowd/create-crowd/shaders/crowd.frag.glsl';
+import crowdVertex from '../../people/crowd/create-crowd/shaders/crowd.vert.glsl';
+import treeFragment from '../../props/shaders/tree.frag.glsl';
+import treeImpostorFragment from '../../props/shaders/tree-impostor.frag.glsl';
+import treeImpostorVertex from '../../props/shaders/tree-impostor.vert.glsl';
+import treeVertex from '../../props/shaders/tree.vert.glsl';
 import { LITE_DEFINE, WET_GROUND_DEFINE, liteDecalShader, liteFragments } from '../../render/materials.ts';
 import { pumpSequentialQueue, requestShader, shaderQueueState, shaderRevealQueue } from '../../render/shader-queue.ts';
-import { farCityVertex, farGroundFragment } from '../../shaders/far.ts';
-import { fireworkFragment, fireworkVertex } from '../../shaders/fireworks.ts';
-import {
-  basicDecalFragment,
-  liteCorniceFragment,
-  liteGenericFragment,
-  liteInstancedFragment,
-  litePeopleFragment,
-  liteVehicleFragment,
-  liteWaterFragment,
-} from '../../shaders/lite.ts';
-import { genericFragment, genericVertex, instancedFragment, instancedVertex } from '../../shaders/main.ts';
-import { skyFragmentExport, skyVertex } from '../../shaders/screen-quad.ts';
-import { wallFragment, wallVertex } from '../../shaders/wall.ts';
-import { carFragment, carVertex } from '../../traffic/car-rendering.ts';
+import farCityVertex from '../../shaders/far-city.vert.glsl';
+import farGroundFragment from '../../shaders/far-ground.frag.glsl';
+import fireworkFragment from '../../shaders/firework.frag.glsl';
+import fireworkVertex from '../../shaders/firework.vert.glsl';
+import { litePeopleFragment } from '../../shaders/lite.ts';
+import basicDecalFragment from '../../shaders/lite/basic-decal.frag.glsl';
+import liteCorniceFragment from '../../shaders/lite/lite-cornice.frag.glsl';
+import liteGenericFragment from '../../shaders/lite/lite-generic.frag.glsl';
+import liteInstancedFragment from '../../shaders/lite/lite-instanced.frag.glsl';
+import liteVehicleFragment from '../../shaders/lite/lite-vehicle.frag.glsl';
+import liteWaterFragment from '../../shaders/lite/lite-water.frag.glsl';
+import genericFragment from '../../shaders/surface/generic.frag.glsl';
+import genericVertex from '../../shaders/surface/generic.vert.glsl';
+import instancedFragment from '../../shaders/surface/instanced.frag.glsl';
+import instancedVertex from '../../shaders/surface/instanced.vert.glsl';
+import skyVertex from '../../shaders/sky.vert.glsl';
+import skyFragment from '../../shaders/sky.frag.glsl';
+import wallFragment from '../../shaders/wall.frag.glsl';
+import wallVertex from '../../shaders/wall.vert.glsl';
+import { carFragment } from '../../traffic/car-rendering.ts';
+import carVertex from '../../traffic/shaders/car.vert.glsl';
 import { waterFragment, waterVertex } from '../../water/shaders.ts';
 import type { ShaderGroup } from '../../render/shader-queue.ts';
 
@@ -31,7 +41,7 @@ export function requestSequentialShaders() {
   for (const [vertexShader, fragmentShader, defines, priority] of [
     [wallVertex, wallFragment, LITE_DEFINE, 9],
     [genericVertex, genericFragment, WET_GROUND_DEFINE, 8.9],
-    [skyVertex, skyFragmentExport, '', 8.8],
+    [skyVertex, skyFragment, '', 8.8],
     [farCityVertex, farGroundFragment, '', 8.7],
     [genericVertex, liteGenericFragment, LANDMARK_DEFINE, 8.6],
     [genericVertex, liteGenericFragment, '', 8.6],

@@ -13,12 +13,12 @@ import {
 } from 'three';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { quality } from '../boot/quality.ts';
-import { wallVertex } from '../shaders/wall.ts';
-import { genericVertex } from '../shaders/main.ts';
+import wallVertex from '../shaders/wall.vert.glsl';
+import genericVertex from '../shaders/surface/generic.vert.glsl';
 import { gs } from '../ui/graphics-settings.ts';
 import { createShadowCascades } from './shadow-cascades/create-shadow-cascades.ts';
 import { createStreamingShadowCascades } from './shadow-cascades/create-streaming-shadow-cascades.ts';
-import { personVertex } from '../people/shader.ts';
+import personVertex from '../people/shaders/person.vert.glsl';
 import { sharedUniforms } from './shared-uniforms.ts';
 import { gl, isMobile, mustCompileInSequence, renderer } from './webgl-renderer.ts';
 import { shaderIdOf, sharedMaterials } from './materials.ts';

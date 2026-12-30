@@ -1,7 +1,8 @@
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { TILE_SIZE, tileIndexAt } from '../../shared/city/grid.ts';
-import { instancedFragment, instancedVertex } from '../shaders/main.ts';
+import instancedFragment from '../shaders/surface/instanced.frag.glsl';
+import instancedVertex from '../shaders/surface/instanced.vert.glsl';
 import { createGrassField } from './grass.ts';
 import { currentSky } from '../weather/day-state.ts';
 import { makeUniform } from '../render/shared-uniforms.ts';

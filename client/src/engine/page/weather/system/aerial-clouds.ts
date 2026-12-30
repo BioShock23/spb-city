@@ -1,5 +1,6 @@
 import type { Vector3 } from 'three';
-import { aerialCloudFragment, aerialCloudVertex } from '../../shaders/clouds.ts';
+import aerialCloudFragment from '../../shaders/clouds/aerial-cloud.frag.glsl';
+import aerialCloudVertex from '../../shaders/clouds/aerial-cloud.vert.glsl';
 import { clamp } from '../../../shared/math/scalar.ts';
 import { CLOUD_WIND } from './cloud-state.ts';
 import type { Data3DTexture } from 'three';

@@ -1,6 +1,7 @@
 import { DataTexture } from 'three';
 import { gs } from '../../ui/graphics-settings.ts';
-import { makeAtmosphereCompositeFragment, motionBlurFragment } from '../../shaders/post-effects.ts';
+import { makeAtmosphereCompositeFragment } from '../../shaders/post-effects.ts';
+import motionBlurFragment from '../../shaders/post-effects/motion-blur.frag.glsl';
 import { makeUniform } from '../shared-uniforms.ts';
 import type { PostParts } from '../post-pipeline.ts';
 import type { Texture } from 'three';

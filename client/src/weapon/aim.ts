@@ -1,6 +1,5 @@
 import { clamp, mix } from '../shared/math.ts';
 import { smooth } from '../shared/smoothing.ts';
-import { SHADER } from './reticle-shader.ts';
 import type { WeaponName } from './catalog.ts';
 
 /** светящаяся метка: размер, доля точки, есть ли кольцо */
@@ -28,7 +27,7 @@ export interface AimView {
   lens?: Lens;
 }
 
-export { mix, SHADER };
+export { mix };
 
 export const VIEWS: Record<WeaponName, AimView> = {
   pistol: { sight: [0, 0.0475, 0.028], window: [0.0062, 0.0042], distance: 0.14, time: 0.16, zoom: 0.18, kick: 0.24, reticle: { size: 0.0022, dot: 0.3, ring: 0 } },

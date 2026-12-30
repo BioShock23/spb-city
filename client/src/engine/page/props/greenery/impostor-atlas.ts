@@ -10,7 +10,8 @@ import {
   Vector3,
   WebGLRenderTarget,
 } from 'three';
-import { treeFragment, treeVertex } from '../trees.ts';
+import treeFragment from '../shaders/tree.frag.glsl';
+import treeVertex from '../shaders/tree.vert.glsl';
 import type { GreeneryParts, PlantSpecies, TreeUniforms } from '../greenery.ts';
 import type { Uniform } from '../../render/shared-uniforms.ts';
 import type { BufferGeometry, Texture, WebGLRenderer } from 'three';

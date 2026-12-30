@@ -15,7 +15,6 @@ import type { CrowdPerson, IsWalkable, Walker } from '../walkers/kit.ts';
 import type { AddMesh } from './create-crowd/crowd-meshes.ts';
 import type { CrowdViewer, Dodge } from './create-crowd/reactions.ts';
 
-export { crowdFragment, crowdVertex } from './create-crowd/shaders.ts';
 
 /** чем толпа пользуется: в городе и в метро своё */
 export interface CrowdOptions {

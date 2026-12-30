@@ -1,12 +1,10 @@
 import { AddEquation, CustomBlending, DoubleSide, GLSL3, MaxEquation, OneFactor, RawShaderMaterial } from 'three';
-import {
-  rippleTextureFragment,
-  shoreMapFragment,
-  shoreMapVertex,
-  verticalBlurFragment,
-  wakeFieldFragment,
-  wakeFieldVertex,
-} from '../shaders.ts';
+import rippleTextureFragment from '../shaders/ripple-texture.frag.glsl';
+import shoreMapFragment from '../shaders/shore-map.frag.glsl';
+import shoreMapVertex from '../shaders/shore-map.vert.glsl';
+import verticalBlurFragment from '../shaders/vertical-blur.frag.glsl';
+import wakeFieldFragment from '../shaders/wake-field.frag.glsl';
+import wakeFieldVertex from '../shaders/wake-field.vert.glsl';
 import type { CreateScreenMaterial, MakeUniform } from '../surface-effects.ts';
 import type { ShaderMaterialParameters } from 'three';
 import type { SharedUniforms } from '../../render/shared-uniforms.ts';

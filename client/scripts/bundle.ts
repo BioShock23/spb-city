@@ -1,4 +1,5 @@
 import { packVehicles } from './car-models.ts';
+import { glslFiles } from './glsl.ts';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -58,7 +59,7 @@ const bundle = async (root: URL, entry: string, plugins: Plugin[], city: boolean
 };
 
 /** Страница: движок и вся игра одним скриптом. */
-export const bundlePage = (root: URL, city = false) => bundle(root, 'src/index.ts', [gunModels(new URL('models/', root)), fastHypot], city);
+export const bundlePage = (root: URL, city = false) => bundle(root, 'src/index.ts', [glslFiles, gunModels(new URL('models/', root)), fastHypot], city);
 
 /** Воркер: строит дома, дороги и памятники. */
-export const bundleWorker = (root: URL, city = false) => bundle(root, 'src/engine/worker/index.ts', [onlyUsed], city);
+export const bundleWorker = (root: URL, city = false) => bundle(root, 'src/engine/worker/index.ts', [glslFiles, onlyUsed], city);

@@ -1,22 +1,21 @@
 import { CustomBlending, OneFactor, Vector2 } from 'three';
-import { ambientOcclusionFragment, occlusionBlurFragment } from '../../shaders/postprocess.ts';
+import ambientOcclusionFragment from '../../shaders/postprocess/ambient-occlusion.frag.glsl';
+import occlusionBlurFragment from '../../shaders/postprocess/occlusion-blur.frag.glsl';
 import { deviceModeFlags, gs } from '../../ui/graphics-settings.ts';
-import {
-  average16Fragment,
-  bloomDownsampleFragment,
-  bloomUpsampleFragment,
-  downsampleColorDepthFragment,
-  halfResOcclusionFragment,
-  indirectBlurFragment,
-  indirectLightFragment,
-  lightShaftsFragment,
-  postPrecisionPrefix,
-  screenReflectionFragment,
-  shaftsBlurFragment,
-  starburstFragment,
-  temporalAntialiasFragment,
-  wideBloomFragment,
-} from '../../shaders/post-effects.ts';
+import average16Fragment from '../../shaders/post-effects/average16.frag.glsl';
+import bloomDownsampleFragment from '../../shaders/post-effects/bloom-downsample.frag.glsl';
+import bloomUpsampleFragment from '../../shaders/post-effects/bloom-upsample.frag.glsl';
+import downsampleColorDepthFragment from '../../shaders/post-effects/downsample-color-depth.frag.glsl';
+import halfResOcclusionFragment from '../../shaders/post-effects/half-res-occlusion.frag.glsl';
+import indirectBlurFragment from '../../shaders/post-effects/indirect-blur.frag.glsl';
+import indirectLightFragment from '../../shaders/post-effects/indirect-light.frag.glsl';
+import lightShaftsFragment from '../../shaders/post-effects/light-shafts.frag.glsl';
+import postPrecisionPrefix from '../../shaders/post-effects/precision.glsl';
+import screenReflectionFragment from '../../shaders/post-effects/screen-reflection.frag.glsl';
+import shaftsBlurFragment from '../../shaders/post-effects/shafts-blur.frag.glsl';
+import starburstFragment from '../../shaders/post-effects/starburst.frag.glsl';
+import temporalAntialiasFragment from '../../shaders/post-effects/temporal-antialias.frag.glsl';
+import wideBloomFragment from '../../shaders/post-effects/wide-bloom.frag.glsl';
 import { makeUniform } from '../shared-uniforms.ts';
 import type { ScreenMaterials } from './screen-materials.ts';
 import type { SharedUniforms } from '../shared-uniforms.ts';

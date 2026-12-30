@@ -1,6 +1,6 @@
 import { DataTexture, GLSL3, RawShaderMaterial } from 'three';
 import { reportStage } from '../boot/telemetry.ts';
-import { screenVertex } from '../shaders/postprocess.ts';
+import screenVertex from '../shaders/postprocess/screen.vert.glsl';
 import { ExposureAdapter } from './exposure.ts';
 import { createPostPipeline } from './post-pipeline.ts';
 import { sharedUniforms } from './shared-uniforms.ts';

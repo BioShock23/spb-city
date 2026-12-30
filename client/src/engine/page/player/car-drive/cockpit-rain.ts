@@ -1,5 +1,7 @@
 import { buildWindshieldGlassGeometry } from '../car-cockpit.ts';
-import { WINDSHIELD_TILT, WIPER_PIVOTS, windshieldFragment, windshieldVertex } from '../car-interior.ts';
+import { WINDSHIELD_TILT, WIPER_PIVOTS } from '../car-interior.ts';
+import windshieldFragment from '../shaders/windshield.frag.glsl';
+import windshieldVertex from '../shaders/windshield.vert.glsl';
 import type { Matrix4 } from 'three';
 import type { CarGame } from '../car-drive.ts';
 import type { Cockpit } from './cockpit-build.ts';

@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, Camera, GLSL3, Mesh, RawShaderMaterial, Scene } from 'three';
-import { screenVertex } from '../../shaders/postprocess.ts';
-import { postPrecisionPrefix } from '../../shaders/post-effects.ts';
+import screenVertex from '../../shaders/postprocess/screen.vert.glsl';
+import postPrecisionPrefix from '../../shaders/post-effects/precision.glsl';
 import type { Material, ShaderMaterialParameters, WebGLRenderTarget, WebGLRenderer } from 'three';
 import type { PostUniforms } from './uniforms.ts';
 import type { UniformMap } from '../three-internals.ts';

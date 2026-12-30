@@ -1,3 +1,5 @@
+import particleVertex from './shaders/particle.vert.glsl';
+import particleFragment from './shaders/particle.frag.glsl';
 import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Points } from 'three';
 import type { CreateMaterial } from './materials.ts';
 import type { Scene } from 'three';
@@ -40,8 +42,8 @@ export function createParticles({ scene, createMaterial: makeShader, ground, get
   const points = new Points(
     geometry,
     makeShader(
-      'in vec4 aX,aK;uniform mat4 uVP;uniform float uPH;out vec4 vK;void main(){vK=aK;vec4 p=uVP*vec4(aX.xyz,1);gl_Position=p;vK.a*=smoothstep(.25,1.1,p.w);gl_PointSize=clamp(aX.w*uPH/max(p.w,.05),1.,120.);}',
-      'in vec4 vK;out vec4 O;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,.22,d)*min(vK.a,1.);if(a<.01)discard;vec3 c=vK.r>1.5?vK.rgb:vK.rgb*(uAmbT*.8+uSunC*.34*smoothstep(-.02,.1,uSun.y)+vec3(1.,.7,.42)*uNight*.22);O=vec4(c,a);}',
+      particleVertex,
+      particleFragment,
       {
         uPH: pointScale,
       },

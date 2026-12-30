@@ -1,3 +1,6 @@
+import topDownQuadVertex from './shaders/top-down-quad.vert.glsl';
+import litGroundFragment from './shaders/lit-ground.frag.glsl';
+import litGroundBlurFragment from './shaders/lit-ground-blur.frag.glsl';
 import {
   DepthTexture,
   GLSL3,
@@ -15,9 +18,6 @@ import type { ScreenPass } from './exposure.ts';
 import type { SharedUniforms } from './shared-uniforms.ts';
 import type { UniformMap } from './three-internals.ts';
 import type { PassCamera } from './draw-pass.ts';
-
-const topDownQuadVertex =
-  'precision highp float;in vec3 position;out vec2 vU;void main(){vU=position.xy*.5+.5;gl_Position=vec4(position.xy,0,1);}';
 
 /** карта сверху: высоты и освещённость для отражённого света */
 /** Рисует город одним проходом: 'm' основной, 'd' глубина для теней, 'r' отражение. */
@@ -80,9 +80,7 @@ export class TopDownAmbientMap {
         depthWrite: false,
       });
     this.a = makeMaterial(
-      `precision highp float;precision highp sampler2DShadow;in vec2 vU;out vec4 O;uniform sampler2D tH;uniform sampler2DShadow uS2;uniform mat4 uM2;uniform vec4 uCtO;
-float t(vec2 p,float y){vec3 q=(uM2*vec4(p.x,y,p.y,1)).xyz;return max(abs(q.x-.5),abs(q.y-.5))<.49?texture(uS2,q):-1.;}
-void main(){float y=419.-429.*texture(tH,vec2(vU.x,1.-vU.y)).r;y=max(y,0.);vec2 p=uCtO.xy+vU*uCtO.z;float l=t(p,1.5),h=t(p,10.);if(l<0.){if(uCtO.w>.5)discard;l=.5;h=.6;}float o=y<3.5?1.:0.;O=vec4(min(y/64.,1.),o,l*o,h*o);}`,
+      litGroundFragment,
       {
         tH: {
           value: depthTarget.depthTexture,
@@ -93,7 +91,7 @@ void main(){float y=419.-429.*texture(tH,vec2(vU.x,1.-vU.y)).r;y=max(y,0.);vec2 
       },
     );
     this.b = makeMaterial(
-      'precision highp float;in vec2 vU;out vec4 O;uniform sampler2D tA;uniform vec2 uD;void main(){float r=0.,g=0.;vec3 b=vec3(.0002);for(int i=0;i<8;i++){float t=float(i)*2.4,s=sqrt((float(i)+.5)/8.);vec2 o=vec2(cos(t),sin(t))*s;r+=textureLod(tA,vU+o*10.*uD,uD.x*2048.*.75).r;g+=textureLod(tA,vU+o*42.*uD,uD.x*2048.*1.25+1.5).r;b+=textureLod(tA,vU+o*16.*uD,uD.x*2048.+1.).gba;}O=vec4(r/8.,g/8.,b.yz/b.x);}',
+      litGroundBlurFragment,
       {
         tA: {
           value: this.rawTarget.texture,

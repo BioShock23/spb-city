@@ -1,5 +1,6 @@
 import { DynamicDrawUsage } from 'three';
-import { treeFragment, treeVertex } from '../trees.ts';
+import treeFragment from '../shaders/tree.frag.glsl';
+import treeVertex from '../shaders/tree.vert.glsl';
 import type { Player } from '../../player/placement.ts';
 import type { Uniform } from '../../render/shared-uniforms.ts';
 import type { PlantSpecies, TreeUniforms } from '../greenery.ts';

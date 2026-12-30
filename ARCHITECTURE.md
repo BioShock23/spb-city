@@ -114,6 +114,18 @@
 
 Тип лежит рядом с тем, что его создаёт: дороги и дома в `src/engine/shared/city/decode`, объект игры `Game` в `src/engine/page/boot/startup/game-object.ts` (выводится из кода, руками поля не перечислять), сценка `Scene` в `src/engine/page/places/scene-engine.ts`, игрок `Player` в `src/engine/page/player/placement.ts`, оружие `Weapon` в `src/weapon/catalog.ts`. Сетевые сообщения создаёт сервер в `src/net/protocol.ts`. Искать: `grep -rnE 'export (type|interface) Имя' src`.
 
+## Шейдеры
+
+Код для видеокарты на GLSL лежит в файлах `.glsl`, в папке `shaders` рядом с модулем, который его рисует. `имя.vert.glsl` про вершины, `имя.frag.glsl` про цвет, просто `имя.glsl` это общий кусок. Из кода шейдер импортируется как текст:
+
+    import grassFragment from './shaders/grass.frag.glsl';
+
+- `#include "./common.glsl"` подключает другой файл. Строка целиком, путь от текущего файла.
+- `#include <имя>` это место, куда текст ставит код: `fillSlots(source, { имя: текст })`.
+- Числа и списки из кода передаёт `withDefines(source, { ИМЯ: значение })`.
+
+Обе функции в `src/engine/shared/glsl.ts`, файлы загружает `scripts/glsl.ts`. Шейдер строкой внутри `.ts` не пропустит `tests/engine/glsl.test.ts`. Отдельные тесты запускать с загрузчиком: `node --import ./scripts/glsl-hook.ts --test tests/engine/glsl.test.ts`.
+
 ## Тесты
 
     npm test

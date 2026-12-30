@@ -13,7 +13,9 @@ import { isInsideBuilding, isInsideLandmark, prepareWallSegments, wallSegmentsOf
 import { placementState, player } from '../../player/placement.ts';
 import { roofCatSpot } from '../../player/roof-mode.ts';
 import { citySound, surroundingsState } from '../../player/surroundings.ts';
-import { buildGrassTuft, grassFragment, grassVertex } from '../../props/grass.ts';
+import { buildGrassTuft } from '../../props/grass.ts';
+import grassFragment from '../../props/shaders/grass.frag.glsl';
+import grassVertex from '../../props/shaders/grass.vert.glsl';
 import { buildPropGeometry, grassField, propGeometries, propGeometriesState } from '../../props/prop-geometries.ts';
 import { addMesh } from '../../render/mesh-registry.ts';
 import { postPipeline } from '../../render/post-processing.ts';

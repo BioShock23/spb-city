@@ -17,7 +17,6 @@ import type { Scene } from 'three';
 import type { SharedUniforms } from '../shared-uniforms.ts';
 import type { TowerLandmarks } from './create-night-lights/tower-lights.ts';
 
-export { lightDotFragment } from './create-night-lights/shaders.ts';
 
 /** столько миллисекунд за кадр можно тратить на расстановку огней */
 const BUILD_BUDGET = 5;

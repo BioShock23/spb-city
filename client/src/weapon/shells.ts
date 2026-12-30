@@ -1,3 +1,5 @@
+import shellVertex from './shaders/shell.vert.glsl';
+import shellFragment from './shaders/shell.frag.glsl';
 import { prepareInstances, showInstances } from '../world/instances.ts';
 import { buildCase } from './shells/case.ts';
 import type { Game } from '../engine/page/boot/startup/game-object.ts';
@@ -39,24 +41,12 @@ const KINDS: Record<WeaponName, { radius: number; length: number; plastic: numbe
   barrett: { radius: 0.0102, length: 0.099, plastic: 0 },
 };
 
-const VERTEX = `
-in vec3 position,normal;in float base;in vec4 iA,iB;uniform mat4 modelMatrix,uVP;out vec3 vP,vN;flat out vec2 vK;
-void main(){float s=sin(iB.x),c=cos(iB.x);mat3 tumble=mat3(1,0,0,0,c,s,0,-s,c);s=sin(iA.w);c=cos(iA.w);mat3 turn=mat3(c,0,-s,0,1,0,s,0,c);
- vP=iA.xyz+turn*tumble*(position*vec3(iB.y,iB.y,iB.z));vN=turn*tumble*normal;vK=vec2(base,iB.w);gl_Position=uVP*vec4(vP-uCam,0)+uVP*vec4(uCam,1);}`;
-
-const FRAGMENT = `
-in vec3 vP,vN;flat in vec2 vK;out vec4 O;
-void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float metal=max(vK.x,1.-vK.y);
- vec3 tint=mix(vec3(.42,.02,.015),vec3(.36,.2,.05),metal);
- vec3 c=lit(tint,N,vP,1.,1.)+env(reflect(-V,N))*mix(vec3(.05),vec3(.5,.31,.09),metal);
- O=vec4(fog(c,vP),1.);}`;
-
 const createLayer = (kit: DrawKit) => {
   const geometry = new kit.Geometry();
   for (const [name, data] of Object.entries(buildCase()))
     geometry.setAttribute(name, new kit.Attribute(new Float32Array(data), name === 'base' ? 1 : 3));
   prepareInstances(geometry, LIMIT, kit);
-  return kit.add(geometry, VERTEX, FRAGMENT, {}, '', { side: 2, noShadow: true, refl: false });
+  return kit.add(geometry, shellVertex, shellFragment, {}, '', { side: 2, noShadow: true, refl: false });
 };
 
 const toInstance = ({ name, at, yaw, tumble, age }: Shell) => {

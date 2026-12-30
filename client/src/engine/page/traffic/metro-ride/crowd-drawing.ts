@@ -1,4 +1,6 @@
-import { createCrowd, crowdFragment, crowdVertex } from '../../people/crowd/create-crowd.ts';
+import { createCrowd } from '../../people/crowd/create-crowd.ts';
+import crowdFragment from '../../people/crowd/create-crowd/shaders/crowd.frag.glsl';
+import crowdVertex from '../../people/crowd/create-crowd/shaders/crowd.vert.glsl';
 import { slowPeopleFragment } from '../../shaders/lite.ts';
 import { threeClasses } from '../metro-station.ts';
 import { createVisiblePeople } from './visible-people.ts';

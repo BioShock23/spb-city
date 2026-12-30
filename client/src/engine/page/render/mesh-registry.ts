@@ -1,10 +1,17 @@
 import { Mesh, Scene, Sphere, Vector3 } from 'three';
-import { basicDecalFragment, liteGenericFragment, liteVehicleFragment } from '../shaders/lite.ts';
-import { wallVertex } from '../shaders/wall.ts';
-import { genericFragment, genericVertex, instancedFragment, instancedSimpleFragment, instancedVertex } from '../shaders/main.ts';
+import basicDecalFragment from '../shaders/lite/basic-decal.frag.glsl';
+import liteGenericFragment from '../shaders/lite/lite-generic.frag.glsl';
+import liteVehicleFragment from '../shaders/lite/lite-vehicle.frag.glsl';
+import wallVertex from '../shaders/wall.vert.glsl';
+import genericFragment from '../shaders/surface/generic.frag.glsl';
+import genericVertex from '../shaders/surface/generic.vert.glsl';
+import instancedFragment from '../shaders/surface/instanced.frag.glsl';
+import instancedSimpleFragment from '../shaders/surface/instanced-simple.frag.glsl';
+import instancedVertex from '../shaders/surface/instanced.vert.glsl';
 import { releaseBuffer } from '../../shared/geometry/mesh-unpack.ts';
 import { toFixedPointGeometry } from './d3d-attributes.ts';
-import { carFragment, carVertex } from '../traffic/car-rendering.ts';
+import { carFragment } from '../traffic/car-rendering.ts';
+import carVertex from '../traffic/shaders/car.vert.glsl';
 import { BatchState } from './draw-batching.ts';
 import { mustCompileInSequence } from './webgl-renderer.ts';
 import {

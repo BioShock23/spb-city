@@ -1,5 +1,6 @@
 import { Mesh } from 'three';
-import { wallFragment, wallVertex } from '../../shaders/wall.ts';
+import wallFragment from '../../shaders/wall.frag.glsl';
+import wallVertex from '../../shaders/wall.vert.glsl';
 import { isAppleDesktop } from '../webgl-renderer.ts';
 import { createMaterial } from '../materials.ts';
 import { tiles } from '../../tiles/tile-streaming.ts';

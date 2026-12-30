@@ -2,7 +2,8 @@ import { Camera, GLSL3, Points, RGFormat, RawShaderMaterial, Scene, UnsignedByte
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { LAMP_MAP_SIZE } from '../../../../shared/render/night-lights.ts';
 import { additiveBlend, uniformOf } from './light-mesh.ts';
-import { lampMapFragment, lampMapVertex } from './shaders.ts';
+import lampMapFragment from './shaders/lamp-map.frag.glsl';
+import lampMapVertex from './shaders/lamp-map.vert.glsl';
 import type { BufferGeometry, WebGLRenderer } from 'three';
 import type { SharedUniforms } from '../../shared-uniforms.ts';
 

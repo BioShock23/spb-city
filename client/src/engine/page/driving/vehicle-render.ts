@@ -1,3 +1,5 @@
+import physicalVehicleVertex from './shaders/physical-vehicle.vert.glsl';
+import physicalVehicleFragment from './shaders/physical-vehicle.frag.glsl';
 import type { BufferAttribute, InstancedBufferGeometry } from 'three';
 import type { VehicleProfile } from '../../shared/driving/vehicles.ts';
 import type { PlayerCar } from '../player/car-drive.ts';
@@ -20,73 +22,6 @@ export interface VehicleKit {
 export const vehicleRender = (() => {
   // Vertex components in the model's right/up/forward coordinate system.
   // Chassis and wheels share a single draw. Wheels follow the road slope only.
-  const vertex = `
-in vec3 position,normal,aHub;
-in vec4 color;
-uniform mat4 uVP;
-uniform vec4 uVehicle,uChassis,uWheels,uLights;
-out vec3 vP,vN,vPaint,vLight;
-out float vGloss;
-mat2 vehicleTurn(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
-void main(){
-  vec3 p=position,n=normal;
-  if(aHub.y>0.){
-    bool front=aHub.z>0.;
-    mat2 roll=vehicleTurn(front?-uWheels.x:-uWheels.y);
-    p-=aHub;
-    p.yz=roll*p.yz;
-    n.yz=roll*n.yz;
-    if(front){
-      mat2 steer=vehicleTurn(uWheels.z*(1.+.1*sign(uWheels.z*aHub.x)));
-      p.xz=steer*p.xz;
-      n.xz=steer*n.xz;
-    }
-    p+=aHub;
-  }else{
-    mat2 tilt=vehicleTurn(-uChassis.y),pitch=vehicleTurn(uChassis.z);
-    p.y-=.36;
-    p.xy=tilt*p.xy;
-    n.xy=tilt*n.xy;
-    p.yz=pitch*p.yz;
-    n.yz=pitch*n.yz;
-    p.y+=.36+uChassis.w;
-  }
-  mat2 bank=vehicleTurn(-uWheels.w),slope=vehicleTurn(uChassis.x),yaw=vehicleTurn(uVehicle.w);
-  p.xy=bank*p.xy;
-  n.xy=bank*n.xy;
-  p.yz=slope*p.yz;
-  n.yz=slope*n.yz;
-  p.xz=yaw*p.xz;
-  n.xz=yaw*n.xz;
-  p.z=-p.z;
-  n.z=-n.z;
-  vP=uVehicle.xyz+p;
-  vN=n;
-  vPaint=color.rgb;
-  int kind=int(color.w+.5);
-  vGloss=kind==1?.12:kind==2?.4:0.;
-  vLight=vec3(0);
-  if(kind==3)vLight=vec3(.62,.79,1.)*uLights.x*(.22+uNight);
-  if(kind==4)vLight=vec3(1.,.015,.009)*(.14*uLights.x+uLights.y);
-  if(kind==5&&sign(position.x)==uLights.z)vLight=vec3(1.9,.45,.012);
-  if(kind==6)vLight=vec3(.85,.91,1.)*uLights.w;
-  gl_Position=uVP*vec4((uVehicle.xyz-uCam)+p,0.)+uVP*vec4(uCam,1.);
-}`;
-
-  const fragment = `
-in vec3 vP,vN,vPaint,vLight;
-in float vGloss;
-out vec4 O;
-void main(){
-  vec3 n=normalize(vN),eye=normalize(uCam-vP);
-  vec3 col=lit(vPaint,n,vP,1.,1.);
-  if(vGloss>0.){
-    float edge=pow(1.-clamp(dot(n,eye),0.,1.),4.);
-    col=mix(col,env(reflect(-eye,n)),vGloss*(.48+edge));
-  }
-  O=vec4(fog(col+vLight,vP),1.);
-}`;
-
   // GLB interleaved layout is validated at build time. Positions are in
   // 1/8192 m units. Byte 6 selects a hub and byte 7 selects a material effect.
   function unpack(profile: VehicleProfile, { buffer, count }: { buffer: string; count: number }) {
@@ -126,7 +61,7 @@ void main(){
       for (const [name, data] of Object.entries(fields))
         geometry.setAttribute(name, new Attribute(data, name === 'color' ? 4 : 3));
       geometry.setIndex(new Attribute(index, 1));
-      const layer = add(geometry, vertex, fragment, {uVehicle, uChassis, uWheels, uLights}, '', {side: 2});
+      const layer = add(geometry, physicalVehicleVertex, physicalVehicleFragment, {uVehicle, uChassis, uWheels, uLights}, '', {side: 2});
       layers.set(profile, layer);
       return layer;
     };
