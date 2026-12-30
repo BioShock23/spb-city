@@ -1,8 +1,12 @@
-// @ts-nocheck
-export function carLightsGeometry(three) {
+import type * as THREE from 'three';
+import type { InstancedBufferGeometry } from 'three';
+
+type InstancingClasses = Pick<typeof THREE, 'InstancedInterleavedBuffer' | 'InterleavedBufferAttribute' | 'DynamicDrawUsage'>;
+
+export function carLightsGeometry(three: InstancingClasses & Pick<typeof THREE, 'InstancedBufferGeometry' | 'BufferAttribute'>) {
   const geometry = new three.InstancedBufferGeometry();
-  const positions = [];
-  const indices = [];
+  const positions: number[] = [];
+  const indices: number[] = [];
   for (let quad = 0; quad < 18; quad++) {
     positions.push(-1, -1, quad, 1, -1, quad, 1, 1, quad, -1, 1, quad);
     const base = quad * 4;
@@ -14,7 +18,7 @@ export function carLightsGeometry(three) {
   return geometry;
 }
 
-export const attachCarInstanceBuffer = (three, geometry: InstancedBufferGeometry, buffer) => {
+export const attachCarInstanceBuffer = (three: InstancingClasses, geometry: InstancedBufferGeometry, buffer: Float32Array) => {
   const interleaved = new three.InstancedInterleavedBuffer(buffer, 12).setUsage(three.DynamicDrawUsage);
   ['iA', 'iB', 'iC'].forEach((attributeName, slot) =>
     geometry.setAttribute(attributeName, new three.InterleavedBufferAttribute(interleaved, 4, slot * 4)),

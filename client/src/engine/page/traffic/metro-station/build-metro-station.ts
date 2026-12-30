@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { buildGroundStation } from './build-ground-station.ts';
 import { addBenches } from './build-metro-station/benches.ts';
 import { addColumns } from './build-metro-station/columns.ts';
@@ -12,11 +11,12 @@ import { addTunnelLamps, addTunnelPortals } from './build-metro-station/tunnels.
 import { addChandeliers, addVaults } from './build-metro-station/vaults.ts';
 import { createStationRandom, metroStationState } from './kit.ts';
 import { StationMeshBuilder } from './station-mesh-builder.ts';
+import type { StationPlan } from './build-metro-station/station-plan.ts';
 
 export { ESCALATOR_SPACING, stationLiftByLayout } from './build-metro-station/station-plan.ts';
 
 /** пол зала */
-const addFloor = ({ mesh, halfWidth, white }) => {
+const addFloor = ({ mesh, halfWidth, white }: StationPlan) => {
   mesh.quad(
     [
       [-halfWidth, 0, -60],
@@ -37,7 +37,7 @@ const addFloor = ({ mesh, halfWidth, white }) => {
 };
 
 /** всё, что повторяется слева и справа от оси зала */
-const addSide = (station, side: number) => {
+const addSide = (station: StationPlan, side: number) => {
   addTrackBed(station, side);
   if (station.isLift) {
     addLiftSide(station, side);

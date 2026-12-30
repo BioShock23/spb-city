@@ -1,15 +1,17 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { trainOnSide } from './trains.ts';
 import { canStandOnStation, isInsidePylon } from './walkable.ts';
+import type { MetroPlace } from '../metro-ride.ts';
+import type { Passenger } from './passengers.ts';
+import type { MetroTrain } from './trains.ts';
 
 const { random } = Math;
 
-const turnToward = (person, yaw: number, share: number) => {
+const turnToward = (person: Passenger, yaw: number, share: number) => {
   person.a += Math.atan2(Math.sin(yaw - person.a), Math.cos(yaw - person.a)) * Math.min(1, share);
 };
 
-const stepRiding = (metro, person, train, dt: number) => {
+const stepRiding = (metro: MetroPlace, person: Passenger, train: MetroTrain, dt: number) => {
   if (train.phase == 'away') {
     person.on = 0;
     person.state = '';
@@ -33,7 +35,7 @@ const stepRiding = (metro, person, train, dt: number) => {
   person.z = person.g * (person.carZ + train.trackOffset);
 };
 
-const stepWaiting = (metro, person, train, dt: number) => {
+const stepWaiting = (metro: MetroPlace, person: Passenger, train: MetroTrain, dt: number) => {
   person.walkAmount = Math.max(0, person.walkAmount - dt * 4);
   turnToward(person, (person.g * Math.PI) / 2, dt * 3);
   if (
@@ -51,7 +53,7 @@ const stepWaiting = (metro, person, train, dt: number) => {
 };
 
 /** возвращает true, если посадка закончилась: вошёл в вагон или не успел */
-const finishBoarding = (metro, person, train) => {
+const finishBoarding = (metro: MetroPlace, person: Passenger, train: MetroTrain) => {
   if (Math.abs(person.x) > 9.9 - metro.trackShift || (train.phase != 'open' && Math.abs(person.x) > 9.3 - metro.trackShift)) {
     person.state = 'ride';
     person.w = [];
@@ -69,7 +71,7 @@ const finishBoarding = (metro, person, train) => {
   return false;
 };
 
-const finishRoute = (person) => {
+const finishRoute = (person: Passenger) => {
   if (person.state == 'in') {
     person.state = 'wait';
   } else {
@@ -80,7 +82,7 @@ const finishRoute = (person) => {
 };
 
 /** сдвигает вперёд, а перед пилоном уводит к проходу */
-const advance = (metro, person, dirX: number, dirZ: number, speed: number, dt: number) => {
+const advance = (metro: MetroPlace, person: Passenger, dirX: number, dirZ: number, speed: number, dt: number) => {
   let newX = person.x + dirX * speed * dt;
   let newZ = person.z + dirZ * speed * dt;
   if (metro.layout == 'pyl' && isInsidePylon(newX, newZ) && !isInsidePylon(person.x, person.z)) {
@@ -92,7 +94,7 @@ const advance = (metro, person, dirX: number, dirZ: number, speed: number, dt: n
   person.z = newZ;
 };
 
-const walkRoute = (metro, person, dt: number) => {
+const walkRoute = (metro: MetroPlace, person: Passenger, dt: number) => {
   const waypoint = person.w[0];
   if (!waypoint) {
     finishRoute(person);
@@ -127,7 +129,7 @@ const walkRoute = (metro, person, dt: number) => {
 };
 
 /** шаг пассажира: едет, ждёт поезд, садится или идёт по своему пути */
-export const stepPassenger = (metro, person, dt: number) => {
+export const stepPassenger = (metro: MetroPlace, person: Passenger, dt: number) => {
   const train = trainOnSide(metro, person.g);
   if (person.state == 'ride') {
     stepRiding(metro, person, train, dt);

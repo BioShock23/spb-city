@@ -1,4 +1,5 @@
-// @ts-nocheck
+import type { TrafficCar } from '../cars/car-record.ts';
+
 export const MOTORCADE_SPEED = 16.5;
 
 export const MOTORCADE_SPACING = 14;
@@ -14,4 +15,4 @@ export const motorcadeLineup = [
   [7, 0.8, 1.03, 1, 1],
 ];
 
-export const isInMotorcade = (car) => car.convoyPlace !== undefined;
+export const isInMotorcade = (car: Pick<TrafficCar, 'convoyPlace'>) => car.convoyPlace !== undefined;

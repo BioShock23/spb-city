@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
@@ -7,23 +6,33 @@ import { stepScenes } from '../support/police-scenes.ts';
 import { createTown } from '../support/police-town.ts';
 import { loadPoliceSquad } from '../support/subjects/police-squad.ts';
 import { createWorld } from '../support/world.ts';
+import type { Stage } from '../../src/engine/page/places/scene-engine/stage.ts';
+import type { People } from '../../src/people/index.ts';
+import type { createSquad as CreateSquad } from '../../src/police/squad.ts';
+import type { FigureDouble, SceneDouble } from '../support/police-scenes.ts';
+import type { TownOptions } from '../support/police-town.ts';
+
+/** настоящий отряд, у которого фигуры поддельные */
+type SquadDouble = Omit<ReturnType<typeof CreateSquad>, 'man'> & { man: (slot: number) => FigureDouble };
+
+type Fallen = { buried: boolean };
 
 const COP = { x: 104, y: 203, yaw: Math.PI / 2, height: 0, phase: 1, pace: 0, pitch: 0, kick: 0, aiming: false };
 
-let createSquad;
+let createSquad: typeof CreateSquad;
 
 beforeEach(async () => {
   createWorld();
   ({ createSquad } = await loadPoliceSquad());
 });
 
-const squadIn = (options?) => {
+const squadIn = (options?: TownOptions) => {
   const town = createTown(options);
   Object.assign(town.game.player, { x: 100, y: 200 });
-  return { ...town, squad: createSquad(town.game, town.people) };
+  return { ...town, squad: createSquad(town.game, town.people as unknown as People) as unknown as SquadDouble };
 };
 
-const loadedSquad = (options?) => {
+const loadedSquad = (options?: TownOptions) => {
   const stand = squadIn(options);
   stand.squad.call(stand.game.player);
   stepScenes(stand.game);
@@ -66,7 +75,7 @@ test('Call_SceneBuilt_ReturnsTrue', () => {
 
   // Assert
   assert.equal(ready, true);
-  assert.equal(squad.figures.people.length, squad.SLOTS);
+  assert.equal(squad.figures!.people.length, squad.SLOTS);
 });
 
 test('Call_ManyTimes_RegistersOneHiddenScene', () => {
@@ -85,7 +94,7 @@ test('Call_BrokenScene_ReturnsFalse', () => {
   // Arrange
   const { squad, game } = squadIn();
   squad.call(game.player);
-  game.sceneManager.entries[0].stage = { hasFailed: 1 };
+  game.sceneManager.entries[0].stage = { hasFailed: 1 } as unknown as Stage;
 
   // Act
   const ready = squad.call(game.player);
@@ -142,7 +151,7 @@ test('Build_EveryFigure_IsHiddenUndergroundWithGunInRightHand', () => {
   const { squad, game } = loadedSquad();
 
   // Act
-  const { people: men, guns } = game.sceneManager.entries[0].stage;
+  const { people: men, guns } = game.sceneManager.entries[0].stage as unknown as SceneDouble;
 
   // Assert
   assert.equal(men.length, squad.SLOTS);
@@ -210,7 +219,7 @@ test('Show_AimingCop_RaisesRightArm', () => {
   // Act
   const [calm, aiming] = [false, true].map((value) => {
     squad.show(0, { ...COP, aiming: value });
-    return squad.man(0).posed.rightArm[0];
+    return squad.man(0).posed!.rightArm![0];
   });
 
   // Assert
@@ -246,7 +255,7 @@ test('IsDown_FallenFigure_ReturnsTrueOnlyForIt', () => {
   const { squad, people } = loadedSquad();
 
   // Act
-  people.fallen.set(squad.man(3), {});
+  people.fallen.set(squad.man(3), {} as Fallen);
 
   // Assert
   assert.deepEqual([squad.isDown(3), squad.isDown(4)], [true, false]);
@@ -255,8 +264,8 @@ test('IsDown_FallenFigure_ReturnsTrueOnlyForIt', () => {
 test('Revive_FallenFigure_StandsUpAndCanPoseAgain', () => {
   // Arrange
   const { squad, people } = loadedSquad();
-  const figure = squad.man(3);
-  people.fallen.set(figure, {});
+  const figure = squad.man(3) as Omit<FigureDouble, 'pose'> & { pose: () => unknown };
+  people.fallen.set(figure, {} as Fallen);
   figure.pose = () => {};
 
   // Act
@@ -265,13 +274,13 @@ test('Revive_FallenFigure_StandsUpAndCanPoseAgain', () => {
 
   // Assert
   assert.equal(squad.isDown(3), false);
-  assert.equal(figure.posed.rightArm[0], 88);
+  assert.equal(figure.posed!.rightArm![0], 88);
 });
 
 test('Hide_FallenFigure_RevivesIt', () => {
   // Arrange
   const { squad, people } = loadedSquad();
-  people.fallen.set(squad.man(3), {});
+  people.fallen.set(squad.man(3), {} as Fallen);
 
   // Act
   squad.hide(3);

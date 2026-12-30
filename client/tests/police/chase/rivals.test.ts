@@ -1,28 +1,30 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createChaseStand } from '../../support/police-chase-stand.ts';
 import { road } from '../../support/police-roads-map.ts';
+import type { Rival } from '../../../src/net/peers.ts';
+
+type StandOptions = NonNullable<Parameters<typeof createChaseStand>[0]>;
 
 const RIVAL = 5;
 const STREET = [road(Array.from({ length: 41 }, (_, i) => [0, -1000 + i * 100]))];
 
 /** Свой игрок стоит, одна полицейская машина рядом с ним, а другой игрок едет в away метрах от неё. */
-const meet = async ({ away = 20, speed = 10, mode = 'car', cars = 1, ...options } = {}) => {
+const meet = async ({ away = 20, speed = 10, mode = 'car', cars = 1, ...options }: { away?: number; speed?: number; mode?: Rival['mode']; cars?: number } & StandOptions = {}) => {
   const driver = { id: RIVAL, mode, x: 0, y: 0, yaw: 0, eyes: 1.35, vx: 0, vy: speed, speed };
-  const rivals = [];
+  const rivals: Rival[] = [];
   const stand = await createChaseStand({ roads: STREET, speed: 0, level: 2, rivals: () => rivals, ...options });
   stand.runUntil(() => stand.bodies().length === cars);
   stand.bodies().forEach((body, i: number) => Object.assign(body, { x: 2, y: 60 + i * 12, yaw: 0, vx: 0, vy: 0, w: 0 }));
   const units = [...stand.chase.units];
   Object.assign(driver, { y: 60 + away });
   rivals.push(driver);
-  const ride = (seconds: number, each = () => {}) => stand.run(seconds, () => {
+  const ride = (seconds: number, each: () => void = () => {}) => stand.run(seconds, () => {
     driver.y += driver.vy / 60;
     each();
   });
-  const distance = (body) => Math.hypot(body.x - driver.x, body.y - driver.y);
+  const distance = (body: { x: number; y: number }) => Math.hypot(body.x - driver.x, body.y - driver.y);
   return { stand, driver, rivals, ride, distance, targets: () => units.map(({ rival }) => rival) };
 };
 
@@ -43,7 +45,7 @@ for (const [name, options] of [
   ['OnFoot', { mode: 'walk', speed: 0 }],
   ['FarAway', { away: 200 }],
   ['BehindHouses', { seesRival: () => false }],
-])
+] as [string, NonNullable<Parameters<typeof meet>[0]>][])
   test(`Chase_WantedPlayer${name}_CarStaysWithSuspect`, async () => {
     // Arrange
     const { ride, targets } = await meet(options);

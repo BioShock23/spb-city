@@ -1,4 +1,23 @@
-// @ts-nocheck
+import type { BufferAttribute, InstancedBufferGeometry } from 'three';
+import type { VehicleProfile } from '../../shared/driving/vehicles.ts';
+import type { PlayerCar } from '../player/car-drive.ts';
+import type { CarState } from '../player/car-drive/state.ts';
+import type { EngineGeometry, EngineMesh } from '../render/draw-batching.ts';
+
+/** чем заводить сетки машины: сцена и классы three */
+export interface VehicleKit {
+  add: (
+    geometry: EngineGeometry,
+    vertex: string,
+    fragment: string,
+    uniforms: Record<string, { value: Float32Array }>,
+    defines: string,
+    options: { side: 2 },
+  ) => EngineMesh;
+  Geometry: typeof InstancedBufferGeometry;
+  Attribute: typeof BufferAttribute;
+}
+
 export const vehicleRender = (() => {
   // Vertex components in the model's right/up/forward coordinate system.
   // Chassis and wheels share a single draw. Wheels follow the road slope only.
@@ -71,7 +90,7 @@ void main(){
 
   // GLB interleaved layout is validated at build time. Positions are in
   // 1/8192 m units. Byte 6 selects a hub and byte 7 selects a material effect.
-  function unpack(profile, { buffer, count }) {
+  function unpack(profile: VehicleProfile, { buffer, count }: { buffer: string; count: number }) {
     const bytes = Uint8Array.from(atob(buffer), c => c.charCodeAt(0));
     const coords = new Int16Array(bytes.buffer);
     const normals = new Int8Array(bytes.buffer);
@@ -96,14 +115,14 @@ void main(){
     return { position, normal, color, aHub, index: new Uint16Array(bytes.buffer, count * 16) };
   }
 
-  function createRenderer({ add, Geometry, Attribute }) {
-    const layers = new Map();
+  function createRenderer({ add, Geometry, Attribute }: VehicleKit) {
+    const layers = new Map<VehicleProfile, EngineMesh>();
     const uniform = () => ({ value: new Float32Array(4) });
     const uVehicle = uniform(), uChassis = uniform(), uWheels = uniform(), uLights = uniform();
-    let active;
-    const load = profile => {
+    let active: EngineMesh | undefined;
+    const load = (profile: VehicleProfile) => {
       const { index, ...fields } = unpack(profile, __SPB_MODELS__[profile.id]);
-      const geometry = new Geometry();
+      const geometry: EngineGeometry = new Geometry();
       geometry.instanceCount = 1;
       for (const [name, data] of Object.entries(fields))
         geometry.setAttribute(name, new Attribute(data, name === 'color' ? 4 : 3));
@@ -112,7 +131,7 @@ void main(){
       layers.set(profile, layer);
       return layer;
     };
-    return (vehicle, profile, inside, spin, time: number) => {
+    return (vehicle: PlayerCar, profile: VehicleProfile, inside: boolean, spin: { front: number; rear: number }, time: number) => {
       if (active) active.userData.on = false;
       const parked = !vehicle.on && vehicle.parkedCar?.on ? vehicle.parkedCar : null;
       if (profile.stock || (!parked && (!vehicle.on || inside))) return;
@@ -129,7 +148,7 @@ void main(){
         // BF stores g at pavement height. The city places tyre contact
         // at (g - .15) + .05, the same elevation as the road markings.
         uVehicle.value.set([car.x, car.g - .1, -car.y, car.a]);
-        uChassis.value.set([car.slopePitch, car.r, car.pan, car.heave]);
+        uChassis.value.set([car.slopePitch, car.r, (car as CarState & { pan: number }).pan, car.heave]);
         uWheels.value.set([spin.front, spin.rear, car.steerAngle, car.slopeRoll]);
         const blink = (time % .8) < .4;
         const signal = vehicle.turnSignal === 4 ? -1 : vehicle.turnSignal === 2 ? 1 : 0;

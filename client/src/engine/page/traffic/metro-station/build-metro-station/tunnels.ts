@@ -1,6 +1,7 @@
-// @ts-nocheck
+import type { StationPlan } from './station-plan.ts';
+
 /** торцевые стены над путями и тоннели в обе стороны */
-export const addTunnelPortals = ({ mesh, white, inset, endWallHeight }, side: number) => {
+export const addTunnelPortals = ({ mesh, white, inset, endWallHeight }: StationPlan, side: number) => {
   const sideX = (platformX: number) => side * (platformX - inset);
   for (const endSide of [1, -1]) {
     const tunnelArch = [];
@@ -53,7 +54,7 @@ export const addTunnelPortals = ({ mesh, white, inset, endWallHeight }, side: nu
 };
 
 /** лампы на стенах тоннелей */
-export const addTunnelLamps = ({ mesh, inset }, side: number) => {
+export const addTunnelLamps = ({ mesh, inset }: StationPlan, side: number) => {
   const sideX = (platformX: number) => side * (platformX - inset);
   for (let lampIndex = 0; lampIndex < 34; lampIndex++) {
     const lampZ = 65 + lampIndex * 10;

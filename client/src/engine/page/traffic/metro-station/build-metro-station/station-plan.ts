@@ -1,9 +1,12 @@
-// @ts-nocheck
+import type { StationMeshBuilder } from '../station-mesh-builder.ts';
+
 export const ESCALATOR_SPACING = 2.6;
 
-export const stationLiftByLayout = {
+export const stationLiftByLayout: Record<string, number> = {
   lift: 3.6,
 };
+
+export type StationPlan = ReturnType<typeof createStationPlan>;
 
 /** размеры и материалы станции, общие для всех её частей */
 export const createStationPlan = (layout: string, mesh: StationMeshBuilder) => {

@@ -1,15 +1,22 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { matchesGolden } from '../support/golden.ts';
 import { createPoliceStand } from '../support/police-stand.ts';
+import type { TracerDouble } from '../support/police-town.ts';
+import type { Cop } from '../support/police-stand.ts';
+import type { PlayerMode } from '../../src/engine/page/player/placement.ts';
+
+type StandOptions = NonNullable<Parameters<typeof createPoliceStand>[0]>;
+
+/** стенд с одним полицейским, который вышел на игрока */
+type Duel = Awaited<ReturnType<typeof createPoliceStand>> & { cop: Cop };
 
 const TALL_HOUSE = { left: -20, right: 20, low: 10, high: 13 };
 
 /** Один полицейский вышел на игрока, остальных сразу убираем. */
-const duel = async ({ level = 1, distance = 10, ...options } = {}) => {
-  const stand = await createPoliceStand(options);
+const duel = async ({ level = 1, distance = 10, ...options }: { level?: number; distance?: number } & StandOptions = {}) => {
+  const stand = await createPoliceStand(options) as Duel;
   stand.wantedLevel(level);
   stand.runUntil(() => stand.alive().length > 0);
   const [cop] = stand.alive();
@@ -20,7 +27,7 @@ const duel = async ({ level = 1, distance = 10, ...options } = {}) => {
 };
 
 /** Держит полицейского на одном расстоянии и считает его выстрелы и попадания. */
-const holdFire = (stand, distance: number, seconds: number) => {
+const holdFire = (stand: Duel, distance: number, seconds: number) => {
   const { town, cop, player } = stand;
   const [x, y] = [cop.x, cop.y];
   Object.assign(player, { x, y: y + distance });
@@ -90,7 +97,7 @@ for (const [level, from, to] of [[1, 0.96, 1.73], [5, 0.75, 1.35]])
     const stand = await duel({ level });
     const { tracers } = stand.town.weapon.state;
     const { cop } = stand;
-    const times = [];
+    const times: number[] = [];
     let before = cop.cooldown;
 
     // Act
@@ -185,10 +192,10 @@ test('Shot_ProtectedPlayer_ShowsNoWoundArrow', async () => {
   stand.run(20);
 
   // Assert
-  assert.equal(stand.document.querySelector('#shotby').style.opacity, '0.00');
+  assert.equal(stand.document.querySelector<HTMLElement>('#shotby')!.style.opacity, '0.00');
 });
 
-for (const [name, yaw, expected] of [['Ahead', Math.PI, 0], ['Behind', 0, Math.PI], ['OnRight', Math.PI / 2, Math.PI / 2], ['OnLeft', -Math.PI / 2, -Math.PI / 2]])
+for (const [name, yaw, expected] of [['Ahead', Math.PI, 0], ['Behind', 0, Math.PI], ['OnRight', Math.PI / 2, Math.PI / 2], ['OnLeft', -Math.PI / 2, -Math.PI / 2]] as [string, number, number][])
   test(`WoundArrow_Cop${name}_PointsAtHim`, async () => {
     // Arrange
     const stand = await duel({ distance: 7 });
@@ -199,8 +206,8 @@ for (const [name, yaw, expected] of [['Ahead', Math.PI, 0], ['Behind', 0, Math.P
     stand.run(0.05);
 
     // Assert
-    const { style } = stand.document.querySelector('#shotby');
-    const turn = Number(style.transform.match(/rotate\((.+)rad\)/)[1]);
+    const { style } = stand.document.querySelector<HTMLElement>('#shotby')!;
+    const turn = Number(style.transform.match(/rotate\((.+)rad\)/)![1]);
     assert.ok(Math.abs(Math.sin(turn - expected)) < 0.06 && Math.cos(turn - expected) > 0, `${turn}`);
     assert.equal(style.opacity, '1.00');
   });
@@ -215,7 +222,7 @@ test('WoundArrow_SecondAfterHit_FadesOut', async () => {
   stand.run(1.1);
 
   // Assert
-  assert.equal(stand.document.querySelector('#shotby').style.opacity, '0.00');
+  assert.equal(stand.document.querySelector<HTMLElement>('#shotby')!.style.opacity, '0.00');
 });
 
 test('Shot_AnyResult_FliesFromGunWithFlashAndSound', async () => {
@@ -226,7 +233,7 @@ test('Shot_AnyResult_FliesFromGunWithFlashAndSound', async () => {
   stand.runUntil(() => stand.town.shots.length > 0);
 
   // Assert
-  const { from, age } = stand.town.weapon.state.tracers[0];
+  const { from, age } = stand.town.weapon.state.tracers[0] as TracerDouble & { age: number };
   const { cop } = stand;
   assert.ok(Math.hypot(from[0] - cop.x, from[2] + cop.y) < 0.7);
   assert.ok(from[1] > 1.2 && from[1] < 1.6);
@@ -253,13 +260,13 @@ for (const [distance, volume] of [[7, 0.8], [24, 0.254]])
     holdFire(stand, distance, 5);
 
     // Act
-    const heard = stand.town.shots.at(-1).volume;
+    const heard = stand.town.shots.at(-1)!.volume;
 
     // Assert
     assert.ok(Math.abs(heard - volume) < 0.03, `${heard}`);
   });
 
-for (const [name, yaw, side] of [['OnRight', Math.PI / 2, 0.8], ['OnLeft', -Math.PI / 2, -0.8]])
+for (const [name, yaw, side] of [['OnRight', Math.PI / 2, 0.8], ['OnLeft', -Math.PI / 2, -0.8]] as [string, number, number][])
   test(`ShotSound_Cop${name}_ComesFromThatSide`, async () => {
     // Arrange
     const stand = await duel({ distance: 7 });
@@ -273,7 +280,7 @@ for (const [name, yaw, side] of [['OnRight', Math.PI / 2, 0.8], ['OnLeft', -Math
   });
 
 /** Игрок ушёл за дома: его не видно и на прежнем месте его нет. */
-const slipAway = (stand) => {
+const slipAway = (stand: Duel) => {
   stand.town.blind = true;
   stand.run(0.5);
   stand.player.x += 50;
@@ -339,7 +346,7 @@ test('Range_PlayerSeenFurtherThan26Metres_CopRunsInsteadOfShooting', async () =>
   assert.equal(stand.town.shots.length, 0);
 });
 
-for (const mode of ['fly', 'boat'])
+for (const mode of ['fly', 'boat'] as PlayerMode[])
   test(`Mode_PlayerSwitchesTo_${mode}_StopsShooting`, async () => {
     // Arrange
     const stand = await duel();
@@ -544,7 +551,7 @@ test('Quiet_PoliceAreGone_FiguresAreUnloaded', async () => {
   assert.equal(stand.game.sceneManager.entries[0].stage, null);
 });
 
-const snapshot = ({ slot, x, y, height, yaw, phase, pitch, kick, aiming, down }) => [slot, x, y, height, yaw, phase, pitch, kick, aiming, down];
+const snapshot = ({ slot, x, y, height, yaw, phase, pitch, kick, aiming, down }: Cop) => [slot, x, y, height, yaw, phase, pitch, kick, aiming, down];
 
 test('Chase_ThroughTownWithHouses_GoesAsBefore', async () => {
   // Arrange
@@ -586,7 +593,7 @@ test('Search_InBlockOfHouses_GoesAsBefore', async () => {
   matchesGolden('police/search', frames);
 });
 
-const lock = (stand, cop) => {
+const lock = (stand: Duel, cop: Cop) => {
   const [x, y] = [cop.x, cop.y];
   stand.game.inSol = (atX: number, atY: number) => Math.hypot(atX - x, atY - y) > 0.1 && Math.hypot(atX - x, atY - y) < 2;
 };
@@ -636,7 +643,7 @@ test('Sight_PlayerFurtherThan60Metres_IsNotSeen', async () => {
   // Arrange
   const stand = await duel();
   stand.runUntil(() => stand.alive().length === 2);
-  stand.kill(stand.alive().find((other) => other !== stand.cop));
+  stand.kill(stand.alive().find((other) => other !== stand.cop)!);
   stand.standOff(stand.cop, 90);
 
   // Act

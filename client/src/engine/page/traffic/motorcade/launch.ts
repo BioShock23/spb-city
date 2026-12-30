@@ -1,12 +1,26 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { MOTORCADE_SPACING, MOTORCADE_SPEED, isInMotorcade, motorcadeLineup } from './lineup.ts';
+import type { CarTraffic } from '../cars.ts';
+import type { TrafficCar } from '../cars/car-record.ts';
+import type { MotorcadePlayer } from '../motorcade.ts';
+import type { RoadChoice } from './road-choice.ts';
+import type { CarPath } from '../cars/path-geometry.ts';
+import type { RoutePlan } from './route-plan.ts';
+import type { GraphArc } from '../cars/road-nodes.ts';
 
 const { sin, cos, max, random } = Math;
 
+interface LaunchParts {
+  traffic: CarTraffic;
+  cars: TrafficCar[];
+  player: MotorcadePlayer;
+  isOnTramTrack: (x: number, y: number) => boolean;
+  arcHeadings: RoadChoice['arcHeadings'];
+}
+
 /** ставит кортеж на маршрут, освобождает ему место и добавляет впереди медленные машины, которые он обгонит */
-export const createLaunch = ({ traffic, cars, player, isOnTramTrack, arcHeadings }) => {
-  const placeCar = ([model, color, bigScale, longScale, wideScale]: number[], place: number, { route, leadS, followRoute }) => {
+export const createLaunch = ({ traffic, cars, player, isOnTramTrack, arcHeadings }: LaunchParts) => {
+  const placeCar = ([model, color, bigScale, longScale, wideScale]: number[], place: number, { route, leadS, followRoute }: { route: CarPath[]; leadS: number; followRoute: RoutePlan['followRoute'] }) => {
     const car = traffic.add(route[0], 0, {
       kind: model,
       colorSeed: color,
@@ -34,7 +48,7 @@ export const createLaunch = ({ traffic, cars, player, isOnTramTrack, arcHeadings
     return car;
   };
 
-  const isInTheWay = (convoyCar, leader, other) => {
+  const isInTheWay = (convoyCar: TrafficCar, leader: TrafficCar, other: TrafficCar) => {
     const point = traffic.pos(convoyCar, convoyCar.routeDistance);
     return (
       vectorLength(point[0] - other.x, point[1] - other.y) < 9 ||
@@ -46,9 +60,9 @@ export const createLaunch = ({ traffic, cars, player, isOnTramTrack, arcHeadings
     );
   };
 
-  const clearPlace = (convoy) => {
+  const clearPlace = (convoy: TrafficCar[]) => {
     for (let i = cars.length - 1; i >= 0; i--) {
-      if (convoy.some((car) => isInTheWay(car, convoy[0], cars[i]))) {
+      if (convoy.some((car: TrafficCar) => isInTheWay(car, convoy[0], cars[i]))) {
         traffic.kill(i);
       }
     }
@@ -57,7 +71,7 @@ export const createLaunch = ({ traffic, cars, player, isOnTramTrack, arcHeadings
   /** попутные машины позади игрока, которым кортеж и так встретится */
   const countCarsAhead = (heading: number[]) =>
     cars.filter(
-      (car) =>
+      (car: TrafficCar) =>
         !isInMotorcade(car) &&
         !car.bus &&
         sin(car.yaw) * heading[0] + cos(car.yaw) * heading[1] > 0.5 &&
@@ -65,14 +79,14 @@ export const createLaunch = ({ traffic, cars, player, isOnTramTrack, arcHeadings
         vectorLength(car.x - player.x, car.y - player.y) < 150,
     ).length;
 
-  const isFreeForFiller = (filler) =>
+  const isFreeForFiller = (filler: TrafficCar) =>
     !(
       vectorLength(filler.x - player.x, filler.y - player.y) < 70 ||
-      cars.some((car) => vectorLength(car.x - filler.x, car.y - filler.y) < 8) ||
+      cars.some((car: TrafficCar) => vectorLength(car.x - filler.x, car.y - filler.y) < 8) ||
       isOnTramTrack(filler.x, filler.y)
     );
 
-  const addSlowCarsAhead = ({ arc, route, leadS }, leadDistance: number) => {
+  const addSlowCarsAhead = ({ arc, route, leadS }: { arc: GraphArc; route: CarPath[]; leadS: number }, leadDistance: number) => {
     let carsAhead = countCarsAhead(arcHeadings(arc)[0]);
     for (
       let offset = 145, attempts = 0;
@@ -102,7 +116,7 @@ export const createLaunch = ({ traffic, cars, player, isOnTramTrack, arcHeadings
     }
   };
 
-  return function launchConvoy(plan, leadDistance: number) {
+  return function launchConvoy(plan: RoutePlan, leadDistance: number) {
     const convoy = motorcadeLineup.map((look, place) => placeCar(look, place, plan));
     clearPlace(convoy);
     cars.push(...convoy);

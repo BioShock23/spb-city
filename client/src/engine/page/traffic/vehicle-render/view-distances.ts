@@ -1,6 +1,5 @@
-// @ts-nocheck
 /** дальности подробных моделей по качеству картинки, все расстояния в квадрате */
-export const viewDistances = ({ quality, isWeak, screenRows }) => {
+export const viewDistances = ({ quality, isWeak, screenRows }: { quality: number; isWeak: boolean; screenRows: number | undefined }) => {
   const nearDistance = isWeak ? 12 : [30, 55, 85][quality];
   return {
     near: nearDistance * nearDistance,

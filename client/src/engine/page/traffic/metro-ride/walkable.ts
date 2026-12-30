@@ -1,7 +1,9 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { metroStationStyles } from '../metro-art.ts';
 import { ESCALATOR_SPACING } from '../metro-station/build-metro-station.ts';
+import type { StationStyle } from '../metro-art.ts';
+import type { MetroPlace } from '../metro-ride.ts';
+import type { MetroTrain } from './trains.ts';
 
 const TRACK_X = 11.35;
 
@@ -19,7 +21,7 @@ export const distanceToDoor = (alongZ: number) => {
 };
 
 /** можно ли стоять в вагоне: проход, площадки у дверей, узкие переходы между вагонами */
-export const canStandInTrain = (x: number, z: number, train) => {
+export const canStandInTrain = (x: number, z: number, train: Pick<MetroTrain, 'phase' | 'doorOpenness'>) => {
   if (Math.abs(z) > 56.3) {
     return false;
   }
@@ -35,9 +37,9 @@ export const canStandInTrain = (x: number, z: number, train) => {
 };
 
 /** где кончается платформа и начинается поезд */
-export const platformEdge = (metro) => 9.15 - metro.trackShift - (metro.trackShift ? 0.25 : 0);
+export const platformEdge = (metro: Pick<MetroPlace, 'trackShift'>) => 9.15 - metro.trackShift - (metro.trackShift ? 0.25 : 0);
 
-const hitsMonument = (style, absX: number, z: number) =>
+const hitsMonument = (style: StationStyle, absX: number, z: number) =>
   (style.statue && absX < 1.15 && z < -57.4) ||
   (style.torch && vectorLength(absX - 3.86, z + 51 - Math.min(9, Math.max(0, Math.round((z + 51) / 12))) * 12) < 0.5);
 
@@ -65,7 +67,7 @@ const hitsBench = (layout: string, absX: number, z: number) => {
 };
 
 /** можно ли стоять на станции: зал, платформы и три ленты эскалатора */
-export const canStandOnStation = (metro, x: number, z) => {
+export const canStandOnStation = (metro: Pick<MetroPlace, 'out' | 'trackShift' | 'name' | 'layout'>, x: number, z: number) => {
   const absX = Math.abs(x);
   if (metro.out && z > 59.2) {
     return false;

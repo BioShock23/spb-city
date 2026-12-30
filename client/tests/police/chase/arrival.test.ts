@@ -1,13 +1,27 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createChaseStand } from '../../support/police-chase-stand.ts';
 import { createGrid, road } from '../../support/police-roads-map.ts';
+import type { Road } from '../../../src/engine/shared/city/decode/roads-and-water.ts';
+
+type Stand = Awaited<ReturnType<typeof createChaseStand>>;
+
+type StandOptions = NonNullable<Parameters<typeof createChaseStand>[0]>;
+
+type Body = ReturnType<Stand['bodies']>[number];
+
+/** машина в момент появления; ahead: сколько метров впереди игрока */
+interface Arrival {
+  time: number;
+  body: Body;
+  away: number;
+  ahead: number;
+}
 
 /** Каждая новая машина в момент появления и как она стояла относительно игрока. */
-const watchArrivals = (stand, seconds: number, move = stand.circle) => {
-  const [known, arrivals] = [new Set(), []];
+const watchArrivals = (stand: Stand, seconds: number, move = stand.circle) => {
+  const [known, arrivals] = [new Set(), []] as [Set<Body>, Arrival[]];
   move(seconds, (time) => {
     for (const body of stand.bodies()) {
       if (known.has(body)) continue;
@@ -66,7 +80,7 @@ for (const [name, change] of [
   ['NoGround', { ground: () => null }],
   ['InsideHouses', { isInsideBuilding: () => true }],
   ['RoadShorterThanSpawnDistance', { roads: [road([[0, 0], [0, 40]])], speed: 0 }],
-])
+] as [string, StandOptions][])
   test(`Arrival_${name}_NobodyComes`, async () => {
     // Arrange
     const stand = await createChaseStand(change);
@@ -95,7 +109,7 @@ test('Arrival_SomeRoadsClosed_CarsComeOnlyOnOpenOnes', async () => {
   // Arrange
   const roads = createGrid();
   const closed = new Set(roads.filter(({ points: p }) => p[1] === p[3] && p[1] !== 0));
-  const stand = await createChaseStand({ level: 5, roads, shut: (street) => closed.has(street) });
+  const stand = await createChaseStand({ level: 5, roads, shut: (street: Road) => closed.has(street) });
 
   // Act
   const arrivals = watchArrivals(stand, 15, stand.run);
@@ -107,7 +121,7 @@ test('Arrival_SomeRoadsClosed_CarsComeOnlyOnOpenOnes', async () => {
 
 test('Arrival_RoadsArriveLater_CarsUseNewRoads', async () => {
   // Arrange
-  let roads = [];
+  let roads: Road[] = [];
   const stand = await createChaseStand({ roads: createGrid() });
   stand.game.roads = () => roads;
   stand.run(3);
@@ -216,7 +230,7 @@ test('Arrival_EverythingOnScreen_CarsComeOnlyFromFarAway', async () => {
   for (const { away } of arrivals) assert.ok(away > 168, `${away}`);
 });
 
-for (const [name, vehicle, gap] of [['Car', {}, 8], ['Bus', { bus: true }, 11]])
+for (const [name, vehicle, gap] of [['Car', {}, 8], ['Bus', { bus: true }, 11]] as [string, { bus?: boolean }, number][])
   test(`Arrival_${name}OnRoad_NewCarKeepsDistanceFromIt`, async () => {
     for (let seed = 1; seed <= 4; seed++) {
       // Arrange
@@ -275,8 +289,8 @@ test('Arrival_NewCar_IsLitPoliceCarAlreadyMoving', async () => {
 
 test('Arrival_PlayerOnBridge_GroundIsSearchedFromItsHeight', async () => {
   // Arrange
-  const heights = [];
-  const stand = await createChaseStand({ ground: (x, y, height) => heights.push(height) && 6 });
+  const heights: number[] = [];
+  const stand = await createChaseStand({ ground: (x: number, y: number, height: number) => heights.push(height) && 6 });
   stand.car.g = 6;
 
   // Act
@@ -312,7 +326,7 @@ test('Arrival_PlayerNotSeenForFiveSeconds_NoMoreCarsComeToChase', async () => {
   assert.equal(arrivals.length, 1);
 });
 
-for (const [unseen, comes] of [[6, true], [9.1, false]])
+for (const [unseen, comes] of [[6, true], [9.1, false]] as [number, boolean][])
   test(`Arrival_NoCarsYetAndNotSeenFor${unseen}Seconds_${comes ? 'StillComes' : 'NobodyComes'}`, async () => {
     // Arrange
     const stand = await createChaseStand({ visible: () => false });

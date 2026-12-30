@@ -1,13 +1,17 @@
-// @ts-nocheck
 import { clamp } from '../../../shared/math/scalar.ts';
+import type { Player } from '../../player/placement.ts';
+import type { StreetTram } from '../trams.ts';
+import type { VehicleFrame } from '../vehicle-render.ts';
+import type { Lamps } from './lamps.ts';
+import type { PushVehicle } from './vehicle-pools.ts';
 
 const { sin, cos } = Math;
 
 const FRONT_SECTION_KIND = 16;
 
-const isOnChizhikLine = (tram) => tram.x > 5300 && tram.y > -2600 && tram.y < 4600 && tram.colorSeed < 0.6;
+const isOnChizhikLine = (tram: StreetTram) => tram.x > 5300 && tram.y > -2600 && tram.y < 4600 && tram.colorSeed < 0.6;
 
-const smoothAcceleration = (tram, speed: number, dt: number) => {
+const smoothAcceleration = (tram: StreetTram, speed: number, dt: number) => {
   if (dt > 0) {
     tram.acceleration =
       (tram.acceleration || 0) + ((speed - (tram.previousSpeed ?? speed)) / dt - (tram.acceleration || 0)) * Math.min(1, dt * 6);
@@ -16,8 +20,8 @@ const smoothAcceleration = (tram, speed: number, dt: number) => {
 };
 
 /** рисует обе секции трамваев, их огни и искры от токоприёмника */
-export const createTramDrawing = ({ player, frame, pushVehicle, lamps }) => {
-  const throwSparks = (tram, speed: number, sectionX: number, sectionY: number, sectionYaw: number) => {
+export const createTramDrawing = ({ player, frame, pushVehicle, lamps }: { player: Player; frame: VehicleFrame; pushVehicle: PushVehicle; lamps: Lamps }) => {
+  const throwSparks = (tram: StreetTram, speed: number, sectionX: number, sectionY: number, sectionYaw: number) => {
     if (speed > 1) {
       tram.stopSideDistance = (tram.stopSideDistance ?? 20) - speed * frame.dt;
       if (tram.stopSideDistance < 0) {
@@ -25,20 +29,20 @@ export const createTramDrawing = ({ player, frame, pushVehicle, lamps }) => {
         tram.sparkAge = 0;
       }
     }
-    if (tram.sparkAge < 1) {
-      tram.sparkAge += frame.dt * 2.1;
+    if (tram.sparkAge! < 1) {
+      tram.sparkAge! += frame.dt * 2.1;
       lamps.pushSpark(
         sectionX - sin(sectionYaw) * 0.2,
         tram.z + 5.68,
         sectionY - cos(sectionYaw) * 0.2,
-        tram.sparkAge,
+        tram.sparkAge!,
         tram.colorSeed * 50 + 1,
       );
     }
   };
 
-  const pushSection = (tram, section: number, speed: number, lights: number, isHidden: boolean) => {
-    const [x, y, yaw] = tram.sections[section];
+  const pushSection = (tram: StreetTram, section: number, speed: number, lights: number, isHidden: boolean) => {
+    const [x, y, yaw] = tram.sections![section];
     const dx = x - player.x;
     const dy = y - player.y;
     const distanceSq = dx * dx + dy * dy + frame.altitudePenaltySq;
@@ -71,7 +75,7 @@ export const createTramDrawing = ({ player, frame, pushVehicle, lamps }) => {
   };
 
   /** первую секцию трамвая, в котором едет игрок, рисует сам режим поездки */
-  return function pushTrams(trams, riddenTram) {
+  return function pushTrams(trams: Iterable<StreetTram>, riddenTram: StreetTram | null) {
     for (const tram of trams) {
       if (!tram.sections) {
         continue;
@@ -79,7 +83,7 @@ export const createTramDrawing = ({ player, frame, pushVehicle, lamps }) => {
       tram.isChizhik ??= isOnChizhikLine(tram);
       const speed = tram.speed || 0;
       smoothAcceleration(tram, speed, frame.dt);
-      const lights = 10 + (tram.acceleration < -0.4 || speed < 0.2 ? 1 : 0);
+      const lights = 10 + (tram.acceleration! < -0.4 || speed < 0.2 ? 1 : 0);
       for (let section = 0; section < 2; section++) {
         pushSection(tram, section, speed, lights, section == 0 && tram === riddenTram);
       }

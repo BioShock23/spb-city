@@ -1,13 +1,16 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { parkingSide } from '../../../shared/traffic/lanes.ts';
 import { laneOffset } from '../lanes.ts';
 import { isInMotorcade } from './lineup.ts';
+import type { TrafficCar } from '../cars/car-record.ts';
+import type { CarTraffic } from '../cars.ts';
+import type { MotorcadePlayer } from '../motorcade.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
 
 const { cos, abs, min, max } = Math;
 
 /** насколько прижаться к обочине и хватит ли там места, чтобы пропустить */
-export const pullOverShift = (car) => {
+export const pullOverShift = (car: TrafficCar): [shift: number, hasRoom: Flag] => {
   const lane = car.currentPath;
   if (lane.isConnector || lane.laneIndex < 0) {
     return [0, 1];
@@ -25,16 +28,16 @@ export const pullOverShift = (car) => {
   return [(target - abs(ownOffset)) * side, target - car.halfWidth > 1.15];
 };
 
-export const stopGivingWay = (car) => {
+export const stopGivingWay = (car: TrafficCar) => {
   car.sirenYield = null;
   car.targetShift = 0;
   car.isJammed = 0;
 };
 
 /** как обычные машины уступают кортежу: прижимаются, а если некуда, уезжают вперёд */
-export const createGivingWay = ({ traffic, cars, player }) => {
+export const createGivingWay = ({ traffic, cars, player }: { traffic: CarTraffic; cars: TrafficCar[]; player: MotorcadePlayer }) => {
   /** точки пути вокруг кортежа и впереди него: x, y, высота и расстояние от машины */
-  const convoyCorridor = (convoy) => {
+  const convoyCorridor = (convoy: TrafficCar[]) => {
     const tail = convoy[convoy.length - 1];
     const corridor = [];
     for (const car of convoy) {
@@ -48,7 +51,7 @@ export const createGivingWay = ({ traffic, cars, player }) => {
     return corridor;
   };
 
-  const isInCorridor = (car, leader, corridor) => {
+  const isInCorridor = (car: TrafficCar, leader: TrafficCar, corridor: number[]) => {
     if (abs(car.x - leader.x) < 190 && abs(car.y - leader.y) < 190) {
       const margin = car.r.w / 2 + 3;
       for (let i = 0; i < corridor.length; i += 4) {
@@ -65,7 +68,7 @@ export const createGivingWay = ({ traffic, cars, player }) => {
     return false;
   };
 
-  const giveWay = (car, leader, stuckSeconds: number) => {
+  const giveWay = (car: TrafficCar, leader: TrafficCar, stuckSeconds: number) => {
     const pullOver = car.currentPath.isConnector ? null : pullOverShift(car);
     if (!car.sirenYield) {
       car.sirenYield = {
@@ -93,7 +96,7 @@ export const createGivingWay = ({ traffic, cars, player }) => {
     }
   };
 
-  return function giveWayToConvoy(convoy, stuckSeconds: number, dt) {
+  return function giveWayToConvoy(convoy: TrafficCar[], stuckSeconds: number, dt: number) {
     const leader = convoy[0];
     const corridor = convoyCorridor(convoy);
     for (const car of cars) {

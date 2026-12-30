@@ -1,14 +1,45 @@
-// @ts-nocheck
 import { clamp } from '../../../shared/math/scalar.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { TrafficCar } from '../cars/car-record.ts';
+import type { VehicleContext, VehicleFrame } from '../vehicle-render.ts';
+import type { createBusDrawing } from './buses.ts';
+import type { Lamps } from './lamps.ts';
+import type { PushVehicle } from './vehicle-pools.ts';
+
+/** машина глазами отрисовки: едущая, брошенная, чужая или своя; чего нет, то не рисуется */
+export type DrawnCar = Partial<TrafficCar> & {
+  x: number;
+  y: number;
+  yaw: number;
+  colorSeed: number;
+  /** 0: не рисовать */
+  on?: Flag;
+  /** огни стоящей машины битами, 0: погашены */
+  lit?: number;
+  isBodyHidden?: Flag;
+  sparkAge?: number;
+  /** сколько метров до следующей искры */
+  sparkDistance?: number;
+  /** штанги троллейбуса: вбок, вдоль, вверх */
+  trolleyPoles?: number[][];
+};
 
 /** биты огней едущей машины: габариты, стопы, поворотник и ближний свет */
-export const lightFlags = (car) => 2 + (car.brakeLight > 0.08 ? 1 : 0) + (car.turnSignal || 0) + 8;
+export const lightFlags = (car: DrawnCar) => 2 + (car.brakeLight! > 0.08 ? 1 : 0) + (car.turnSignal || 0) + 8;
+
+interface CarDrawingParts {
+  context: VehicleContext;
+  frame: VehicleFrame;
+  pushVehicle: PushVehicle;
+  lamps: Lamps;
+  pushBus: ReturnType<typeof createBusDrawing>;
+}
 
 /** рисует машину с её огнями: едущую или брошенную */
-export const createCarDrawing = ({ context, frame, pushVehicle, lamps, pushBus }) => {
+export const createCarDrawing = ({ context, frame, pushVehicle, lamps, pushBus }: CarDrawingParts) => {
   const { player } = context;
 
-  return function pushCar(car, isDriving) {
+  return function pushCar(car: DrawnCar, isDriving: Flag) {
     const x = car.x;
     const y = car.y;
     const toX = x - player.x;

@@ -1,11 +1,11 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createPoliceStand } from '../support/police-stand.ts';
+import type { Man } from '../../src/people/targets.ts';
 
 const meetCop = async () => {
-  const stand = await createPoliceStand();
+  const stand = await createPoliceStand() as Awaited<ReturnType<typeof createPoliceStand>> & { fell: object[] };
   stand.fell = [];
   stand.town.people.fell = (man) => {
     stand.fell.push(man);
@@ -14,7 +14,7 @@ const meetCop = async () => {
   stand.wantedLevel(1);
   stand.runUntil(() => stand.alive().length > 0);
   const [cop] = stand.alive();
-  return { ...stand, cop, shoot: (damage) => stand.town.people.tough.get(stand.figure(cop))(damage) };
+  return { ...stand, cop, shoot: (damage: number) => stand.town.people.tough.get(stand.figure(cop))!(damage) };
 };
 
 test('Wound_BelowHealth_CopStandsAndLosesAim', async () => {
@@ -59,7 +59,7 @@ test('Wound_ByOtherPlayer_FallsWhenHealthEnds', async () => {
 test('Witness_CopWounded_GivesOneStarAndKilledTwo', async () => {
   // Arrange
   const { cop, figure, police } = await meetCop();
-  const men = new Set([figure(cop)]);
+  const men = new Set([figure(cop)]) as unknown as Set<Man>;
 
   // Act
   police.witness(men, men);
@@ -82,5 +82,5 @@ test('Report_AliveAndFallenCop_TellsPlaceAndHealth', async () => {
 
   // Assert
   assert.deepEqual([before.number, before.health, before.mode], [cop.slot + 1, 100, 'walk']);
-  assert.equal(after.health, 0);
+  assert.equal(after!.health, 0);
 });

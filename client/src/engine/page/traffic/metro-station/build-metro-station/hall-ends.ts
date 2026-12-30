@@ -1,6 +1,7 @@
-// @ts-nocheck
+import type { StationPlan } from './station-plan.ts';
+
 /** торцы зала: проход к эскалаторам, дальняя стена с названием станции */
-export const addHallEnds = ({ mesh, white, gold, endWallHeight }) => {
+export const addHallEnds = ({ mesh, white, gold, endWallHeight }: StationPlan) => {
   for (const side of [1, -1]) {
     mesh.quad(
       [
@@ -51,7 +52,7 @@ export const addHallEnds = ({ mesh, white, gold, endWallHeight }) => {
 };
 
 /** табло «Выход в город», с обратной стороны название станции */
-export const addExitSign = ({ mesh, white }) => {
+export const addExitSign = ({ mesh, white }: StationPlan) => {
   mesh.box(0, 3.5, 59.6, 3.5, 0.55, 0.12, 5, [0.05, 0.05, 0.06]);
   mesh.quad(
     [

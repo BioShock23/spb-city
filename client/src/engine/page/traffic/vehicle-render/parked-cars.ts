@@ -1,12 +1,15 @@
-// @ts-nocheck
+import type { ParkedTile, VehicleContext, VehicleFrame } from '../vehicle-render.ts';
+import type { Lamps } from './lamps.ts';
+import type { PushVehicle } from './vehicle-pools.ts';
+
 const { sin, cos, abs } = Math;
 
 /** рисует стоящие у тротуаров машины вокруг игрока, кроме тех, что далеко за спиной */
-export const createParkedCarDrawing = ({ context, frame, pushVehicle, lamps }) => {
+export const createParkedCarDrawing = ({ context, frame, pushVehicle, lamps }: { context: VehicleContext; frame: VehicleFrame; pushVehicle: PushVehicle; lamps: Lamps }) => {
   const { player } = context;
 
   /** вид, рост и поворот колёс выводятся из одного числа, целая его часть значит, что машина стоит на тротуаре */
-  const pushParkedCar = (x, y: number, turn: number, code: number, distanceSq: number) => {
+  const pushParkedCar = (x: number, y: number, turn: number, code: number, distanceSq: number) => {
     const seed = code % 1;
     const kind = context.kind(seed);
     const scale = 0.97 + ((seed * 61.7) % 1) * 0.06;
@@ -19,7 +22,7 @@ export const createParkedCarDrawing = ({ context, frame, pushVehicle, lamps }) =
     }
   };
 
-  return function pushParkedCars(parkedTiles, quality: number) {
+  return function pushParkedCars(parkedTiles: Iterable<ParkedTile>, quality: number) {
     const range = frame.isWeak ? 130 : [300, 650, 1100][quality];
     const rangeSq = range * range;
     const sinView = sin(player.yaw);

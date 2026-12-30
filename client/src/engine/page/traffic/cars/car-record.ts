@@ -1,5 +1,13 @@
-// @ts-nocheck
 import { placeCar } from './car-position.ts';
+import type { BodyOwner, TrafficBody } from './bodies.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { CarPath } from './path-geometry.ts';
+import type { Road } from '../../../shared/city/decode/roads-and-water.ts';
+import type { GraphArc } from './road-nodes.ts';
+import type { Grant } from './junction-grants.ts';
+import type { Junction } from './junction-approach.ts';
+import type { StreetTram } from '../trams.ts';
+import type { TrafficState, TrafficWorld } from '../cars.ts';
 
 const { random } = Math;
 
@@ -23,10 +31,107 @@ export interface StreetCar {
   /** место в кортеже */
   convoyPlace?: number;
   /** тело для столкновений и отброса */
-  collisionBody?: unknown;
+  collisionBody?: TrafficBody;
   /** прошлое место для смаза движения */
   motionTrack?: number[];
 }
+
+/** перестроение: смещение на новой полосе убывает с расстоянием */
+export interface LaneChange {
+  start: number;
+  length: number;
+  offset: number;
+}
+
+/** уступает кортежу; run: ехать вперёд, а не прижиматься */
+export interface SirenYield {
+  elapsed: number;
+  run?: Flag;
+}
+
+/** остановка, к которой подъезжает машина */
+export interface PlannedStop {
+  stopDistance: number;
+  sideShift: number;
+  id: number;
+}
+
+/** машина потока со всем, что нужно водителю */
+export interface TrafficCar extends StreetCar {
+  id: number;
+  route: CarPath[];
+  /** расстояние от начала route[0] */
+  routeDistance: number;
+  currentPath: CarPath;
+  /** расстояние по currentPath */
+  at: number;
+  r: Road;
+  dir: number;
+  arc?: GraphArc;
+  laneIndex: number;
+  /** маршрут, заданный извне: направление и угол поворота */
+  next?: (lane: CarPath) => NextArc | null;
+  grants: Grant[];
+  nextJunction?: Junction | null;
+  waitReason?: string;
+  junctionWaitTime: number;
+  stoppedTime: number;
+  acceleration: number;
+  decidedAcceleration: number;
+  finalSpeed: number;
+  speedFactor: number;
+  savedSpeedFactor: number;
+  /** боковое смещение от полосы */
+  sideShift: number;
+  targetShift: number;
+  shiftSpeed: number;
+  change?: LaneChange | null;
+  /** раньше этого времени не перестраивается */
+  cooldown?: number;
+  blocker?: BodyOwner | null;
+  blockerBody?: TrafficBody;
+  yieldsTo?: TrafficCar | StreetTram;
+  detourObstacle?: TrafficBody | null;
+  detourTime: number;
+  isWalkerAhead: Flag;
+  yieldedWalkerAt: number;
+  isWaitingLight: Flag;
+  lastStepAt: number;
+  busStop?: PlannedStop | null;
+  dwellTime: number;
+  departDelays: number;
+  /** последняя пройденная остановка */
+  last?: number;
+  convoySpeed: number;
+  /** сколько машина кортежа стоит */
+  stuckTime?: number;
+  sirenYield?: SirenYield | null;
+  isJammed?: Flag;
+  /** 1: маршрут некуда продолжить */
+  end?: Flag;
+  /** 1: доехала до конца маршрута */
+  gone?: Flag;
+  previousSpeed: number;
+  previousYaw: number;
+  smoothAcceleration: number;
+  smoothYawRate: number;
+  bodySway?: number[];
+  roadCell: number;
+  wasOnTramTrack?: Flag;
+  steerAngle: number;
+  brakeLight: number;
+  turnSignalTimer: number;
+  turnSignal: number;
+  lastWheelX: number;
+  lastWheelY: number;
+  wheelRoll: number;
+  isTrolleybus?: Flag;
+  /** место до сдвига на время отрисовки */
+  savedX?: number;
+  savedY?: number;
+}
+
+export type NextArc = [arc: GraphArc, turnAngle: number];
 
 /** машина, которая стоит: на стоянке, в бою, после аварии, у другого игрока */
 export interface StandingCar {
@@ -68,9 +173,9 @@ halfLengthByModel[30] = 1.88;
  * Помехи: blocker кто впереди, yieldsTo кого пропускает, detourObstacle кого объезжает.
  * last: последняя пройденная остановка.
  */
-export const createCar = (traffic, world, lane, s, options = {}) => {
+export const createCar = (traffic: TrafficState, world: TrafficWorld, lane: CarPath, s: number, options: Partial<TrafficCar> = {}) => {
   const colorSeed = options.colorSeed ?? random();
-  const car = {
+  const car: TrafficCar = {
     colorSeed,
     route: [lane],
     routeDistance: s,
@@ -95,7 +200,7 @@ export const createCar = (traffic, world, lane, s, options = {}) => {
     r: lane.a.r,
     speedFactor: 0.86 + colorSeed * 0.28,
     id: traffic.nextId++,
-    kind: undefined,
+    kind: undefined!,
     pitch: -0,
     collisionBody: undefined,
     blocker: null,

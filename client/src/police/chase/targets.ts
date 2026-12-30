@@ -1,6 +1,10 @@
-// @ts-nocheck
 import { EYES } from '../sight.ts';
 import { SEARCH_AFTER } from './navigator.ts';
+import type { Game } from '../../engine/page/boot/startup/game-object.ts';
+import type { Rival } from '../../net/peers.ts';
+import type { Sight } from '../sight.ts';
+import type { WantedState } from '../wanted.ts';
+import type { Unit } from './fleet.ts';
 
 const REACH = 120;
 const LOOK_EVERY = 0.3;
@@ -15,26 +19,40 @@ const ON_FOOT = 40;
 
 const { hypot } = Math;
 
+interface TargetParts {
+  game: Game;
+  state: WantedState;
+  units: Unit[];
+  rivals: () => Rival[];
+  sees: Sight['sees'];
+}
+
+/** за кем ехать, id null: свой игрок */
+interface Option {
+  id: number | null;
+  away: number;
+}
+
 /** Делит полицейские машины между своим игроком и другими водителями в розыске. sees(from, height, target, reach). */
-export const createTargets = ({ game, state, units, rivals, sees }) => {
-  const cost = (unit, { id, away }) => {
+export const createTargets = ({ game, state, units, rivals, sees }: TargetParts) => {
+  const cost = (unit: Unit, { id, away }: Option) => {
     const busy = units.filter((other) => other !== unit && other.rival === id).length;
     return away + busy * CROWD - (unit.rival === id ? HABIT : 0);
   };
 
-  const suspect = ({ body }) => {
+  const suspect = ({ body }: Unit): Option[] => {
     if (!state.level || state.unseen >= SEARCH_AFTER) return [];
     return [{ id: null, away: hypot(game.player.x - body.x, game.player.y - body.y) + (game.mode === 'car' ? 0 : ON_FOOT) }];
   };
 
-  const isNoticed = (unit, driver) => {
+  const isNoticed = (unit: Unit, driver: Rival) => {
     const visible = sees(unit.body, unit.body.z + EYES, driver, REACH);
     if (driver.id !== unit.rival) return visible;
     unit.faded = visible ? 0 : unit.faded + LOOK_EVERY;
     return unit.faded < MEMORY;
   };
 
-  const choose = (unit, drivers) => {
+  const choose = (unit: Unit, drivers: Rival[]) => {
     const near = drivers
       .map((driver) => ({ id: driver.id, driver, away: hypot(driver.x - unit.body.x, driver.y - unit.body.y) }))
       .filter(({ driver, away }) => away < REACH && isNoticed(unit, driver));
@@ -44,7 +62,7 @@ export const createTargets = ({ game, state, units, rivals, sees }) => {
 
   return {
     /** Другой игрок, за которым гнаться, или null, если остаётся свой. */
-    pick(unit, dt: number) {
+    pick(unit: Unit, dt: number) {
       const drivers = rivals().filter(({ mode }) => mode === 'car');
       unit.search -= dt;
       if (!drivers.length) unit.rival = null;

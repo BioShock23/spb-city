@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { cityEnabled } from '../../shared/driving/enabled.ts';
 import { exterior } from '../driving/garage.ts';
 import { hooks } from '../../../game.ts';
@@ -26,12 +25,21 @@ import type { Road } from '../../shared/city/decode/roads-and-water.ts';
 import type { TrafficSignals } from '../../shared/traffic/signals.ts';
 import type { StandingCar, StreetCar } from './cars/car-record.ts';
 import type { StreetTrams } from './trams.ts';
+import type { createMotorcade } from './motorcade.ts';
+import type { createShipTraffic } from './ships.ts';
+import type { createVehicleRenderer } from './vehicle-render.ts';
+import type { CarTraffic } from './cars.ts';
+import type { TrafficCar } from './cars/car-record.ts';
+import type { SignalPost } from '../../shared/traffic/signals.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { ParkedTile } from './vehicle-render.ts';
+import type { DrawnCar } from './vehicle-render/cars.ts';
 
 export const streetTrafficState = {
   roadsByNode: undefined as unknown as Map<number, [road: Road, pointIndex: number][]>,
   vehicleMeshes: undefined! as ReturnType<typeof createVehicleRenderer>['meshes'],
   trafficSignals: undefined as unknown as TrafficSignals,
-  carTraffic: undefined! as ReturnType<typeof createCarTraffic>,
+  carTraffic: undefined! as CarTraffic,
   motorcade: undefined! as ReturnType<typeof createMotorcade>,
   vehicleRenderer: undefined! as ReturnType<typeof createVehicleRenderer>,
   trams: [] as unknown as StreetTrams,
@@ -69,11 +77,11 @@ export const randomCarModel = (random: number) => {
                             : 13;
 };
 
-export const movingCars: StreetCar[] = [];
+export const movingCars: TrafficCar[] = [];
 
 export const standingCars: StandingCar[] = [];
 
-let tramRailsByCell;
+let tramRailsByCell: Map<number, number[][]> | undefined;
 
 /** точка ближе 2,7 метра к рельсам */
 export const isOnTramRails = (x: number, y: number) => {
@@ -84,7 +92,7 @@ export const isOnTramRails = (x: number, y: number) => {
         const pieceLength = vectorLength(track[i + 2] - track[i], track[i + 3] - track[i + 1]);
         const stepCount = Math.ceil(pieceLength / 8) || 1;
         const segment = [track[i], track[i + 1], track[i + 2] - track[i], track[i + 3] - track[i + 1]];
-        let lastKey;
+        let lastKey: number | undefined;
         for (let stepIndex = 0; stepIndex <= stepCount; stepIndex++) {
           const key =
             Math.floor((segment[0] + (segment[2] * stepIndex) / stepCount) / 12) * 4099 +
@@ -121,7 +129,7 @@ export const isOnTramRails = (x: number, y: number) => {
   return false;
 };
 
-let crossingsByCell;
+let crossingsByCell: Map<number, SignalPost[]> | undefined;
 
 /** светофор, который пешеход пересекает */
 export const signalToCross = (x: number, y: number, directionX: number, directionY: number) => {
@@ -131,7 +139,7 @@ export const signalToCross = (x: number, y: number, directionX: number, directio
     for (const signal of streetTrafficState.trafficSignals.list) {
       const key = cellKey(signal[0], signal[1]);
       if (crossingsByCell.has(key)) {
-        crossingsByCell.get(key).push(signal);
+        crossingsByCell.get(key)!.push(signal);
       } else {
         crossingsByCell.set(key, [signal]);
       }
@@ -156,9 +164,9 @@ export const signalToCross = (x: number, y: number, directionX: number, directio
   }
 };
 
-let lastRoadsNear;
+let lastRoadsNear: Iterable<Road> | undefined;
 
-let drivableRoads;
+let drivableRoads: Road[];
 
 let roadsWithYards: Road[];
 
@@ -185,6 +193,9 @@ export const updateRoadsNear = () => {
   }
   return drivableRoads;
 };
+
+/** машина игрока, как её рисуют вместе с потоком */
+export type PlayerCarDrawing = DrawnCar & { colorSeed: number };
 
 /** шаг машин и пешеходов за кадр */
 export function stepStreet(dt: number) {
@@ -242,7 +253,7 @@ const isNearSegment = (x: number, y: number, startX: number, startY: number, dx:
   return awayX * awayX + awayY * awayY < radius * radius;
 };
 
-const segmentNear = (x: number, y: number, points, radius: number) => {
+const segmentNear = (x: number, y: number, points: ArrayLike<number>, radius: number) => {
   for (let i = 0; i < points.length - 2; i += 2) {
     if (isNearSegment(x, y, points[i], points[i + 1], points[i + 2] - points[i], points[i + 3] - points[i + 1], radius)) {
       return i;
@@ -258,7 +269,7 @@ export const roadDirectionAt = (x: number, y: number) => {
   for (let roadIndex = 0; roadIndex < roads.length; roadIndex++) {
     const road = roads[roadIndex];
     const bounds = road.bounds;
-    if (x < bounds[0] || x > bounds[2] || y < bounds[1] || y > bounds[3]) {
+    if (x < bounds![0] || x > bounds![2] || y < bounds![1] || y > bounds![3]) {
       continue;
     }
     const points = road.points;
@@ -306,7 +317,7 @@ export const isRoadShut = (road: Road) =>
   !!road.nameIndex && groundHeightState.bridgeRaise > 0.02 && tileStreamingState.city.names[road.nameIndex - 1] == 'Дворцовый мост';
 
 /** рисует машины, стоянки, трамваи, суда и машину игрока */
-function drawVehicles(dt: number, isTrafficHidden?) {
+function drawVehicles(dt: number, isTrafficHidden?: Flag) {
   const isLandDry = floodState.waterLevel < 1.7;
   const lag = isTrafficHidden ? 0 : updateScheduler.getPendingTime('cars');
   if (lag) {
@@ -327,7 +338,7 @@ function drawVehicles(dt: number, isTrafficHidden?) {
     },
     playerCar,
   );
-  let drawnCars = movingCars;
+  let drawnCars: DrawnCar[] = movingCars;
   if (playerCar.on) {
     const ownCar = playerCarDrawing;
     ownCar.colorSeed = playerCar.colorSeed;
@@ -353,7 +364,7 @@ function drawVehicles(dt: number, isTrafficHidden?) {
   streetTrafficState.vehicleRenderer.draw(
     Math.min(0.05, dt || 0),
     isTrafficHidden ? emptyList : drawnCars,
-    isTrafficHidden ? (isLandDry ? movingCars.concat(standingCars) : emptyList) : standingCars,
+    isTrafficHidden ? (isLandDry ? (movingCars as DrawnCar[]).concat(standingCars) : emptyList) : standingCars,
     isLandDry ? parkedCarsByTile : noParkedCars,
     qualityLevel,
     visibilityStateVisibility.sceneVersion + (isLandDry ? 0 : 0.5) + hooks.crash.version / 4096,
@@ -364,19 +375,19 @@ function drawVehicles(dt: number, isTrafficHidden?) {
   );
   if (lag) {
     for (const car of movingCars) {
-      car.x = car.savedX;
-      car.y = car.savedY;
+      car.x = car.savedX!;
+      car.y = car.savedY!;
     }
   }
 }
 
-const emptyList = [];
+const emptyList: never[] = [];
 
 const noParkedCars = () => emptyList;
 
-const carsWithPlayer: StreetCar[] = [];
+const carsWithPlayer: DrawnCar[] = [];
 
-let playerCarDrawing;
+let playerCarDrawing: PlayerCarDrawing;
 
 export function startPlayerCarDrawing() {
   playerCarDrawing = {
@@ -385,10 +396,10 @@ export function startPlayerCarDrawing() {
     isBodyHidden: false,
     turnSignalTimer: 9,
     turnSignal: 0,
-  };
+  } as PlayerCarDrawing;
 }
 
-const parkedCarsByTile = function* () {
+const parkedCarsByTile = function* (): Generator<ParkedTile> {
   for (const tile of detailTiles.values()) {
     if (tile.drawnParkedCars) {
       yield [tile.originX, tile.originY, tile.drawnParkedCars];
@@ -396,9 +407,9 @@ const parkedCarsByTile = function* () {
   }
 };
 
-export const packColorAndWheelRoll = (car) => {
+export const packColorAndWheelRoll = (car: DrawnCar) => {
   const rolledDistance =
-    car.lastWheelX === undefined ? 0 : (car.x - car.lastWheelX) * Math.sin(car.yaw) + (car.y - car.lastWheelY) * Math.cos(car.yaw);
+    car.lastWheelX === undefined ? 0 : (car.x - car.lastWheelX) * Math.sin(car.yaw) + (car.y - car.lastWheelY!) * Math.cos(car.yaw);
   car.lastWheelX = car.x;
   car.lastWheelY = car.y;
   if (Math.abs(rolledDistance) < 5) {

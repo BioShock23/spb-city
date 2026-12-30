@@ -1,16 +1,18 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createPoliceStand } from '../support/police-stand.ts';
 
+/** below: где на странице стоят звёзды */
+type ModesStand = Awaited<ReturnType<typeof createPoliceStand>> & { bottom: number; measured: number; below: () => string };
+
 /** Игра с выбором режима #mm: bottom = где кончается панель, measured = сколько раз её мерили. */
 const standWithModes = async ({ touch = true, bottom = 120 } = {}) => {
-  const stand = await createPoliceStand({ touch, html: '<div id="mm"></div>' });
+  const stand = await createPoliceStand({ touch, html: '<div id="mm"></div>' }) as ModesStand;
   const modes = Object.assign(stand, { bottom, measured: 0 });
-  stand.document.getElementById('mm').getBoundingClientRect = () => {
+  stand.document.getElementById('mm')!.getBoundingClientRect = () => {
     modes.measured++;
-    return { bottom: modes.bottom };
+    return { bottom: modes.bottom } as DOMRect;
   };
   stand.below = () => stand.document.body.style.getPropertyValue('--below');
   return stand;

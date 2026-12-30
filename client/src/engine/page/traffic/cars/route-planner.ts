@@ -1,22 +1,40 @@
-// @ts-nocheck
 import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { roadNet } from '../../../shared/driving/roads.ts';
 import { clamp } from '../../../shared/math/scalar.ts';
 import { createClusterCrossing, isCrowded } from './cluster-crossing.ts';
 import { samplePath } from './path-geometry.ts';
 import { headingAtEnd } from './road-graph.ts';
+import type { TrafficCar } from './car-record.ts';
+import type { LaneOf, TrafficState, TrafficWorld } from '../cars.ts';
+import type { RoadGraph } from './road-graph.ts';
+import type { Connectors } from './connectors.ts';
+import type { CarPath } from './path-geometry.ts';
+import type { GraphArc } from './road-nodes.ts';
+import type { RoadArc } from '../../../shared/driving/road-traffic.ts';
+import type { NextArc } from './car-record.ts';
 
 const { atan2, min, max, abs, random, PI } = Math;
 
 const weightByRoadClass = [1.7, 1.5, 1, 0.3, 0.6];
 
+/** достраивает маршрут, пока впереди меньше horizon метров */
+export type ExtendRoute = (car: TrafficCar, horizon: number) => void;
+
+interface RoutePlannerParts {
+  traffic: TrafficState;
+  world: TrafficWorld;
+  graph: RoadGraph;
+  laneOf: LaneOf;
+  connectors: Connectors;
+}
+
 /** выбирает, куда машина поедет дальше, и достраивает её маршрут */
-export function createRoutePlanner({ traffic, world, graph, laneOf, connectors }) {
+export function createRoutePlanner({ traffic, world, graph, laneOf, connectors }: RoutePlannerParts) {
   const { arcOf, outArcs, junctionCluster, isDeadEndArc } = graph;
   const crossInnerArcs = createClusterCrossing({ traffic, world, graph, laneOf });
 
   /** привлекательность поворота: прямо и по той же улице охотнее, из неудобной полосы и в тупик почти никогда */
-  const turnWeight = (car, lane, option, turnAngle: number) => {
+  const turnWeight = (car: TrafficCar, lane: CarPath, option: GraphArc, turnAngle: number) => {
     const arc = lane.a;
     let weight = weightByRoadClass[option.r.roadClass];
     if (abs(turnAngle) < 0.5) {
@@ -43,13 +61,13 @@ export function createRoutePlanner({ traffic, world, graph, laneOf, connectors }
     return weight;
   };
 
-  const chooseNextArc = (car, lane) => {
+  const chooseNextArc = (car: TrafficCar, lane: CarPath) => {
     const arc = lane.a;
-    const options = outArcs(arc.to).filter((option: RoadArc) => option.edge !== arc.edge && !world.isRoadShut(option.r) && (!cityEnabled || roadNet.turn(arc, option)));
+    const options = outArcs(arc.to).filter((option) => option.edge !== arc.edge && !world.isRoadShut(option.r) && (!cityEnabled || roadNet.turn(arc, option)));
     const endSample = samplePath(lane, lane.len);
     let totalWeight = 0;
-    let fallbackTurn = null;
-    const weighted = [];
+    let fallbackTurn: NextArc | null = null;
+    const weighted: [weight: number, arc: GraphArc, turnAngle: number][] = [];
     for (const option of options) {
       const edge = option.edge;
       const heading = headingAtEnd(edge, option.direction > 0 ? -1 : 1);
@@ -72,11 +90,11 @@ export function createRoutePlanner({ traffic, world, graph, laneOf, connectors }
       return fallbackTurn || (arc.r.isOneWay || arc.len < 14 || arc.r.w < 9 || (cityEnabled && !roadNet.turn(arc, arcOf(arc.edge, -arc.direction))) ? null : [arcOf(arc.edge, -arc.direction), PI]);
     }
     const roll = random() * totalWeight;
-    return weighted.find((entry) => entry[0] >= roll)?.slice(1) || [weighted[0][1], weighted[0][2]];
+    return weighted.find((entry) => entry[0] >= roll)?.slice(1) as NextArc | undefined || [weighted[0][1], weighted[0][2]];
   };
 
   /** номер полосы на следующей дороге: поворот направо в крайнюю правую, налево в левую, прямо в ближайшую */
-  const chooseLaneIndex = (lane, nextArc, turnAngle: number, car) => {
+  const chooseLaneIndex = (lane: CarPath, nextArc: GraphArc, turnAngle: number, car: TrafficCar) => {
     if (car.convoyPlace !== undefined) {
       return -1;
     }
@@ -108,7 +126,7 @@ export function createRoutePlanner({ traffic, world, graph, laneOf, connectors }
   };
 
   /** достраивает маршрут, пока впереди меньше horizon метров */
-  return function extendRoute(car, horizon: number) {
+  return function extendRoute(car: TrafficCar, horizon: number) {
     let remaining = -car.routeDistance;
     for (const path of car.route) {
       remaining += path.len;
@@ -138,10 +156,10 @@ export function createRoutePlanner({ traffic, world, graph, laneOf, connectors }
       const isNewConnector = !connectors.hasConnector(lastLane, nextLane);
       const connector = connectors.connectLanes(lastLane, nextLane);
       if (isNewConnector && carriedStops.length && !lastLane.stopLines.some(([stopS]) => lastLane.len - stopS < 26)) {
-        connector.stopLines.push([min(0, carriedStops[0][0]), carriedStops[0][1]]);
+        connector!.stopLines.push([min(0, carriedStops[0][0]), carriedStops[0][1]]);
       }
-      car.route.push(connector, nextLane);
-      remaining += connector.len + nextLane.len;
+      car.route.push(connector!, nextLane);
+      remaining += connector!.len + nextLane.len;
     }
   };
 }

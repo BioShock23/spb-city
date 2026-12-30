@@ -1,5 +1,7 @@
 import { metroFragment } from '../metro-shaders.ts';
 
+export type CrowdShaders = ReturnType<typeof createCrowdShaders>;
+
 /** добавляет к шейдерам прохожих свет метро: лампы станции вместо солнца и уличных фонарей */
 export const createCrowdShaders = () => {
   const lampShaderChunk = metroFragment.slice(

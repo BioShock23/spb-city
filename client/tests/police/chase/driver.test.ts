@@ -1,9 +1,13 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { loadPoliceDriver } from '../../support/subjects/police-driver.ts';
 import { createWorld } from '../../support/world.ts';
+import type { Order } from '../../../src/police/chase/driver.ts';
+
+type Driver = typeof import('../../../src/police/chase/driver.ts');
+
+type Body = Parameters<Driver['drive']>[0];
 
 const DT = 1 / 60;
 const NORTH = 0;
@@ -19,7 +23,7 @@ const car = (extra = {}) => ({ x: 0, y: 0, yaw: NORTH, vx: 0, vy: 0, w: 0, ...ex
 const close = (actual: number, expected: number, gap = 1e-9) => assert.ok(Math.abs(actual - expected) <= gap, `${actual} вместо ${expected}`);
 
 /** Едет к цели заданное время и возвращает машину. */
-const ride = ({ drive }, body, order, seconds: number, each = () => {}) => {
+const ride = ({ drive }: Pick<Driver, 'drive'>, body: Body, order: Order, seconds: number, each: (body: Body) => unknown = () => {}) => {
   for (let i = 0; i < Math.round(seconds / DT); i++) {
     const { vx, vy, w } = drive(body, order, DT);
     Object.assign(body, { vx, vy, w, x: body.x + vx * DT, y: body.y + vy * DT, yaw: body.yaw + w * DT });
@@ -472,7 +476,7 @@ test('Drive_WithOrderedYaw_TurnsToItInsteadOfAim', async () => {
 });
 
 /** Дорога вдоль оси y: машине доступно 4 м в каждую сторону. */
-const street = (x: number, y) => ({ place: [0, y], away: Math.abs(x), outside: Math.abs(x) - 4 });
+const street = (x: number, y: number) => ({ place: [0, y], away: Math.abs(x), outside: Math.abs(x) - 4 });
 
 test('KeepOnRoad_CarOnRoad_ChangesNothing', async () => {
   // Arrange

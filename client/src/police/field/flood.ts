@@ -1,19 +1,24 @@
-// @ts-nocheck
 import { CELL, columnAndRow, inside, SIDE, STEPS, WIDTH } from './grid.ts';
+import type { LastSeen } from '../wanted.ts';
+import type { Footing } from './footing.ts';
 
 const BUDGET = 1.5;
 const STRAIGHT = 4;
 const DIAGONAL = 1.414;
 
+export type Flood = ReturnType<typeof beginFlood>;
+
+type IsOpen = Footing['isOpen'];
+
 /** Волна расстояний от цели: far хранит длину пути до каждой клетки в клетках. */
-export const beginFlood = ({ x, y, height }) => {
+export const beginFlood = ({ x, y, height }: LastSeen) => {
   const far = new Float32Array(WIDTH * WIDTH).fill(Infinity);
   const middle = SIDE * WIDTH + SIDE;
   far[middle] = 0;
   return { x, y, height, left: Math.floor(x / CELL) - SIDE, low: Math.floor(y / CELL) - SIDE, far, queue: [middle], next: 0 };
 };
 
-const freeSteps = ({ left, low, height }, cell: number, isOpen) => {
+const freeSteps = ({ left, low, height }: Flood, cell: number, isOpen: IsOpen) => {
   const [column, row] = columnAndRow(cell);
   const free = STEPS.map(([dx, dy]) => inside(column + dx, row + dy) && isOpen(left + column + dx, low + row + dy, height));
   return free.map((open, i) => {
@@ -22,7 +27,7 @@ const freeSteps = ({ left, low, height }, cell: number, isOpen) => {
   });
 };
 
-const visit = (flood, cell: number, isOpen) => {
+const visit = (flood: Flood, cell: number, isOpen: IsOpen) => {
   const { far, queue } = flood;
   const free = freeSteps(flood, cell, isOpen);
   STEPS.forEach(([dx, dy], i) => {
@@ -36,7 +41,7 @@ const visit = (flood, cell: number, isOpen) => {
 };
 
 /** Продолжает волну, пока не выйдет время кадра. Возвращает true, когда волна дошла до краёв. */
-export const spreadFlood = (flood, isOpen) => {
+export const spreadFlood = (flood: Flood, isOpen: IsOpen) => {
   const until = performance.now() + BUDGET;
   while (flood.next < flood.queue.length) {
     visit(flood, flood.queue[flood.next++], isOpen);
@@ -45,7 +50,7 @@ export const spreadFlood = (flood, isOpen) => {
   return true;
 };
 
-export const downhill = ({ far }, cell: number) => {
+export const downhill = ({ far }: Pick<Flood, 'far'>, cell: number) => {
   const [column, row] = columnAndRow(cell);
   let best = cell;
   for (const [dx, dy] of STEPS) {

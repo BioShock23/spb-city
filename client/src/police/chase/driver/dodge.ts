@@ -1,11 +1,18 @@
-// @ts-nocheck
 import { clamp } from '../../../shared/math.ts';
+import type { Obstacle } from '../obstacles.ts';
+import type { PathPoint } from '../roads/route.ts';
 
 const { abs, hypot, max } = Math;
 
+interface PathMark {
+  side: number;
+  along: number;
+  size: number;
+}
+
 /** Где препятствие относительно пути: side вбок от него, along метров вперёд. */
-const markOnPath = (points, { x, y, size }, reach: number) => {
-  let [passed, best] = [0, null];
+const markOnPath = (points: Pick<PathPoint, 'place'>[], { x, y, size }: Obstacle, reach: number) => {
+  let [passed, best] = [0, null] as [number, PathMark | null];
   for (let i = 1; i < points.length && passed < reach; i++) {
     const [from, to] = [points[i - 1].place, points[i].place];
     const length = hypot(to[0] - from[0], to[1] - from[1]) || 1e-6;
@@ -19,8 +26,8 @@ const markOnPath = (points, { x, y, size }, reach: number) => {
 };
 
 /** Выбирает смещение от оси пути, при котором меньше всего мешают препятствия. */
-export const dodge = (points, obstacles, reach: number, room: number, wish: number, current: number) => {
-  const marks = obstacles.map((obstacle) => markOnPath(points, obstacle, reach)).filter((mark) => mark && mark.along > 1 && mark.along < reach);
+export const dodge = (points: Pick<PathPoint, 'place'>[], obstacles: Obstacle[], reach: number, room: number, wish: number, current: number) => {
+  const marks = obstacles.map((obstacle) => markOnPath(points, obstacle, reach)).filter((mark) => mark && mark.along > 1 && mark.along < reach) as PathMark[];
   let choice = { offset: clamp(wish, -room, room), cost: Infinity };
   for (let offset = -room; offset <= room + 0.01; offset += max(0.5, room / 5)) {
     let cost = abs(offset - wish) * 0.12 + abs(offset - current) * 0.1;

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { wrapAngle } from '../../shared/math/scalar.ts';
 import { createBoatDrawing } from './vehicle-render/boats.ts';
 import { createBusDrawing } from './vehicle-render/buses.ts';
@@ -9,13 +8,58 @@ import { updateSuspension } from './vehicle-render/suspension.ts';
 import { createTramDrawing } from './vehicle-render/trams.ts';
 import { createVehiclePools } from './vehicle-render/vehicle-pools.ts';
 import { viewDistances } from './vehicle-render/view-distances.ts';
+import type { BufferGeometry } from 'three';
+import type { LightsMesh } from './vehicle-render/lamps.ts';
+import type { Player } from '../player/placement.ts';
+import type { PropGeometries } from '../props/prop-geometries.ts';
+import type { EngineMesh } from '../render/draw-batching.ts';
+import type { EngineMaterial } from '../render/materials.ts';
+import type { Ships } from './ships.ts';
+import type { StreetTram } from './trams.ts';
+import type { DrawnCar } from './vehicle-render/cars.ts';
 
 const { abs, hypot } = Math;
 
+/** откуда рисуют: модели, игрок и чем заводить сетки */
+export interface VehicleContext {
+  propGeometries: PropGeometries;
+  /** рисовать дальние машины коробками */
+  far: boolean;
+  weak: () => boolean;
+  /** строк на экране; 0 на телефоне */
+  rows: 0 | (() => number);
+  addInstances: (geometry: BufferGeometry, capacity: number) => EngineMesh;
+  lightsMesh: LightsMesh;
+  player: Player;
+  isOnTramTrack: (x: number, y: number) => boolean;
+  /** номер модели по случайной доле */
+  kind: (seed: number) => number;
+  /** цвет и поворот колёс в одном числе */
+  roll: (car: DrawnCar) => number;
+  winter: () => number;
+}
+
+/** общее для всех, кто рисует машины в этом кадре */
+export interface VehicleFrame {
+  dt: number;
+  originX: number;
+  originY: number;
+  viewKey: number;
+  isWeak: boolean;
+  isWinter: boolean;
+  nearDistanceSq: number;
+  heroDistanceSq: number;
+  boxDistanceSq: number;
+  altitudePenaltySq: number;
+}
+
+/** стоящие машины плитки: начало плитки x, y и по четыре числа на машину */
+export type ParkedTile = [originX: number, originY: number, parked: ArrayLike<number>];
+
 /** инстансы машин, автобусов, трамваев и лодок с огнями */
-export function createVehicleRenderer(context) {
+export function createVehicleRenderer(context: VehicleContext) {
   const { player, lightsMesh } = context;
-  const frame = {
+  const frame: VehicleFrame = {
     dt: 0,
     originX: 0,
     originY: 0,
@@ -41,7 +85,7 @@ export function createVehicleRenderer(context) {
   const pushBoats = createBoatDrawing({ player, frame, pushVehicle });
   const pushBus = createBusDrawing({ context, frame, pushVehicle, lamps });
   const pushCar = createCarDrawing({ context, frame, pushVehicle, lamps, pushBus });
-  const swayCar = (car, dt: number) => updateSuspension(car, dt, context.isOnTramTrack);
+  const swayCar = (car: DrawnCar, dt: number) => updateSuspension(car, dt, context.isOnTramTrack);
 
   const measureView = (dt: number, quality: number) => {
     frame.dt = dt;
@@ -66,8 +110,8 @@ export function createVehicleRenderer(context) {
   };
 
   /** стоящие машины раскладываются заново, только когда игрок заметно сдвинулся или повернулся */
-  const placeParkedCars = (listParkedTiles, parkedVersion: number, quality: number) => {
-    const viewKey = quality * 2 + frame.isWinter;
+  const placeParkedCars = (listParkedTiles: () => Iterable<ParkedTile>, parkedVersion: number, quality: number) => {
+    const viewKey = quality * 2 + (frame.isWinter as unknown as number);
     if (!isParkedViewStale(parkedVersion, viewKey)) {
       pools.restoreParked();
       lamps.restoreParked();
@@ -86,7 +130,7 @@ export function createVehicleRenderer(context) {
     lamps.keepParked();
   };
 
-  function drawVehicles(dt: number, drivingCars, otherCars, listParkedTiles, quality: number, parkedVersion: number, tramList, playerTram, boatList, seaLevel: number) {
+  function drawVehicles(dt: number, drivingCars: DrawnCar[], otherCars: DrawnCar[], listParkedTiles: () => Iterable<ParkedTile>, quality: number, parkedVersion: number, tramList: Iterable<StreetTram>, playerTram: StreetTram | null, boatList: Ships, seaLevel: number) {
     measureView(dt, quality);
     if (pools.loadWantedHero()) {
       parkedView.version = -1;
@@ -114,8 +158,8 @@ export function createVehicleRenderer(context) {
   return {
     draw: drawVehicles,
     meshes,
-    setLightsStrength(strength) {
-      lightsMesh.material.uniforms.uFx.value = strength;
+    setLightsStrength(strength: number) {
+      (lightsMesh.material as EngineMaterial).uniforms.uFx.value = strength;
     },
     fxOff() {
       lightsMesh.visible = false;

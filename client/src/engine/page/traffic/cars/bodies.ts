@@ -1,9 +1,37 @@
-// @ts-nocheck
 import { cityEnabled } from '../../../shared/driving/enabled.ts';
+import type { StandingCar, TrafficCar } from './car-record.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { StreetTram } from '../trams.ts';
+import type { PlayerCarSpot, TrafficWorld, TramList } from '../cars.ts';
 const { sin, cos, atan2, max, abs } = Math;
 
+/** чей кузов: машина потока, трамвай, стоящая машина или игрок */
+export interface BodyOwner extends Partial<Omit<TrafficCar, 'speed'>> {
+  speed: number;
+  still?: Flag;
+  tram?: StreetTram;
+  player?: PlayerCarSpot;
+}
+
+/** кузов для проверки сближения */
+export interface TrafficBody {
+  owner: BodyOwner;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  speed: number;
+  /** центры кругов вдоль оси: x, y подряд */
+  circleCenters: number[];
+  /** радиус кругов */
+  w: number;
+  halfLength: number;
+  /** 1: будущее положение */
+  isGhost: Flag;
+}
+
 /** кузов для проверки сближения: круги вдоль оси, w радиус; isGhost: будущее положение */
-const makeBody = (owner, x: number, y: number, yaw: number, halfLength: number, halfWidth: number, body?) => {
+const makeBody = (owner: BodyOwner, x: number, y: number, yaw: number, halfLength: number, halfWidth: number, body?: TrafficBody) => {
   const hx = sin(yaw);
   const hy = cos(yaw);
   const circleCount = Math.ceil(halfLength / 1.35);
@@ -39,13 +67,13 @@ const makeBody = (owner, x: number, y: number, yaw: number, halfLength: number, 
   return body;
 };
 
-const makeTramBody = (tram, x: number, y: number, yaw: number, halfLength: number) => makeBody({ speed: tram.speed, z: tram.z || 0, tram }, x, y, yaw, halfLength, 1.28);
+const makeTramBody = (tram: StreetTram, x: number, y: number, yaw: number, halfLength: number) => makeBody({ speed: tram.speed, z: tram.z || 0, tram }, x, y, yaw, halfLength, 1.28);
 
 /** собирает кузова всего, во что машина может въехать */
-export function createBodyCollector(world) {
-  const parkedBodies = new WeakMap();
+export function createBodyCollector(world: TrafficWorld) {
+  const parkedBodies = new WeakMap<StandingCar, TrafficBody>();
 
-  const parkedBody = (parked) => {
+  const parkedBody = (parked: StandingCar) => {
     let body = parkedBodies.get(parked);
     if (!body || body.x !== parked.x || body.y !== parked.y || body.yaw !== parked.yaw || body.z !== (parked.z || 0)) {
       body = makeBody({ speed: 0, z: parked.z || 0, still: 1 }, parked.x, parked.y, parked.yaw, 2.3, 1);
@@ -55,7 +83,7 @@ export function createBodyCollector(world) {
   };
 
   /** вагон там, где он будет через секунду-другую, чтобы ему заранее уступали */
-  const addTramGhosts = (bodies, trams, tram) => {
+  const addTramGhosts = (bodies: TrafficBody[], trams: TramList, tram: StreetTram) => {
     for (const seconds of [0.8, 1.6]) {
       const s = tram.pathDistance + tram.speed * seconds;
       const point = trams.at(tram, s);
@@ -66,7 +94,7 @@ export function createBodyCollector(world) {
     }
   };
 
-  return (trams) => {
+  return (trams: TramList) => {
     const bodies = [];
     for (const car of world.cars) {
       bodies.push((car.collisionBody = makeBody(car, car.x, car.y, car.yaw, car.halfLength, car.halfWidth, car.collisionBody)));

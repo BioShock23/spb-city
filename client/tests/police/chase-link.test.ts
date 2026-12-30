@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -6,11 +5,17 @@ import { createChaseDouble } from '../support/police-chase-double.ts';
 import { createGrid } from '../support/police-roads-map.ts';
 import { createPoliceStand } from '../support/police-stand.ts';
 import { loadPoliceChase } from '../support/subjects/police-chase.ts';
+import type { UnitDouble } from '../support/police-chase-double.ts';
+import type { Vector4 } from 'three';
+
+type StandOptions = NonNullable<Parameters<typeof createPoliceStand>[0]>;
+
+type Stand = Awaited<ReturnType<typeof createPoliceStand>>;
 
 const FRAME = 1 / 60;
 
 /** Полиция с записывающей погоней. */
-const standWithChase = async ({ units, ...options } = {}) => {
+const standWithChase = async ({ units, ...options }: { units?: UnitDouble[] } & StandOptions = {}) => {
   const chase = createChaseDouble({ units });
   const stand = await createPoliceStand({
     ...options,
@@ -33,7 +38,7 @@ test('Step_EveryFrame_ChaseGetsFrameTime', async () => {
   // Assert
   assert.equal(chase.count('step'), 30);
   assert.equal(chase.count('hold'), 0);
-  assert.ok(chase.calls.slice(1).every(([, dt]) => Math.abs(dt - FRAME) < 1e-9));
+  assert.ok(chase.calls.slice(1).every(([, dt]) => Math.abs((dt as number) - FRAME) < 1e-9));
 });
 
 test('Step_LongFrame_IsLimited', async () => {
@@ -121,7 +126,7 @@ test('Death_NoPoliceAround_ChaseIsLeftAlone', async () => {
 test('Lights_FromEngine_GoToChase', async () => {
   // Arrange
   const { stand, chase } = await standWithChase();
-  const uniform = {};
+  const uniform = {} as Vector4;
 
   // Act
   stand.police.lights(uniform);
@@ -139,11 +144,11 @@ test('Links_ToChase_GiveGameAndSharedWantedState', async () => {
   const before = stand.police.state.unseen;
 
   // Act
-  chase.links.wanted.seen({ x: 5, y: 6, height: 1 });
+  chase.links!.wanted.seen({ x: 5, y: 6, height: 1 });
 
   // Assert
-  assert.equal(chase.links.game, stand.game);
-  assert.equal(chase.links.wanted.state, stand.police.state);
+  assert.equal(chase.links!.game, stand.game);
+  assert.equal(chase.links!.wanted.state, stand.police.state);
   assert.ok(before > 1.5);
   assert.deepEqual([stand.police.state.unseen, stand.police.state.spot], [0, { x: 5, y: 6, height: 1 }]);
 });
@@ -153,13 +158,13 @@ for (const [name, distance, reach, seen] of [
   ['BeyondUsualRange', 61, undefined, false],
   ['BeyondUsualButWithinGivenRange', 100, 110, true],
   ['BeyondGivenRange', 111, 110, false],
-])
+] as [string, number, number | undefined, boolean][])
   test(`Sees_Player${name}_${seen ? 'IsSeen' : 'IsNotSeen'}`, async () => {
     // Arrange
     const { chase } = await standWithChase();
 
     // Act
-    const result = chase.links.sees({ x: 0, y: distance }, 1.9, reach);
+    const result = chase.links!.sees({ x: 0, y: distance }, 1.9, reach);
 
     // Assert
     assert.equal(result, seen);
@@ -170,7 +175,7 @@ test('Sees_WallBetween_IsNotSeenEvenWithLongRange', async () => {
   const { chase } = await standWithChase({ walls: [{ left: -10, right: 10, low: 40, high: 42 }] });
 
   // Act
-  const result = chase.links.sees({ x: 0, y: 100 }, 1.9, 110);
+  const result = chase.links!.sees({ x: 0, y: 100 }, 1.9, 110);
 
   // Assert
   assert.equal(result, false);
@@ -181,25 +186,25 @@ for (const [name, place, visible] of [
   ['BeyondView', { x: 0, y: 230 }, false],
   ['Behind', { x: 0, y: -100 }, false],
   ['RightBehindPlayer', { x: 0, y: -10 }, true],
-])
+] as [string, { x: number; y: number }, boolean][])
   test(`OnScreen_Place${name}_${visible ? 'IsVisible' : 'IsNotVisible'}`, async () => {
     // Arrange
     const { chase } = await standWithChase();
 
     // Act
-    const result = chase.links.onScreen(place, 0);
+    const result = chase.links!.onScreen(place, 0);
 
     // Assert
     assert.equal(result, visible);
   });
 
 /** Игрок едет на машине на север с этой скоростью. */
-const driveFor = (stand, seconds: number, speed, each = () => {}) => stand.run(seconds, (time) => {
+const driveFor = (stand: Stand, seconds: number, speed: number, each: (time: number) => void = () => {}) => stand.run(seconds, (time) => {
   stand.player.y += speed * FRAME;
   each(time);
 });
 
-for (const [mode, speed, comes] of [['car', 8, false], ['car', 3, true], ['walk', 8, true]])
+for (const [mode, speed, comes] of [['car', 8, false], ['car', 3, true], ['walk', 8, true]] as [string, number, boolean][])
   test(`FootPolice_ModeIs${mode}AtSpeed${speed}_${comes ? 'Comes' : 'DoesNotCome'}`, async () => {
     // Arrange
     const { stand } = await standWithChase({ mode });

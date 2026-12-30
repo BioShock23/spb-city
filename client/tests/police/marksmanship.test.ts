@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -10,7 +9,7 @@ for (const [name, level, distance, speed, expected] of [
   ['RunningPlayerNearby', 1, 10, 6, 0.22],
   ['HighestWantedPointBlank', 5, 0, 0, 0.65],
   ['PlayerInFastCar', 1, 25, 30, 0.05],
-])
+] as [string, number, number, number, number][])
   test(`HitChance_${name}_Is${expected}`, () => {
     // Act
     const chance = hitChance(level, distance, speed);

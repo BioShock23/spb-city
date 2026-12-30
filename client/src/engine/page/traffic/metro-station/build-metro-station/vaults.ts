@@ -1,6 +1,7 @@
-// @ts-nocheck
+import type { StationPlan } from './station-plan.ts';
+
 /** своды зала с рёбрами и стена над переходом к эскалаторам */
-export const addVaults = ({ mesh, white, gold, isLift, isSingleVault, endWallHeight }) => {
+export const addVaults = ({ mesh, white, gold, isLift, isSingleVault, endWallHeight }: StationPlan) => {
   const vaultRadius = isLift ? 5.7 : 5;
   const centralVault = [];
   for (let vaultStep = 0; vaultStep <= 26; vaultStep++) {
@@ -69,7 +70,7 @@ export const addVaults = ({ mesh, white, gold, isLift, isSingleVault, endWallHei
 };
 
 /** люстры вдоль зала */
-export const addChandeliers = ({ mesh, gold, isSingleVault }) => {
+export const addChandeliers = ({ mesh, gold, isSingleVault }: StationPlan) => {
   for (let chandelierIndex = 0; chandelierIndex < 20; chandelierIndex++) {
     const chandelierZ = -57 + chandelierIndex * 6;
     mesh

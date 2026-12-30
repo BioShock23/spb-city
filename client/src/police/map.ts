@@ -1,14 +1,24 @@
-// @ts-nocheck
 import { createMapPlace, drawTriangle, fillMark } from '../shared/map-place.ts';
+import type { Viewer } from '../shared/map-place.ts';
 
 const DOT = 9;
 const BLUE = '#2f6bff';
 
+interface Mark {
+  x: number;
+  y: number;
+}
+
+interface PoliceMarks {
+  cops: Mark[];
+  cars: (Mark & { yaw: number })[];
+}
+
 /** Полиция на карте вокруг игрока: пешие точками, машины треугольниками по ходу. Далёкие прижаты к краю карты. */
-export const drawPolice = (canvas, player, { cops, cars }, scale: number, edge: number) => {
+export const drawPolice = (canvas: CanvasRenderingContext2D, player: Viewer, { cops, cars }: PoliceMarks, scale: number, edge: number) => {
   const place = createMapPlace(player, scale, edge);
 
-  const mark = (who, addShape) => {
+  const mark = (who: Mark, addShape: (point: number[]) => void) => {
     canvas.beginPath();
     addShape(place(who));
     fillMark(canvas, BLUE);

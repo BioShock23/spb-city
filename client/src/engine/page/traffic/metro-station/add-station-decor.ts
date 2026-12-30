@@ -1,9 +1,10 @@
-// @ts-nocheck
 import { TAU, metroStationStyles } from '../metro-art.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
+import type { StationMeshBuilder } from './station-mesh-builder.ts';
 
 /** панно, медальоны, факелы и бюст поэта на станции */
-export function addStationDecor(mesh: StationMeshBuilder, stationName: number, layout: string, lift: number) {
+export function addStationDecor(mesh: StationMeshBuilder, stationName: string, layout: string, lift: number) {
   const style = metroStationStyles[stationName];
   const relativeZ = (z: number) => z - lift;
   let medallionCount = 0;
@@ -59,7 +60,7 @@ export function addStationDecor(mesh: StationMeshBuilder, stationName: number, l
           ],
           [-wallSide, 0, 0],
           37,
-          style.medallionColor,
+          style.medallionColor!,
           [
             [u + 0.25, v],
             [u, v],
@@ -196,16 +197,16 @@ export function addStationDecor(mesh: StationMeshBuilder, stationName: number, l
     const scale = 1.42;
     const baseY = 1.12;
     const baseZ = -58.5;
-    const statuePoint = (px: number, py, pz) => [px * scale, baseY + py * scale, baseZ + pz * scale];
+    const statuePoint = (px: number, py: number, pz: number): Vec3 => [px * scale, baseY + py * scale, baseZ + pz * scale];
     mesh
       .box(0, 0, baseZ, 1.7, 0.16, 1.4, 5, stoneColor)
       .box(0, 0.16, baseZ, 1.45, 0.82, 1.15, 5, stoneColor)
       .box(0, 0.98, baseZ, 1.6, 0.14, 1.3, 5, stoneColor);
     const addLimb = (from: number[], to: number[], fromRadius: number, toRadius: number) => {
-      const start = statuePoint(...from);
-      const end = statuePoint(...to);
+      const start = statuePoint(...(from as Vec3));
+      const end = statuePoint(...(to as Vec3));
       const span = [0, 1, 2].map((axis) => end[axis] - start[axis]);
-      const spanLength = vectorLength(...span);
+      const spanLength = vectorLength(...(span as Vec3));
       const direction = span.map((component) => component / spanLength);
       const helper = Math.abs(direction[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
       const cross = [
@@ -213,18 +214,18 @@ export function addStationDecor(mesh: StationMeshBuilder, stationName: number, l
         helper[2] * direction[0] - helper[0] * direction[2],
         helper[0] * direction[1] - helper[1] * direction[0],
       ];
-      const crossLength = vectorLength(...cross);
+      const crossLength = vectorLength(...(cross as Vec3));
       const sideAxis = cross.map((component2) => component2 / crossLength);
       const upAxis = [
         direction[1] * sideAxis[2] - direction[2] * sideAxis[1],
         direction[2] * sideAxis[0] - direction[0] * sideAxis[2],
         direction[0] * sideAxis[1] - direction[1] * sideAxis[0],
       ];
-      let previousRing;
+      let previousRing: number[] | undefined;
       for (const [ringCenter, ringRadius] of [
         [start, fromRadius],
         [end, toRadius],
-      ]) {
+      ] as [Vec3, number][]) {
         const ring = [];
         for (let segment = 0; segment <= 12; segment++) {
           const angle = (segment / 12) * TAU;
@@ -234,7 +235,7 @@ export function addStationDecor(mesh: StationMeshBuilder, stationName: number, l
               ringCenter[0] + normal[0] * ringRadius * scale,
               ringCenter[1] + normal[1] * ringRadius * scale,
               ringCenter[2] + normal[2] * ringRadius * scale,
-              ...normal,
+              ...(normal as Vec3),
               5,
               stoneColor,
             ),
@@ -265,7 +266,7 @@ export function addStationDecor(mesh: StationMeshBuilder, stationName: number, l
       addLimb([legSide * 0.11, 0.5, footForward * 0.8], [legSide * 0.1, 0.98, 0], 0.08, 0.11);
       addBall(legSide * 0.11, 0.05, footForward + 0.06, 0.12, 0.62, 0.5, 1.15);
     }
-    const addTorso = (profile, torsoX: number, torsoZ: number, torsoWidth: number, torsoDepth: number) =>
+    const addTorso = (profile: number[][], torsoX: number, torsoZ: number, torsoWidth: number, torsoDepth: number) =>
       mesh.lathe(
         ...statuePoint(torsoX, 0, torsoZ),
         profile.map(([r, h]) => [r * scale, h * scale]),

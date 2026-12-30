@@ -1,6 +1,7 @@
-// @ts-nocheck
 import { metroLines } from '../metro-data.ts';
 import { threeClasses } from '../metro-station.ts';
+import type { MetroPlace } from '../metro-ride.ts';
+import type { MetroStage } from './stage.ts';
 
 const lineColors = ['#d6243b', '#0072bc', '#009a49', '#ea7125', '#702785', '#7d4b2a'];
 
@@ -12,7 +13,7 @@ export const createCanvas = (width: number, height: number) => {
 };
 
 const paintStationSign = (signCanvas: HTMLCanvasElement, stationName: string) => {
-  const signContext = signCanvas.getContext('2d');
+  const signContext = signCanvas.getContext('2d')!;
   const signWidth = signCanvas.width;
   signContext.clearRect(0, 0, signWidth, signCanvas.height);
   let fontSize = 92;
@@ -27,7 +28,7 @@ const paintStationSign = (signCanvas: HTMLCanvasElement, stationName: string) =>
 };
 
 const paintExitSign = (exitCanvas: HTMLCanvasElement) => {
-  const exitContext = exitCanvas.getContext('2d');
+  const exitContext = exitCanvas.getContext('2d')!;
   exitContext.fillStyle = '#0b2f6b';
   exitContext.fillRect(0, 0, 512, 80);
   exitContext.fillStyle = '#fff';
@@ -38,7 +39,7 @@ const paintExitSign = (exitCanvas: HTMLCanvasElement) => {
 };
 
 const paintLineMap = (lineMapCanvas: HTMLCanvasElement, lineIndex: number, currentStation: number) => {
-  const mapContext = lineMapCanvas.getContext('2d');
+  const mapContext = lineMapCanvas.getContext('2d')!;
   const stations = metroLines[lineIndex];
   const mapWidth = lineMapCanvas.width;
   const stationCount = stations.length;
@@ -71,8 +72,10 @@ const paintLineMap = (lineMapCanvas: HTMLCanvasElement, lineIndex: number, curre
   });
 };
 
+export type MetroSigns = ReturnType<typeof createMetroSigns>;
+
 /** вывеска станции, указатель выхода и схема линии, нарисованные на холстах */
-export const createMetroSigns = (uniforms) => {
+export const createMetroSigns = (uniforms: MetroStage['uniforms']) => {
   const signCanvas = createCanvas(1024, 128);
   const signTexture = new threeClasses.CanvasTexture(signCanvas);
   const exitCanvas = createCanvas(512, 80);
@@ -85,7 +88,7 @@ export const createMetroSigns = (uniforms) => {
   uniforms.uSg.value = signTexture;
   uniforms.uEx.value = exitTexture;
   return {
-    show({ name, lineIndex, stationIndex }) {
+    show({ name, lineIndex, stationIndex }: MetroPlace) {
       paintStationSign(signCanvas, name);
       signTexture.needsUpdate = true;
       paintLineMap(lineMapCanvas, lineIndex, stationIndex);

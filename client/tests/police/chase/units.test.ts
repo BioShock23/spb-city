@@ -1,17 +1,24 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createChaseStand } from '../../support/police-chase-stand.ts';
 import { road } from '../../support/police-roads-map.ts';
+import type { Wreck } from '../../../src/car/wrecks.ts';
+import type { StandingCar } from '../../../src/engine/page/traffic/cars/car-record.ts';
+
+type StandOptions = NonNullable<Parameters<typeof createChaseStand>[0]>;
+
+type Setup = Awaited<ReturnType<typeof standWithCars>>;
+
+type Body = Setup['bodies'][number];
 
 const FRAME = 1 / 60;
 const LONG_STREET = [road(Array.from({ length: 41 }, (_, i) => [0, -1000 + i * 100]))];
 
 /** Игрок стоит, вокруг него count машин; рядом чужая разбитая и чужая припаркованная. */
-const standWithCars = async (count: number, options = {}) => {
+const standWithCars = async (count: number, options: StandOptions = {}) => {
   const stand = await createChaseStand({ level: 5, speed: 0, ...options });
-  const [wreck, parked] = [{ x: 900, y: 900, vx: 0, vy: 0, w: 0, yaw: 0 }, { on: 1, x: 900, y: 950 }];
+  const [wreck, parked] = [{ x: 900, y: 900, vx: 0, vy: 0, w: 0, yaw: 0 }, { on: 1, x: 900, y: 950 }] as [Wreck, StandingCar];
   stand.crash.bodies.push(wreck);
   stand.game.still.push(parked);
   stand.runUntil(() => stand.bodies().length === count);
@@ -19,16 +26,16 @@ const standWithCars = async (count: number, options = {}) => {
   return { stand, bodies: stand.bodies(), wreck, parked };
 };
 
-const put = (body, x: number, y) => Object.assign(body, { x, y, vx: 0, vy: 0, w: 0 });
+const put = (body: Body, x: number, y: number) => Object.assign(body, { x, y, vx: 0, vy: 0, w: 0 });
 
-const assertGone = ({ stand, wreck, parked }, body) => {
+const assertGone = ({ stand, wreck, parked }: Setup, body: Body) => {
   assert.ok(!stand.bodies().includes(body));
   assert.deepEqual(stand.crash.bodies.filter((one) => !stand.bodies().includes(one)), [wreck]);
-  assert.deepEqual(stand.game.still.filter((one) => !stand.bodies().includes(one)), [parked]);
+  assert.deepEqual(stand.game.still.filter((one) => !stand.bodies().includes(one as Wreck)), [parked]);
   assert.equal(body.body, false);
 };
 
-const assertStays = ({ stand }, body) => {
+const assertStays = ({ stand }: Setup, body: Body) => {
   assert.ok(stand.bodies().includes(body));
   assert.ok(stand.crash.bodies.includes(body) && stand.game.still.includes(body));
   assert.equal(body.body, true);
@@ -105,7 +112,7 @@ for (const [name, y, { visible = true, onScreen = false }, state, stays] of [
   ['NoStarsBehindCorner', 75, {}, { level: 0 }, false],
   ['NoStarsButClose', 60, {}, { level: 0 }, true],
   ['NoStarsButOnScreen', 75, { onScreen: true }, { level: 0 }, true],
-])
+] as [string, number, { visible?: boolean; onScreen?: boolean }, object, boolean][])
   test(`Farewell_${name}_Car${stays ? 'Stays' : 'IsRemovedWithoutTraces'}`, async () => {
     // Arrange
     let watched = false;
@@ -175,7 +182,7 @@ test('Hold_CarsMoving_StandWhilePausedAndContinueWithSameSpeed', async () => {
   // Assert
   assert.deepEqual(paused, [[0, 0, 0], [0, 0, 0]]);
   bodies.forEach((body, i: number) => {
-    for (const name of ['vx', 'vy', 'w']) assert.ok(Math.abs(body[name] - before[i][name]) < 1e-6, `${name}: ${body[name]} вместо ${before[i][name]}`);
+    for (const name of ['vx', 'vy', 'w'] as const) assert.ok(Math.abs(body[name] - before[i][name]) < 1e-6, `${name}: ${body[name]} вместо ${before[i][name]}`);
   });
 });
 
@@ -238,7 +245,7 @@ for (const [name, place, change, noticed] of [
   ['HiddenFar', [2, -40], {}, false],
   ['HiddenButVeryClose', [2, 0], {}, true],
   ['VeryCloseInSubway', [2, 0], { mode: 'sub' }, false],
-])
+] as [string, [number, number], object, boolean][])
   test(`Look_Player${name}_${noticed ? 'IsNoticed' : 'IsNotNoticed'}`, async () => {
     // Arrange
     const { stand, bodies: [body] } = await standWithCars(1, { visible: () => false });
@@ -287,7 +294,7 @@ for (const [name, place, yaw, side] of [
   ['OnLeft', [-40, 10], 0, -0.8],
   ['BehindWhenPlayerTurned', [-40, 10], Math.PI / 2, 0],
   ['OnLeftWhenPlayerTurned', [0, 50], Math.PI / 2, -0.8],
-])
+] as [string, [number, number], number, number][])
   test(`Siren_Car${name}_IsHeardFromThatSide`, async () => {
     // Arrange
     const { stand, bodies: [body] } = await standWithCars(1, { roads: [road([[-300, 10], [-100, 10], [0, 10], [100, 10], [300, 10]]), road([[0, 10], [0, 300]])] });
@@ -330,9 +337,9 @@ test('Siren_NoStars_IsSilent', async () => {
   assert.equal(stand.sirens.length, 0);
 });
 
-const readLights = (stand) => {
-  const calls = [];
-  stand.chase.lights({ set: (...values) => calls.push(values) });
+const readLights = (stand: Setup['stand']) => {
+  const calls: number[][] = [];
+  stand.chase.lights({ set: (...values: number[]) => calls.push(values) });
   return calls;
 };
 
@@ -385,7 +392,7 @@ test('Lights_NoCars_LeavesLightsToGame', async () => {
   assert.deepEqual(calls, []);
 });
 
-for (const [name, onScreen, stays] of [['OutOfSight', false, false], ['OnScreen', true, true]])
+for (const [name, onScreen, stays] of [['OutOfSight', false, false], ['OnScreen', true, true]] as [string, boolean, boolean][])
   test(`Idle_CarStandsLong${name}_${stays ? 'Stays' : 'IsRemoved'}`, async () => {
     // Arrange
     let watched = false;

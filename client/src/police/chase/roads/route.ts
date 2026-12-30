@@ -1,16 +1,25 @@
-// @ts-nocheck
 import { createHeap } from './heap.ts';
+import type { Vec2 } from '../../../engine/shared/math/vec3.ts';
+import type { RoadNode, RoadPart } from './graph.ts';
+import type { RoadSpot } from './nearby.ts';
 
 const TURN_BACK = 30;
 const TRIES = 12;
 
 export const UNREACHABLE = 1e9;
 
+export type Route = ReturnType<typeof leadTo>;
+
+export interface PathPoint {
+  place: Vec2;
+  part: RoadPart;
+}
+
 /** Пути от всех перекрёстков к цели: far хранит длину пути, next следующий перекрёсток, -1 у концов участка с целью. */
-export const leadTo = (nodes, goal, limit: number) => {
+export const leadTo = (nodes: RoadNode[], goal: RoadSpot, limit: number) => {
   const far = new Float64Array(nodes.length).fill(UNREACHABLE);
   const next = new Int32Array(nodes.length).fill(-1);
-  const reached = [];
+  const reached: number[] = [];
   const heap = createHeap();
   const reach = (node: number, cost: number, from: number) => {
     if (cost >= far[node]) return;
@@ -28,12 +37,12 @@ export const leadTo = (nodes, goal, limit: number) => {
   return { goal, far, next, reached };
 };
 
-export const distanceLeft = ({ goal, far }, { part, at }) => {
+export const distanceLeft = ({ goal, far }: Route, { part, at }: RoadSpot) => {
   if (part === goal.part) return Math.abs(at - goal.at);
   return Math.min(far[part.a] + at, far[part.b] + part.length - at);
 };
 
-const firstNode = ({ far, next, goal }, { part, at }, heading: number[]) => {
+const firstNode = ({ far, next, goal }: Route, { part, at }: RoadSpot, heading: number[] | null | undefined) => {
   if (part === goal.part) return null;
   const { a, b, length, along } = part;
   const forward = heading ? heading[0] * along[0] + heading[1] * along[1] : 0;
@@ -47,13 +56,13 @@ const firstNode = ({ far, next, goal }, { part, at }, heading: number[]) => {
 };
 
 /** Точки пути к цели, пока не наберётся length метров. */
-export const pathAlong = (nodes, route, from, heading: number[], length: number) => {
-  const points = [{ place: from.place, part: from.part }];
+export const pathAlong = (nodes: RoadNode[], route: Route, from: RoadSpot, heading: number[] | null | undefined, length: number) => {
+  const points: PathPoint[] = [{ place: from.place, part: from.part }];
   let node = firstNode(route, from, heading);
   let left = length;
   while (node !== null && node >= 0 && left > 0) {
     const { x, y } = nodes[node];
-    const last = points.at(-1).place;
+    const last = points.at(-1)!.place;
     const gap = Math.hypot(x - last[0], y - last[1]);
     if (gap > 0.4) points.push({ place: [x, y], part: from.part });
     left -= gap;
@@ -64,7 +73,7 @@ export const pathAlong = (nodes, route, from, heading: number[], length: number)
 };
 
 /** Случайное место на улице, от которого до цели ехать от near до far метров. */
-export const samplePlace = (nodes, { far: costs, reached }, near: number, far: number) => {
+export const samplePlace = (nodes: RoadNode[], { far: costs, reached }: Route, near: number, far: number): Vec2 | null => {
   for (let i = 0; i < TRIES; i++) {
     const node = reached[Math.floor(Math.random() * reached.length)];
     if (node === undefined) return null;

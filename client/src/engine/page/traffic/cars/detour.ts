@@ -1,25 +1,27 @@
-// @ts-nocheck
 import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { laneOffset } from '../lanes.ts';
 import { routePoint } from './car-position.ts';
+import type { TrafficCar } from './car-record.ts';
+import type { TrafficWorld } from '../cars.ts';
+import type { TrafficBody } from './bodies.ts';
 
 const { sin, cos, max } = Math;
 
 /** следит за начатым объездом и возвращает машину в полосу, когда помеха позади */
-const continueDetour = (car) => {
-  const obstacle = car.detourObstacle;
-  const dx = obstacle.x - car.x;
-  const dy = obstacle.y - car.y;
+const continueDetour = (car: TrafficCar) => {
+  const obstacle = car.detourObstacle!;
+  const dx = obstacle!.x - car.x;
+  const dy = obstacle!.y - car.y;
   const ahead = dx * sin(car.yaw) + dy * cos(car.yaw);
-  const isStill = obstacle.owner.still || obstacle.owner.dwellTime > 0 || (obstacle.owner.speed || 0) < 0.4;
-  if (obstacle.owner.collisionBody) {
-    car.detourObstacle = obstacle.owner.collisionBody;
+  const isStill = obstacle!.owner.still || obstacle!.owner.dwellTime! > 0 || (obstacle!.owner.speed || 0) < 0.4;
+  if (obstacle!.owner.collisionBody) {
+    car.detourObstacle = obstacle!.owner.collisionBody;
   }
   if (
     car.sirenYield ||
     car.currentPath.isConnector ||
-    ahead < -(obstacle.halfLength + car.halfLength + 0.6) ||
-    (!isStill && ahead > obstacle.halfLength + car.halfLength + 1) ||
+    ahead < -(obstacle!.halfLength + car.halfLength + 0.6) ||
+    (!isStill && ahead > obstacle!.halfLength + car.halfLength + 1) ||
     ((car.detourTime += 0.07) > 25 && car.speed < 0.3)
   ) {
     car.detourObstacle = null;
@@ -30,7 +32,7 @@ const continueDetour = (car) => {
 };
 
 /** свободно ли место, куда машина сместится при объезде: нет ни встречных, ни попутных, ни трамвая */
-const isDetourClear = (world, car, blockerBody, sample: number[], ahead: number, shift: number, crossesCenter: boolean) => {
+const isDetourClear = (world: TrafficWorld, car: TrafficCar, blockerBody: TrafficBody, sample: number[], ahead: number, shift: number, crossesCenter: boolean) => {
   for (const other of world.cars) {
     if (other === car || other === blockerBody.owner) {
       continue;
@@ -70,7 +72,7 @@ const isDetourClear = (world, car, blockerBody, sample: number[], ahead: number,
 };
 
 /** объезд стоящей впереди помехи: смещение внутри своей половины дороги либо по пустой встречной */
-export const planDetour = (world, car) => {
+export const planDetour = (world: TrafficWorld, car: TrafficCar) => {
   if (car.detourObstacle) {
     continueDetour(car);
     return;
@@ -84,7 +86,7 @@ export const planDetour = (world, car) => {
     car.currentPath.isConnector ||
     car.currentPath.laneIndex < 0 ||
     blockerBody.speed > 0.15 ||
-    !(blockerBody.owner.still || blockerBody.owner.dwellTime > 0)
+    !(blockerBody.owner.still || blockerBody.owner.dwellTime! > 0)
   ) {
     return;
   }

@@ -1,10 +1,9 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createPoliceStand } from '../support/police-stand.ts';
 
-const attacked = async (options?) => {
+const attacked = async (options?: Parameters<typeof createPoliceStand>[0]) => {
   const stand = await createPoliceStand(options);
   stand.attack('person');
   stand.runUntil(() => stand.alive().length > 0);

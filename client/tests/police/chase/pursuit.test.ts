@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -6,11 +5,17 @@ import { matchesGolden } from '../../support/golden.ts';
 import { createChaseStand } from '../../support/police-chase-stand.ts';
 import { road } from '../../support/police-roads-map.ts';
 
+type Stand = Awaited<ReturnType<typeof createChaseStand>>;
+
+type StandOptions = NonNullable<Parameters<typeof createChaseStand>[0]>;
+
+type Body = ReturnType<Stand['bodies']>[number];
+
 const LONG_STREET = [road(Array.from({ length: 41 }, (_, i) => [0, -1000 + i * 100]))];
 const TOUCHING = 5.2;
 
 /** Одна машина, стоящая в нужном месте и готовая гнаться. */
-const standWithCar = async (place, options = {}) => {
+const standWithCar = async (place: Partial<Body>, options: StandOptions = {}) => {
   const stand = await createChaseStand(options);
   stand.runUntil(() => stand.bodies().length === 1);
   const [body] = stand.bodies();
@@ -18,9 +23,9 @@ const standWithCar = async (place, options = {}) => {
   return { stand, body };
 };
 
-const across = (body) => Math.abs(Math.sin(body.yaw));
+const across = (body: Body) => Math.abs(Math.sin(body.yaw));
 
-const record = (stand, body, seconds: number) => {
+const record = (stand: Stand, body: Body, seconds: number) => {
   const frames: number[][] = [];
   stand.run(seconds, (time: number) => {
     if (Math.round(time * 60) % 12 === 0) frames.push([body.x, body.y, body.yaw, stand.speed(body), stand.player.y].map((value) => Number(value.toFixed(3))));
@@ -31,7 +36,7 @@ const record = (stand, body, seconds: number) => {
 test('Pursuit_LongRideAroundBlock_MatchesRecording', async () => {
   // Arrange
   const stand = await createChaseStand({ level: 4, seed: 7 });
-  const frames = [];
+  const frames: number[][][] = [];
 
   // Act
   stand.circle(45, (time: number) => {
@@ -201,7 +206,7 @@ test('Ram_PlayerOnNextStreet_CarGoesAroundByRoad', async () => {
   assert.ok(farthest > 32, `${farthest}`);
 });
 
-const WIDE_STREET = [road(LONG_STREET[0].points, { width: 20 })];
+const WIDE_STREET = [road(LONG_STREET[0].points as unknown as number[][], { width: 20 })];
 
 /** Вторая машина появилась впереди игрока; она стоит в 45 м носом к нему. Остальные не мешают. */
 const standWithCarAhead = async (seed: number) => {
@@ -213,7 +218,7 @@ const standWithCarAhead = async (seed: number) => {
   return { stand, body };
 };
 
-const standsAcross = (stand, body) => stand.speed(body) < 0.3 && across(body) > 0.97;
+const standsAcross = (stand: Stand, body: Body) => stand.speed(body) < 0.3 && across(body) > 0.97;
 
 /** Первая из машин впереди, которая решила перекрыть дорогу. */
 const createBlock = async () => {
@@ -266,7 +271,7 @@ test('Block_PlayerStops_CarComesToHim', async () => {
   assert.ok(nearest < TOUCHING, `${nearest}`);
 });
 
-for (const [name, yaw, side] of [['TurnedWest', Math.PI * 1.2, -1], ['TurnedEast', Math.PI * 0.8, 1]])
+for (const [name, yaw, side] of [['TurnedWest', Math.PI * 1.2, -1], ['TurnedEast', Math.PI * 0.8, 1]] as [string, number, number][])
   test(`Block_CarAlready${name}_TurnsAcrossByShorterWay`, async () => {
     // Arrange
     const { stand, body } = await createBlock();
@@ -348,7 +353,7 @@ test('OffRoad_SeveralCars_QueueUpWithGaps', async () => {
   assert.ok(places[0] - places[1] > 5 && places[1] - places[2] > 5, `${places}`);
 });
 
-const pass = async (change) => {
+const pass = async (change: StandOptions) => {
   const { stand, body } = await standWithCar({ x: 2.5, y: -90, vy: 10 }, { roads: LONG_STREET, speed: 0, ...change });
   let gap = Infinity;
   stand.run(6, () => (gap = Math.min(gap, Math.hypot(body.x - 2.5, body.y + 40))));
@@ -360,7 +365,7 @@ for (const [name, change] of [
   ['Bus', { cars: [{ x: 2.5, y: -40, bus: true }] }],
   ['ParkedCar', { still: [{ on: 1, x: 2.5, y: -40 }] }],
   ['Tram', { trams: [{ sections: [[2.5, -40, 0]] }] }],
-])
+] as [string, StandOptions][])
   test(`Dodge_${name}InLane_CarGoesAroundIt`, async () => {
     // Arrange
     const obstacle = change;
@@ -388,7 +393,7 @@ for (const [name, change] of [
   ['RemovedParkedCar', { still: [{ on: 0, x: 2.5, y: -40 }] }],
   ['TramWithoutSections', { trams: [{}] }],
   ['NothingInLane', {}],
-])
+] as [string, StandOptions][])
   test(`Dodge_${name}_CarKeepsLane`, async () => {
     // Arrange
     const obstacle = change;
@@ -404,8 +409,8 @@ test('Stuck_CarHeldByWall_BacksUpAfterSecondThenTriesForward', async () => {
   // Arrange
   const { stand, body } = await standWithCar({ x: 2, y: -90 }, { roads: LONG_STREET, speed: 0 });
   let held = true;
-  let back = null;
-  let forward = null;
+  let back = null as number | null;
+  let forward = null as number | null;
 
   // Act
   stand.run(6, (time) => {
@@ -419,8 +424,8 @@ test('Stuck_CarHeldByWall_BacksUpAfterSecondThenTriesForward', async () => {
   });
 
   // Assert
-  assert.ok(back > 0.85 && back < 1.1, `${back}`);
-  assert.ok(forward - back > 1.1 && forward - back < 2.4, `${forward - back}`);
+  assert.ok(back! > 0.85 && back! < 1.1, `${back}`);
+  assert.ok(forward! - back! > 1.1 && forward! - back! < 2.4, `${forward! - back!}`);
 });
 
 test('Stuck_CarWaitsForWalkingPlayer_DoesNotBackUp', async () => {
@@ -485,7 +490,7 @@ test('Hidden_ForLong_CarSearchesSlowlyInDifferentPlaces', async () => {
   Object.assign(stand.car, { y: 60 });
   stand.state.spot = { x: 0, y: 0, height: 0 };
   stand.run(4, () => (stand.state.unseen = 6));
-  const [places, speeds] = [[], []];
+  const [places, speeds] = [[], []] as [number[][], number[]];
 
   // Act
   stand.run(40, (time: number) => {

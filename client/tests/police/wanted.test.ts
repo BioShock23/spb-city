@@ -1,8 +1,8 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createPoliceStand } from '../support/police-stand.ts';
+import type { Man } from '../../src/people/targets.ts';
 
 for (const [strangers, level] of [[1, 1], [2, 1], [3, 2], [5, 2], [6, 3], [9, 3], [10, 4], [14, 4], [15, 5], [40, 5]])
   test(`Witness_${strangers}PeopleShot_Gives${level}Stars`, async () => {
@@ -41,7 +41,7 @@ test('Witness_ScaredPeople_CountsHalf', async () => {
   assert.deepEqual(levels, [1, 1, 1, 1, 2]);
 });
 
-const withCop = async (options?) => {
+const withCop = async (options?: Parameters<typeof createPoliceStand>[0]) => {
   const stand = await createPoliceStand(options);
   stand.attack('person');
   stand.runUntil(() => stand.alive().length > 0);
@@ -53,7 +53,7 @@ test('Witness_PoliceShot_RaisesToTwoStarsAtOnce', async () => {
   const stand = await withCop();
 
   // Act
-  stand.police.witness(new Set([stand.figure(stand.alive()[0])]), new Set());
+  stand.police.witness(new Set([stand.figure(stand.alive()[0])]) as unknown as Set<Man>, new Set());
 
   // Assert
   assert.equal(stand.police.state.level, 2);
@@ -63,7 +63,7 @@ test('Witness_PoliceShotWithTwoStars_CountsAsTwoPeople', async () => {
   // Arrange
   const stand = await withCop();
   stand.attack('person', 3);
-  const cop = new Set([stand.figure(stand.alive()[0])]);
+  const cop = new Set([stand.figure(stand.alive()[0])]) as unknown as Set<Man>;
 
   // Act
   stand.police.witness(cop, new Set());
@@ -83,7 +83,7 @@ test('Witness_LeavingPoliceShot_GivesTwoStars', async () => {
   stand.runUntil(() => stand.police.state.level === 0);
 
   // Act
-  stand.police.witness(new Set([stand.figure(cop)]), new Set());
+  stand.police.witness(new Set([stand.figure(cop)]) as unknown as Set<Man>, new Set());
 
   // Assert
   assert.equal(stand.police.state.level, 2);
@@ -92,7 +92,7 @@ test('Witness_LeavingPoliceShot_GivesTwoStars', async () => {
 test('Witness_PoliceOnlyScared_KeepsOneStar', async () => {
   // Arrange
   const stand = await withCop();
-  const cop = new Set([stand.figure(stand.alive()[0])]);
+  const cop = new Set([stand.figure(stand.alive()[0])]) as unknown as Set<Man>;
 
   // Act
   stand.police.witness(cop, cop);
@@ -226,7 +226,7 @@ test('Death_ScreenIsDark_ClearsWantedAndHidesPolice', async () => {
   assert.ok(figure.height < -50);
 });
 
-const starsOn = ({ document }) => document.querySelectorAll('#wanted svg.on').length;
+const starsOn = ({ document }: { document: Document }) => document.querySelectorAll('#wanted svg.on').length;
 
 test('Stars_NoCrime_AreHidden', async () => {
   // Arrange
@@ -236,7 +236,7 @@ test('Stars_NoCrime_AreHidden', async () => {
   stand.run(0.1);
 
   // Assert
-  assert.equal(stand.document.querySelector('#wanted').classList.contains('on'), false);
+  assert.equal(stand.document.querySelector('#wanted')!.classList.contains('on'), false);
   assert.equal(stand.document.querySelectorAll('#wanted svg').length, 5);
 });
 
@@ -251,7 +251,7 @@ test('Stars_LevelGrows_LightsAndMarksOnlyNewStars', async () => {
   stand.run(0.1);
 
   // Assert
-  assert.equal(stand.document.querySelector('#wanted').classList.contains('on'), true);
+  assert.equal(stand.document.querySelector('#wanted')!.classList.contains('on'), true);
   assert.equal(starsOn(stand), 3);
   assert.deepEqual([...stand.document.querySelectorAll('#wanted svg')].map((star) => star.classList.contains('new')), [false, true, true, false, false]);
 });
@@ -267,13 +267,13 @@ test('Stars_WantedEnds_GoOut', async () => {
 
   // Assert
   assert.equal(starsOn(stand), 0);
-  assert.equal(stand.document.querySelector('#wanted').classList.contains('on'), false);
+  assert.equal(stand.document.querySelector('#wanted')!.classList.contains('on'), false);
 });
 
 test('Stars_PlayerUnseenForThreeSeconds_ShowThatPoliceLostHim', async () => {
   // Arrange
   const stand = await createPoliceStand();
-  const lost = () => stand.document.querySelector('#wanted').classList.contains('lost');
+  const lost = () => stand.document.querySelector('#wanted')!.classList.contains('lost');
   stand.town.blind = true;
   stand.attack('person');
 
@@ -296,7 +296,7 @@ test('Stars_LevelChanges_AreAnnouncedToScreenReader', async () => {
   stand.run(0.1);
 
   // Assert
-  const wanted = stand.document.querySelector('#wanted');
+  const wanted = stand.document.querySelector('#wanted')!;
   assert.equal(wanted.getAttribute('role'), 'status');
-  assert.match(wanted.getAttribute('aria-label'), /3/);
+  assert.match(wanted.getAttribute('aria-label')!, /3/);
 });

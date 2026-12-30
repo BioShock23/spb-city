@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { cityEnabled } from '../../shared/driving/enabled.ts';
 import { roadNet } from '../../shared/driving/roads.ts';
 import { trafficFlow } from '../driving/traffic-flow.ts';
@@ -17,14 +16,110 @@ import { createRoutePlanner } from './cars/route-planner.ts';
 import { createSpawner } from './cars/spawner.ts';
 import { openTramDoorZones, tramBlockDistance } from './cars/tram-surroundings.ts';
 import { createWalkerCollector } from './cars/walkers-ahead.ts';
+import type { StreetTram, StreetTrams } from './trams.ts';
+import type { City } from '../../shared/city/decode.ts';
+import type { TrafficSignals } from '../../shared/traffic/signals.ts';
+import type { GraphArc, NodeIndex } from './cars/road-nodes.ts';
+import type { StandingCar, TrafficCar } from './cars/car-record.ts';
+import type { Walker } from '../people/walkers/kit.ts';
+import type { Player } from '../player/placement.ts';
+import type { TramPassengers } from '../people/tram-passengers.ts';
+import type { Road } from '../../shared/city/decode/roads-and-water.ts';
+import type { Sky } from '../render/time-of-day.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { SpawnField } from './density.ts';
+import type { TrafficBody } from './cars/bodies.ts';
+import type { TrafficFlow } from '../driving/traffic-flow.ts';
+import type { CarPath } from './cars/path-geometry.ts';
 
 export { nodeKey } from './cars/road-nodes.ts';
 
 const { min } = Math;
 
+/** где машина игрока: x, y, высота земли, курс */
+export interface PlayerCarSpot {
+  x: number;
+  y: number;
+  g: number;
+  a: number;
+  speed: number;
+  sideSpeed?: number;
+}
+
+/** трамваи и точка на их пути */
+export type TramList = StreetTrams;
+
+/** город и люди вокруг потока машин */
+export interface TrafficEnv {
+  city: City;
+  trafficSignals: Pick<TrafficSignals, 'list' | 'at'>;
+  nodeIx: NodeIndex;
+  cars: TrafficCar[];
+  people: Walker[];
+  still: StandingCar[];
+  player: Pick<Player, 'x' | 'y' | 'g' | 'yaw' | 'eyeHeight'>;
+  trams: () => TramList;
+  tramPassengers: () => Pick<TramPassengers, 'people'> | null | undefined;
+  playerCar?: () => PlayerCarSpot | null;
+  walk: () => boolean;
+  shut: (road: Road) => boolean;
+  roads: () => Road[];
+  densityFactor: () => number;
+  kind: (random: number) => number;
+  getConditions: () => Sky;
+  time: () => number;
+  beforeSpawn?: (dt: number) => void;
+}
+
+/** то же под понятными именами */
+export interface TrafficWorld {
+  city: City;
+  cars: TrafficCar[];
+  player: TrafficEnv['player'];
+  people: Walker[];
+  parkedCars: StandingCar[];
+  trams: TrafficEnv['trams'];
+  tramPassengers: TrafficEnv['tramPassengers'];
+  playerCar: TrafficEnv['playerCar'];
+  isPlayerWalking: () => boolean;
+  isRoadShut: (road: Road) => boolean;
+  roadsNearPlayer: () => Road[];
+  densityFactor: () => number;
+  randomCarModel: (random: number) => number;
+  currentWeather: () => Sky;
+  currentTime: () => number;
+  beforeSpawn: TrafficEnv['beforeSpawn'];
+}
+
+/** состояние потока за текущий шаг */
+export interface TrafficState {
+  nextId: number;
+  nextPathId: number;
+  simTime: number;
+  frameCount: number;
+  resetTime: number;
+  isWarm: Flag;
+  wantedCars: number;
+  spawnField: SpawnField | null;
+  /** сколько машин на каждом направлении дороги */
+  arcLoad: Map<GraphArc, number>;
+  weather: Sky;
+  time: number;
+  bodies: TrafficBody[];
+  walkers: number[][];
+  bystanders: number[][];
+  tramDoorZones: number[][];
+  flow?: TrafficFlow;
+}
+
+/** полоса направления по номеру от края */
+export type LaneOf = (arc: GraphArc, laneIndex: number) => CarPath;
+
+export type CarTraffic = ReturnType<typeof createCarTraffic>;
+
 /** симуляция машин: полосы, перекрёстки, светофоры, обгоны, спавн */
-export function createCarTraffic(env) {
-  const world = {
+export function createCarTraffic(env: TrafficEnv) {
+  const world: TrafficWorld = {
     city: env.city,
     cars: env.cars,
     player: env.player,
@@ -43,7 +138,7 @@ export function createCarTraffic(env) {
     beforeSpawn: env.beforeSpawn,
   };
   const { city, cars } = world;
-  const traffic = {
+  const traffic: TrafficState = {
     nextId: 1,
     nextPathId: 1,
     simTime: 0,
@@ -53,7 +148,7 @@ export function createCarTraffic(env) {
     wantedCars: 0,
     spawnField: null,
     arcLoad: new Map(),
-    weather: null,
+    weather: null!,
     time: 0,
     bodies: [],
     walkers: [],
@@ -65,7 +160,7 @@ export function createCarTraffic(env) {
   const connectors = createConnectors({ traffic, graph });
   if (cityEnabled) traffic.flow = trafficFlow({lane: laneOf, at: samplePath, connect: connectors.connectLanes, roadNet});
   const extendRoute = createRoutePlanner({ traffic, world, graph, laneOf, connectors });
-  const addCar = (lane, s, options) => createCar(traffic, world, lane, s, options);
+  const addCar = (lane: CarPath, s: number, options?: Partial<TrafficCar>) => createCar(traffic, world, lane, s, options);
   const spawner = createSpawner({ traffic, world, graph, laneOf, addCar });
   const collectBodies = createBodyCollector(world);
   const collectWalkers = createWalkerCollector(world);
@@ -127,7 +222,7 @@ export function createCarTraffic(env) {
   };
 
   let lastCount = 0;
-  const step = (dt) => {
+  const step = (dt: number) => {
     if (lastCount && !cars.length) {
       resetTraffic();
     }
@@ -142,7 +237,7 @@ export function createCarTraffic(env) {
     },
     step,
     reset: resetTraffic,
-    block: (tram) => tramBlockDistance(world, tram),
+    block: (tram: StreetTram) => tramBlockDistance(world, tram),
     free: isSpotFree,
     edges: graph.roadEdges,
     inArcs: graph.inArcs,

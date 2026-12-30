@@ -1,26 +1,38 @@
-// @ts-nocheck
 import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { roadNet } from '../../../shared/driving/roads.ts';
 import { samplePath } from './path-geometry.ts';
 import { headingAtEnd } from './road-graph.ts';
+import type { LaneOf, TrafficState, TrafficWorld } from '../cars.ts';
+import type { GraphArc } from './road-nodes.ts';
+import type { RoadGraph } from './road-graph.ts';
+import type { TrafficCar } from './car-record.ts';
+import type { CarPath, StopLine } from './path-geometry.ts';
+import type { RoadArc } from '../../../shared/driving/road-traffic.ts';
 
 const { atan2, random } = Math;
 
 /** машин на участке уже больше половины того, что он вмещает */
-export const isCrowded = (traffic, arc) => ((traffic.arcLoad.get(arc) || 0) * 9) / (arc.len * arc.laneCount + 12) > 0.5;
+export const isCrowded = (traffic: TrafficState, arc: GraphArc) => ((traffic.arcLoad.get(arc) || 0) * 9) / (arc.len * arc.laneCount + 12) > 0.5;
+
+interface ClusterCrossingParts {
+  traffic: TrafficState;
+  world: TrafficWorld;
+  graph: RoadGraph;
+  laneOf: LaneOf;
+}
 
 /** ведёт машину через перекрёсток из нескольких узлов с короткими участками между ними */
-export function createClusterCrossing({ traffic, world, graph, laneOf }) {
+export function createClusterCrossing({ traffic, world, graph, laneOf }: ClusterCrossingParts) {
   const { outArcs, junctionSetback, junctionCluster, innerCluster, isDeadEndArc } = graph;
 
   /** на составном перекрёстке выбирает следующий короткий участок внутри него */
-  const chooseInnerArc = (car, lastLane, innerArc, options) => {
+  const chooseInnerArc = (car: TrafficCar, lastLane: CarPath, innerArc: GraphArc, options: GraphArc[]) => {
     const heading = headingAtEnd(innerArc.edge, innerArc.direction);
     const hx = heading[0] * innerArc.direction;
     const hy = heading[1] * innerArc.direction;
     const endSample = samplePath(lastLane, lastLane.len);
     let totalWeight = 0;
-    const weighted = options.map((option) => {
+    const weighted = options.map((option: GraphArc) => {
       const optionHeading = headingAtEnd(option.edge, option.direction > 0 ? -1 : 1);
       const alignment = (hx * optionHeading[0] + hy * optionHeading[1]) * option.direction;
       const turnAngle = atan2(
@@ -36,15 +48,15 @@ export function createClusterCrossing({ traffic, world, graph, laneOf }) {
         (option.r.roadClass == 4 ? 0.4 : 1) *
         (car.bus && option.r.roadClass > 2 ? 0.02 : 1) *
         (isCrowded(traffic, option) ? 0.1 : 1);
-      return [(totalWeight += weight), option];
+      return [(totalWeight += weight), option] as [number, GraphArc];
     });
     const roll = random() * totalWeight;
-    return weighted.find((entry: number[]) => entry[0] >= roll)[1];
+    return weighted.find((entry) => entry[0] >= roll)![1];
   };
 
   /** проходит составной перекрёсток насквозь: первая дорога за ним и стоп-линии, встреченные внутри */
-  return function crossInnerArcs(car, lastLane, firstArc) {
-    const carriedStops = [];
+  return function crossInnerArcs(car: TrafficCar, lastLane: CarPath, firstArc: GraphArc): [GraphArc, StopLine[]] {
+    const carriedStops: StopLine[] = [];
     let nextArc = firstArc;
     const cluster = junctionCluster(lastLane.a.to);
     if (!cluster || car.next) {

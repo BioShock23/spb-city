@@ -1,6 +1,7 @@
-// @ts-nocheck
 import { boxScaleOf } from './box-scale.ts';
 import { markUpload } from './mark-upload.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { VehicleContext, VehicleFrame } from '../vehicle-render.ts';
 
 const NEAR_CAPACITY = 150;
 
@@ -8,8 +9,10 @@ const FAR_CAPACITY = 1500;
 
 const HERO_CAPACITY = 32;
 
+export type PushVehicle = ReturnType<typeof createVehiclePools>['pushVehicle'];
+
 /** копии моделей по дальности: подробные, упрощённые, самые близкие (hero) и коробки вдали */
-export const createVehiclePools = ({ context, frame }) => {
+export const createVehiclePools = ({ context, frame }: { context: VehicleContext; frame: VehicleFrame }) => {
   const { propGeometries: models, player } = context;
   const kindCount = models.kinds.length;
   const heroKinds: number[] = [];
@@ -18,7 +21,7 @@ export const createVehiclePools = ({ context, frame }) => {
     ...models.kindsLo.map((lowGeometry) => context.addInstances(lowGeometry, FAR_CAPACITY)),
     ...Object.keys(models.hero).map((kindKey) => {
       heroKinds.push(+kindKey);
-      return context.addInstances(models.kindsLo[kindKey], HERO_CAPACITY);
+      return context.addInstances(models.kindsLo[kindKey as unknown as number], HERO_CAPACITY);
     }),
   ];
   const heroSlotByKind = models.kinds.map((geometry, kind: number) => heroKinds.indexOf(kind));
@@ -28,9 +31,9 @@ export const createVehiclePools = ({ context, frame }) => {
   const counts = new Int32Array(meshes.length);
   const parkedCounts = new Int32Array(meshes.length);
   const uploadFrom = new Int32Array(meshes.length);
-  const instanceArrays = meshes.map((mesh) => mesh.geometry.attributes.iA.array);
+  const instanceArrays = meshes.map((mesh) => mesh.geometry.attributes.iA!.array);
   for (let lowIndex = kindCount; lowIndex < 2 * kindCount; lowIndex++) {
-    meshes[lowIndex].userData.cut = (pass: string, isShadow) => !(pass == 'd' && !isShadow && frame.viewKey > 1 && player.eyeHeight < 60);
+    meshes[lowIndex].userData.cut = (pass: string, isShadow: Flag) => !(pass == 'd' && !isShadow && frame.viewKey > 1 && player.eyeHeight < 60);
   }
   let wantedHero = -1;
   let heroCooldown = 0;
@@ -41,17 +44,17 @@ export const createVehiclePools = ({ context, frame }) => {
   const pushVehicle = (
     kind: number,
     x: number,
-    height,
+    height: number,
     y: number,
     yaw: number,
     scaleX: number,
     scaleY: number,
     scaleZ: number,
-    paintAndWheel,
-    steer,
-    pitch,
-    lean,
-    lights,
+    paintAndWheel: number,
+    steer: number,
+    pitch: number,
+    lean: number,
+    lights: number,
     distanceSq: number,
     detailDistanceSq: number,
   ) => {
@@ -61,9 +64,9 @@ export const createVehiclePools = ({ context, frame }) => {
     }
     if (distanceSq > frame.boxDistanceSq && boxMeshIndex >= 0 && boxScales[kind]) {
       meshIndex = boxMeshIndex;
-      scaleX *= boxScales[kind][0];
-      scaleY *= boxScales[kind][1];
-      scaleZ *= boxScales[kind][2];
+      scaleX *= boxScales[kind]![0];
+      scaleY *= boxScales[kind]![1];
+      scaleZ *= boxScales[kind]![2];
     } else if (distanceSq > detailDistanceSq) {
       meshIndex = kindCount + kind;
     } else if (distanceSq < frame.heroDistanceSq && heroSlotByKind[kind] >= 0) {

@@ -1,9 +1,39 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { ESCALATOR_SLOPE } from './kit.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+
+/** человек на станции или в вагоне: место, поворот и поза */
+export interface StationPerson {
+  x: number;
+  y: number;
+  z: number;
+  r: number;
+  materialId?: number;
+  scale?: number;
+  sit?: Flag;
+  /** место на эскалаторе; знак: куда едет */
+  a?: number;
+  lastTravelled?: number;
+}
+
+type PersonOptions = Omit<StationPerson, 'x' | 'y' | 'z' | 'r'>;
+
+interface SweepOptions {
+  transform?: (x: number, y: number, z: number) => number[];
+  flat?: Flag;
+}
 
 /** построитель сетки интерьера: боксы, квады, вытяжки, тела вращения */
 export class StationMeshBuilder {
+  declare positions: number[];
+  declare normals: number[];
+  declare colors: number[];
+  declare uvs: number[];
+  declare indices: number[];
+  declare vertexCount: number;
+  declare people?: StationPerson[];
+  declare standingPeople?: number[][];
+
   constructor() {
     this.positions = [];
     this.normals = [];
@@ -12,14 +42,14 @@ export class StationMeshBuilder {
     this.indices = [];
     this.vertexCount = 0;
   }
-  addVertex(x: number, y: number, z: number, normalX: number, normalY: number, normalZ: number, materialId: number, color, u = 0, v = 0, extra = 0) {
+  addVertex(x: number, y: number, z: number, normalX: number, normalY: number, normalZ: number, materialId: number, color: number[], u = 0, v = 0, extra = 0) {
     this.positions.push(x, y, z, materialId);
     this.normals.push(normalX, normalY, normalZ);
     this.colors.push(color[0], color[1], color[2], extra);
     this.uvs.push(u, v);
     return this.vertexCount++;
   }
-  addQuad(a: number, b, c, d) {
+  addQuad(a: number, b: number, c: number, d: number) {
     this.indices.push(a, b, c, a, c, d);
   }
   box(x: number, y: number, z: number, width: number, height: number, depth: number, materialId: number, color: number[], extra = 0) {
@@ -62,13 +92,13 @@ export class StationMeshBuilder {
           ),
         );
       }
-      this.addQuad(...corners);
+      this.addQuad(...(corners as [number, number, number, number]));
     }
     return this;
   }
-  quad(points, normal: number[], materialId: number, color: number[], uvs?, extra = 0) {
+  quad(points: number[][], normal: number[], materialId: number, color: number[], uvs?: number[][], extra = 0) {
     this.addQuad(
-      ...points.map((point, i: number) =>
+      ...(points.map((point, i: number) =>
         this.addVertex(
           point[0],
           point[1],
@@ -82,12 +112,12 @@ export class StationMeshBuilder {
           uvs ? uvs[i][1] : point[1],
           extra,
         ),
-      ),
+      ) as [number, number, number, number]),
     );
     return this;
   }
-  sweep(profile, z0: number, z1: number, materialId: number, color: number[], insideX: number, insideY: number, slices = 1, options = {}) {
-    const transform = options.transform || ((px, py, pz) => [px, py, pz]);
+  sweep(profile: number[][], z0: number, z1: number, materialId: number, color: number[], insideX: number, insideY: number, slices = 1, options: SweepOptions = {}) {
+    const transform = options.transform || ((px: number, py: number, pz: number) => [px, py, pz]);
     let run = 0;
     for (let i = 0; i < profile.length - 1; i++) {
       const [x0, y0] = profile[i];
@@ -106,7 +136,7 @@ export class StationMeshBuilder {
       };
       const startNormal = options.flat ? null : normalAt(i);
       const endNormal = options.flat ? null : normalAt(i + 1);
-      let flatNormal;
+      let flatNormal: number[] | undefined;
       if (options.flat) {
         let fx = -(y1 - y0) / edgeLength;
         let fy = (x1 - x0) / edgeLength;
@@ -119,7 +149,7 @@ export class StationMeshBuilder {
       for (let slice = 0; slice < slices; slice++) {
         const za = z0 + ((z1 - z0) * slice) / slices;
         const zb = z0 + ((z1 - z0) * (slice + 1)) / slices;
-        const addPoint = (vx, vy, vz, normal2, u) => {
+        const addPoint = (vx: number, vy: number, vz: number, normal2: number[], u: number) => {
           const position = transform(vx, vy, vz);
           const slopeZ = options.transform ? -normal2[1] * ESCALATOR_SLOPE : 0;
           const slopeLength = vectorLength(1, slopeZ);
@@ -137,18 +167,18 @@ export class StationMeshBuilder {
           );
         };
         this.addQuad(
-          addPoint(x0, y0, za, flatNormal || startNormal, run),
-          addPoint(x0, y0, zb, flatNormal || startNormal, run),
-          addPoint(x1, y1, zb, flatNormal || endNormal, run + edgeLength),
-          addPoint(x1, y1, za, flatNormal || endNormal, run + edgeLength),
+          addPoint(x0, y0, za, flatNormal || startNormal!, run),
+          addPoint(x0, y0, zb, flatNormal || startNormal!, run),
+          addPoint(x1, y1, zb, flatNormal || endNormal!, run + edgeLength),
+          addPoint(x1, y1, za, flatNormal || endNormal!, run + edgeLength),
         );
       }
       run += edgeLength;
     }
     return this;
   }
-  lathe(cx: number, cy: number, cz: number, latheProfile, materialId2: number, color2: number[], segments = 16, extra2 = 0, scaleX = 1, scaleZ = 1) {
-    let previousRing;
+  lathe(cx: number, cy: number, cz: number, latheProfile: number[][], materialId2: number, color2: number[], segments = 16, extra2 = 0, scaleX = 1, scaleZ = 1) {
+    let previousRing: number[] | undefined;
     latheProfile.forEach(([radius, height], ringIndex: number) => {
       const before = latheProfile[Math.max(0, ringIndex - 1)];
       const after = latheProfile[Math.min(latheProfile.length - 1, ringIndex + 1)];
@@ -183,7 +213,7 @@ export class StationMeshBuilder {
     });
     return this;
   }
-  man(x: number, y: number, z: number, yaw: number, colors, options = {}) {
+  man(x: number, y: number, z: number, yaw: number, colors: number[][], options: PersonOptions = {}) {
     if (!options.materialId && !options.sit) {
       (this.standingPeople ??= []).push([x, z]);
     }

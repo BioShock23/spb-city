@@ -1,10 +1,23 @@
-// @ts-nocheck
 import { ESCALATOR_SPEED } from './movement.ts';
+import type { PerspectiveCamera, WebGLRenderTarget, WebGLRenderer } from 'three';
+import type { Vec2 } from '../../../shared/math/vec3.ts';
+import type { Player } from '../../player/placement.ts';
+import type { PostPipeline } from '../../render/post-pipeline.ts';
+import type { MetroPlace } from '../metro-ride.ts';
+import type { MetroStage } from './stage.ts';
 
 const smoothDoor = (openness: number) => openness * openness * (3 - 2 * openness);
 
+interface ViewParts {
+  renderer: WebGLRenderer;
+  player: Player;
+  metro: MetroPlace;
+  stage: MetroStage;
+  animatePeople: () => void;
+}
+
 /** рисует метро: поезда, отражение в полу и сам кадр */
-export const createMetroView = ({ renderer, player, metro, stage, animatePeople }) => {
+export const createMetroView = ({ renderer, player, metro, stage, animatePeople }: ViewParts) => {
   const { camera, mirrorCamera, uniforms } = stage;
 
   const placeTrains = () => {
@@ -14,7 +27,7 @@ export const createMetroView = ({ renderer, player, metro, stage, animatePeople 
       trainMesh.un.uO.value.set(-train.g * metro.trackShift, 0, train.g * train.trackOffset);
       trainMesh.un.uDoor.value = smoothDoor(train.doorOpenness);
     });
-    uniforms.uPd.value.set(...metro.trains.map((train) => smoothDoor(train.doorOpenness)));
+    uniforms.uPd.value.set(...(metro.trains.map((train) => smoothDoor(train.doorOpenness)) as Vec2));
   };
 
   const placeCamera = (viewWidth: number, viewHeight: number) => {
@@ -34,7 +47,7 @@ export const createMetroView = ({ renderer, player, metro, stage, animatePeople 
     mirrorCamera.updateProjectionMatrix();
   };
 
-  const renderView = (viewCamera, viewTarget, clipLevel: number) => {
+  const renderView = (viewCamera: PerspectiveCamera, viewTarget: WebGLRenderTarget | null, clipLevel: number) => {
     uniforms.uVP.value.multiplyMatrices(viewCamera.projectionMatrix, viewCamera.matrixWorldInverse);
     uniforms.uCam.value.copy(viewCamera.position);
     uniforms.uClip.value = clipLevel;
@@ -44,7 +57,7 @@ export const createMetroView = ({ renderer, player, metro, stage, animatePeople 
     renderer.render(stage.scene, viewCamera);
   };
 
-  return function render(target, mirrorTarget, viewWidth: number, viewHeight: number, reflectionQuality: number, antialias) {
+  return function render(target: WebGLRenderTarget | null, mirrorTarget: WebGLRenderTarget | null, viewWidth: number, viewHeight: number, reflectionQuality: number, antialias: Pick<PostPipeline, 'jitR' | 'jitterCamera' | 'unjit'>) {
     uniforms.uEsc.value = ((metro.elapsed * ESCALATOR_SPEED) / 0.4) % 1;
     uniforms.uEt.value = metro.elapsed * ESCALATOR_SPEED;
     uniforms.uIn.value = metro.in ? 1 : 0;
@@ -58,7 +71,7 @@ export const createMetroView = ({ renderer, player, metro, stage, animatePeople 
       placeMirrorCamera();
       antialias.jitR(mirrorCamera);
       renderView(mirrorCamera, mirrorTarget, 1);
-      uniforms.uRf.value = mirrorTarget.texture;
+      uniforms.uRf.value = mirrorTarget!.texture;
       uniforms.uRon.value = 1;
     }
     antialias.jitterCamera(camera);

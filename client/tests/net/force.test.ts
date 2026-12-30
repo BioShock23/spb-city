@@ -4,14 +4,15 @@ import { test } from 'node:test';
 import { createForce } from '../../src/net/force.ts';
 import type { Force } from '../../src/net/force.ts';
 import type { Officer } from '../../src/net/protocol.ts';
+import type { PoliceReport } from '../../src/police/report.ts';
 
 interface Stand {
-  officers: object[];
+  officers: PoliceReport[];
   sent: Officer[][];
   force: Force;
 }
 
-const cop = (x: number) => ({ number: 1, health: 100, mode: 'walk', weapon: 'pistol', x, y: 0, height: 0, yaw: 0, pitch: 0 });
+const cop = (x: number) => ({ number: 1, health: 100, mode: 'walk', weapon: 'pistol', x, y: 0, height: 0, yaw: 0, pitch: 0 }) as PoliceReport;
 
 const createStand = () => {
   const stand = { officers: [], sent: [] } as unknown as Stand;

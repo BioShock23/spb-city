@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { metroStationStyles, paintStationArt } from '../metro-art.ts';
 import { stationPalette } from '../metro-data.ts';
 import { threeClasses } from '../metro-station.ts';
@@ -6,10 +5,20 @@ import { addStationDecor } from '../metro-station/add-station-decor.ts';
 import { stationLiftByLayout } from '../metro-station/build-metro-station.ts';
 import { StationMeshBuilder } from '../metro-station/station-mesh-builder.ts';
 import { createCanvas } from './signs.ts';
+import type { CanvasTexture } from 'three';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
+import type { StationStyle } from '../metro-art.ts';
+import type { MetroMaterials } from './materials.ts';
+import type { MetroMesh, MetroStage } from './stage.ts';
+
+type ColorUniform = 'uCa' | 'uCb' | 'uFc' | 'uAc' | 'uVa' | 'uWf' | 'uRb';
+
+/** вид росписи, поле облика, юниформ, ширина и высота холста */
+type ArtSpec = [string, 'end' | 'medallion' | 'wall', 'uEn' | 'uMd' | 'uPn', number, number];
 
 /** цвета и узоры станции */
-const applyColors = (uniforms, style, palette) => {
-  const setColor = (uniformName: string, rgb) => uniforms[uniformName].value.set(...rgb);
+const applyColors = (uniforms: MetroStage['uniforms'], style: StationStyle, palette: number[][]) => {
+  const setColor = (uniformName: ColorUniform, rgb: number[]) => uniforms[uniformName].value.set(...(rgb as Vec3));
   setColor('uCa', style.a || palette[0]);
   setColor('uCb', style.b || palette[1]);
   setColor('uFc', style.floorColor || [0.3, 0.275, 0.255]);
@@ -27,17 +36,17 @@ const applyColors = (uniforms, style, palette) => {
 };
 
 /** облик станции: цвета, панно и медальоны, памятники и прочее убранство */
-export const createStationStyle = ({ stage, materials }) => {
+export const createStationStyle = ({ stage, materials }: { stage: MetroStage; materials: MetroMaterials }) => {
   const { uniforms } = stage;
-  const artTextures = {};
-  let decorMesh = null;
+  const artTextures: Record<string, CanvasTexture<HTMLCanvasElement>> = {};
+  let decorMesh: MetroMesh | null = null;
 
-  const paintArt = (stationName: number, style) => {
+  const paintArt = (stationName: string, style: StationStyle) => {
     for (const [artKind, styleKey, samplerName, artWidth, artHeight] of [
       ['end', 'end', 'uEn', 1024, 768],
       ['md', 'medallion', 'uMd', 1024, 512],
       ['wall', 'wall', 'uPn', 4096, 256],
-    ]) {
+    ] as ArtSpec[]) {
       if (style[styleKey]) {
         if (!artTextures[artKind]) {
           const artCanvas = createCanvas(artWidth, artHeight);
@@ -51,7 +60,7 @@ export const createStationStyle = ({ stage, materials }) => {
     }
   };
 
-  return function applyStationStyle(stationName: number, layout: number) {
+  return function applyStationStyle(stationName: string, layout: string) {
     const style = metroStationStyles[stationName] || {};
     applyColors(uniforms, style, stationPalette(stationName));
     if (decorMesh) {

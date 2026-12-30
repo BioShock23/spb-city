@@ -1,6 +1,7 @@
-// @ts-nocheck
+import type { StationPlan } from './station-plan.ts';
+
 /** арка прохода между соседними пилонами */
-const addPassageArch = ({ mesh, white }, side: number, archZ: number) => {
+const addPassageArch = ({ mesh, white }: StationPlan, side: number, archZ: number) => {
   const archPoints = [];
   for (let step = 0; step <= 12; step++) {
     const angle = Math.PI * (1 - step / 12);
@@ -46,7 +47,7 @@ const addPassageArch = ({ mesh, white }, side: number, archZ: number) => {
 };
 
 /** бра на пилоне */
-const addSconce = ({ mesh, gold }, side: number, pylonZ: number) => {
+const addSconce = ({ mesh, gold }: StationPlan, side: number, pylonZ: number) => {
   mesh
     .lathe(
       side * 4.12,
@@ -79,7 +80,7 @@ const addSconce = ({ mesh, gold }, side: number, pylonZ: number) => {
 };
 
 /** ряд пилонов с проходами пилонной станции */
-export const addPylons = (station, side: number) => {
+export const addPylons = (station: StationPlan, side: number) => {
   const { mesh, white, gold } = station;
   for (let pylonIndex = 0; pylonIndex < 20; pylonIndex++) {
     const pylonZ = -57 + pylonIndex * 6;

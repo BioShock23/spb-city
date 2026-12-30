@@ -1,20 +1,25 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { clamp } from '../../../shared/math/scalar.ts';
 import { laneOffset } from '../lanes.ts';
 import { createBusStopIndex } from './bus-stop-index.ts';
 import { buildPath, offsetEdgeLine, roundCorners, samplePath } from './path-geometry.ts';
+import type { SignalPost, TrafficSignals } from '../../../shared/traffic/signals.ts';
+import type { TrafficState } from '../cars.ts';
+import type { RoadGraph } from './road-graph.ts';
+import type { City } from '../../../shared/city/decode.ts';
+import type { CarPath } from './path-geometry.ts';
+import type { GraphArc } from './road-nodes.ts';
 
 const { abs } = Math;
 
 /** сетка стоп-линий всех светофоров города */
-const createStopLineGrid = (stopLines) => {
+const createStopLineGrid = (stopLines: SignalPost[]) => {
   const stopLineCellKey = (x: number, y: number) => Math.floor(x / 8) * 8191 + Math.floor(y / 8);
-  const stopLineGrid = new Map();
+  const stopLineGrid = new Map<number, SignalPost[]>();
   for (const stopLine of stopLines) {
     const key = stopLineCellKey(stopLine[0], stopLine[1]);
     if (stopLineGrid.has(key)) {
-      stopLineGrid.get(key).push(stopLine);
+      stopLineGrid.get(key)!.push(stopLine);
     } else {
       stopLineGrid.set(key, [stopLine]);
     }
@@ -22,14 +27,21 @@ const createStopLineGrid = (stopLines) => {
   return (x: number, y: number) => stopLineGrid.get(stopLineCellKey(x, y)) || [];
 };
 
+interface LanePathsParts {
+  traffic: TrafficState;
+  graph: RoadGraph;
+  signals: Pick<TrafficSignals, 'list' | 'at'>;
+  city: City;
+}
+
 /** строит полосу направления: линию, стоп-линии светофоров и остановки на ней */
-export function createLanePaths({ traffic, graph, signals, city }) {
+export function createLanePaths({ traffic, graph, signals, city }: LanePathsParts) {
   const { junctionSetback, innerCluster } = graph;
   const busStopsAlongEdge = createBusStopIndex(city);
   const stopLinesNear = createStopLineGrid(signals.list);
 
   /** светофоры, поставленные на саму дорогу */
-  const addRoadSignals = (lane, arc, trimStart: number, trimEnd: number) => {
+  const addRoadSignals = (lane: CarPath, arc: GraphArc, trimStart: number, trimEnd: number) => {
     const edge = arc.edge;
     const pts = arc.r.points;
     const lengthUpTo = (pointIndex: number) => {
@@ -66,7 +78,7 @@ export function createLanePaths({ traffic, graph, signals, city }) {
   };
 
   /** светофоры соседних дорог, чья стоп-линия пересекает полосу */
-  const addNearbySignals = (lane) => {
+  const addNearbySignals = (lane: CarPath) => {
     for (const laneSample of lane.samples) {
       for (let cellDx = -1; cellDx < 2; cellDx++) {
         for (let cellDy = -1; cellDy < 2; cellDy++) {
@@ -91,7 +103,7 @@ export function createLanePaths({ traffic, graph, signals, city }) {
     }
   };
 
-  const addBusStops = (lane, arc, trimStart: number, trimEnd: number) => {
+  const addBusStops = (lane: CarPath, arc: GraphArc, trimStart: number, trimEnd: number) => {
     const edge = arc.edge;
     for (const busStopAlong of busStopsAlongEdge(edge, arc.direction)) {
       const busStopS = arc.direction > 0 ? busStopAlong - trimStart : edge.len - busStopAlong - trimEnd;
@@ -101,7 +113,7 @@ export function createLanePaths({ traffic, graph, signals, city }) {
     }
   };
 
-  const buildLane = (arc, laneIndex: number) => {
+  const buildLane = (arc: GraphArc, laneIndex: number) => {
     const edge = arc.edge;
     const trimStart = junctionSetback(edge, -1);
     const trimEnd = junctionSetback(edge, 1);
@@ -127,5 +139,5 @@ export function createLanePaths({ traffic, graph, signals, city }) {
   };
 
   /** полоса направления по номеру от края, -1 означает середину проезжей части */
-  return (arc, laneIndex: number) => (arc.lanes[laneIndex] ??= buildLane(arc, laneIndex));
+  return (arc: GraphArc, laneIndex: number) => (arc.lanes[laneIndex] ??= buildLane(arc, laneIndex));
 }

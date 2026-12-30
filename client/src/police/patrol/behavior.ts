@@ -1,8 +1,15 @@
-// @ts-nocheck
 import { wrapAngle } from '../../shared/angles.ts';
 import { clamp } from '../../shared/math.ts';
 import { VIEW } from '../sight.ts';
 import { TRAIL } from '../wanted.ts';
+import type { Game } from '../../engine/page/boot/startup/game-object.ts';
+import type { Field } from '../field.ts';
+import type { Sight } from '../sight.ts';
+import type { Prey } from '../suspect.ts';
+import type { Wanted } from '../wanted.ts';
+import type { Cop } from './cop.ts';
+import type { Movement } from './movement.ts';
+import type { Shooting } from './shooting.ts';
 
 const RUN = 5.6;
 const ADVANCE = 2.1;
@@ -11,8 +18,17 @@ export const REACTION = 0.8;
 const OPEN_GROUND = 14;
 const ON_THE_SPOT = 5;
 
-export const createBehavior = ({ game, field, sight, wanted, movement, shooting }) => ({
-  fight(cop, target, distance: number, dt: number) {
+interface BehaviorParts {
+  game: Game;
+  field: Field;
+  sight: Sight;
+  wanted: Wanted;
+  movement: Movement;
+  shooting: Shooting;
+}
+
+export const createBehavior = ({ game, field, sight, wanted, movement, shooting }: BehaviorParts) => ({
+  fight(cop: Cop, target: Prey, distance: number, dt: number) {
     const { id, x, y, eyes } = target;
     const pace = distance > cop.prefer ? ADVANCE : 0;
     if (pace) movement.walk(cop, (!id && distance >= OPEN_GROUND && field.toward(cop.x, cop.y)) || [x, y], pace, dt);
@@ -25,7 +41,7 @@ export const createBehavior = ({ game, field, sight, wanted, movement, shooting 
   },
 
   /** Бежит туда, где игрока видели последний раз, и ходит вокруг этого места. */
-  search(cop, dt: number) {
+  search(cop: Cop, dt: number) {
     const arrived = field.distance(cop.x, cop.y) < ON_THE_SPOT;
     if (arrived && (!cop.goal || Math.hypot(cop.goal[0] - cop.x, cop.goal[1] - cop.y) < 1.5 || cop.stuck > 1)) Object.assign(cop, { goal: field.sample(6, 22), stuck: 0 });
     if (!arrived && wanted.state.unseen < TRAIL) cop.goal = null;
@@ -37,7 +53,7 @@ export const createBehavior = ({ game, field, sight, wanted, movement, shooting 
   },
 
   /** Уходит от игрока. Возвращает true, когда его можно убрать незаметно. */
-  leave(cop, dt) {
+  leave(cop: Cop, dt: number) {
     const [dx, dy] = [cop.x - game.player.x, cop.y - game.player.y];
     const length = Math.hypot(dx, dy) || 1;
     if (cop.stuck > 1) Object.assign(cop, { side: -cop.side, stuck: 0 });

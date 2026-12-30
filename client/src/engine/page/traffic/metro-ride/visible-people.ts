@@ -1,24 +1,45 @@
-// @ts-nocheck
 import { ESCALATOR_SLOPE } from '../metro-station/kit.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { Crowd } from '../../people/crowd/create-crowd.ts';
+import type { CrowdPerson } from '../../people/walkers/kit.ts';
+import type { MetroPlace } from '../metro-ride.ts';
+import type { StationPerson } from '../metro-station/station-mesh-builder.ts';
+import type { Passenger } from './passengers.ts';
+import type { MetroStage } from './stage.ts';
 
 const { random } = Math;
 
 /** так помечены стоящие на эскалаторе: их место зависит от движения ленты */
 const ESCALATOR_RIDER_MATERIAL = 19;
 
-/** кого видно вокруг игрока: пассажиры, люди на скамейках и эскалаторе, едущие в вагонах */
-export const createVisiblePeople = ({ metro, stage, crowd }) => {
-  const actorByKey = new Map();
+interface ActorPose {
+  sit?: Flag;
+  /** насколько сдвинуть прошлое место: от этого зависит, шагает ли фигура */
+  still?: number;
+}
 
-  const actorFor = (actorKey: number, x: number, height: number, z: number, yaw, options) => {
-    let actor = actorByKey.get(actorKey);
+/** едущие в вагонах общие для обоих поездов, их ключ: номер */
+type ActorKey = Passenger | StationPerson | number;
+
+interface VisiblePeopleParts {
+  metro: MetroPlace;
+  stage: MetroStage;
+  crowd: Passenger[];
+}
+
+/** кого видно вокруг игрока: пассажиры, люди на скамейках и эскалаторе, едущие в вагонах */
+export const createVisiblePeople = ({ metro, stage, crowd }: VisiblePeopleParts) => {
+  const actorByKey = new Map<ActorKey, CrowdPerson>();
+
+  const actorFor = (actorKey: ActorKey, x: number, height: number, z: number, yaw: number, options: ActorPose) => {
+    let actor = actorByKey.get(actorKey)!;
     if (!actor) {
       actor = {
         seed: random(),
         heightScale: 0.93 + random() * 0.13,
         isStationary: 1,
         speed: 1,
-      };
+      } as CrowdPerson;
       actorByKey.set(actorKey, actor);
     }
     if (options.sit) {
@@ -39,7 +60,7 @@ export const createVisiblePeople = ({ metro, stage, crowd }) => {
     return actor;
   };
 
-  const collectPassengers = (visibleActors, peopleRenderer, dt: number) => {
+  const collectPassengers = (visibleActors: CrowdPerson[], peopleRenderer: Crowd, dt: number) => {
     for (const passenger of crowd) {
       if (!passenger.on) {
         actorByKey.delete(passenger);
@@ -67,9 +88,9 @@ export const createVisiblePeople = ({ metro, stage, crowd }) => {
     }
   };
 
-  const collectEscalatorRider = (visibleActors, rider: number) => {
-    const direction = Math.sign(rider.a);
-    const travelled = (((Math.abs(rider.a) - direction * stage.uniforms.uEt.value) % 68) + 68) % 68;
+  const collectEscalatorRider = (visibleActors: CrowdPerson[], rider: StationPerson) => {
+    const direction = Math.sign(rider.a!);
+    const travelled = (((Math.abs(rider.a!) - direction * stage.uniforms.uEt.value) % 68) + 68) % 68;
     if (travelled < 1) {
       return;
     }
@@ -83,8 +104,8 @@ export const createVisiblePeople = ({ metro, stage, crowd }) => {
     visibleActors.push(riderActor);
   };
 
-  const collectStationPeople = (visibleActors) => {
-    for (const person of stage.stationMeshes[metro.layout].ppl) {
+  const collectStationPeople = (visibleActors: CrowdPerson[]) => {
+    for (const person of stage.stationMeshes[metro.layout].ppl!) {
       if (person.materialId == ESCALATOR_RIDER_MATERIAL) {
         collectEscalatorRider(visibleActors, person);
       } else if (Math.abs(person.z - metro.z) < 60) {
@@ -98,7 +119,7 @@ export const createVisiblePeople = ({ metro, stage, crowd }) => {
     }
   };
 
-  const collectTrainPeople = (visibleActors) => {
+  const collectTrainPeople = (visibleActors: CrowdPerson[]) => {
     metro.trains.forEach((train, trainIndex: number) => {
       if (train.phase == 'away') {
         return;
@@ -119,8 +140,8 @@ export const createVisiblePeople = ({ metro, stage, crowd }) => {
     });
   };
 
-  return (peopleRenderer, dt: number) => {
-    const visibleActors = [];
+  return (peopleRenderer: Crowd, dt: number) => {
+    const visibleActors: CrowdPerson[] = [];
     collectPassengers(visibleActors, peopleRenderer, dt);
     collectStationPeople(visibleActors);
     collectTrainPeople(visibleActors);

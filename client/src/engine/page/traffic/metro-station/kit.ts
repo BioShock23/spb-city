@@ -1,6 +1,5 @@
-// @ts-nocheck
 export const metroStationState = {
-  stationRandom: undefined,
+  stationRandom: undefined! as () => number,
 };
 
 export const coatColors = [
@@ -34,10 +33,10 @@ export const createStationRandom = () => {
   return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 };
 
-export const pickStationRandom = (list) => list[(metroStationState.stationRandom() * list.length) | 0];
+export const pickStationRandom = <Item>(list: Item[]) => list[(metroStationState.stationRandom() * list.length) | 0];
 
 export const randomPassengerColors = () => [pickStationRandom(coatColors), pickStationRandom(trouserColors), pickStationRandom(hairColors)];
 
 export const ESCALATOR_SLOPE = 0.5774;
 
-export const trainDoorPositions = [];
+export const trainDoorPositions: number[] = [];

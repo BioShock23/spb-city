@@ -1,5 +1,7 @@
-// @ts-nocheck
-const stationPalettes = {
+import type { City } from '../../shared/city/decode.ts';
+import type { MetroStation } from '../player/metro-mode.ts';
+
+const stationPalettes: Record<string, number[][]> = {
   red: [
     [0.52, 0.47, 0.4],
     [0.34, 0.07, 0.05],
@@ -26,7 +28,7 @@ const stationPalettes = {
   ],
 };
 
-const paletteByStation = {
+const paletteByStation: Record<string, string> = {
   'Площадь Восстания': 'red',
   Автово: 'white',
   Пушкинская: 'white',
@@ -44,7 +46,7 @@ const paletteByStation = {
   Спортивная: 'grey',
 };
 
-export const stationPalette = (stationName: number) => {
+export const stationPalette = (stationName: string) => {
   const paletteKeys = Object.keys(stationPalettes);
   let hash = 0;
   for (const letter of stationName) {
@@ -73,7 +75,7 @@ export const metroTransfers = [
   'Кировский завод,Путиловская',
 ].map((group) => group.split(','));
 
-export const layoutByStation = {};
+export const layoutByStation: Record<string, string> = {};
 
 for (const [layout, stationNames] of Object.entries({
   gnd: 'Девяткино,Купчино,Парнас,Рыбацкое,Шушары',
@@ -87,7 +89,7 @@ for (const [layout, stationNames] of Object.entries({
 }
 
 export const listMetroStations = (city: City) => {
-  const stations = new Map();
+  const stations = new Map<string, MetroStation>();
   for (const [kind, x, y, nameIndex] of city.streetNodes) {
     if (kind != 4 || !nameIndex) {
       continue;

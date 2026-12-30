@@ -1,5 +1,6 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { Vec2 } from '../../shared/math/vec3.ts';
 
 export const TAU = Math.PI * 2;
 
@@ -7,8 +8,33 @@ let artSeed = 1;
 
 const artRandom = () => (artSeed = (artSeed * 16807) % 2147483647) / 2147483647;
 
+/** оформление одной станции; цвета в долях от 0 до 1 */
+export interface StationStyle {
+  a?: number[];
+  b?: number[];
+  floorColor?: number[];
+  accentColor?: number[];
+  vaultColor?: number[];
+  wallFriezeColor?: number[];
+  columnBaseColor?: number[];
+  medallionColor?: number[];
+  wallPattern?: number;
+  columnPattern?: number;
+  floorPattern?: number;
+  muralFinish?: number;
+  hasNoLamps?: number;
+  glass?: number;
+  statue?: number;
+  torch?: number;
+  /** тема торцевого панно */
+  end?: string;
+  /** тема медальонов */
+  medallion?: string;
+  wall?: string;
+}
+
 /** оформление станций метро по названиям: цвета и декор */
-export const metroStationStyles = {
+export const metroStationStyles: Record<string, StationStyle> = {
   Пушкинская: {
     a: [0.66, 0.65, 0.62],
     wallPattern: 2,
@@ -281,7 +307,7 @@ const MURAL_WIDTH = 1024;
 
 const MURAL_HEIGHT = 768;
 
-const paintPolygon = (ctx, points, fill: string, stroke?, lineWidth = 3) => {
+const paintPolygon = (ctx: CanvasRenderingContext2D, points: number[][], fill: string, stroke?: string, lineWidth = 3) => {
   ctx.beginPath();
   points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   ctx.closePath();
@@ -296,7 +322,7 @@ const paintPolygon = (ctx, points, fill: string, stroke?, lineWidth = 3) => {
   }
 };
 
-const paintOval = (ctx, x: number, y: number, radiusX: number, radiusY: number, fill, stroke?, lineWidth = 3, rotation = 0) => {
+const paintOval = (ctx: CanvasRenderingContext2D, x: number, y: number, radiusX: number, radiusY: number, fill: string | null, stroke?: string, lineWidth = 3, rotation = 0) => {
   ctx.beginPath();
   ctx.ellipse(x, y, radiusX, radiusY, rotation, 0, TAU);
   if (fill) {
@@ -310,13 +336,13 @@ const paintOval = (ctx, x: number, y: number, radiusX: number, radiusY: number, 
   }
 };
 
-const verticalGradient = (ctx, y0: number, y1: number, ...colors: string[]) => {
+const verticalGradient = (ctx: CanvasRenderingContext2D, y0: number, y1: number, ...colors: string[]) => {
   const gradient = ctx.createLinearGradient(0, y0, 0, y1);
   colors.forEach((color, i) => gradient.addColorStop(i / (colors.length - 1), color));
   return gradient;
 };
 
-const paintPolyline = (ctx, points, color: string, lineWidth: number) => {
+const paintPolyline = (ctx: CanvasRenderingContext2D, points: number[][], color: string, lineWidth: number) => {
   ctx.beginPath();
   points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   ctx.strokeStyle = color;
@@ -326,7 +352,7 @@ const paintPolyline = (ctx, points, color: string, lineWidth: number) => {
   ctx.stroke();
 };
 
-const paintSunburst = (ctx, x: number, y: number, rays: number, evenColor: string, oddColor: string) => {
+const paintSunburst = (ctx: CanvasRenderingContext2D, x: number, y: number, rays: number, evenColor: string, oddColor: string) => {
   for (let ray = 0; ray < rays; ray++) {
     const a0 = (ray / rays) * TAU;
     const a1 = ((ray + 1) / rays) * TAU;
@@ -342,11 +368,29 @@ const paintSunburst = (ctx, x: number, y: number, rays: number, evenColor: strin
   }
 };
 
+/** поза и одежда фигуры на панно; 0 вместо цвета: детали нет */
+interface FigureStyle {
+  /** 1 или -1: куда повёрнута */
+  facing?: number;
+  coat?: string;
+  outlineColor?: string;
+  leg?: string;
+  skin?: string;
+  isStriding?: Flag;
+  boot?: string;
+  highlightColor?: string;
+  belt?: string;
+  cross?: string | 0;
+  arm?: string;
+  hat?: string | 0;
+  hair?: string | 0;
+}
+
 /** фигура человека в заданной позе и одежде */
-function paintFigure(ctx, x: number, footY: number, height: number, style = {}) {
+function paintFigure(ctx: CanvasRenderingContext2D, x: number, footY: number, height: number, style: FigureStyle = {}) {
   const unit = height / 8;
   const facing = style.facing || 1;
-  const point = (u: number, v: number) => [x + u * unit * facing, footY - v * unit];
+  const point = (u: number, v: number): Vec2 => [x + u * unit * facing, footY - v * unit];
   const coatColor = style.coat || '#2c4a3a';
   const outlineColor = style.outlineColor || '#16241d';
   const legColor = style.leg || '#d8cdb4';
@@ -421,7 +465,7 @@ function paintFigure(ctx, x: number, footY: number, height: number, style = {}) 
 }
 
 /** парусник с тремя мачтами и флагами */
-const paintSailShip = (ctx, x: number, y: number, scale: number, sailColor = '#e9e2cf') => {
+const paintSailShip = (ctx: CanvasRenderingContext2D, x: number, y: number, scale: number, sailColor = '#e9e2cf') => {
   paintPolygon(
     ctx,
     [
@@ -490,8 +534,8 @@ const paintSailShip = (ctx, x: number, y: number, scale: number, sailColor = '#e
 };
 
 /** торцевые панно станций по темам */
-const muralPainters = {
-  park(ctx) {
+const muralPainters: Record<string, (ctx: CanvasRenderingContext2D) => void> = {
+  park(ctx: CanvasRenderingContext2D) {
     ctx.fillStyle = verticalGradient(ctx, 0, 470, '#7fa6c4', '#c9d6d2', '#f0dcb8');
     ctx.fillRect(0, 0, MURAL_WIDTH, MURAL_HEIGHT);
     for (let cloud = 0; cloud < 9; cloud++) {
@@ -582,7 +626,7 @@ const muralPainters = {
       }
     }
   },
-  victory(ctx2) {
+  victory(ctx2: CanvasRenderingContext2D) {
     paintSunburst(ctx2, 512, 330, 40, '#d9a736', '#e9c35c');
     paintOval(ctx2, 512, 300, 235, 235, null, '#f6e19c', 10);
     for (const side of [-1, 1]) {
@@ -752,7 +796,7 @@ const muralPainters = {
     ctx2.fillRect(0, 0, 24, MURAL_HEIGHT);
     ctx2.fillRect(MURAL_WIDTH - 24, 0, 24, MURAL_HEIGHT);
   },
-  aurora(ctx3) {
+  aurora(ctx3: CanvasRenderingContext2D) {
     ctx3.fillStyle = verticalGradient(ctx3, 0, MURAL_HEIGHT, '#1b2b44', '#3a4f63', '#7b6a58');
     ctx3.fillRect(0, 0, MURAL_WIDTH, MURAL_HEIGHT);
     for (const beamAngle of [-0.5, -0.2, 0.25]) {
@@ -882,7 +926,7 @@ const muralPainters = {
       });
     }
   },
-  poet(ctx4) {
+  poet(ctx4: CanvasRenderingContext2D) {
     ctx4.fillStyle = '#a3110c';
     ctx4.fillRect(0, 0, MURAL_WIDTH, MURAL_HEIGHT);
     paintSunburst(ctx4, 250, 760, 26, '#a3110c', '#b91b12');
@@ -1013,11 +1057,11 @@ const muralPainters = {
       '#a3110c',
     );
   },
-  electro(ctx5) {
+  electro(ctx5: CanvasRenderingContext2D) {
     ctx5.fillStyle = verticalGradient(ctx5, 0, MURAL_HEIGHT, '#0f2a4a', '#1d4b6c', '#4d3a2a');
     ctx5.fillRect(0, 0, MURAL_WIDTH, MURAL_HEIGHT);
     paintOval(ctx5, 512, 300, 360, 250, '#c98a2a', '#f0c35a', 8);
-    const nodes: number[][] = [];
+    const nodes: Vec2[] = [];
     for (let nodeIndex = 0; nodeIndex < 34; nodeIndex++) {
       const angle2 = artRandom() * TAU;
       const radiusShare = Math.sqrt(artRandom());
@@ -1111,7 +1155,7 @@ const muralPainters = {
       );
     }
   },
-  olymp(ctx6) {
+  olymp(ctx6: CanvasRenderingContext2D) {
     ctx6.fillStyle = '#c8733a';
     ctx6.fillRect(0, 0, MURAL_WIDTH, MURAL_HEIGHT);
     for (let speckle = 0; speckle < 500; speckle++) {
@@ -1141,7 +1185,7 @@ const muralPainters = {
       }
     }
     const paintRunner = (baseX: number, baseY: number, scale: number) => {
-      const point = (u: number, v: number) => [baseX + u * scale, baseY - v * scale];
+      const point = (u: number, v: number): Vec2 => [baseX + u * scale, baseY - v * scale];
       paintPolygon(ctx6, [point(-16, 150), point(24, 160), point(30, 96), point(-14, 92)], ink);
       paintOval(ctx6, ...point(22, 190), 17 * scale, 21 * scale, ink);
       paintPolygon(ctx6, [point(6, 196), point(-14, 206), point(8, 218), point(34, 206)], ink);
@@ -1182,7 +1226,7 @@ const muralPainters = {
     ctx6.fillStyle = ink;
     ctx6.fillRect(0, 598, MURAL_WIDTH, 10);
   },
-  writer(ctx7) {
+  writer(ctx7: CanvasRenderingContext2D) {
     ctx7.fillStyle = '#9a9a9a';
     ctx7.fillRect(0, 0, MURAL_WIDTH, MURAL_HEIGHT);
     for (let tileColumn = 0; tileColumn < 8; tileColumn++) {
@@ -1286,7 +1330,7 @@ const muralPainters = {
       9,
     );
   },
-  yard(ctx8) {
+  yard(ctx8: CanvasRenderingContext2D) {
     ctx8.fillStyle = verticalGradient(ctx8, 0, MURAL_HEIGHT, '#27303a', '#4c4a44', '#6d6250');
     ctx8.fillRect(0, 0, MURAL_WIDTH, MURAL_HEIGHT);
     const paintHouse = (houseX: number, houseWidth: number, houseTop: number, wallColor: string) => {
@@ -1355,7 +1399,7 @@ const muralPainters = {
     );
     paintOval(ctx8, 700, 400, 26, 32, '#ffe2a0', '#0f1113', 6);
   },
-  guard(ctx9) {
+  guard(ctx9: CanvasRenderingContext2D) {
     ctx9.fillStyle = verticalGradient(ctx9, 0, MURAL_HEIGHT, '#c9b98a', '#d9c890', '#8a8a5a');
     ctx9.fillRect(0, 0, MURAL_WIDTH, MURAL_HEIGHT);
     for (let pine = 0; pine < 26; pine++) {
@@ -1465,7 +1509,7 @@ const muralPainters = {
     ctx9.fillStyle = '#b0261e';
     ctx9.fillRect(514, 676, 92, 52);
   },
-  admir(ctx10) {
+  admir(ctx10: CanvasRenderingContext2D) {
     ctx10.fillStyle = verticalGradient(ctx10, 0, 470, '#e6c873', '#efdca4', '#c9d8d2');
     ctx10.fillRect(0, 0, MURAL_WIDTH, MURAL_HEIGHT);
     for (let cloud2 = 0; cloud2 < 10; cloud2++) {
@@ -1593,7 +1637,7 @@ const muralPainters = {
       hair: '#3a2616',
     });
   },
-  atlas(ctx11) {
+  atlas(ctx11: CanvasRenderingContext2D) {
     ctx11.fillStyle = '#10233f';
     ctx11.fillRect(0, 0, MURAL_WIDTH, MURAL_HEIGHT);
     for (let star = 0; star < 240; star++) {
@@ -1607,7 +1651,7 @@ const muralPainters = {
       );
     }
     for (let constellation = 0; constellation < 7; constellation++) {
-      let starPoint = [80 + artRandom() * 860, 60 + artRandom() * 600];
+      let starPoint: Vec2 = [80 + artRandom() * 860, 60 + artRandom() * 600];
       const chain = [starPoint];
       for (let link = 0; link < 4; link++) {
         starPoint = [starPoint[0] + (artRandom() - 0.5) * 190, starPoint[1] + (artRandom() - 0.5) * 150];
@@ -1769,7 +1813,7 @@ const muralPainters = {
       );
     }
   },
-  romania(ctx12) {
+  romania(ctx12: CanvasRenderingContext2D) {
     ctx12.fillStyle = verticalGradient(ctx12, 0, 460, '#e8b04a', '#f3d58a', '#f6e6b8');
     ctx12.fillRect(0, 0, MURAL_WIDTH, MURAL_HEIGHT);
     paintOval(ctx12, 770, 170, 74, 74, '#f7f0cf', '#d9832f', 6);
@@ -1777,7 +1821,7 @@ const muralPainters = {
       [330, '#7a8fa8', 90],
       [400, '#5f8a78', 70],
       [480, '#6d9a4e', 50],
-    ]) {
+    ] as [number, string, number][]) {
       ctx12.beginPath();
       ctx12.moveTo(0, MURAL_HEIGHT);
       for (let ridgeX = 0; ridgeX <= MURAL_WIDTH; ridgeX += 16) {
@@ -1873,7 +1917,7 @@ const muralPainters = {
       paintOval(ctx12, flowerX, flowerY, 13, 13, ['#d9432a', '#f2c23a', '#e88a3a'][flower % 3], '#5a1f14', 3);
     }
   },
-  pair(ctx13) {
+  pair(ctx13: CanvasRenderingContext2D) {
     ctx13.fillStyle = '#12305e';
     ctx13.fillRect(0, 0, MURAL_WIDTH, MURAL_HEIGHT);
     for (let gridX = 0; gridX < MURAL_WIDTH; gridX += 42) {
@@ -1900,7 +1944,7 @@ const muralPainters = {
     }
     const gold = '#dba53a';
     const goldOutline = '#8a5a18';
-    const makePoint = (px, py) => [px, py];
+    const makePoint = (px: number, py: number) => [px, py];
     paintPolygon(
       ctx13,
       [
@@ -2007,7 +2051,7 @@ const muralPainters = {
       9,
     );
   },
-  plane(ctx14) {
+  plane(ctx14: CanvasRenderingContext2D) {
     for (let ray = 0; ray < 30; ray++) {
       const a0 = -Math.PI + (ray / 30) * Math.PI;
       const a1 = a0 + Math.PI / 30;
@@ -2148,7 +2192,7 @@ const muralPainters = {
 };
 
 /** сепия-фриз старого города с Невой для стены */
-function paintCityPanorama(ctx, width: number, height: number) {
+function paintCityPanorama(ctx: CanvasRenderingContext2D, width: number, height: number) {
   ctx.fillStyle = verticalGradient(ctx, 0, height, '#e2d3ae', '#efe2c0', '#d9c79c');
   ctx.fillRect(0, 0, width, height);
   const ink = '#6b5436';
@@ -2332,7 +2376,7 @@ function paintCityPanorama(ctx, width: number, height: number) {
 const grayColor = (level: number) => `rgb(${level},${level},${level})`;
 
 /** круглый медальон с рельефом по теме станции */
-function paintMedallion(ctx, theme: string, variant: number) {
+function paintMedallion(ctx: CanvasRenderingContext2D, theme: string, variant: number) {
   const isColored = theme == 'myth' || theme == 'olymp' || theme == 'flag';
   paintOval(ctx, 128, 128, 124, 124, isColored ? '#c9a24a' : grayColor(150));
   paintOval(
@@ -2658,7 +2702,7 @@ function paintMedallion(ctx, theme: string, variant: number) {
   } else if (theme == 'olymp') {
     paintOval(ctx, 128, 128, 110, 110, '#c8733a');
     const ink = '#22130c';
-    const point = (u: number, v: number) => [124 + u * 0.92, 206 - v * 0.92];
+    const point = (u: number, v: number): Vec2 => [124 + u * 0.92, 206 - v * 0.92];
     if (variant % 2) {
       paintPolygon(ctx, [point(-16, 96), point(20, 96), point(26, 164), point(-22, 160)], ink);
       paintOval(ctx, ...point(4, 182), 15, 18, ink);
@@ -2721,22 +2765,22 @@ function paintMedallion(ctx, theme: string, variant: number) {
 }
 
 /** рисует панно, фриз или медальоны станции на канве */
-export function paintStationArt(stationName: number, canvas, artKind: string) {
-  const ctx = canvas.getContext('2d');
+export function paintStationArt(stationName: string, canvas: HTMLCanvasElement, artKind: string) {
+  const ctx = canvas.getContext('2d')!;
   artSeed = 7919;
   for (const letter of stationName) {
     artSeed = ((artSeed * 31 + letter.charCodeAt(0)) % 2147483646) + 1;
   }
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (artKind == 'end') {
-    muralPainters[metroStationStyles[stationName].end](ctx);
+    muralPainters[metroStationStyles[stationName].end!](ctx);
   } else if (artKind == 'wall') {
     paintCityPanorama(ctx, canvas.width, canvas.height);
   } else {
     for (let medallion = 0; medallion < 8; medallion++) {
       ctx.save();
       ctx.translate((medallion % 4) * 256, (medallion >> 2) * 256);
-      paintMedallion(ctx, metroStationStyles[stationName].medallion, medallion);
+      paintMedallion(ctx, metroStationStyles[stationName].medallion!, medallion);
       ctx.restore();
     }
   }

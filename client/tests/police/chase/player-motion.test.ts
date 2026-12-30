@@ -2,12 +2,15 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { playerMotion } from '../../../src/police/chase/player-motion.ts';
+import type { CarState } from '../../../src/engine/page/player/car-drive/state.ts';
 
-const pl = { x: 1, y: 2 };
+type Player = Parameters<typeof playerMotion>[0]['player'];
+
+const pl = { x: 1, y: 2 } as Player;
 
 test('PlayerMotion_CarDriftsFacingEast_AddsForwardAndSidewaysSpeed', () => {
   // Arrange
-  const drv = { x: 10, y: 20, a: Math.PI / 2, speed: 15, sideSpeed: 4 };
+  const drv = { x: 10, y: 20, a: Math.PI / 2, speed: 15, sideSpeed: 4 } as CarState;
 
   // Act
   const motion = playerMotion({ mode: 'car', carState: drv, player: pl });
@@ -19,7 +22,7 @@ test('PlayerMotion_CarDriftsFacingEast_AddsForwardAndSidewaysSpeed', () => {
 
 test('PlayerMotion_CarDriftsFacingNorth_SlidesToRight', () => {
   // Arrange
-  const drv = { x: 0, y: 0, a: 0, speed: 15, sideSpeed: 4 };
+  const drv = { x: 0, y: 0, a: 0, speed: 15, sideSpeed: 4 } as CarState;
 
   // Act
   const { vx, vy } = playerMotion({ mode: 'car', carState: drv, player: pl });
@@ -30,7 +33,7 @@ test('PlayerMotion_CarDriftsFacingNorth_SlidesToRight', () => {
 
 test('PlayerMotion_PlayerWalks_StandsAtHisPlace', () => {
   // Arrange
-  const drv = { x: 10, y: 20, a: 0, v: 15, vl: 4 };
+  const drv = { x: 10, y: 20, a: 0, v: 15, vl: 4 } as unknown as CarState;
 
   // Act
   const motion = playerMotion({ mode: 'walk', carState: drv, player: pl });

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   PI,
   abs,
@@ -24,6 +23,165 @@ import {
 } from './kit.ts';
 import { buildCabin } from './build-cabin.ts';
 import { clamp, lerp } from '../../../shared/math/scalar.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { SurfaceAt, SurfaceMaterial, Varying } from './kit.ts';
+
+/** кабина: точки парами [z, y], окна четвёрками z по нижнему и верхнему краю */
+export interface CabinSpec {
+  hoodBase: number[];
+  roofFront: number[];
+  roofRear: number[];
+  trunkBase: number[];
+  beltHalfWidth: number;
+  roofHalfWidth: number;
+  frontPillar?: number[];
+  rearPillar?: number[];
+  seatZ?: number;
+  top?: number;
+  in?: number;
+  sideRounding?: number;
+  arc?: number;
+  by?: number;
+  bow?: number;
+  crown?: number;
+  windshieldWidth?: number;
+  rearScreenWidth?: number;
+  rearGlassRange?: number[];
+  blind?: Flag;
+  glassBottom?: number;
+  glassTop?: number;
+  windows?: WindowOutline[];
+  mergedWindows?: WindowOutline[];
+  windowFrames?: WindowOutline[];
+  chrome?: Flag;
+  cowl?: number;
+  wipers?: number[][];
+  mirrorX?: number;
+  mirrorY?: number;
+  mirrorZ?: number;
+  mirrorScale?: number;
+  mirrorPaint?: number[];
+}
+
+/** четыре z окна, пятым может идти кривая заднего края */
+export type WindowOutline = (number | ((up: number) => number) | undefined)[];
+
+/** размеры и профили кузова: профили парами [координата, значение] */
+export interface CarSpec {
+  w: number;
+  rearZ: number;
+  frontZ: number;
+  rearOverhang: number;
+  frontOverhang: number;
+  axles: number[];
+  /** радиус колеса */
+  r: number;
+  shoulderProfile: number[][];
+  frontBulge: number[][];
+  rearBulge: number[][];
+  frontTopHeight: number;
+  rearTopHeight: number;
+  cab: CabinSpec;
+  /** кузов пикапа: от этой z идёт капот */
+  bed?: number[];
+  paint?: number[];
+  widthProfile?: number[][];
+  lowerProfile?: number[][];
+  upperProfile?: number[][];
+  deckCrown?: number;
+  hoodBulge?: number;
+  archGap?: number;
+  archFlatten?: number;
+  flareWidth?: number;
+  floorHeight?: number;
+  squareness?: number;
+  tireWidth?: number;
+  wheelX?: number;
+  clad?: Flag;
+  steel?: Flag;
+  old?: Flag;
+  hasChromeHandles?: Flag;
+  more?: (mesh: PropShape, body: CarBodyModel) => void;
+}
+
+/** торец кузова: точка по доле ширины и высоте */
+export interface BodyEnd {
+  (x: number, y: number): number[];
+  top: (x: number) => number;
+  direction: number;
+}
+
+type ByDetail = <T>(full: T, medium: T, low?: T) => T;
+
+/** собранный кузов: чем к нему цепляют фары, швы, молдинги; z вдоль, t по высоте борта от 0 до 1 */
+export interface CarBodyModel {
+  mesh: PropShape;
+  toEndU: (x: number) => number;
+  frontEnd: BodyEnd;
+  rearEnd: BodyEnd;
+  addEndPanel: (
+    end: BodyEnd,
+    x0: number,
+    x1: number,
+    yBottom: Varying,
+    yTop: Varying,
+    material: SurfaceMaterial,
+    inflate?: number,
+    unusedCount?: number,
+    rows?: number,
+  ) => void;
+  disc: (end: BodyEnd, x: number, y: number, radius: number, material: SurfaceMaterial, inflate?: number) => void;
+  plate: (end: BodyEnd, y: number, halfWidth?: number, inflate?: number) => void;
+  strip: (
+    side: number,
+    zFrom: number,
+    zTo: number,
+    tFrom: number,
+    tTo: number,
+    material: SurfaceMaterial,
+    inflate?: number,
+    segments?: number,
+    slant?: number,
+  ) => void;
+  seam: (side: number, seamZ: Varying, tFrom?: number, tTo?: number, width?: number, material?: SurfaceMaterial) => void;
+  archB: (
+    side: number,
+    axleZ: number,
+    innerGap: number,
+    outerGap: number,
+    material: SurfaceMaterial,
+    inflate?: number,
+    segments?: number,
+    overshoot?: number,
+  ) => void;
+  side: SurfaceAt;
+  flat: SurfaceAt;
+  top: SurfaceAt;
+  shoulderHeight: (z: number) => number;
+  halfWidthAt: (z: number) => number;
+  zRear: number;
+  zFront: number;
+  isLow: Flag;
+  isMedium: Flag | undefined;
+  paint: number[];
+  spec: CarSpec;
+  floorHeight: number;
+  archRadius: number;
+  topWidthFactor: number;
+  byDetail: ByDetail;
+  addSidePanel: (side: number, tSamples: number[], material?: SurfaceMaterial) => void;
+  arch: (z: number) => number;
+  windshield: SurfaceAt;
+  rearScreen: SurfaceAt;
+  cabinSidePoint: SurfaceAt;
+  rail: (along: number) => number[];
+  pan: (outline: WindowOutline, material: SurfaceMaterial, upFrom: number, upTo: number, inflate: number, segments: number) => void;
+  glassMaterial: number[];
+  alongForZ: (z: number, up: number) => number;
+  cabinCenter: number[];
+  roofY: (z: number) => number;
+}
 
 const defaultPaintTint = [1, 1, 1, 0];
 
@@ -46,7 +204,7 @@ const upperSectionProfile = [
 ];
 
 /** кузов легковой по параметрам: борта, арки, торцы, колёса */
-export function buildCarBody(mesh, spec, isLow: number, isMedium?) {
+export function buildCarBody(mesh: PropShape, spec: CarSpec, isLow: Flag, isMedium?: Flag): CarBodyModel {
   const paint = spec.paint || defaultPaintTint;
   const shoulderHeight = monotoneSpline(spec.shoulderProfile);
   const widthFactor = monotoneSpline(
@@ -66,7 +224,7 @@ export function buildCarBody(mesh, spec, isLow: number, isMedium?) {
   const floorHeight = spec.floorHeight ?? 0.22;
   const archFlatten = spec.archFlatten ?? 1;
   const flareWidth = spec.flareWidth ?? 0.016;
-  const byDetail = (full: number, medium: number, low?) => (isLow ? low : isMedium ? medium : full);
+  const byDetail: ByDetail = <T>(full: T, medium: T, low?: T) => (isLow ? low : isMedium ? medium : full) as T;
   const halfWidthAt = (z: number) => spec.w * widthFactor(z);
   const sillHeight = memoizeLastTwo((z: number) => {
     let height = floorHeight;
@@ -115,7 +273,7 @@ export function buildCarBody(mesh, spec, isLow: number, isMedium?) {
       .sort((a, b) => a - b)
       .filter((z, i, sorted) => !i || z - sorted[i - 1] > 0.0002);
   })();
-  const profileSamples = (profile, parity: number) =>
+  const profileSamples = (profile: number[][], parity: number) =>
     isLow
       ? [profile[0][0], profile[profile.length - 1][0]]
       : isMedium
@@ -124,7 +282,7 @@ export function buildCarBody(mesh, spec, isLow: number, isMedium?) {
   const lowerSamples = profileSamples(lowerProfile, 0);
   const upperSamples = profileSamples(upperProfile, 1);
   const allSamples = [...lowerSamples, ...upperSamples.slice(1)];
-  const addSidePanel = (side: number, tSamples: number[], material = paint) =>
+  const addSidePanel = (side: number, tSamples: number[], material: SurfaceMaterial = paint) =>
     addLoftSurface(
       mesh,
       zSamples,
@@ -158,8 +316,8 @@ export function buildCarBody(mesh, spec, isLow: number, isMedium?) {
         for (const [inner, outer, material] of [
           [0, 0.028, spec.clad ? claddingColor : paint],
           [0.028, 0.34, underbodyColor],
-        ]) {
-          let previousPair;
+        ] as [inner: number, outer: number, material: number[]][]) {
+          let previousPair: number[] | undefined;
           for (const u of archSamples) {
             const pair = [inner, outer].map((inset) => {
               const point = archPoint(u, inset);
@@ -299,10 +457,10 @@ export function buildCarBody(mesh, spec, isLow: number, isMedium?) {
       [0, 0.1, z * 0.8],
     );
   }
-  const addEndPanel = (end, x0: number, x1: number, yBottom, yTop, material, inflate = 0.005, unusedCount = 3, rows = 2) =>
+  const addEndPanel = (end: BodyEnd, x0: number, x1: number, yBottom: Varying, yTop: Varying, material: SurfaceMaterial, inflate = 0.005, unusedCount = 3, rows = 2) =>
     addLoftSurface(
       mesh,
-      ((a, b, middle) => (x0 < x1 ? [a, ...middle, b] : [b, ...middle.reverse(), a]))(
+      ((a: number, b: number, middle: number[]) => (x0 < x1 ? [a, ...middle, b] : [b, ...middle.reverse(), a]))(
         min(x0, x1),
         max(x0, x1),
         endSamples.filter((x: number) => x > min(x0, x1) + 0.01 && x < max(x0, x1) - 0.01),
@@ -320,9 +478,9 @@ export function buildCarBody(mesh, spec, isLow: number, isMedium?) {
     frontEnd,
     rearEnd,
     addEndPanel,
-    disc: (end, x: number, y: number, radius: number, material, inflate = 0.012) => {
+    disc: (end: BodyEnd, x: number, y: number, radius: number, material: SurfaceMaterial, inflate = 0.012) => {
       const segments = byDetail(20, 12, 7);
-      const rim = [];
+      const rim: number[] = [];
       const center = end(toEndU(x), y);
       for (let i = 0; i < segments; i++) {
         const angle = (i / segments) * 2 * PI;
@@ -339,7 +497,7 @@ export function buildCarBody(mesh, spec, isLow: number, isMedium?) {
         mesh.indices.push(rim[0], rim[i - 1], rim[i]);
       }
     },
-    plate: (end, y: number, halfWidth = 0.26, inflate = 0.014) => {
+    plate: (end: BodyEnd, y: number, halfWidth = 0.26, inflate = 0.014) => {
       const z =
         max(end(0, y)[2] * end.direction, end(0, y + 0.112)[2] * end.direction, end(0.25, y + 0.05)[2] * end.direction) * end.direction +
         end.direction * inflate;
@@ -365,10 +523,10 @@ export function buildCarBody(mesh, spec, isLow: number, isMedium?) {
           [-1, 1],
         ].map(([sx, sy]) => [sx * halfWidth * end.direction, y + sy * 0.112, z]),
         [0, 0, end.direction],
-        (u, v) => [u, v, 0, 0.56],
+        (u: number, v: number) => [u, v, 0, 0.56],
       );
     },
-    strip: (side: number, zFrom: number, zTo: number, tFrom: number, tTo: number, material, inflate = 0.004, segments = 1, slant = 0) =>
+    strip: (side: number, zFrom: number, zTo: number, tFrom: number, tTo: number, material: SurfaceMaterial, inflate = 0.004, segments = 1, slant = 0) =>
       addLoftSurface(
         mesh,
         linspace(zFrom, zTo, segments),
@@ -381,7 +539,7 @@ export function buildCarBody(mesh, spec, isLow: number, isMedium?) {
         [0, 0.6, 0],
         isLow ? inflate + 0.02 : inflate,
       ),
-    seam: (side: number, seamZ, tFrom = 0.03, tTo = 0.995, width = 0.009, material = seamColor) =>
+    seam: (side: number, seamZ: Varying, tFrom = 0.03, tTo = 0.995, width = 0.009, material: SurfaceMaterial = seamColor) =>
       addLoftSurface(
         mesh,
         [0, 1],
@@ -395,7 +553,7 @@ export function buildCarBody(mesh, spec, isLow: number, isMedium?) {
         [0, 0.6, 0],
         0.006,
       ),
-    archB: (side: number, axleZ: number, innerGap: number, outerGap: number, material, inflate = 0.006, segments = byDetail(18, 12, 6), overshoot = -0.06) =>
+    archB: (side: number, axleZ: number, innerGap: number, outerGap: number, material: SurfaceMaterial, inflate = 0.006, segments = byDetail(18, 12, 6), overshoot = -0.06) =>
       addLoftSurface(
         mesh,
         linspace(overshoot, PI - overshoot, segments),
@@ -427,7 +585,7 @@ export function buildCarBody(mesh, spec, isLow: number, isMedium?) {
     byDetail,
     addSidePanel,
     arch: sillHeight,
-  };
+  } as CarBodyModel;
   for (const axle of axles) {
     addWheel(mesh, spec.wheelX ?? spec.w - 0.02, wheelRadius, axle, isLow, spec.tireWidth || 0.2, isMedium, spec.steel);
   }

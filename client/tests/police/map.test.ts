@@ -1,19 +1,39 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createChaseDouble } from '../support/police-chase-double.ts';
 import { createPoliceStand } from '../support/police-stand.ts';
 
+/** кружок на карте и чем он закрашен */
+interface Dot {
+  x: number;
+  y: number;
+  radius: number;
+  filled?: boolean;
+  outlined?: boolean;
+}
+
+interface Shape extends Omit<Dot, 'x' | 'y' | 'radius'> {
+  points: number[][];
+  round?: boolean;
+  closed?: boolean;
+}
+
+interface Spot {
+  x: number;
+  y: number;
+  yaw: number;
+}
+
 const createCanvas = () => {
-  const dots = [];
+  const dots: Dot[] = [];
   return {
     dots,
     beginPath() {},
-    arc: (x, y, radius) => dots.push({ x, y, radius }),
-    fill: () => (dots.at(-1).filled = true),
-    stroke: () => (dots.at(-1).outlined = true),
-  };
+    arc: (x: number, y: number, radius: number) => dots.push({ x, y, radius }),
+    fill: () => (dots.at(-1)!.filled = true),
+    stroke: () => (dots.at(-1)!.outlined = true),
+  } as unknown as CanvasRenderingContext2D & { dots: Dot[] };
 };
 
 /** Двое полицейских, первый стоит в точке (x, y) от игрока, второй убит. */
@@ -28,7 +48,7 @@ const standWithCopAt = async (x: number, y: number, yaw = 0) => {
   return stand;
 };
 
-const near = ({ x, y }, expected) => assert.ok(Math.hypot(x - expected[0], y - expected[1]) < 1e-6, `${[x, y]}`);
+const near = ({ x, y }: { x: number; y: number }, expected: number[]) => assert.ok(Math.hypot(x - expected[0], y - expected[1]) < 1e-6, `${[x, y]}`);
 
 for (const [name, place, yaw, expected] of [
   ['NorthLookingNorth', [0, 20], 0, [0, -40]],
@@ -37,7 +57,7 @@ for (const [name, place, yaw, expected] of [
   ['NorthLookingEast', [0, 20], Math.PI / 2, [-40, 0]],
   ['TooCloseToArrow', [0, 5], 0, [0, -26]],
   ['OutsideMap', [0, 200], 0, [0, -90]],
-])
+] as [string, [number, number], number, number[]][])
   test(`DrawMap_Cop${name}_PutsDotInRightPlace`, async () => {
     // Arrange
     const stand = await standWithCopAt(...place, yaw);
@@ -77,21 +97,21 @@ test('DrawMap_NoPolice_DrawsNothing', async () => {
 
 /** Холст, который запоминает каждую закрашенную фигуру: точки линий или круг. */
 const createShapeCanvas = () => {
-  const shapes = [];
-  const add = (...point) => shapes.at(-1).points.push(point);
+  const shapes: Shape[] = [];
+  const add = (...point: number[]) => shapes.at(-1)!.points.push(point);
   return {
     shapes,
     beginPath: () => shapes.push({ points: [] }),
     moveTo: add,
     lineTo: add,
-    arc: () => (shapes.at(-1).round = true),
-    closePath: () => (shapes.at(-1).closed = true),
-    fill: () => (shapes.at(-1).filled = true),
-    stroke: () => (shapes.at(-1).outlined = true),
-  };
+    arc: () => (shapes.at(-1)!.round = true),
+    closePath: () => (shapes.at(-1)!.closed = true),
+    fill: () => (shapes.at(-1)!.filled = true),
+    stroke: () => (shapes.at(-1)!.outlined = true),
+  } as unknown as CanvasRenderingContext2D & { shapes: Shape[] };
 };
 
-const drawCarAt = async (body, player) => {
+const drawCarAt = async (body: Spot, player: Spot) => {
   const stand = await createPoliceStand({ createChase: () => createChaseDouble({ units: [{ body }] }) });
   Object.assign(stand.player, player);
   const canvas = createShapeCanvas();
@@ -104,7 +124,7 @@ for (const [name, yaw, playerYaw, center, nose] of [
   ['CarDrivesEast', Math.PI / 2, 0, [0, -40], [1, 0]],
   ['CarDrivesTowardPlayer', Math.PI, 0, [0, -40], [0, 1]],
   ['PlayerAndCarLookEast', Math.PI / 2, Math.PI / 2, [-40, 0], [0, -1]],
-])
+] as [string, number, number, number[], number[]][])
   test(`DrawMap_${name}_TrianglePointsWhereCarDrives`, async () => {
     // Arrange
     const body = { x: 0, y: 20, yaw };

@@ -1,8 +1,10 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { addEllipsoid, darkTrimColor } from './car-models.ts';
 import { addLoftSurface, chromeColor, linspace } from './car-models/kit.ts';
 import { clamp, lerp } from '../../shared/math/scalar.ts';
+import type { PropShape } from '../../shared/geometry/prop-shape.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { BuildPropGeometry, PropGeometries } from '../props/prop-geometries.ts';
 
 const { PI, sin, cos, max, min, abs, pow } = Math;
 
@@ -16,8 +18,40 @@ const hullBottomRed = [0.3, 0.03, 0.022, 0.451];
 
 const glowColor = (r: number, g: number, b: number) => [r, g, b, 0.7];
 
+type BoxTail = [width: number, height: number, depth: number, color: number[], topDepthScale?: number, topWidthScale?: number];
+
+type CylinderTail = [profile: number[][], color: number[], segmentCount?: number, scaleX?: number, scaleZ?: number];
+
+type LoftTail = [color: number[], withCaps?: Flag];
+
+interface HullStyle {
+  bow?: number;
+  bowRake?: number;
+  sternWidth?: number;
+  sheer?: number;
+  sternSheer?: number;
+  /** пояс под палубой: верх, низ, цвет */
+  band?: [top: number, bottom: number, color: number[]];
+  rim?: number[];
+  rail?: number;
+  railStart?: number;
+  bottomColor?: number[];
+  deckColor?: number[];
+}
+
+interface DeckhouseStyle {
+  frontRake?: number;
+  /** низ окон в долях высоты */
+  a?: number;
+  /** верх окон */
+  b?: number;
+  windowOffset?: number;
+  paneCount?: number;
+  top?: number[];
+}
+
 /** корпус судна с палубой, поясами и леерами */
-function addHull(mesh, hullLength: number, beam: number, freeboard: number, hullColor: number[], style, isLow) {
+function addHull(mesh: PropShape, hullLength: number, beam: number, freeboard: number, hullColor: number[], style: HullStyle, isLow: Flag) {
   const bowSharpness = style.bow || 2.4;
   const sternWidth = style.sternWidth ?? 0.8;
   const sheer = style.sheer ?? 0.8;
@@ -37,7 +71,7 @@ function addHull(mesh, hullLength: number, beam: number, freeboard: number, hull
   };
   for (const side of [1, -1]) {
     const surface = sideSurface(side);
-    const addStrake = (yFrom, yTo, color: number[], inflate = 0) =>
+    const addStrake = (yFrom: (u: number) => number, yTo: (u: number) => number, color: number[], inflate = 0) =>
       addLoftSurface(
         mesh,
         stations,
@@ -55,9 +89,9 @@ function addHull(mesh, hullLength: number, beam: number, freeboard: number, hull
     addStrake(() => 0.16, deckHeightAt, hullColor);
     if (style.band && !isLow) {
       addStrake(
-        (u: number) => deckHeightAt(u) - style.band[1],
-        (u: number) => deckHeightAt(u) - style.band[0],
-        style.band[2],
+        (u: number) => deckHeightAt(u) - style.band![1],
+        (u: number) => deckHeightAt(u) - style.band![0],
+        style.band![2],
         0.012,
       );
     }
@@ -120,7 +154,7 @@ function addHull(mesh, hullLength: number, beam: number, freeboard: number, hull
 const shipWindowUv = (u: number, v: number) => [u / 40, v / 4, 0.85, 0.3];
 
 /** рубка с окнами и крышей */
-function addDeckhouse(mesh, z: number, y: number, width: number, height: number, houseLength: number, color: number[], style, isLow) {
+function addDeckhouse(mesh: PropShape, z: number, y: number, width: number, height: number, houseLength: number, color: number[], style: DeckhouseStyle, isLow: Flag) {
   const halfLength = houseLength / 2;
   const rake = style.frontRake ?? 0.25;
   const windowBottom = style.a ?? 0.38;
@@ -172,7 +206,7 @@ function addDeckhouse(mesh, z: number, y: number, width: number, height: number,
   mesh.box(0, y + height, z - rake * height * 0.35, width + 0.25, 0.09, houseLength + 0.2 - rake * height * 0.6, style.top || color);
 }
 
-const addPassenger = (mesh, x: number, y: number, z: number, seed: number, isSeated?) => {
+const addPassenger = (mesh: PropShape, x: number, y: number, z: number, seed: number, isSeated?: Flag) => {
   const coatColor = [
     [0.05, 0.09, 0.2],
     [0.3, 0.06, 0.05],
@@ -212,9 +246,9 @@ const addPassenger = (mesh, x: number, y: number, z: number, seed: number, isSea
   );
 };
 
-const addFlagstaff = (mesh, x: number, y: number, z: number, scale = 1) => mesh.box(x, y, z, 0.03, 1.25 * scale, 0.03, mastMetal);
+const addFlagstaff = (mesh: PropShape, x: number, y: number, z: number, scale = 1) => mesh.box(x, y, z, 0.03, 1.25 * scale, 0.03, mastMetal);
 
-const addNavigationLights = (mesh, x: number, y: number, z: number, mastLight?) => {
+const addNavigationLights = (mesh: PropShape, x: number, y: number, z: number, mastLight?: number[]) => {
   mesh.box(x, y, z, 0.1, 0.12, 0.2, glowColor(1, 0.03, 0.02));
   mesh.box(-x, y, z, 0.1, 0.12, 0.2, glowColor(0.03, 1, 0.25));
   if (mastLight) {
@@ -222,7 +256,7 @@ const addNavigationLights = (mesh, x: number, y: number, z: number, mastLight?) 
   }
 };
 
-const addTireFender = (mesh, x: number, y: number, z: number) => {
+const addTireFender = (mesh: PropShape, x: number, y: number, z: number) => {
   const side = Math.sign(x);
   for (let i = 0; i < 8; i++) {
     const angle = (i / 8) * 2 * PI;
@@ -230,7 +264,7 @@ const addTireFender = (mesh, x: number, y: number, z: number) => {
   }
 };
 
-const addStringLights = (mesh, x: number, y: number, zFrom: number, zTo: number, count: number) => {
+const addStringLights = (mesh: PropShape, x: number, y: number, zFrom: number, zTo: number, count: number) => {
   for (let i = 0; i < count; i++) {
     for (const side of [1, -1]) {
       mesh.box(side * x, y, lerp(zFrom, zTo, i / (count - 1)), 0.07, 0.07, 0.07, glowColor(1, 0.72, 0.38));
@@ -239,7 +273,7 @@ const addStringLights = (mesh, x: number, y: number, zFrom: number, zTo: number,
 };
 
 /** прогулочный катер с пассажирами на открытой палубе */
-function buildExcursionBoat(mesh, isLow) {
+function buildExcursionBoat(mesh: PropShape, isLow: Flag) {
   addHull(
     mesh,
     16,
@@ -292,7 +326,7 @@ function buildExcursionBoat(mesh, isLow) {
 }
 
 /** двухъярусный прогулочный теплоход */
-function buildCruiseShip(mesh, isLow) {
+function buildCruiseShip(mesh: PropShape, isLow: Flag) {
   addHull(
     mesh,
     36,
@@ -387,8 +421,8 @@ function buildCruiseShip(mesh, isLow) {
 }
 
 /** теплоход на подводных крыльях типа «Метеор» */
-function buildHydrofoil(mesh, isLow) {
-  const lifted = {
+function buildHydrofoil(mesh: PropShape, isLow: Flag) {
+  const lifted: PropShape = {
     ...mesh,
     indices: mesh.indices,
     addVertex: (point, normal, material) => mesh.addVertex([point[0], point[1] + 1.15, point[2]], normal, material),
@@ -473,14 +507,14 @@ function buildHydrofoil(mesh, isLow) {
 }
 
 /** буксир с трубой и покрышками */
-function buildTugboat(mesh, isLow, offsetZ = 0) {
-  const shifted = offsetZ
+function buildTugboat(mesh: PropShape, isLow: Flag, offsetZ = 0) {
+  const shifted: PropShape = offsetZ
     ? {
         indices: mesh.indices,
-        addVertex: (point: number[], normal, material) => mesh.addVertex([point[0], point[1], point[2] + offsetZ], normal, material),
-        box: (x, y, z: number, ...rest) => mesh.box(x, y, z + offsetZ, ...rest),
-        cylinder: (x, y, z: number, ...rest) => mesh.cylinder(x, y, z + offsetZ, ...rest),
-        loft: (sections: number[][][], ...rest) =>
+        addVertex: (point: number[], normal: number[], material: number[]) => mesh.addVertex([point[0], point[1], point[2] + offsetZ], normal, material),
+        box: (x: number, y: number, z: number, ...rest: BoxTail) => mesh.box(x, y, z + offsetZ, ...rest),
+        cylinder: (x: number, y: number, z: number, ...rest: CylinderTail) => mesh.cylinder(x, y, z + offsetZ, ...rest),
+        loft: (sections: number[][][], ...rest: LoftTail) =>
           mesh.loft(
             sections.map((section: number[][]) => section.map((point: number[]) => [point[0], point[1], point[2] + offsetZ])),
             ...rest,
@@ -584,18 +618,18 @@ function buildTugboat(mesh, isLow, offsetZ = 0) {
 }
 
 /** баржа с песком и толкающий буксир */
-function buildSandBarge(mesh, isLow) {
+function buildSandBarge(mesh: PropShape, isLow: Flag) {
   const sandColor = [0.3, 0.22, 0.12, 0.5];
   const hullColor = [0.05, 0.075, 0.1, 0.451];
   const offsetZ = 8;
-  const shiftedVertex = (point: number[], normal, material) => mesh.addVertex([point[0], point[1], point[2] + offsetZ], normal, material);
-  const shifted = {
+  const shiftedVertex = (point: number[], normal: number[], material: number[]) => mesh.addVertex([point[0], point[1], point[2] + offsetZ], normal, material);
+  const shifted: Pick<PropShape, 'indices' | 'addVertex' | 'box'> & Partial<PropShape> = {
     indices: mesh.indices,
     addVertex: shiftedVertex,
-    box: (x, y, z: number, ...rest) => mesh.box(x, y, z + offsetZ, ...rest),
+    box: (x: number, y: number, z: number, ...rest: BoxTail) => mesh.box(x, y, z + offsetZ, ...rest),
   };
   addHull(
-    shifted,
+    shifted as PropShape,
     46,
     9.4,
     1.5,
@@ -617,7 +651,7 @@ function buildSandBarge(mesh, isLow) {
   }
   for (let i = 0; i < 4; i++) {
     addLoftSurface(
-      shifted,
+      shifted as PropShape,
       linspace(0, 2 * PI, isLow ? 6 : 14),
       isLow ? [0, 1] : [0, 0.35, 0.7, 1],
       (angle: number, t: number) => [
@@ -656,7 +690,7 @@ function buildSandBarge(mesh, isLow) {
 }
 
 /** яхта с парусами или с убранными */
-function buildSailboat(mesh, isLow, isFurled: number) {
+function buildSailboat(mesh: PropShape, isLow: Flag, isFurled?: Flag) {
   addHull(
     mesh,
     10.6,
@@ -770,7 +804,7 @@ function buildSailboat(mesh, isLow, isFurled: number) {
 }
 
 /** вёсельная лодка с гребцами */
-function buildRowboat(mesh, isLow) {
+function buildRowboat(mesh: PropShape, isLow: Flag) {
   const wood = [0.34, 0.2, 0.09, 0.5];
   addHull(
     mesh,
@@ -834,7 +868,7 @@ function buildRowboat(mesh, isLow) {
   }
 }
 
-const buildOar = (mesh) => {
+const buildOar = (mesh: PropShape) => {
   const wood = [0.42, 0.27, 0.13, 0.5];
   mesh.box(0.62, -0.02, 0, 2.9, 0.04, 0.045, wood);
   mesh.box(2.25, -0.03, 0, 0.62, 0.035, 0.15, shipWhite);
@@ -842,7 +876,50 @@ const buildOar = (mesh) => {
 
 export const FIRST_SHIP_KIND = 19;
 
-export const shipSpecs = [
+/** размеры и ход судна: w полуширина, look на сколько метров смотрит вперёд */
+export interface ShipSpec {
+  hullLength: number;
+  w: number;
+  cruiseSpeed: number;
+  turnRate: number;
+  look: number;
+}
+
+/** судно на воде или у причала; у стоящего нет хода и цели */
+export interface Ship {
+  x: number;
+  y: number;
+  heading: number;
+  /** номер в shipSpecs */
+  kind: number;
+  speed: number;
+  colorSeed: number;
+  targetHeading?: number;
+  targetSpeed?: number;
+  courseTimer?: number;
+  roll?: number;
+  oarPhase?: number;
+  /** сколько секунд стоит, уткнувшись в берег */
+  no?: number;
+  /** пруд лодки: x, y, радиус, сколько лодок */
+  z?: number[];
+}
+
+/** все суда на ходу и причаленные */
+export interface Ships extends Array<Ship> {
+  moor: Ship[];
+  /** ставит судно к ближайшему берегу; 1: встало */
+  berth: (x: number, y: number, kind: number) => number;
+  step: (dt: number, player: { x: number; y: number }) => void;
+  /** на воде лёд: ходят только буксиры и баржи */
+  ice?: Flag;
+  /** круг, где судов не заводить: x, y, радиус */
+  no?: number[] | null;
+  warm?: number;
+  elapsed?: number;
+}
+
+export const shipSpecs: (ShipSpec | undefined)[] = [
   {
     hullLength: 16,
     w: 2,
@@ -907,7 +984,7 @@ const shipExclusionZones = [
   [360, -1730, 190],
 ];
 
-export function registerShips(fleet: PropGeometries, makeMesh) {
+export function registerShips(fleet: PropGeometries, makeMesh: BuildPropGeometry) {
   [
     buildExcursionBoat,
     buildCruiseShip,
@@ -915,7 +992,7 @@ export function registerShips(fleet: PropGeometries, makeMesh) {
     buildTugboat,
     buildSandBarge,
     buildSailboat,
-    (mesh, isLow) => buildSailboat(mesh, isLow, 1),
+    (mesh: PropShape, isLow: Flag) => buildSailboat(mesh, isLow, 1),
   ].forEach((build, i) => {
     fleet.kinds[FIRST_SHIP_KIND + i] = makeMesh((mesh) => build(mesh, 0));
     fleet.kindsLo[FIRST_SHIP_KIND + i] = makeMesh((mesh) => build(mesh, 1));
@@ -932,12 +1009,12 @@ export const rowboatKinds = {
 };
 
 /** появление, курс, причалы и движение судов */
-export function createShipTraffic(isWater, isBridge) {
-  const ships = [];
+export function createShipTraffic(isWater: (x: number, y: number) => boolean, isBridge: (x: number, y: number) => boolean) {
+  const ships = [] as unknown as Ships;
   const { sin, cos } = Math;
   const random = Math.random;
   ships.moor = [];
-  const clearDistance = (x: number, y: number, heading: number, spec = shipSpecs[0]) => {
+  const clearDistance = (x: number, y: number, heading: number, spec: ShipSpec = shipSpecs[0]!) => {
     const step = spec === shipSpecs[0] ? 5 : 9;
     const margin = spec.w + 0.8;
     let distance = spec === shipSpecs[0] ? 4 : spec.hullLength * 0.4;
@@ -1031,7 +1108,7 @@ export function createShipTraffic(isWater, isBridge) {
           : 1;
   };
   ships.berth = (x: number, y: number, kind: number) => {
-    const spec = shipSpecs[kind];
+    const spec = shipSpecs[kind]!;
     for (let radius = 0; radius < 90; radius += 4) {
       for (let i = 0; i < 16; i++) {
         const px = x + sin(i * 0.3927) * radius;
@@ -1084,7 +1161,7 @@ export function createShipTraffic(isWater, isBridge) {
     return 0;
   };
   let rowboatCount = 0;
-  const spawnRowboats = (player) => {
+  const spawnRowboats = (player: { x: number; y: number }) => {
     rowboatCount = 0;
     for (const ship of ships) {
       if (ship.kind == 7) {
@@ -1107,7 +1184,7 @@ export function createShipTraffic(isWater, isBridge) {
         if (
           (ships.warm && vectorLength(x - player.x, y - player.y) < 90) ||
           isBridge(x, y) ||
-          ships.some((ship) => vectorLength(ship.x - x, ship.y - y) < 20 + shipSpecs[ship.kind].hullLength)
+          ships.some((ship) => vectorLength(ship.x - x, ship.y - y) < 20 + shipSpecs[ship.kind]!.hullLength)
         ) {
           continue;
         }
@@ -1137,7 +1214,7 @@ export function createShipTraffic(isWater, isBridge) {
       }
     }
   };
-  ships.step = (dt: number, player) => {
+  ships.step = (dt, player) => {
     let attempts = 0;
     if (ships.ice) {
       for (let i = ships.length; i--;) {
@@ -1176,10 +1253,10 @@ export function createShipTraffic(isWater, isBridge) {
       if (kind < 0) {
         continue;
       }
-      const spec = shipSpecs[kind];
+      const spec = shipSpecs[kind]!;
       if (!(
         (kind && clearDistance(x, y, heading, spec) < spec.look * 0.6) ||
-        ships.some((ship) => vectorLength(ship.x - x, ship.y - y) < 24 + (shipSpecs[ship.kind].hullLength + spec.hullLength) * 0.6) ||
+        ships.some((ship) => vectorLength(ship.x - x, ship.y - y) < 24 + (shipSpecs[ship.kind]!.hullLength + spec.hullLength) * 0.6) ||
         ships.filter((ship) => ship.kind == kind).length >= [7, 3, 2, 2, 1, 6][kind] ||
         ships.moor.some((ship) => vectorLength(ship.x - x, ship.y - y) < 30 + spec.hullLength * 0.5)
       )) {
@@ -1202,9 +1279,9 @@ export function createShipTraffic(isWater, isBridge) {
     }
     for (let i = ships.length - 1; i >= 0; i--) {
       const ship = ships[i];
-      const spec = shipSpecs[ship.kind];
-      ship.courseTimer -= dt;
-      if (ship.courseTimer < 0) {
+      const spec = shipSpecs[ship.kind]!;
+      ship.courseTimer! -= dt;
+      if (ship.courseTimer! < 0) {
         ship.courseTimer = ship.kind ? 0.7 : 0.45;
         let bestScore = -1;
         let bestCourse = ship.heading;
@@ -1222,7 +1299,7 @@ export function createShipTraffic(isWater, isBridge) {
                 const dx = other.x - ship.x;
                 const dy = other.y - ship.y;
                 const distance = vectorLength(dx, dy);
-                if (distance < shipSpecs[other.kind].hullLength + 30) {
+                if (distance < shipSpecs[other.kind]!.hullLength + 30) {
                   score -= 14 * Math.max(0, (sin2 * dx + cos2 * dy) / distance + 0.3);
                 }
               }
@@ -1243,26 +1320,26 @@ export function createShipTraffic(isWater, isBridge) {
             const dy = other.y - ship.y;
             const ahead = dx * sin(ship.heading) + dy * cos(ship.heading);
             const side = Math.abs(dx * cos(ship.heading) - dy * sin(ship.heading));
-            const combinedLength = (shipSpecs[other.kind].hullLength + spec.hullLength) / 2;
+            const combinedLength = (shipSpecs[other.kind]!.hullLength + spec.hullLength) / 2;
             if (
               ahead > 0 &&
               ahead < combinedLength + 10 + spec.cruiseSpeed * 3 &&
-              side < combinedLength * 0.35 + shipSpecs[other.kind].w + spec.w + 2
+              side < combinedLength * 0.35 + shipSpecs[other.kind]!.w + spec.w + 2
             ) {
               ship.targetSpeed = Math.min(ship.targetSpeed, ahead < combinedLength ? 0.2 : spec.cruiseSpeed * 0.3);
             }
           }
         }
       }
-      const turn = clamp(ship.targetHeading - ship.heading, -spec.turnRate * dt, spec.turnRate * dt);
+      const turn = clamp(ship.targetHeading! - ship.heading, -spec.turnRate * dt, spec.turnRate * dt);
       ship.heading += turn;
-      ship.roll +=
+      ship.roll! +=
         ((ship.kind == 5
           ? 0.16 * (ship.colorSeed > 0.5 ? 1 : -1)
           : dt > 0
             ? (turn / dt) * ship.speed * (ship.kind == 2 ? 0.05 : 0.03)
             : 0) -
-          ship.roll) *
+          ship.roll!) *
         Math.min(1, dt * 1.5);
       ship.speed += clamp((ship.targetSpeed || 3) - ship.speed, -1.5 * dt, 0.7 * dt);
       const nextX = ship.x + sin(ship.heading) * ship.speed * dt;

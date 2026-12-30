@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { clamp } from '../../shared/math.ts';
 import { between, randomSide } from '../../shared/random.ts';
 
@@ -10,7 +9,7 @@ export const hitChance = (level: number, distance: number, speed: number) => cla
 
 export const shotPause = (level: number) => (1.35 - level * 0.07) * between(0.75, 1.35);
 
-export const missPoint = ([x, y, z], yaw: number) => {
+export const missPoint = ([x, y, z]: number[], yaw: number) => {
   const [side, up] = [between(0.45, 1.5) * randomSide(), between(-0.4, 0.7)];
   return [x + Math.cos(yaw) * side, y + up, z + Math.sin(yaw) * side];
 };

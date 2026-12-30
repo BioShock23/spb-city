@@ -1,10 +1,10 @@
-// @ts-nocheck
 import { clamp, wrapAngle } from '../../../shared/math/scalar.ts';
+import type { DrawnCar } from './cars.ts';
 
 const { abs, sin } = Math;
 
 /** толчок кузова на стыке клеток дороги: чаще всего на трамвайных рельсах, изредка на ямах */
-const joltOnRoad = (car, springs: number[], speed: number, isOnTramTrack) => {
+const joltOnRoad = (car: DrawnCar, springs: number[], speed: number, isOnTramTrack: (x: number, y: number) => boolean) => {
   const roadCell = Math.floor(car.x / 2.6) * 7919 + Math.floor(car.y / 2.6);
   if (roadCell === car.roadCell) {
     return;
@@ -35,7 +35,7 @@ const stepSprings = (springs: number[], targets: number[], dt: number) => {
 };
 
 /** в какую сторону мигать: по повороту на перекрёстке, иначе по смене полосы */
-const wantedTurnSide = (car) => {
+const wantedTurnSide = (car: DrawnCar) => {
   let turnSide = 0;
   if (car.currentPath && car.currentPath.isConnector) {
     turnSide = car.currentPath.turn || 0;
@@ -43,16 +43,16 @@ const wantedTurnSide = (car) => {
     turnSide = car.nextJunction.turnAngle || 0;
   }
   if (!turnSide) {
-    if (car.shiftSpeed > 0.25 || car.busStop) {
+    if (car.shiftSpeed! > 0.25 || car.busStop) {
       turnSide = -1;
-    } else if (car.shiftSpeed < -0.25) {
+    } else if (car.shiftSpeed! < -0.25) {
       turnSide = 1;
     }
   }
   return turnSide;
 };
 
-const updateSignals = (car, speed: number, acceleration: number, dt: number) => {
+const updateSignals = (car: DrawnCar, speed: number, acceleration: number, dt: number) => {
   car.brakeLight =
     acceleration < -0.9 || speed < 0.25 ? Math.min(0.35, (car.brakeLight || 0) + dt * 3) : Math.max(0, (car.brakeLight || 0) - dt);
   if ((car.turnSignalTimer = (car.turnSignalTimer || 0) - dt) < 0) {
@@ -63,13 +63,13 @@ const updateSignals = (car, speed: number, acceleration: number, dt: number) => 
 };
 
 /** качает кузов от разгона, поворота и неровностей, поворачивает колёса, включает стопы и поворотники */
-export const updateSuspension = (car, dt: number, isOnTramTrack) => {
+export const updateSuspension = (car: DrawnCar, dt: number, isOnTramTrack: (x: number, y: number) => boolean) => {
   if (!(dt > 0)) {
     return;
   }
   const speed = car.speed || 0;
-  const acceleration = clamp((speed - (car.previousSpeed >= 0 ? car.previousSpeed : speed)) / dt, -7, 5);
-  const yawRate = car.previousYaw > -99 ? wrapAngle(car.yaw - car.previousYaw) / dt : 0;
+  const acceleration = clamp((speed - (car.previousSpeed! >= 0 ? car.previousSpeed! : speed)) / dt, -7, 5);
+  const yawRate = car.previousYaw! > -99 ? wrapAngle(car.yaw - car.previousYaw!) / dt : 0;
   car.previousSpeed = speed;
   car.previousYaw = car.yaw;
   const blend = 1 - Math.exp(-dt * 9);

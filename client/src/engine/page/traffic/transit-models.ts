@@ -1,16 +1,36 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { addLoftSurface, addWheel, chromeColor, linspace, underbodyColor } from './car-models/kit.ts';
 import { darkTrimColor, reflectiveUv } from './car-models.ts';
 import { TRAM_DOOR_WIDTH, TRAM_DOOR_Z, makeTramDoorLeaf } from '../people/tram-passengers.ts';
 import { clamp, lerp } from '../../shared/math/scalar.ts';
+import type { Road } from '../../shared/city/decode/roads-and-water.ts';
+import type { PropShape } from '../../shared/geometry/prop-shape.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { BuildPropGeometry, PropGeometries } from '../props/prop-geometries.ts';
+import type { SurfaceMaterial } from './car-models/kit.ts';
 
 const { PI, sin, cos, min, max, abs, sign } = Math;
 
 const HALF_PI = PI / 2;
 
+/** размеры коробки: полуширина w, радиусы скруглений, высоты юбки, начала ската и крыши */
+interface BoxShellSize {
+  w: number;
+  halfLength: number;
+  frontRadius: number;
+  rearRadius: number;
+  skirtY: number;
+  roofCurveY: number;
+  roofY: number;
+  frontRake: number;
+  rakeStartY: number;
+  frontBulge: number;
+  rearRake?: number;
+  sideSegments?: number;
+}
+
 /** скруглённый кузов-коробка и накладки на него */
-function createBoxVehicleShell(mesh, dims, isLow: number) {
+function createBoxVehicleShell(mesh: PropShape, dims: BoxShellSize, isLow: Flag) {
   const { w: halfWidth, halfLength, frontRadius, rearRadius, skirtY, roofCurveY, roofY } = dims;
   const frontFlatEnd = halfWidth - frontRadius;
   const frontCornerEnd = frontFlatEnd + frontRadius * HALF_PI;
@@ -72,7 +92,7 @@ function createBoxVehicleShell(mesh, dims, isLow: number) {
   return {
     pointAt,
     sideDistanceAt: sideS,
-    on: (sFrom: number, sTo: number, y0: number, y1: number, material, inflate = 0.006, onlySide = 0) => {
+    on: (sFrom: number, sTo: number, y0: number, y1: number, material: SurfaceMaterial, inflate = 0.006, onlySide = 0) => {
       for (const side of onlySide ? [onlySide] : [1, -1]) {
         const samples = [sFrom];
         if (!isLow || sFrom < frontCornerEnd) {
@@ -94,7 +114,7 @@ function createBoxVehicleShell(mesh, dims, isLow: number) {
         );
       }
     },
-    front: (x0: number, x1: number, y0: number, y1: number, material, inflate = 0.008) =>
+    front: (x0: number, x1: number, y0: number, y1: number, material: SurfaceMaterial, inflate = 0.008) =>
       addLoftSurface(
         mesh,
         linspace(x0, x1, isLow ? 1 : 8),
@@ -104,7 +124,7 @@ function createBoxVehicleShell(mesh, dims, isLow: number) {
         [0, 1.4, 0],
         inflate,
       ),
-    rear: (x0: number, x1: number, y0, y1, material, inflate = 0.008) =>
+    rear: (x0: number, x1: number, y0: number, y1: number, material: SurfaceMaterial, inflate = 0.008) =>
       addLoftSurface(
         mesh,
         linspace(x0, x1, 2),
@@ -114,12 +134,12 @@ function createBoxVehicleShell(mesh, dims, isLow: number) {
         [0, 1.4, 0],
         inflate,
       ),
-    body: (y0: number, y1: number, material, rows = 1) => {
+    body: (y0: number, y1: number, material: SurfaceMaterial, rows = 1) => {
       for (const side of [1, -1]) {
         addLoftSurface(mesh, sSamples, linspace(y0, y1, rows), (s: number, y: number) => pointAt(side * s, y), material, [0, 1.4, 0]);
       }
     },
-    roof: (material) => {
+    roof: (material: SurfaceMaterial) => {
       const unusedSegments = isLow ? 2 : 6;
       for (const side of [1, -1]) {
         addLoftSurface(
@@ -163,10 +183,10 @@ function createBoxVehicleShell(mesh, dims, isLow: number) {
 
 const busGlassUv = (u: number, v: number) => [u / 8, v / 3, 0.75, 0.3];
 
-const routeSignUv = (u, v) => [u, v, 0, 0.55];
+const routeSignUv = (u: number, v: number) => [u, v, 0, 0.55];
 
 /** автобус, вариант с оборудованием на крыше (троллейбус?) */
-function buildBus(mesh, isLow: number, isTrolleybus: number) {
+function buildBus(mesh: PropShape, isLow: Flag, isTrolleybus: number) {
   const upperColor = isTrolleybus ? [0.56, 0.57, 0.57, 0.451] : [0.016, 0.2, 0.28, 0.451];
   const lowerColor = isTrolleybus ? [0.02, 0.06, 0.2, 0.451] : [0.016, 0.2, 0.28, 0.451];
   const glass = busGlassUv(4.75, 3);
@@ -221,7 +241,7 @@ function buildBus(mesh, isLow: number, isTrolleybus: number) {
   shell.front(-0.82, 0.82, 2.52, 2.8, routeSignUv, 0.014);
   shell.front(-1, 1, 0.32, 0.52, darkTrimColor, 0.012);
   if (!isLow) {
-    shell.front(-0.26, 0.26, 0.56, 0.67, (u, v) => [u, v, 0, 0.56], 0.02);
+    shell.front(-0.26, 0.26, 0.56, 0.67, (u: number, v: number) => [u, v, 0, 0.56], 0.02);
     for (const side of [1, -1]) {
       shell.front(side * 0.1, side * 0.95, 1.17, 1.185, underbodyColor, 0.03);
     }
@@ -232,7 +252,7 @@ function buildBus(mesh, isLow: number, isTrolleybus: number) {
       side > 0 ? linspace(0.72, 1.3, 3) : linspace(-0.72, -1.3, 3),
       [0.62, 0.9],
       (x: number, y: number) => shell.pointAt(x, y + 0.1 * (abs(x) - 0.72)),
-      (u, v) => [u, v, 0.3, 0.93],
+      (u: number, v: number) => [u, v, 0.3, 0.93],
       [0, 1, 0],
       0.012,
     );
@@ -247,7 +267,7 @@ function buildBus(mesh, isLow: number, isTrolleybus: number) {
       side > 0 ? [shell.outlineLength - 1.22, shell.outlineLength - 1] : [-shell.outlineLength + 1.22, -shell.outlineLength + 1],
       [0.75, 1.35],
       (s: number, y: number) => shell.pointAt(s, y),
-      (u, v) => [v, u, 0.6, 0.96],
+      (u: number, v: number) => [v, u, 0.6, 0.96],
       [0, 1, 0],
       0.014,
     );
@@ -297,7 +317,7 @@ function buildBus(mesh, isLow: number, isTrolleybus: number) {
 }
 
 /** вагон трамвая: окна, двери, тележки, пантограф */
-function buildTramCar(mesh, isLow: number, isLead: number) {
+function buildTramCar(mesh: PropShape, isLow: Flag, isLead: number) {
   const red = [0.25, 0.018, 0.016, 0.451];
   const cream = [0.58, 0.52, 0.39, 0.451];
   const glass = busGlassUv(5.3, 3.1);
@@ -328,7 +348,7 @@ function buildTramCar(mesh, isLow: number, isLead: number) {
   shell.on(0, shell.outlineLength, 1.2, 1.25, [0.5, 0.4, 0.12, 0.451], 0.008);
   shell.on(0, shell.outlineLength, 0.5, 0.54, cream, 0.008);
   const isAtDoor = (z: number) => TRAM_DOOR_Z.some((doorZ) => abs(z - doorZ) < TRAM_DOOR_WIDTH / 2 + 0.35);
-  const windowStarts = [];
+  const windowStarts: number[] = [];
   for (let i = 0; i < 8; i++) {
     windowStarts.push(5.62 - i * 1.5);
   }
@@ -375,7 +395,7 @@ function buildTramCar(mesh, isLow: number, isLead: number) {
     addDoorBox(2.3, 0.08, 0, TRAM_DOOR_WIDTH - 0.3, [1, 0.86, 0.62, 0.7], -1.272);
     mesh.box(-1.3, 2.5, doorZ, 0.09, 0.07, TRAM_DOOR_WIDTH * 2 + 0.1, underbodyColor);
   }
-  ((addFace, isFrontCab) => {
+  ((addFace: ReturnType<typeof createBoxVehicleShell>['front'], isFrontCab: Flag) => {
     addFace(-1.08, 1.08, 1.36, 2.42, [0.015, 0.015, 0.017, 0.451], 0.008);
     if (isFrontCab) {
       addFace(-1.02, -0.03, 1.42, 2.36, glass, 0.012);
@@ -393,9 +413,9 @@ function buildTramCar(mesh, isLow: number, isLead: number) {
       const segments = isLow ? 6 : 16;
       for (const [radius, material, inflate] of [
         [0.17, chromeColor, 0.02],
-        [0.14, (u, v) => [u, v, 0.97, 0.93], 0.03],
-      ]) {
-        const rim = [];
+        [0.14, (u: number, v: number) => [u, v, 0.97, 0.93], 0.03],
+      ] as [radius: number, material: SurfaceMaterial, inflate: number][]) {
+        const rim: number[] = [];
         for (let i = 0; i < segments; i++) {
           const angle = (i / segments) * 2 * PI;
           rim.push(
@@ -458,7 +478,7 @@ function buildTramCar(mesh, isLow: number, isLead: number) {
         side > 0 ? [shell.outlineLength - 1.05, shell.outlineLength - 0.82] : [-shell.outlineLength + 1.05, -shell.outlineLength + 0.82],
         [0.72, 1.1],
         (z: number, y: number) => shell.pointAt(z, y),
-        (u, v) => [v, u, 0.6, 0.96],
+        (u: number, v: number) => [v, u, 0.6, 0.96],
         [0, 1, 0],
         0.014,
       );
@@ -470,7 +490,7 @@ function buildTramCar(mesh, isLow: number, isLead: number) {
     if (!isLow) {
       for (const offsetZ of [0.95, -0.95]) {
         for (const side of [1, -1]) {
-          const rim = [];
+          const rim: number[] = [];
           for (let i = 0; i < 14; i++) {
             const angle = (i / 14) * 2 * PI;
             rim.push(
@@ -498,13 +518,13 @@ function buildTramCar(mesh, isLow: number, isLead: number) {
 }
 
 /** регистрация автобусов, трамваев и стержня пантографа */
-export function registerTransit(fleet: PropGeometries, makeMesh) {
-  const register = (kind: number, build) => {
+export function registerTransit(fleet: PropGeometries, makeMesh: BuildPropGeometry) {
+  const register = (kind: number, build: (mesh: PropShape, isLow: Flag) => void) => {
     fleet.kinds[kind] = makeMesh((mesh) => build(mesh, 0));
     fleet.kindsLo[kind] = makeMesh((mesh) => build(mesh, 1));
   };
-  register(14, (mesh, isLow: number) => buildBus(mesh, isLow, 0));
-  register(15, (mesh, isLow: number) => buildBus(mesh, isLow, 1));
+  register(14, (mesh, isLow) => buildBus(mesh, isLow, 0));
+  register(15, (mesh, isLow) => buildBus(mesh, isLow, 1));
   register(16, (mesh, isLow) => buildTramCar(mesh, isLow, 1));
   register(17, (mesh, isLow) => buildTramCar(mesh, isLow, 0));
   register(18, (mesh, isLow) => {
@@ -532,16 +552,16 @@ export function registerTransit(fleet: PropGeometries, makeMesh) {
   });
 }
 
-export const isWideRoad = (road) => road && road.roadClass > 0 && road.roadClass < 3 && road.w >= 10 && !road.isShortNetwork;
+export const isWideRoad = (road: Road | null | undefined) => road && road.roadClass > 0 && road.roadClass < 3 && road.w >= 10 && !road.isShortNetwork;
 
 /** точка на высоте 5,6 м над полосой, смысл не ясен */
-export function overheadWireAnchor(road, x: number, y: number, yaw: number, out: number[]) {
+export function overheadWireAnchor(road: Road | null | undefined, x: number, y: number, yaw: number, out: number[]) {
   if (!isWideRoad(road)) {
     return null;
   }
-  const pts = road.points;
+  const pts = road!.points;
   let bestDistance = 1000000000;
-  let nearest = null;
+  let nearest: number[] | null = null;
   for (let i = 0; i < pts.length - 2; i += 2) {
     const dx = pts[i + 2] - pts[i];
     const dy = pts[i + 3] - pts[i + 1];
@@ -556,7 +576,7 @@ export function overheadWireAnchor(road, x: number, y: number, yaw: number, out:
     if (distance < bestDistance) {
       bestDistance = distance;
       const span = Math.sqrt(lengthSq);
-      nearest = [px, py, dx / span, dy / span, road.z ? lerp(road.z[i / 2], road.z[i / 2 + 1], t) : 0];
+      nearest = [px, py, dx / span, dy / span, road!.z ? lerp(road!.z[i / 2], road!.z[i / 2 + 1], t) : 0];
     }
   }
   if (!nearest || bestDistance > 18) {
@@ -564,12 +584,12 @@ export function overheadWireAnchor(road, x: number, y: number, yaw: number, out:
   }
   const [cx, cy, hx, hy, z] = nearest;
   const side = -(x - cx) * hy + (y - cy) * hx;
-  const laneOffset = road.w / 2 - 3.4;
-  const signedOffset = road.isOneWay ? laneOffset : side < 0 ? -laneOffset : laneOffset;
+  const laneOffset = road!.w / 2 - 3.4;
+  const signedOffset = road!.isOneWay ? laneOffset : side < 0 ? -laneOffset : laneOffset;
   if (abs(side - signedOffset) > 3.4) {
     return null;
   }
-  const unusedFlag = (cos(yaw) * -hy > 0, 0);
+  const unusedFlag = 0;
   out[0] = cx - hy * signedOffset;
   out[1] = cy + hx * signedOffset;
   out[2] = z + 5.58;
@@ -579,7 +599,7 @@ export function overheadWireAnchor(road, x: number, y: number, yaw: number, out:
 }
 
 /** сетки двери, салона трамвая с пассажирами и чайки */
-export function addTramModels(models: PropGeometries, buildModel) {
+export function addTramModels(models: PropGeometries, buildModel: BuildPropGeometry) {
   models.door = makeTramDoorLeaf(buildModel);
   models.salon = buildModel((shape) => {
     const panelColor = [0.6, 0.57, 0.47, 0.55];
@@ -663,7 +683,7 @@ export function addTramModels(models: PropGeometries, buildModel) {
     for (const [lineX, lineWidth, lineColor] of [
       [-0.45, 0.2, [0.1, 0.5, 0.32, 0.7]],
       [-0.24, 0.1, [0.85, 0.8, 0.6, 0.7]],
-    ]) {
+    ] as [x: number, width: number, color: number[]][]) {
       for (let lineIndex = 0; lineIndex < 3; lineIndex++) {
         shape.box(lineX, floorY + 0.69, 5.95 + lineIndex * 0.06, lineWidth - lineIndex * 0.03, 0.006, 0.02, lineColor);
       }
@@ -712,7 +732,7 @@ export function addTramModels(models: PropGeometries, buildModel) {
       [-1, -0.2, [0.08, 0.12, 0.1, 0.55]],
       [1, -1.24, [0.35, 0.3, 0.2, 0.55]],
       [-1, 0.84, [0.05, 0.06, 0.08, 0.55]],
-    ]) {
+    ] as [side: number, z: number, color: number[]][]) {
       const passengerX = passengerSide * 0.86;
       shape.cylinder(
         passengerX,

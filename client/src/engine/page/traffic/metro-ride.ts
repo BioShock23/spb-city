@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { metroLines } from './metro-data.ts';
 import { ESCALATOR_SPACING } from './metro-station/build-metro-station.ts';
 import { ESCALATOR_SLOPE } from './metro-station/kit.ts';
@@ -18,9 +17,19 @@ import { createStationSwitch } from './metro-ride/station.ts';
 import { createStationStyle } from './metro-ride/station-style.ts';
 import { createTrainDriver, createTrains } from './metro-ride/trains.ts';
 import { createMetroView } from './metro-ride/view.ts';
+import type { WebGLRenderer } from 'three';
+import type { CitySound } from '../audio/city-sound.ts';
+import type { CrowdOptions } from '../people/crowd/create-crowd.ts';
+import type { MetroStation } from '../player/metro-mode.ts';
+import type { Player } from '../player/placement.ts';
+import type { makeUniform, sharedUniforms } from '../render/shared-uniforms.ts';
+import type { Transfer } from './metro-ride/route.ts';
+import type { QueueCompile, ShaderWarmup } from './metro-ride/shader-warmup.ts';
+import type { SetStation } from './metro-ride/station.ts';
+import type { MetroTrain } from './metro-ride/trains.ts';
 
 /** Где игрок в метро: станция, ветка, место в зале или в вагоне. */
-interface MetroPlace {
+export interface MetroPlace {
   on: boolean;
   lineIndex: number;
   stationIndex: number;
@@ -31,21 +40,48 @@ interface MetroPlace {
   y: number;
   z: number;
   carPosition: number[];
+  /** наклон головы от качки */
+  roll?: number;
   elapsed: number;
-  trains: ReturnType<typeof createTrains> | null;
+  trains: MetroTrain[];
   name: string;
   speed: number;
   ready: boolean;
+  /** тип станции: 'col', 'pyl', 'one', 'lift' или 'gnd' */
+  layout: string;
+  /** насколько пути ближе к оси, чем у обычной станции */
+  trackShift: number;
+  /** куда едет поезд игрока: 1 или -1 по списку линии */
+  dir?: number;
+  transfers: Transfer[];
+  prep?: ShaderWarmup['prep'];
   /** 1: станция наверху, под открытым небом */
   out?: number;
   /** 1: эскалатор довёз, выход уже начат */
   lift?: number;
 }
 
+/** чем метро пользуется в остальной игре */
+export interface MetroContext {
+  sharedUniforms: typeof sharedUniforms;
+  renderer: WebGLRenderer;
+  player: Player;
+  citySound: CitySound;
+  toast: (text: string) => void;
+  makeUniform: typeof makeUniform;
+  findEntrance: (stationName: string) => MetroStation | undefined;
+  /** очередь сборки шейдеров на слабых машинах */
+  slow: false | QueueCompile;
+  fade: (action: () => void) => void;
+  out: () => void;
+  winter?: CrowdOptions['winter'];
+  qual?: CrowdOptions['qual'];
+}
+
 /** режим метро: станции, поезда, пассажиры, ходьба и переходы */
-export function createMetro(context) {
+export function createMetro(context: MetroContext) {
   const { renderer, player, toast } = context;
-  const metro: MetroPlace = {
+  const metro = {
     on: false,
     lineIndex: 0,
     stationIndex: 0,
@@ -56,18 +92,18 @@ export function createMetro(context) {
     z: 0,
     carPosition: [0, 0],
     elapsed: 0,
-    trains: null,
+    trains: null! as MetroTrain[],
     name: '',
     speed: 0,
     ready: false,
-  };
+  } as MetroPlace;
   const stage = createMetroStage(context);
   const materials = createMetroMaterials({ context, metro, stage });
   const crowdShaders = createCrowdShaders();
   const passengers = createPassengers(metro);
   const { crowd, spawnCrowd, updateCrowd } = passengers;
   const crowdDrawing = createCrowdDrawing({ context, metro, stage, materials, crowdShaders, crowd });
-  let setStation;
+  let setStation: SetStation;
 
   /** сцена строится при первом спуске, а не при запуске игры */
   function build() {

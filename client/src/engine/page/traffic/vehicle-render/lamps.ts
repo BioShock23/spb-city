@@ -1,17 +1,24 @@
-// @ts-nocheck
 import { carLightDimensions } from '../car-rendering.ts';
 import { markUpload } from './mark-upload.ts';
+import type { EngineMaterial } from '../../render/materials.ts';
+import type { VehicleFrame } from '../vehicle-render.ts';
+import type { InstancedBufferGeometry, Mesh } from 'three';
 
 const LAMP_CAPACITY = 260;
 
+export type Lamps = ReturnType<typeof createLamps>;
+
+/** одна сетка на все фары */
+export type LightsMesh = Mesh<InstancedBufferGeometry, EngineMaterial>;
+
 /** огни машин и искры на проводах: один общий меш */
-export const createLamps = ({ mesh, frame }) => {
-  const instances = mesh.geometry.attributes.iA.array;
+export const createLamps = ({ mesh, frame }: { mesh: LightsMesh; frame: VehicleFrame }) => {
+  const instances = mesh.geometry.attributes.iA!.array as Float32Array;
   let parkedCount = 0;
   const lamps = {
     count: 0,
 
-    pushLights(kind: number, x: number, height, y: number, yaw: number, widthScale: number, lengthScale: number, flags, speed, colorSeed) {
+    pushLights(kind: number, x: number, height: number, y: number, yaw: number, widthScale: number, lengthScale: number, flags: number, speed: number, colorSeed: number) {
       if (lamps.count >= LAMP_CAPACITY) {
         return;
       }
@@ -31,7 +38,7 @@ export const createLamps = ({ mesh, frame }) => {
       instances[offset + 11] = 0;
     },
 
-    pushSpark(x: number, height, y: number, age: number, seed: number) {
+    pushSpark(x: number, height: number, y: number, age: number, seed: number) {
       if (lamps.count >= LAMP_CAPACITY || age >= 1) {
         return;
       }
@@ -61,7 +68,7 @@ export const createLamps = ({ mesh, frame }) => {
       markUpload(mesh.geometry, 0, lamps.count);
       mesh.geometry.instanceCount = lamps.count;
       mesh.visible = lamps.count > 0;
-      mesh.material.uniforms.uO.value.set(frame.originX, 0, -frame.originY);
+      (mesh.material as EngineMaterial).uniforms.uO.value.set(frame.originX, 0, -frame.originY);
     },
   };
   return lamps;

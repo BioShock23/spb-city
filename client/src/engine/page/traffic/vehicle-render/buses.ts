@@ -1,30 +1,33 @@
-// @ts-nocheck
 import { clamp } from '../../../shared/math/scalar.ts';
 import { isWideRoad, overheadWireAnchor } from '../transit-models.ts';
+import type { VehicleContext, VehicleFrame } from '../vehicle-render.ts';
+import type { DrawnCar } from './cars.ts';
+import type { Lamps } from './lamps.ts';
+import type { PushVehicle } from './vehicle-pools.ts';
 
 const { sin, cos, hypot } = Math;
 
 const TROLLEY_POLE_KIND = 18;
 
 /** рисует автобусы и троллейбусы, у которых штанги ловят провода и искрят */
-export const createBusDrawing = ({ context, frame, pushVehicle, lamps }) => {
+export const createBusDrawing = ({ context, frame, pushVehicle, lamps }: { context: VehicleContext; frame: VehicleFrame; pushVehicle: PushVehicle; lamps: Lamps }) => {
   const wirePoint = [0, 0, 0, 0, 0];
 
-  const throwSparks = (bus, hasWire, tipX: number, tipHeight, tipY: number, dt: number) => {
-    if (hasWire && bus.speed > 1) {
-      bus.sparkDistance = (bus.sparkDistance ?? 12) - bus.speed * dt;
+  const throwSparks = (bus: DrawnCar, hasWire: number[] | null, tipX: number, tipHeight: number, tipY: number, dt: number) => {
+    if (hasWire && bus.speed! > 1) {
+      bus.sparkDistance = (bus.sparkDistance ?? 12) - bus.speed! * dt;
       if (bus.sparkDistance < 0) {
         bus.sparkDistance = 14 + Math.random() * 46;
         bus.sparkAge = 0;
       }
     }
-    if (bus.sparkAge < 1) {
-      bus.sparkAge += dt * 2.1;
-      lamps.pushSpark(tipX, tipHeight, tipY, bus.sparkAge, bus.id || 1);
+    if (bus.sparkAge! < 1) {
+      bus.sparkAge! += dt * 2.1;
+      lamps.pushSpark(tipX, tipHeight, tipY, bus.sparkAge!, bus.id || 1);
     }
   };
 
-  const pushTrolleyPoles = (bus, busHeight: number, distanceSq: number, dt: number) => {
+  const pushTrolleyPoles = (bus: DrawnCar, busHeight: number, distanceSq: number, dt: number) => {
     const sinYaw = sin(bus.yaw);
     const cosYaw = cos(bus.yaw);
     const rightX = -cosYaw;
@@ -70,12 +73,12 @@ export const createBusDrawing = ({ context, frame, pushVehicle, lamps }) => {
     }
   };
 
-  return function pushBus(bus, lights, distanceSq: number) {
+  return function pushBus(bus: DrawnCar, lights: number, distanceSq: number) {
     if (bus.isTrolleybus === undefined) {
       bus.isTrolleybus = isWideRoad(bus.r) && bus.colorSeed < 0.5 ? 1 : 0;
     }
     const sway = bus.bodySway;
-    const kind = 14 + bus.isTrolleybus;
+    const kind = 14 + (bus.isTrolleybus as number);
     const height = (bus.z || 0) + 0.05;
     pushVehicle(
       kind,
@@ -94,7 +97,7 @@ export const createBusDrawing = ({ context, frame, pushVehicle, lamps }) => {
       distanceSq,
       frame.nearDistanceSq * 4,
     );
-    lamps.pushLights(kind, bus.x, height, bus.y, bus.yaw, 1, 1, lights, bus.speed, bus.colorSeed);
+    lamps.pushLights(kind, bus.x, height, bus.y, bus.yaw, 1, 1, lights, bus.speed!, bus.colorSeed);
     if (bus.isTrolleybus && !(distanceSq > 40000)) {
       pushTrolleyPoles(bus, height, distanceSq, frame.dt);
     }

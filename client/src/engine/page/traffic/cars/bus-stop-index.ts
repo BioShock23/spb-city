@@ -1,29 +1,31 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
+import type { City } from '../../../shared/city/decode.ts';
+import type { StreetNode } from '../../../shared/city/decode/roads-and-water.ts';
+import type { GraphEdge } from './road-nodes.ts';
 
 const { abs } = Math;
 
 const BUS_STOP = 2;
 
 /** ищет автобусные остановки вдоль участка дороги */
-export function createBusStopIndex(city) {
-  const busStopGrid = new Map();
+export function createBusStopIndex(city: City) {
+  const busStopGrid = new Map<number, StreetNode[]>();
   const busStopCellKey = (x: number, y: number) => Math.floor(x / 30) * 4099 + Math.floor(y / 30);
   for (const poi of city.streetNodes) {
     if (poi[0] == BUS_STOP) {
       const key = busStopCellKey(poi[1], poi[2]);
       if (busStopGrid.has(key)) {
-        busStopGrid.get(key).push(poi);
+        busStopGrid.get(key)!.push(poi);
       } else {
         busStopGrid.set(key, [poi]);
       }
     }
   }
 
-  return function busStopsAlongEdge(edge, direction: number) {
+  return function busStopsAlongEdge(edge: GraphEdge, direction: number) {
     const pts = edge.r.points;
     const stops: number[] = [];
-    const seen = new Set();
+    const seen = new Set<StreetNode>();
     let along = 0;
     for (let i = edge.a; i < edge.b; i++) {
       const ax = pts[i * 2];

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
@@ -6,6 +5,10 @@ import { matchesGolden } from '../support/golden.ts';
 import { createTown } from '../support/police-town.ts';
 import { loadPoliceField } from '../support/subjects/police-field.ts';
 import { createWorld } from '../support/world.ts';
+import type { createField as CreateField } from '../../src/police/field.ts';
+import type { TownOptions, WallDouble } from '../support/police-town.ts';
+
+type Field = ReturnType<typeof CreateField>;
 
 const GOAL = { x: 0.75, y: 0.75, height: 0 };
 const WALL = { left: 6, right: 9, low: -15, high: 15 };
@@ -16,34 +19,34 @@ const ROOM = [
   { left: 6, right: 9, low: -9, high: 9 },
 ];
 
-let createField;
+let createField: typeof CreateField;
 
 beforeEach(async () => {
   createWorld();
   ({ createField } = await loadPoliceField());
 });
 
-const fieldIn = (options?, goal = GOAL) => {
+const fieldIn = (options?: TownOptions, goal = GOAL) => {
   const town = createTown(options);
   const field = createField(town.game);
   field.step(goal, 1);
   return { field };
 };
 
-const follow = (field, from: number[]) => {
+const follow = (field: Field, from: number[]) => {
   const path = [from];
   for (let i = 0; i < 100; i++) {
-    const next = field.toward(...path.at(-1));
+    const next = field.toward(...(path.at(-1) as [number, number]));
     if (!next) return path;
     path.push(next);
   }
   return path;
 };
 
-const lengthOf = (path) => path.slice(1).reduce((sum: number, [x, y], i: number) => sum + Math.hypot(x - path[i][0], y - path[i][1]), 0);
+const lengthOf = (path: number[][]) => path.slice(1).reduce((sum: number, [x, y], i: number) => sum + Math.hypot(x - path[i][0], y - path[i][1]), 0);
 
 // Старый код проверяет отрезок точками через 0.7 м, поэтому срезает угол стены не глубже половины этого шага.
-const crossesWall = ({ left, right, low, high }, path) => path.slice(1).some(([x, y], i: number) => {
+const crossesWall = ({ left, right, low, high }: WallDouble, path: number[][]) => path.slice(1).some(([x, y], i: number) => {
   const [fromX, fromY] = path[i];
   return Array.from({ length: 101 }, (_, k) => [fromX + ((x - fromX) * k) / 100, fromY + ((y - fromY) * k) / 100])
     .some(([atX, atY]) => atX > left + 0.35 && atX < right - 0.35 && atY > low + 0.35 && atY < high - 0.35);
@@ -78,7 +81,7 @@ test('Standable_OpenGround_ReturnsTrue', () => {
 
 test('Standable_GroundOneMetreHigher_IsAskedWithStepUp', () => {
   // Arrange
-  const field = createField(createTown({ ground: (x, y, height: number) => (height >= 4 ? 4 : null) }).game);
+  const field = createField(createTown({ ground: (x: number, y: number, height: number) => (height >= 4 ? 4 : null) }).game);
 
   // Act
   const answers = [2.9, 3].map((height) => field.standable(0, 0, height));
@@ -229,7 +232,7 @@ test('Distance_TownWithSeveralHouses_IsAsBefore', () => {
 
 test('Distance_GoalUpstairs_UsesUpstairsGround', () => {
   // Arrange
-  const town = createTown({ ground: (x: number, y, height: number) => (height < 2 || x < 6 ? 0 : null) });
+  const town = createTown({ ground: (x: number, y: number, height: number) => (height < 2 || x < 6 ? 0 : null) });
   const field = createField(town.game);
   field.step(GOAL, 1);
   const below = field.distance(20, 0);
@@ -360,7 +363,7 @@ test('Sample_NearAndFar_ReturnsPlacesInsideRange', () => {
   const { field } = fieldIn({ walls: [WALL] });
 
   // Act
-  const lengths = Array.from({ length: 50 }, () => field.sample(26, 58)).map((place) => field.distance(...place));
+  const lengths = Array.from({ length: 50 }, () => field.sample(26, 58)!).map((place) => field.distance(...place));
 
   // Assert
   assert.ok(lengths.every((length) => length >= 26 && length <= 58));

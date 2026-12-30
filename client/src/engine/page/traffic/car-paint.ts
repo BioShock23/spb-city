@@ -1,13 +1,15 @@
-// @ts-nocheck
 import { buildCarBody } from './car-models/build-car-body.ts';
 import { carSpecsByKind, extraCarSpecsByKind } from './car-models.ts';
+import type { BufferGeometry } from 'three';
+import type { BuildPropGeometry, PropGeometries } from '../props/prop-geometries.ts';
+import type { CarSpec } from './car-models/build-car-body.ts';
 
 /** модели машин по видам, ленивые hero и коробка для дали */
-export function buildCarModels(models: PropGeometries, makeGeometry) {
+export function buildCarModels(models: PropGeometries, makeGeometry: BuildPropGeometry) {
   models.kinds = [];
   models.kindsLo = [];
   models.hero = [];
-  const registerKind = (spec, kind: number) => {
+  const registerKind = (spec: CarSpec, kind: number) => {
     models.kinds[kind] = makeGeometry((builder) => buildCarBody(builder, spec, 0, 1));
     models.kindsLo[kind] = makeGeometry((builder2) => buildCarBody(builder2, spec, 1));
     models.hero[kind] = () => makeGeometry((builder3) => buildCarBody(builder3, spec, 0));
@@ -24,7 +26,7 @@ export function buildCarModels(models: PropGeometries, makeGeometry) {
   models.carFar = makeGeometry((builder4) => {
     const bodyColor = [1, 1, 1, 0];
     const glassColor = [0.02, 0.022, 0.026, 0.5];
-    const addQuad = (corners, normal: number[], color: number[]) => {
+    const addQuad = (corners: number[][], normal: number[], color: number[]) => {
       const [origin, cornerB, cornerC] = corners;
       const edgeB = cornerB.map((coord: number, axis: number) => coord - origin[axis]);
       const edgeC = cornerC.map((coord2: number, axis2: number) => coord2 - origin[axis2]);
@@ -39,7 +41,7 @@ export function buildCarModels(models: PropGeometries, makeGeometry) {
       const indices = corners.map((corner) => builder4.addVertex(corner, normal, color));
       builder4.indices.push(indices[0], indices[1], indices[2], indices[0], indices[2], indices[3]);
     };
-    const addBodySection = (bottomRect, bottomY: number, topRect, topY: number, sideColor: number[]) => {
+    const addBodySection = (bottomRect: number[], bottomY: number, topRect: number[], topY: number, sideColor: number[]) => {
       const [bottomHalfWidth, bottomFront, bottomRear] = bottomRect;
       const [topHalfWidth, topFront, topRear] = topRect;
       for (const side of [1, -1]) {
@@ -107,14 +109,14 @@ const carPaintCodes = [
 
 /** перекрашивает детали и заменяет диски колёс на объёмные */
 export function refineCarModels(models: PropGeometries) {
-  const refineGeometry = (geometry) => {
-    const colors = geometry.attributes.color.array;
+  const refineGeometry = (geometry: BufferGeometry) => {
+    const colors = geometry.attributes.color!.array;
     const vertexCount = colors.length / 4;
-    const newColors = Array(vertexCount * 4);
-    const newIndex = [];
-    const index = geometry.index.array;
-    const positions = Array.from(geometry.attributes.position.array);
-    const normals = Array.from(geometry.attributes.normal.array);
+    const newColors: number[] = Array(vertexCount * 4);
+    const newIndex: number[] = [];
+    const index = geometry.index!.array;
+    const positions = Array.from(geometry.attributes.position!.array);
+    const normals = Array.from(geometry.attributes.normal!.array);
     for (let vertex = 0; vertex < vertexCount; vertex++) {
       const offset = vertex * 4;
       const partCode = colors[offset + 3];
@@ -155,7 +157,7 @@ export function refineCarModels(models: PropGeometries) {
       };
       const segments = 12;
       const addRimRing = (innerShare: number, outerShare: number, ringOutset: number, ringShade: number) => {
-        let previousPair;
+        let previousPair: number[] | undefined;
         for (let segment = 0; segment <= segments; segment++) {
           const angle2 = (segment / segments) * 6.2832;
           const pair = [addRimVertex(innerShare, angle2, ringOutset, ringShade), addRimVertex(outerShare, angle2, ringOutset, ringShade)];
@@ -195,7 +197,7 @@ export function refineCarModels(models: PropGeometries) {
         newIndex.push(index[triangle], index[triangle + 1], index[triangle + 2]);
       }
     }
-    const wrapAttribute = (numbers) => ({
+    const wrapAttribute = (numbers: number[]) => ({
       array: new Float32Array(numbers),
     });
     return {
@@ -209,8 +211,8 @@ export function refineCarModels(models: PropGeometries) {
       },
     };
   };
-  const cache = {};
-  const defineLazyModel = (target, key, kind: number) =>
+  const cache: Record<string | number, ReturnType<typeof refineGeometry>> = {};
+  const defineLazyModel = (target: object, key: string | number, kind: number) =>
     Object.defineProperty(target, key, {
       get: () => cache[kind] || (cache[kind] = refineGeometry(models.kinds[kind])),
       enumerable: true,

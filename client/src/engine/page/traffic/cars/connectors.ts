@@ -1,6 +1,8 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { bezierLine, buildPath, connectorSpeedLimits, minTurnRadius, samplePath } from './path-geometry.ts';
+import type { CarPath } from './path-geometry.ts';
+import type { TrafficState } from '../cars.ts';
+import type { RoadGraph } from './road-graph.ts';
 
 const { atan2, min, max, abs } = Math;
 
@@ -8,7 +10,7 @@ const TIGHT_TURN_RADIUS = 5;
 
 const handleFactors = [0.36, 0.5, 0.7, 0.95];
 
-const connectorKey = (fromLane, toLane) => fromLane.id * 1048576 + toLane.id;
+const connectorKey = (fromLane: CarPath, toLane: CarPath) => fromLane.id * 1048576 + toLane.id;
 
 /** дуга поворота между двумя точками: если выходит слишком круто, перебирает более длинные рычаги */
 const fitTurnLine = (start: number[], end: number[], crossSine: number, dotCos: number) => {
@@ -45,13 +47,15 @@ const fitTurnLine = (start: number[], end: number[], crossSine: number, dotCos: 
       }
     }
   }
-  return [line, bestRadius];
+  return [line, bestRadius] as const;
 };
 
+export type Connectors = ReturnType<typeof createConnectors>;
+
 /** пути через перекрёсток с полосы на полосу, каждый строится один раз */
-export function createConnectors({ traffic, graph }) {
-  const connectors = new Map();
-  const connectLanes = (fromLane, toLane) => {
+export function createConnectors({ traffic, graph }: { traffic: TrafficState; graph: RoadGraph }) {
+  const connectors = new Map<number, CarPath>();
+  const connectLanes = (fromLane: CarPath, toLane: CarPath) => {
     const key = connectorKey(fromLane, toLane);
     let connector = connectors.get(key);
     if (connector) {
@@ -72,13 +76,13 @@ export function createConnectors({ traffic, graph }) {
       stopLines: [],
       busStops: [],
     });
-    connector.speedLimits = connectorSpeedLimits(connector);
-    connector.turnRadius = radius;
-    connectors.set(key, connector);
-    return connector;
+    connector!.speedLimits = connectorSpeedLimits(connector!);
+    connector!.turnRadius = radius;
+    connectors.set(key, connector!);
+    return connector!;
   };
   return {
     connectLanes,
-    hasConnector: (fromLane, toLane) => connectors.has(connectorKey(fromLane, toLane)),
+    hasConnector: (fromLane: CarPath, toLane: CarPath) => connectors.has(connectorKey(fromLane, toLane)),
   };
 }

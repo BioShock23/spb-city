@@ -1,14 +1,16 @@
-// @ts-nocheck
 import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { roadNet } from '../../../shared/driving/roads.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { lanesPerDirection } from '../lanes.ts';
 import { createRoadNodes } from './road-nodes.ts';
+import type { GraphArc, GraphEdge, GraphNode, NodeIndex } from './road-nodes.ts';
+import type { TrafficState } from '../cars.ts';
+import type { RoadArc } from '../../../shared/driving/road-traffic.ts';
 
 const { min, max, abs } = Math;
 
 /** направление участка у его конца: в сторону конца при direction 1, начала при -1 */
-export const headingAtEnd = (edge, direction: number) => {
+export const headingAtEnd = (edge: GraphEdge, direction: number) => {
   const pts = edge.r.points;
   const endIndex = direction > 0 ? edge.b : edge.a;
   const prevIndex = direction > 0 ? edge.b - 1 : edge.a + 1;
@@ -18,12 +20,14 @@ export const headingAtEnd = (edge, direction: number) => {
   return [dx / span, dy / span];
 };
 
+export type RoadGraph = ReturnType<typeof createRoadGraph>;
+
 /** дорожный граф: участки между узлами (edge), их направления (arc), узлы и перекрёстки из близких узлов (cluster) */
-export function createRoadGraph({ traffic, nodeIndex }) {
+export function createRoadGraph({ traffic, nodeIndex }: { traffic: TrafficState; nodeIndex: NodeIndex }) {
   const { roadEdges, nodeAt, nodeStubs, clearJunctions } = createRoadNodes(nodeIndex);
 
   /** направление участка заводится при первом обращении */
-  const arcOf = (edge, direction: number) =>
+  const arcOf = (edge: GraphEdge, direction: number) =>
     (edge.arc[direction] ??= (() => {
       const road = edge.r;
       const pts = road.points;
@@ -42,19 +46,19 @@ export function createRoadGraph({ traffic, nodeIndex }) {
       };
     })());
 
-  const outArcs = (node) =>
+  const outArcs = (node: GraphNode) =>
     node.out ||
     (node.out = nodeStubs(node)
       .filter(([edge, direction]) => roadNet.permits(edge.r, direction))
       .map(([edge, direction]) => arcOf(edge, direction)));
-  const inArcs = (node) =>
+  const inArcs = (node: GraphNode) =>
     node.inArcs ||
     (node.inArcs = nodeStubs(node)
       .filter(([edge, direction]) => roadNet.permits(edge.r, -direction))
       .map(([edge, direction]) => arcOf(edge, -direction)));
 
   /** отступ полосы от узла, чтобы поворот поместился на перекрёстке */
-  const junctionSetback = (edge, direction: number) => {
+  const junctionSetback = (edge: GraphEdge, direction: number) => {
     const cacheKey = direction > 0 ? 't1' : 't0';
     if (edge[cacheKey] !== undefined) {
       return edge[cacheKey];
@@ -85,12 +89,12 @@ export function createRoadGraph({ traffic, nodeIndex }) {
   };
 
   /** перекрёсток: узлы с развилкой ближе 26 м друг к другу считаются одним */
-  const junctionCluster = (node) => {
+  const junctionCluster = (node: GraphNode) => {
     if (node.cluster !== undefined) {
       return node.cluster;
     }
     nodeStubs(node);
-    if (node.degree < 3) {
+    if (node.degree! < 3) {
       return (node.cluster = null);
     }
     const cluster = (node.cluster = {
@@ -100,10 +104,10 @@ export function createRoadGraph({ traffic, nodeIndex }) {
       in: new Set(),
       nodeCount: 1,
     });
-    const stack = [[node, 0]];
+    const stack: [GraphNode, number][] = [[node, 0]];
     const visited = new Set([node]);
     for (; stack.length;) {
-      const [current, travelled] = stack.pop();
+      const [current, travelled] = stack.pop()!;
       for (const [edge] of nodeStubs(current)) {
         if (travelled + edge.len > 26) {
           continue;
@@ -114,8 +118,8 @@ export function createRoadGraph({ traffic, nodeIndex }) {
           if (!(visited.has(neighbor) || neighbor.cluster !== undefined || vectorLength(neighbor.x - node.x, neighbor.y - node.y) > 46)) {
             visited.add(neighbor);
             nodeStubs(neighbor);
-            if (neighbor.degree < 3) {
-              if (neighbor.degree < 2) {
+            if (neighbor.degree! < 3) {
+              if (neighbor.degree! < 2) {
                 continue;
               }
               stack.push([neighbor, travelled + edge.len]);
@@ -132,14 +136,14 @@ export function createRoadGraph({ traffic, nodeIndex }) {
   };
 
   /** перекрёсток, внутри которого целиком лежит короткий участок, иначе 0 */
-  const innerCluster = (arc) =>
+  const innerCluster = (arc: GraphArc) =>
     (arc.innerCluster ??=
       (arc.len < 27 && junctionCluster(arc.from) && junctionCluster(arc.from) === junctionCluster(arc.to)
         ? junctionCluster(arc.from)
         : null) || 0);
 
   /** ведёт ли направление в тупик, где придётся разворачиваться */
-  const isDeadEndArc = (arc: RoadArc, depth = 7) => {
+  const isDeadEndArc = (arc: GraphArc, depth = 7): boolean => {
     if (arc.isDeadEnd !== undefined) {
       return arc.isDeadEnd;
     }
@@ -147,7 +151,7 @@ export function createRoadGraph({ traffic, nodeIndex }) {
       return false;
     }
     const heading = headingAtEnd(arc.edge, arc.direction);
-    const isDeadEnd = outArcs(arc.to).every((following: RoadArc) => {
+    const isDeadEnd = outArcs(arc.to).every((following) => {
       if (following.edge === arc.edge || (cityEnabled && !roadNet.turn(arc, following))) {
         return 1;
       }

@@ -1,13 +1,17 @@
-// @ts-nocheck
 import { wrapAngle } from '../../shared/angles.ts';
+import type { Game } from '../../engine/page/boot/startup/game-object.ts';
+import type { Field } from '../field.ts';
+import type { Cop } from './cop.ts';
 
 const TURNS = [0, 0.6, 1.2, -0.6, -1.2, 1.9];
 const ELBOW = 0.35;
 const APART = 1.6;
 
-export const createMovement = (game, field) => {
+export type Movement = ReturnType<typeof createMovement>;
+
+export const createMovement = (game: Pick<Game, 'collideWithParkedCars' | 'ground'>, field: Pick<Field, 'standable'>) => {
   /** Шагает к цели, обходя преграду поворотами. Возвращает направление шага. */
-  const walk = (cop, target: number[], pace: number, dt: number) => {
+  const walk = (cop: Cop, target: number[], pace: number, dt: number) => {
     const [dx, dy] = [target[0] - cop.x, target[1] - cop.y];
     const heading = Math.atan2(dx, dy);
     const step = Math.min(pace * dt, Math.hypot(dx, dy));
@@ -30,11 +34,11 @@ export const createMovement = (game, field) => {
 
   return {
     walk,
-    stride(cop, target: number[], pace: number, dt: number) {
-      if (pace) cop.yaw += wrapAngle(walk(cop, target, pace, dt) - cop.yaw) * Math.min(1, dt * 8);
+    stride(cop: Cop, target: number[] | null, pace: number, dt: number) {
+      if (pace) cop.yaw += wrapAngle(walk(cop, target!, pace, dt) - cop.yaw) * Math.min(1, dt * 8);
       Object.assign(cop, { aiming: false, pace });
     },
-    keepApart(cop, others, dt: number) {
+    keepApart(cop: Cop, others: Cop[], dt: number) {
       for (const other of others) {
         const [dx, dy] = [cop.x - other.x, cop.y - other.y];
         const gap = Math.hypot(dx, dy);

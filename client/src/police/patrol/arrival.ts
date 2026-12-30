@@ -1,7 +1,13 @@
-// @ts-nocheck
 import { between } from '../../shared/random.ts';
 import { TRAIL } from '../wanted.ts';
 import { createCop } from './cop.ts';
+import type { Game } from '../../engine/page/boot/startup/game-object.ts';
+import type { Field } from '../field.ts';
+import type { Sight } from '../sight.ts';
+import type { Squad } from '../squad.ts';
+import type { Suspect } from '../suspect.ts';
+import type { LastSeen, Wanted } from '../wanted.ts';
+import type { Cop } from './cop.ts';
 
 const COPS = [0, 2, 3, 4, 5, 6];
 const FIRST = 3;
@@ -13,7 +19,20 @@ const TOO_FAST = 5;
 /** Расстояние по пути от игрока, на котором появляются полицейские. */
 export const NEAR = { from: 26, to: 58 };
 
-export const createArrival = ({ game, field, squad, sight, wanted, suspect, cops, alive, enlist }) => {
+interface ArrivalParts {
+  game: Game;
+  field: Field;
+  squad: Pick<Squad, 'revive'>;
+  sight: Sight;
+  wanted: Wanted;
+  suspect: Suspect;
+  /** по месту на каждую фигуру, null: свободно */
+  cops: (Cop | null)[];
+  alive: () => Cop[];
+  enlist: (cop: Cop) => void;
+}
+
+export const createArrival = ({ game, field, squad, sight, wanted, suspect, cops, alive, enlist }: ArrivalParts) => {
   const { state } = wanted;
   let wait = 0;
 
@@ -22,11 +41,11 @@ export const createArrival = ({ game, field, squad, sight, wanted, suspect, cops
   const freeSlot = () => {
     const empty = cops.indexOf(null);
     if (empty >= 0) return empty;
-    const bodies = cops.filter((cop) => cop.down && !sight.onScreen(cop, cop.height)).sort((a, b) => b.age - a.age);
+    const bodies = (cops as Cop[]).filter((cop) => cop.down && !sight.onScreen(cop, cop.height)).sort((a, b) => b.age - a.age);
     return bodies[0]?.slot ?? -1;
   };
 
-  const suits = ({ x, y, height }) => {
+  const suits = ({ x, y, height }: { x: number; y: number; height: number | null }) => {
     const crowded = alive().some((cop) => Math.hypot(cop.x - x, cop.y - y) < APART);
     return (
       height !== null &&
@@ -43,10 +62,10 @@ export const createArrival = ({ game, field, squad, sight, wanted, suspect, cops
       const found = field.sample(NEAR.from, NEAR.to);
       if (!found) return false;
       const [x, y] = found;
-      const place = { x, y, height: game.ground(x, y, (state.spot.height || 0) + 1) };
+      const place = { x, y, height: game.ground(x, y, (state.spot!.height || 0) + 1) };
       if (!suits(place)) continue;
       squad.revive(slot);
-      enlist(createCop(slot, place, game.player));
+      enlist(createCop(slot, place as LastSeen, game.player));
       return true;
     }
     return false;

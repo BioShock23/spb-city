@@ -1,8 +1,15 @@
-// @ts-nocheck
 import { clamp } from '../../shared/math.ts';
 import { between } from '../../shared/random.ts';
 import { drive, keepOnRoad, speeds } from './driver.ts';
 import { HOT } from './reinforcements.ts';
+import type { Game } from '../../engine/page/boot/startup/game-object.ts';
+import type { Sight } from '../sight.ts';
+import type { Wanted } from '../wanted.ts';
+import type { Order } from './driver.ts';
+import type { Fleet, PoliceCar, Unit } from './fleet.ts';
+import type { Navigator } from './navigator.ts';
+import type { Decide } from './orders.ts';
+import type { Reinforcements } from './reinforcements.ts';
 
 const WRECK = 17;
 const GONE = 270;
@@ -14,12 +21,23 @@ const REVERSE = 1.4;
 
 const { abs, hypot, max } = Math;
 
-/** Экипаж машины: следит за игроком, выполняет приказ, выбирается из затора и уезжает, когда не нужен. */
-export const createCrew = ({ game, wanted, fleet, reinforcements, navigator, decide, sees, onScreen }) => {
-  const { state } = wanted;
-  const awayFromPlayer = ({ x, y }) => hypot(game.player.x - x, game.player.y - y);
+interface CrewParts {
+  game: Game;
+  wanted: Wanted;
+  fleet: Fleet;
+  reinforcements: Reinforcements;
+  navigator: Navigator;
+  decide: Decide;
+  sees: Sight['seesPlayer'];
+  onScreen: Sight['onScreen'];
+}
 
-  const look = (unit, dt: number) => {
+/** Экипаж машины: следит за игроком, выполняет приказ, выбирается из затора и уезжает, когда не нужен. */
+export const createCrew = ({ game, wanted, fleet, reinforcements, navigator, decide, sees, onScreen }: CrewParts) => {
+  const { state } = wanted;
+  const awayFromPlayer = ({ x, y }: { x: number; y: number }) => hypot(game.player.x - x, game.player.y - y);
+
+  const look = (unit: Unit, dt: number) => {
     const { body } = unit;
     unit.watch -= dt;
     if (unit.watch > 0) return;
@@ -28,13 +46,13 @@ export const createCrew = ({ game, wanted, fleet, reinforcements, navigator, dec
     if (unit.sight) wanted.seen({ x: game.player.x, y: game.player.y, height: game.player.g || 0 });
   };
 
-  const noteIdle = (unit, dt: number) => {
+  const noteIdle = (unit: Unit, dt: number) => {
     const { body, anchor } = unit;
     unit.idle += dt;
     if (hypot(body.x - anchor[0], body.y - anchor[1]) > 9) Object.assign(unit, { idle: 0, anchor: [body.x, body.y] });
   };
 
-  const isNeedless = ({ body, idle, rival }) => {
+  const isNeedless = ({ body, idle, rival }: Unit) => {
     const away = awayFromPlayer(body);
     if (rival !== null) return away > GONE;
     const seen = away < 200 && onScreen(body, body.z);
@@ -42,7 +60,7 @@ export const createCrew = ({ game, wanted, fleet, reinforcements, navigator, dec
   };
 
   /** Застрявшая машина ненадолго сдаёт назад. */
-  const escape = (unit, order, dt: number) => {
+  const escape = (unit: Unit, order: Order, dt: number) => {
     if (unit.back > 0) {
       unit.back -= dt;
       return { ...order, back: true };
@@ -53,7 +71,7 @@ export const createCrew = ({ game, wanted, fleet, reinforcements, navigator, dec
     return order;
   };
 
-  const steer = (body, order, dt: number) => {
+  const steer = (body: PoliceCar, order: Order, dt: number) => {
     const { push, lean, ...motion } = drive(body, order, dt);
     Object.assign(body, motion, { awake: true });
     Object.assign(body, keepOnRoad(body, (x, y) => navigator.roads.nearest(x, y), dt));
@@ -62,7 +80,7 @@ export const createCrew = ({ game, wanted, fleet, reinforcements, navigator, dec
   };
 
   return {
-    act(unit, dt: number) {
+    act(unit: Unit, dt: number) {
       const { body } = unit;
       if (!body.body) {
         fleet.forget(unit);

@@ -1,11 +1,27 @@
-// @ts-nocheck
 import { createCrowd, crowdFragment, crowdVertex } from '../../people/crowd/create-crowd.ts';
 import { slowPeopleFragment } from '../../shaders/lite.ts';
 import { threeClasses } from '../metro-station.ts';
 import { createVisiblePeople } from './visible-people.ts';
+import type { Crowd } from '../../people/crowd/create-crowd.ts';
+import type { EngineGeometry, EngineMesh } from '../../render/draw-batching.ts';
+import type { UniformMap } from '../../render/three-internals.ts';
+import type { MetroContext, MetroPlace } from '../metro-ride.ts';
+import type { CrowdShaders } from './crowd-shaders.ts';
+import type { MetroMaterials } from './materials.ts';
+import type { Passenger } from './passengers.ts';
+import type { MetroStage } from './stage.ts';
+
+interface CrowdDrawingParts {
+  context: MetroContext;
+  metro: MetroPlace;
+  stage: MetroStage;
+  materials: MetroMaterials;
+  crowdShaders: CrowdShaders;
+  crowd: Passenger[];
+}
 
 /** рисует людей в метро теми же фигурами, что и прохожих в городе */
-export const createCrowdDrawing = ({ context, metro, stage, materials, crowdShaders, crowd }) => {
+export const createCrowdDrawing = ({ context, metro, stage, materials, crowdShaders, crowd }: CrowdDrawingParts) => {
   const { player, sharedUniforms } = context;
   const viewer = {
     x: 0,
@@ -13,12 +29,12 @@ export const createCrowdDrawing = ({ context, metro, stage, materials, crowdShad
     yaw: 0,
     eyeHeight: 1.62,
   };
-  const crowdMeshes = [];
+  const crowdMeshes: EngineMesh[] = [];
   const collectVisiblePeople = createVisiblePeople({ metro, stage, crowd });
-  let peopleRenderer;
+  let peopleRenderer: Crowd;
   let lastPeopleTime = 0;
 
-  const addCrowdMesh = (geometry, vertexSource: string, fragmentSource: string, crowdUniforms) => {
+  const addCrowdMesh = (geometry: EngineGeometry, vertexSource: string, fragmentSource: string, crowdUniforms: UniformMap): EngineMesh => {
     const crowdMesh = new threeClasses.Mesh(
       geometry,
       materials.makeVariantMaterial(
@@ -31,7 +47,7 @@ export const createCrowdDrawing = ({ context, metro, stage, materials, crowdShad
           ...crowdUniforms,
         },
       ),
-    );
+    ) as unknown as EngineMesh;
     crowdMesh.frustumCulled = false;
     stage.scene.add(crowdMesh);
     crowdMeshes.push(crowdMesh);
@@ -40,7 +56,7 @@ export const createCrowdDrawing = ({ context, metro, stage, materials, crowdShad
 
   /** невидимый меш, чтобы шейдер толпы собрался вместе с остальными */
   const addShaderSample = () => {
-    addCrowdMesh(new threeClasses.BufferGeometry(), crowdVertex, crowdFragment, {}).visible = false;
+    addCrowdMesh(new threeClasses.BufferGeometry() as EngineGeometry, crowdVertex, crowdFragment, {}).visible = false;
     crowdMeshes.pop();
   };
 

@@ -1,13 +1,13 @@
-// @ts-nocheck
 import { wrapAngle } from '../../../shared/angles.ts';
 import { clamp } from '../../../shared/math.ts';
+import type { PathPoint } from '../roads/route.ts';
 
 const CORNER = { mild: 0.3, sharp: 1.5, fast: 21, slow: 7.5 };
 
 const { abs, atan2, hypot, max, min, sqrt } = Math;
 
 /** Место на пути через reach метров и направление пути в нём. */
-export const walkPath = (points, reach: number) => {
+export const walkPath = (points: Pick<PathPoint, 'place'>[], reach: number) => {
   let left = reach;
   for (let i = 1; i < points.length; i++) {
     const [from, to] = [points[i - 1].place, points[i].place];
@@ -21,8 +21,8 @@ export const walkPath = (points, reach: number) => {
 };
 
 /** Скорость, с которой ещё можно успеть затормозить перед поворотами пути. */
-export const cornerSpeed = (points) => {
-  let [passed, allowed, before] = [0, Infinity, null];
+export const cornerSpeed = (points: Pick<PathPoint, 'place'>[]) => {
+  let [passed, allowed, before] = [0, Infinity, null] as [number, number, number | null];
   for (let i = 1; i < points.length; i++) {
     const [from, to] = [points[i - 1].place, points[i].place];
     const heading = atan2(to[0] - from[0], to[1] - from[1]);

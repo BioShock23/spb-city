@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { roadNet } from '../../../shared/driving/roads.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
@@ -6,13 +5,21 @@ import { clamp } from '../../../shared/math/scalar.ts';
 import { MAX_CARS, carWeight, createSpawnSampler, crowdFactor } from '../density.ts';
 import { carSpeedByClass } from './car-record.ts';
 import { samplePath } from './path-geometry.ts';
+import type { CarPath } from './path-geometry.ts';
+import type { TrafficCar } from './car-record.ts';
+import type { Road } from '../../../shared/city/decode/roads-and-water.ts';
+import type { LaneOf, TrafficState, TrafficWorld } from '../cars.ts';
+import type { RoadGraph } from './road-graph.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
 
 const { sin, cos, min, max, abs, random, sqrt } = Math;
 
 const CAR_RADIUS = 430;
 
+export type AddCar = (lane: CarPath, s: number, options?: Partial<TrafficCar>) => TrafficCar;
+
 /** ближайшая к точке отметка полосы, не у самых её краёв */
-const nearestLanePosition = (lane, x: number, y: number) => {
+const nearestLanePosition = (lane: CarPath, x: number, y: number) => {
   let bestDistance = 1000000000;
   let s = 0;
   for (let i = 0; i < lane.samples.length; i++) {
@@ -27,9 +34,9 @@ const nearestLanePosition = (lane, x: number, y: number) => {
 };
 
 /** модель и цвет новой машины: изредка маршрутка или редкая модель */
-const chooseCarOptions = (road, isBus) => {
+const chooseCarOptions = (road: Road, isBus: Flag) => {
   const colorSeed = random();
-  const options = {
+  const options: Partial<TrafficCar> = {
     colorSeed,
   };
   if (isBus) {
@@ -51,7 +58,7 @@ const chooseCarOptions = (road, isBus) => {
 };
 
 /** свободно ли место: машина не появится в другой машине, трамвае, стоящей машине или перед носом у едущей */
-const isSpotClear = (world, spot: number[], isBus) => {
+const isSpotClear = (world: TrafficWorld, spot: number[], isBus: Flag) => {
   const { cars } = world;
   const driver = cityEnabled && world.playerCar?.();
   if (driver && Math.abs((driver.g || 0) - spot[2]) < 3 &&
@@ -97,7 +104,7 @@ const isSpotClear = (world, spot: number[], isBus) => {
 };
 
 /** скорость, с которой новая машина успеет остановиться перед концом полосы, стоп-линией и соседом */
-const safeStartSpeed = (cars, car, lane, s: number, road) => {
+const safeStartSpeed = (cars: TrafficCar[], car: TrafficCar, lane: CarPath, s: number, road: Road) => {
   let speed = min(carSpeedByClass[road.roadClass] * 0.75, sqrt(4 * max(0, lane.len - s - 4)));
   for (const [stopS] of lane.stopLines) {
     if (stopS > s) {
@@ -112,11 +119,19 @@ const safeStartSpeed = (cars, car, lane, s: number, road) => {
   return speed;
 };
 
+interface SpawnerParts {
+  traffic: TrafficState;
+  world: TrafficWorld;
+  graph: RoadGraph;
+  laneOf: LaneOf;
+  addCar: AddCar;
+}
+
 /** появление и удаление машин вокруг игрока */
-export function createSpawner({ traffic, world, graph, laneOf, addCar }) {
+export function createSpawner({ traffic, world, graph, laneOf, addCar }: SpawnerParts) {
   const { city, cars, player } = world;
   const { roadEdges, arcOf, isDeadEndArc } = graph;
-  const sampleSpawnField = createSpawnSampler(CAR_RADIUS - 20, (road) => carWeight(city, road), 190);
+  const sampleSpawnField = createSpawnSampler(CAR_RADIUS - 20, (road: Road) => carWeight(city, road), 190);
 
   /** видит ли игрок место: оно впереди него либо он высоко над улицей */
   const isVisible = (x: number, y: number, distance: number) => {
@@ -127,7 +142,7 @@ export function createSpawner({ traffic, world, graph, laneOf, addCar }) {
 
   /** возвращает число появившихся машин: 1 или 0 */
   const trySpawnCar = () => {
-    const pick = traffic.spawnField.pick();
+    const pick = traffic.spawnField!.pick();
     if (!pick) {
       return 0;
     }
@@ -152,7 +167,7 @@ export function createSpawner({ traffic, world, graph, laneOf, addCar }) {
       laneIndex = 0;
     }
     const lane = laneOf(arc, cityEnabled ? roadNet.lane(arc, laneIndex, isBus) : laneIndex);
-    if (lane.cluster || lane.len < 8 || cars.some((other) => other.convoyPlace !== undefined && vectorLength(other.x - x, other.y - y) < 40)) {
+    if (lane.cluster || lane.len < 8 || cars.some((other: TrafficCar) => other.convoyPlace !== undefined && vectorLength(other.x - x, other.y - y) < 40)) {
       return 0;
     }
     const s = nearestLanePosition(lane, x, y);
@@ -205,7 +220,7 @@ export function createSpawner({ traffic, world, graph, laneOf, addCar }) {
 
   /** убирает далёкие, застрявшие и лишние машины, пока игрок их не видит */
   const removeFarCars = (dt: number) => {
-    let surplus = cars.length - traffic.wantedCars - (cars.some((car) => car.convoyPlace !== undefined) ? 10 : 3);
+    let surplus = cars.length - traffic.wantedCars - (cars.some((car: TrafficCar) => car.convoyPlace !== undefined) ? 10 : 3);
     for (let i = cars.length - 1; i >= 0; i--) {
       const car = cars[i];
       const distance = vectorLength(car.x - player.x, car.y - player.y);

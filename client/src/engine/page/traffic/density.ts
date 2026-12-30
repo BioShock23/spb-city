@@ -1,7 +1,9 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { lanesPerDirection } from './lanes.ts';
 import { roadMidPoint, usageAround } from '../../shared/traffic/density.ts';
+import type { City } from '../../shared/city/decode.ts';
+import type { Road } from '../../shared/city/decode/roads-and-water.ts';
+import type { Sky } from '../render/time-of-day.ts';
 
 const METERS_PER_CAR = [150, 150, 190, 480];
 
@@ -23,7 +25,7 @@ const crowdDamping = {
   },
 };
 
-const busyStreetBoost = {
+const busyStreetBoost: Record<string, number> = {
   'Невский проспект': 2.5,
   'Малая Садовая улица': 2.4,
   'Большая Конюшенная улица': 1.5,
@@ -61,7 +63,7 @@ const roadActivity = (city: City, road: Road) => {
   });
 };
 
-export const carWeight = (city, road) => {
+export const carWeight = (city: City, road: Road) => {
   const activity = roadActivity(city, road);
   return (
     ((lanesPerDirection(road) * (road.isOneWay ? 1 : 2)) / METERS_PER_CAR[road.roadClass]) *
@@ -83,8 +85,26 @@ export const walkerWeight = (city: City, road: Road) => {
         activity.embankmentFactor;
 };
 
+/** место появления: дорога, участок, расстояние вдоль него, x, y */
+type SpawnPick = [road: Road, segment: number, along: number, x: number, y: number];
+
+type RoadWeight = (road: Road) => number;
+
+interface SamplerBuffers {
+  r: Road[];
+  a: Float64Array;
+}
+
+/** таблица случайных мест появления */
+export interface SpawnField {
+  total: number;
+  segmentCount: number;
+  buffers: SamplerBuffers;
+  pick: () => SpawnPick | null;
+}
+
 /** порциями строит таблицу случайных мест появления */
-function* buildSpawnSampler(roads, x: number, y: number, radius: number, weightOf, nearRadius: number, buffers) {
+function* buildSpawnSampler(roads: Iterable<Road>, x: number, y: number, radius: number, weightOf: RoadWeight, nearRadius: number | undefined, buffers: SamplerBuffers): Generator<undefined, SpawnField> {
   const segmentRoads = buffers.r;
   segmentRoads.length = 0;
   let table = buffers.a;
@@ -161,15 +181,15 @@ function* buildSpawnSampler(roads, x: number, y: number, radius: number, weightO
 }
 
 /** пересчитывает раз в секунду таблицу мест появления */
-export function createSpawnSampler(radius: number, weightOf, nearRadius?) {
-  let current = null;
-  let job = null;
+export function createSpawnSampler(radius: number, weightOf: RoadWeight, nearRadius?: number) {
+  let current: SpawnField | null = null;
+  let job: ReturnType<typeof buildSpawnSampler> | null = null;
   let timer = 0;
-  const buffers = [0, 1].map(() => ({
+  const buffers: SamplerBuffers[] = [0, 1].map(() => ({
     r: [],
     a: new Float64Array(2048),
   }));
-  const updateSampler = (dt: number, roads, x: number, y: number, budgetMs = 2) => {
+  const updateSampler = (dt: number, roads: Iterable<Road>, x: number, y: number, budgetMs = 2) => {
     if (!job && ((timer -= dt) < 0 || !current)) {
       timer = 1;
       job = buildSpawnSampler(
@@ -197,7 +217,7 @@ export function createSpawnSampler(radius: number, weightOf, nearRadius?) {
   return updateSampler;
 }
 
-export const crowdFactor = (kind: string, conditions: Sky) =>
+export const crowdFactor = (kind: 'man' | 'car', conditions: Pick<Sky, 'night'> & Partial<Sky>) =>
   (1 - (1 - crowdDamping.night) * Math.min(1, conditions.night)) *
   (1 - (1 - crowdDamping[kind].win) * Math.min(1, conditions.win || 0)) *
   (1 - (1 - crowdDamping[kind].wet) * Math.min(1, (conditions.wet || 0) * 1.6));

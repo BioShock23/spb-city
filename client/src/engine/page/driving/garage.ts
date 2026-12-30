@@ -1,16 +1,22 @@
-// @ts-nocheck
 import { vehicles } from '../../shared/driving/vehicles.ts';
 import { vehicleRender } from './vehicle-render.ts';
+import type { DrivenCar } from '../../shared/driving/drive.ts';
+import type { VehicleProfile } from '../../shared/driving/vehicles.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { Game } from '../boot/startup/game-object.ts';
+import type { PlayerCar } from '../player/car-drive.ts';
+import type { StandingCar } from '../traffic/cars/car-record.ts';
+import type { VehicleKit } from './vehicle-render.ts';
 
 export let profile = vehicles[0];
 export const hull = [...profile.hull];
 
-const setProfile = next => {
+const setProfile = (next: VehicleProfile) => {
   profile = next;
   hull.splice(0, hull.length, ...profile.hull);
 };
 
-export function selectVehicle(game, next) {
+export function selectVehicle(game: Pick<Game, 'playerCar'> & { toast?: (text: string) => void }, next: VehicleProfile) {
   if (!vehicles.includes(next)) return false;
   if (next === profile) return true;
   const previous = profile;
@@ -32,26 +38,29 @@ export function selectVehicle(game, next) {
   return true;
 }
 
+/** машина на улице: рост, ширина и длина под выбранный кузов */
+type CarProxy = Pick<StandingCar, 'colorSeed' | 'big' | 'wide' | 'long'> & { isBodyHidden?: Flag };
+
 // Preserve the traffic renderer's lights, shadow and network proxy.
-export function exterior(proxy) {
+export function exterior(proxy: CarProxy) {
   proxy.big = 1 / (.97 + proxy.colorSeed * 61.7 % 1 * .06);
   proxy.isBodyHidden = proxy.isBodyHidden || !profile.stock;
   proxy.wide = profile.width / vehicles[0].width;
   proxy.long = profile.length / vehicles[0].length;
 }
 
-export function createGarage(drive, camera) {
-  let render;
+export function createGarage(drive: { state: { spin: number }; reset: () => void }, camera: { chase: () => void }) {
+  let render: ReturnType<typeof vehicleRender.createRenderer> | undefined;
   const spin = { front: 0, rear: 0 };
   return {
-    step(car, dt: number) {
+    step(car: DrivenCar, dt: number) {
       const roll = car.speed * dt / profile.wheelRadius;
       const slip = drive.state.spin * dt * 30 * (car.gear < 0 ? -1 : 1);
       const fwd = profile.drivetrain === 'fwd';
       spin.front = (spin.front + roll + (fwd ? slip : 0)) % (2 * Math.PI);
       if (!car.isHandbrakeOn) spin.rear = (spin.rear + roll + (fwd ? 0 : slip)) % (2 * Math.PI);
     },
-    frame(kit, vehicle, inside: boolean) {
+    frame(kit: VehicleKit, vehicle: PlayerCar, inside: boolean) {
       render ??= vehicleRender.createRenderer(kit);
       vehicle.carState.vehicleProfile = profile;
       if (vehicle.parkedCar) {

@@ -1,8 +1,19 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createPoliceStand } from '../support/police-stand.ts';
+import type { Cop } from '../support/police-stand.ts';
+
+type Stand = Awaited<ReturnType<typeof createPoliceStand>>;
+
+/** как стоял новый полицейский относительно игрока; gaps: расстояния до остальных */
+interface Arrival {
+  time: number;
+  away: number;
+  ahead: number;
+  side: number;
+  gaps: number[];
+}
 
 const AROUND = [
   { left: -12, right: 12, low: 9, high: 12 },
@@ -12,8 +23,8 @@ const AROUND = [
 ];
 
 /** Каждый новый полицейский в момент появления. */
-const watchArrivals = (stand, seconds: number) => {
-  const [known, arrivals] = [new Set(), []];
+const watchArrivals = (stand: Stand, seconds: number) => {
+  const [known, arrivals] = [new Set(), []] as [Set<Cop>, Arrival[]];
   stand.run(seconds, (time) => {
     for (const cop of stand.cops()) {
       if (known.has(cop)) continue;

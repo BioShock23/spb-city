@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createStationRandom, metroStationState, randomPassengerColors } from './kit.ts';
 import { StationMeshBuilder } from './station-mesh-builder.ts';
 

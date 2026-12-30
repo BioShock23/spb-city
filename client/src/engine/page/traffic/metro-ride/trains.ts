@@ -1,15 +1,40 @@
-// @ts-nocheck
 import { metroLines } from '../metro-data.ts';
 import { arrivalMessage } from './captions.ts';
 import { nextStationName, stepForTrain } from './route.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { MetroContext, MetroPlace } from '../metro-ride.ts';
+import type { SetStation } from './station.ts';
 
 export const TRAIN_SPEED = 19;
 
 const TRAIN_ACCELERATION = 1.25;
 
-export const trainOnSide = (metro, side: number) => metro.trains[side > 0 ? 0 : 1];
+export const trainOnSide = (metro: Pick<MetroPlace, 'trains'>, side: number) => metro.trains[side > 0 ? 0 : 1];
 
-const createTrain = (side: number, delay: number) => ({
+/** поезд у платформы */
+export interface MetroTrain {
+  /** сторона платформы: 1 или -1 */
+  g: number;
+  /** сколько метров осталось до места остановки */
+  trackOffset: number;
+  speed: number;
+  doorOpenness: number;
+  /** 'away', 'in', 'open', 'go' или 'tun' */
+  phase: string;
+  phaseTimer: number;
+  /** 1: про закрытие дверей уже объявили */
+  w?: number;
+  hasSwappedRiders?: number;
+}
+
+interface TrainDriverParts {
+  context: MetroContext;
+  metro: MetroPlace;
+  setStation: SetStation;
+  spawnCrowd: (shouldKeepRiders?: Flag) => void;
+}
+
+const createTrain = (side: number, delay: number): MetroTrain => ({
   g: side,
   trackOffset: 900,
   speed: 0,
@@ -21,10 +46,10 @@ const createTrain = (side: number, delay: number) => ({
 export const createTrains = (firstDelay: number, secondDelay: number) => [createTrain(1, firstDelay), createTrain(-1, secondDelay)];
 
 /** движение поезда: ждёт в тоннеле, подъезжает, стоит с дверями, уезжает и везёт игрока до следующей станции */
-export const createTrainDriver = ({ context, metro, setStation, spawnCrowd }) => {
+export const createTrainDriver = ({ context, metro, setStation, spawnCrowd }: TrainDriverParts) => {
   const { citySound: sound, toast } = context;
 
-  const waitAway = (train, dt: number) => {
+  const waitAway = (train: MetroTrain, dt: number) => {
     train.phaseTimer -= dt;
     if (train.phaseTimer <= 0) {
       train.phase = 'in';
@@ -33,7 +58,7 @@ export const createTrainDriver = ({ context, metro, setStation, spawnCrowd }) =>
     }
   };
 
-  const approachPlatform = (train, dt: number, isRiding) => {
+  const approachPlatform = (train: MetroTrain, dt: number, isRiding: boolean) => {
     train.speed = Math.min(
       train.speed + TRAIN_ACCELERATION * dt,
       TRAIN_SPEED,
@@ -52,7 +77,7 @@ export const createTrainDriver = ({ context, metro, setStation, spawnCrowd }) =>
     }
   };
 
-  const standWithDoors = (train, dt: number, isRiding) => {
+  const standWithDoors = (train: MetroTrain, dt: number, isRiding: boolean) => {
     train.phaseTimer -= dt;
     train.doorOpenness = train.phaseTimer > 1.4 ? Math.min(1, train.doorOpenness + dt / 1.1) : Math.max(0, train.doorOpenness - dt / 1.1);
     if (!train.w && train.phaseTimer < 4) {
@@ -72,14 +97,14 @@ export const createTrainDriver = ({ context, metro, setStation, spawnCrowd }) =>
     }
   };
 
-  const leavePlatform = (train, dt: number, isRiding) => {
+  const leavePlatform = (train: MetroTrain, dt: number, isRiding: boolean) => {
     train.speed = Math.min(TRAIN_SPEED, train.speed + TRAIN_ACCELERATION * dt);
     train.trackOffset -= train.speed * dt;
     if (isRiding && train.trackOffset < -190) {
       train.phase = 'tun';
       train.phaseTimer = 9;
       if (context.slow) {
-        metro.prep(metroLines[metro.lineIndex][metro.stationIndex + metro.dir]);
+        metro.prep!(metroLines[metro.lineIndex][metro.stationIndex + metro.dir!]);
       }
     } else if (train.trackOffset < -420) {
       train.phase = 'away';
@@ -88,9 +113,9 @@ export const createTrainDriver = ({ context, metro, setStation, spawnCrowd }) =>
     }
   };
 
-  const arriveAtNextStation = (train) => {
-    metro.lineDirection = metro.dir * train.g;
-    setStation(metro.lineIndex, metro.stationIndex + metro.dir);
+  const arriveAtNextStation = (train: MetroTrain) => {
+    metro.lineDirection = metro.dir! * train.g;
+    setStation(metro.lineIndex, metro.stationIndex + metro.dir!);
     const oppositeTrain = metro.trains[train.g > 0 ? 1 : 0];
     oppositeTrain.phase = 'away';
     oppositeTrain.trackOffset = 900;
@@ -101,7 +126,7 @@ export const createTrainDriver = ({ context, metro, setStation, spawnCrowd }) =>
     spawnCrowd(1);
   };
 
-  const rideTunnel = (train, dt: number) => {
+  const rideTunnel = (train: MetroTrain, dt: number) => {
     train.phaseTimer -= dt;
     train.speed = TRAIN_SPEED;
     train.trackOffset -= train.speed * dt;
@@ -114,7 +139,7 @@ export const createTrainDriver = ({ context, metro, setStation, spawnCrowd }) =>
     }
   };
 
-  const stepByPhase = { away: waitAway, in: approachPlatform, open: standWithDoors, go: leavePlatform, tun: rideTunnel };
+  const stepByPhase: Record<string, (train: MetroTrain, dt: number, isRiding: boolean) => void> = { away: waitAway, in: approachPlatform, open: standWithDoors, go: leavePlatform, tun: rideTunnel };
 
-  return (train, dt) => stepByPhase[train.phase](train, dt, metro.in == train.g);
+  return (train: MetroTrain, dt: number) => stepByPhase[train.phase](train, dt, metro.in == train.g);
 };

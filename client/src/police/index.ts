@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { everyFrame } from '../shared/frame.ts';
 import { createHud } from './hud.ts';
 import { drawPolice } from './map.ts';
@@ -8,11 +7,29 @@ import { SCREENS } from './screens.ts';
 import { createSight } from './sight.ts';
 import { createSuspect } from './suspect.ts';
 import { createWanted } from './wanted.ts';
+import type { Rival } from '../net/peers.ts';
+import type { Game } from '../engine/page/boot/startup/game-object.ts';
+import type { PoliceShot } from '../net/fight.ts';
+import type { Man } from '../people/targets.ts';
+import type { Health } from '../player/health.ts';
+import type { Gun } from '../weapon/index.ts';
+import type { Chase, ChaseParts } from './chase/index.ts';
+import type { Cop } from './patrol/cop.ts';
 
 const FRESH_DEATH = 1.6;
 
+interface PoliceParts {
+  weapon: Gun;
+  health: Health;
+  createChase: (parts: Omit<ChaseParts, 'crash'>) => Chase;
+  onShot?: (shot: PoliceShot) => void;
+  onKill?: () => void;
+  crowded?: () => boolean;
+  rivals?: () => Rival[];
+}
+
 /** crowded отвечает, есть ли в игре другие игроки: при них полиция не ждёт, пока закроют меню или карту. */
-export const startPolice = (game, { weapon, health, createChase, onShot, onKill, crowded = () => false, rivals = () => [] }) => {
+export const startPolice = (game: Game, { weapon, health, createChase, onShot, onKill, crowded = () => false, rivals = (): Rival[] => [] }: PoliceParts) => {
   const wanted = createWanted();
   const hud = createHud();
   const suspect = createSuspect(game, health);
@@ -58,7 +75,7 @@ export const startPolice = (game, { weapon, health, createChase, onShot, onKill,
     chase,
     lights: chase.lights,
     struck: hud.struck,
-    witness(men, scared) {
+    witness(men: Set<Man>, scared: Set<Man>) {
       for (const man of men) {
         const [survived, civil] = [scared.has(man), !patrol.has(man)];
         accuse(civil ? (survived ? 'scared' : 'person') : survived ? 'wounded' : 'police');
@@ -66,10 +83,10 @@ export const startPolice = (game, { weapon, health, createChase, onShot, onKill,
     },
     accuse,
     numberOf: patrol.numberOf,
-    officer: (number) => patrol.cops.find((cop) => cop?.number === number),
+    officer: (number: number): (Cop & { mode?: undefined }) | null | undefined => patrol.cops.find((cop) => cop?.number === number),
     wound: patrol.struck,
     sees: sight.seesPlayer,
     report: () => describePolice(patrol.cops, chase.units),
-    drawMap: (canvas, scale: number, edge) => drawPolice(canvas, game.player, { cops: patrol.alive(), cars: chase.units.map(({ body }) => body) }, scale, edge),
+    drawMap: (canvas: CanvasRenderingContext2D, scale: number, edge: number) => drawPolice(canvas, game.player, { cops: patrol.alive(), cars: chase.units.map(({ body }) => body) }, scale, edge),
   };
 };

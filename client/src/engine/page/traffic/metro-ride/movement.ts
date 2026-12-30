@@ -1,15 +1,18 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { ESCALATOR_SPACING } from '../metro-station/build-metro-station.ts';
 import { ESCALATOR_SLOPE } from '../metro-station/kit.ts';
 import { stepPlayer } from './player-step.ts';
 import { TRAIN_SPEED, trainOnSide } from './trains.ts';
 import { canStandOnStation } from './walkable.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { MetroContext, MetroPlace } from '../metro-ride.ts';
+import type { MetroTrain } from './trains.ts';
+import type { MetroNoise } from '../../audio/city-sound/metro.ts';
 
 export const ESCALATOR_SPEED = 1.9;
 
 /** громкость самого слышного поезда, кроме того, в котором едет игрок */
-const passingTrainLoudness = (metro) =>
+const passingTrainLoudness = (metro: MetroPlace) =>
   metro.trains.reduce((loudest: number, passingTrain) => {
     if (passingTrain.phase == 'away' || passingTrain.g == metro.in) {
       return loudest;
@@ -18,12 +21,19 @@ const passingTrainLoudness = (metro) =>
     return Math.max(loudest, passingTrain.speed / TRAIN_SPEED / (1 + (gap * gap) / 2500));
   }, 0);
 
+interface MovementParts {
+  context: MetroContext;
+  metro: MetroPlace;
+  updateTrain: (train: MetroTrain, dt: number) => void;
+  updateCrowd: (dt: number) => void;
+}
+
 /** кадр в метро: поезда, ходьба, эскалатор, пассажиры, качка и звук */
-export const createMovement = ({ context, metro, updateTrain, updateCrowd }) => {
+export const createMovement = ({ context, metro, updateTrain, updateCrowd }: MovementParts) => {
   const { player, citySound: sound, out: leaveToStreet } = context;
 
   /** возвращает смещение вдоль зала за кадр */
-  const walk = (dt: number, forward: number, strafe: number, isRunning) => {
+  const walk = (dt: number, forward: number, strafe: number, isRunning: Flag) => {
     const cosYaw = Math.cos(player.yaw);
     const sinYaw = Math.sin(player.yaw);
     const inputLength = Math.max(1, vectorLength(forward, strafe));
@@ -86,7 +96,7 @@ export const createMovement = ({ context, metro, updateTrain, updateCrowd }) => 
     metro.roll = (Math.sin(metro.elapsed * 1.3) * 0.004 + Math.sin(metro.elapsed * 5.1) * 0.0016) * rideShake;
   };
 
-  return function move(dt: number, forward: number, strafe: number, isRunning) {
+  return function move(dt: number, forward: number, strafe: number, isRunning: Flag) {
     metro.elapsed += dt;
     for (const train of metro.trains) {
       updateTrain(train, dt);
@@ -100,7 +110,7 @@ export const createMovement = ({ context, metro, updateTrain, updateCrowd }) => 
     player.bobPhase += walkSpeed * dt * 2;
     const rideShake = metro.speed / TRAIN_SPEED;
     swayHead(walkSpeed, rideShake);
-    sound.sub(
+    (sound.sub as (noise: MetroNoise, dt: number) => void)(
       {
         rideShake,
         near: passingTrainLoudness(metro),

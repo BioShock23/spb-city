@@ -1,6 +1,6 @@
-// @ts-nocheck
 import { roadNet } from '../../shared/driving/roads.ts';
 import { parkingSide } from '../../shared/traffic/lanes.ts';
+import type { Road } from '../../shared/city/decode/roads-and-water.ts';
 
 export const lanesPerDirection = (road: Road) => {
   const parking = parkingSide(road);

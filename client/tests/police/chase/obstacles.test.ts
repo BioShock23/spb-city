@@ -1,11 +1,14 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { obstaclesAround } from '../../../src/police/chase/obstacles.ts';
 
-const body = { on: 1, x: 0, y: 0 };
-const street = (parts) => ({ cars: [], still: [], trams: [], ...parts });
+type Street = Parameters<typeof obstaclesAround>[0];
+
+type Body = Parameters<typeof obstaclesAround>[1];
+
+const body = { on: 1, x: 0, y: 0 } as Body;
+const street = (parts: object) => ({ cars: [], still: [], trams: [], ...parts }) as unknown as Street;
 
 test('ObstaclesAround_TramCar_IsThreeWidePlacesAlongIt', () => {
   // Arrange

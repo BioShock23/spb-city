@@ -1,8 +1,38 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { clamp } from '../../../shared/math/scalar.ts';
+import type { Cluster, GraphArc, GraphEdge } from './road-nodes.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
 
 const { sin, cos, atan2, min, max, abs, sqrt } = Math;
+
+/** стоп-линия на пути: расстояние от начала и фаза светофора */
+export type StopLine = [distance: number, phase: number];
+
+/** путь машины: полоса дороги или поворот на перекрёстке */
+export interface CarPath {
+  id: number;
+  /** точки плотно: x, y, высота, расстояние от начала */
+  packedPoints: Float64Array;
+  pointCount: number;
+  len: number;
+  /** расстояние и скорость на изгибах */
+  speedLimits: number[][];
+  /** отсчёты через 1,3 м: x, y, высота, направление */
+  samples: number[][];
+  stopLines: StopLine[];
+  busStops: number[];
+  /** направление дороги, у поворота то, куда он ведёт */
+  a: GraphArc;
+  /** -1: середина проезжей части */
+  laneIndex: number;
+  cluster: Cluster | null;
+  isConnector?: Flag;
+  /** откуда ведёт поворот */
+  fromLane?: CarPath;
+  /** угол поворота */
+  turn?: number;
+  turnRadius?: number;
+}
 
 const wrapAngle = (angle: number) => atan2(sin(angle), cos(angle));
 
@@ -11,7 +41,7 @@ const bendAt = (previous: number[], corner: number[], following: number[]) =>
   abs(wrapAngle(atan2(following[0] - corner[0], following[1] - corner[1]) - atan2(corner[0] - previous[0], corner[1] - previous[1])));
 
 /** точка пути на расстоянии s от начала: x, y, высота, направление */
-export const samplePath = (path, s: number, out = [0, 0, 0, 0, 0]) => {
+export const samplePath = (path: CarPath, s: number, out = [0, 0, 0, 0, 0]) => {
   const packed = path.packedPoints;
   let low = 0;
   let high = path.pointCount - 1;
@@ -42,7 +72,7 @@ export const samplePath = (path, s: number, out = [0, 0, 0, 0, 0]) => {
  * speedLimits: [расстояние, скорость] на изгибах, samples: отсчёты через 1,3 м для проверки пересечений;
  * остальное даёт extra: направление и полоса дороги, перекрёсток, стоп-линии, остановки, turn угол поворота.
  */
-export const buildPath = (id: number, points, extra) => {
+export const buildPath = (id: number, points: number[][], extra: Partial<CarPath> & Pick<CarPath, 'a' | 'laneIndex' | 'cluster'>) => {
   const pointCount = points.length;
   const packed = new Float64Array(pointCount * 4);
   let along = 0;
@@ -52,14 +82,14 @@ export const buildPath = (id: number, points, extra) => {
     }
     packed.set([points[i][0], points[i][1], points[i][2] || 0, along], i * 4);
   }
-  const path = {
+  const path: CarPath = {
     id,
     packedPoints: packed,
     pointCount,
     len: max(along, 0.01),
     speedLimits: [],
     ...extra,
-  };
+  } as CarPath;
   for (let i = 1; i < pointCount - 1; i++) {
     const headingIn = atan2(packed[i * 4] - packed[i * 4 - 4], packed[i * 4 + 1] - packed[i * 4 - 3]);
     const headingOut = atan2(packed[i * 4 + 4] - packed[i * 4], packed[i * 4 + 5] - packed[i * 4 + 1]);
@@ -78,7 +108,7 @@ export const buildPath = (id: number, points, extra) => {
 };
 
 /** линия вдоль участка дороги, сдвинутая от оси вбок */
-export const offsetEdgeLine = (edge, startS: number, endS: number, lateralOffset: number) => {
+export const offsetEdgeLine = (edge: GraphEdge, startS: number, endS: number, lateralOffset: number) => {
   const pts = edge.r.points;
   const heights = edge.r.z;
   const line = [];
@@ -108,7 +138,7 @@ export const offsetEdgeLine = (edge, startS: number, endS: number, lateralOffset
   }
   line.push(pointAt(endS));
   const pointCount = line.length;
-  const normals = [];
+  const normals: number[][] = [];
   for (let i = 0; i < pointCount - 1; i++) {
     const dx = line[i + 1][0] - line[i][0];
     const dy = line[i + 1][1] - line[i][1];
@@ -129,7 +159,7 @@ export const offsetEdgeLine = (edge, startS: number, endS: number, lateralOffset
 };
 
 /** скругляет изломы полосы, чтобы машина поворачивала плавно */
-export const roundCorners = (line) => {
+export const roundCorners = (line: number[][]) => {
   const pointCount = line.length;
   const rounded = [line[0]];
   for (let i = 1; i < pointCount - 1; i++) {
@@ -178,7 +208,7 @@ export const bezierLine = (start: number[], startDir: number[], end: number[], e
 };
 
 /** самый крутой изгиб линии, метры радиуса */
-export const minTurnRadius = (line) => {
+export const minTurnRadius = (line: number[][]) => {
   let radius = 1000;
   for (let i = 1; i < line.length - 1; i++) {
     const lengthIn = vectorLength(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
@@ -192,7 +222,7 @@ export const minTurnRadius = (line) => {
 };
 
 /** ограничения скорости на повороте перекрёстка: оставлены только те, что не перекрыты более строгими соседями */
-export const connectorSpeedLimits = (connector) => {
+export const connectorSpeedLimits = (connector: CarPath) => {
   const packed = connector.packedPoints;
   const speedLimits = [];
   for (let i = 1; i < connector.pointCount - 1; i++) {
@@ -208,7 +238,7 @@ export const connectorSpeedLimits = (connector) => {
     }
   }
   speedLimits.sort((first, second) => first[1] - second[1]);
-  const kept = [];
+  const kept: number[][] = [];
   for (const limit of speedLimits) {
     if (!kept.some((other) => limit[1] * limit[1] > other[1] * other[1] + 2.4 * abs(limit[0] - other[0]) - 1)) {
       kept.push(limit);

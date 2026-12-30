@@ -1,13 +1,30 @@
-// @ts-nocheck
 import { createCrew } from './crew.ts';
 import { createFleet } from './fleet.ts';
 import { createNavigator } from './navigator.ts';
 import { createOrders } from './orders.ts';
 import { createReinforcements } from './reinforcements.ts';
 import { createSiren } from './siren.ts';
+import type { Crash } from '../../car/crash.ts';
+import type { Game } from '../../engine/page/boot/startup/game-object.ts';
+import type { Rival } from '../../net/peers.ts';
+import type { Sight } from '../sight.ts';
+import type { Wanted } from '../wanted.ts';
+
+export interface ChaseParts {
+  game: Game;
+  crash: Pick<Crash, 'bodies'>;
+  /** видно ли отсюда своего игрока */
+  sees: Sight['seesPlayer'];
+  seesRival: Sight['sees'];
+  onScreen: Sight['onScreen'];
+  wanted: Wanted;
+  rivals?: () => Rival[];
+}
+
+export type Chase = ReturnType<typeof createChase>;
 
 /** Погоня на машинах: начинается, когда игрок в розыске и за рулём. По пути машины берутся и за других водителей в розыске, rivals. */
-export const createChase = ({ game, crash, sees, seesRival, onScreen, wanted, rivals = () => [] }) => {
+export const createChase = ({ game, crash, sees, seesRival, onScreen, wanted, rivals = () => [] }: ChaseParts) => {
   const { state } = wanted;
   const fleet = createFleet(game, crash);
   const { units } = fleet;

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   PI,
   abs,
@@ -18,9 +17,12 @@ import {
   underbodyColor,
 } from './kit.ts';
 import { clamp, lerp } from '../../../shared/math/scalar.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { CabinSpec, CarBodyModel, CarSpec, WindowOutline } from './build-car-body.ts';
+import type { SurfaceAt, SurfaceMaterial } from './kit.ts';
 
 /** кабина: крыша, стёкла, стойки, дворники, зеркала */
-export function buildCabin(mesh, spec, cab, body) {
+export function buildCabin(mesh: PropShape, spec: CarSpec, cab: CabinSpec, body: CarBodyModel) {
   const { isLow, paint, byDetail } = body;
   const { hoodBase, roofFront, roofRear } = cab;
   const trunkBase = cab.trunkBase;
@@ -70,7 +72,7 @@ export function buildCabin(mesh, spec, cab, body) {
   for (const [windowSurface, glassWidth, glassRange, isBlind] of [
     [windshield, windshieldWidth, frontGlassRange, 0],
     [rearScreen, rearScreenWidth, rearGlassRange, cab.blind],
-  ]) {
+  ] as [windowSurface: SurfaceAt, glassWidth: number, glassRange: number[], isBlind: number | undefined][]) {
     const rows = isBlind ? [0, 1] : screenRows.map((t: number) => lerp(glassRange[0], glassRange[1], t));
     if (isBlind) {
       addLoftSurface(mesh, xSamples(1), isLow ? [0, 1] : pillarRows, windowSurface, paint, cabinCenter);
@@ -86,7 +88,7 @@ export function buildCabin(mesh, spec, cab, body) {
           cabinCenter,
         );
       }
-      const addBand = (from: number, to: number, material) =>
+      const addBand = (from: number, to: number, material: SurfaceMaterial) =>
         to > from + 0.001 && addLoftSurface(mesh, xSamples(glassWidth), [from, to], windowSurface, material, cabinCenter);
       addBand(glassRange[1], 1, windowSurface == windshield ? glassSealColor : paint);
       addBand(0, glassRange[0], paint);
@@ -95,7 +97,7 @@ export function buildCabin(mesh, spec, cab, body) {
           addLoftSurface(
             mesh,
             abs(x1 - x0) > 0.2 ? xSamples(glassWidth) : [x0, x1],
-            byDetail(linspace(t0, t1, t1 - t0 > 0.5 ? 4 : 1), [t0, t1], 0),
+            byDetail(linspace(t0, t1, t1 - t0 > 0.5 ? 4 : 1), [t0, t1], 0 as unknown as number[]),
             windowSurface,
             glassSealColor,
             cabinCenter,
@@ -152,10 +154,10 @@ export function buildCabin(mesh, spec, cab, body) {
   };
   const glassBottom = cab.glassBottom ?? 0.13;
   const glassTop = cab.glassTop ?? 0.84;
-  const addWindow = (outline, material, upFrom: number, upTo: number, inflate, segments: number) => {
-    const edgeLine = (corner) =>
+  const addWindow = (outline: WindowOutline, material: SurfaceMaterial, upFrom: number, upTo: number, inflate: number, segments: number) => {
+    const edgeLine = (corner: WindowOutline) =>
       typeof corner[2] == 'number'
-        ? (up: number) => lerp(corner[0], corner[1], clamp((up - glassBottom) / (glassTop - glassBottom), -0.2, 1.2))
+        ? (up: number) => lerp(corner[0] as number, corner[1] as number, clamp((up - glassBottom) / (glassTop - glassBottom), -0.2, 1.2))
         : 0;
     const frontEdge = edgeLine([outline[0], outline[1], 1]);
     const rearEdge = outline[4] || edgeLine([outline[2], outline[3], 1]);
@@ -165,7 +167,7 @@ export function buildCabin(mesh, spec, cab, body) {
         linspace(0, 1, segments),
         isLow ? [upFrom, upTo] : byDetail([upFrom, ...linspace(upFrom, upTo, 5).slice(1, -1), upTo], [upFrom, (upFrom + upTo) / 2, upTo]),
         (u: number, up: number) => {
-          const z = lerp(frontEdge(up), rearEdge(up), u);
+          const z = lerp((frontEdge as (up: number) => number)(up), (rearEdge as (up: number) => number)(up), u);
           const point = sidePoint(alongForZ(z, up), up);
           return [side * point[0], point[1], z];
         },
@@ -189,17 +191,17 @@ export function buildCabin(mesh, spec, cab, body) {
       const frameWidth = 0.022;
       for (const frame of cab.windowFrames || [
         [
-          firstWindow[0] + frameWidth * 1.5,
-          firstWindow[1] + frameWidth * 1.6,
-          lastWindow[2] - frameWidth,
-          lastWindow[3] - frameWidth,
-          lastWindow[4] && ((t) => lastWindow[4](t) - frameWidth),
+          (firstWindow[0] as number) + frameWidth * 1.5,
+          (firstWindow[1] as number) + frameWidth * 1.6,
+          (lastWindow[2] as number) - frameWidth,
+          (lastWindow[3] as number) - frameWidth,
+          lastWindow[4] && ((t: number) => (lastWindow[4] as (up: number) => number)(t) - frameWidth),
         ],
       ]) {
         addWindow(frame, glassSealColor, glassBottom - 0.035, glassTop + 0.035, 0.004, byDetail(8, 4));
       }
       if (cab.chrome) {
-        for (const chromeLine of cab.windowFrames || [[firstWindow[0] + frameWidth, firstWindow[1], lastWindow[2], lastWindow[3]]]) {
+        for (const chromeLine of cab.windowFrames || [[(firstWindow[0] as number) + frameWidth, firstWindow[1], lastWindow[2], lastWindow[3]]]) {
           addWindow(chromeLine, chromeColor, glassBottom - 0.05, glassBottom - 0.028, 0.007, byDetail(8, 4));
         }
       }

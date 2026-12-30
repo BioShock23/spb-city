@@ -1,13 +1,13 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createPoliceStand } from '../support/police-stand.ts';
+import type { TracerDouble } from '../support/police-town.ts';
 
 const STREET = [{ left: -200, right: -3, low: -200, high: 200 }, { left: 3, right: 200, low: -200, high: 200 }];
 
 /** Насколько прямая выстрела проходит в стороне от груди игрока. */
-const passesBy = ({ from, to }, chest) => {
+const passesBy = ({ from, to }: TracerDouble, chest: number[]) => {
   const shot = to.map((value: number, i: number) => value - from[i]);
   const way = chest.map((value: number, i: number) => value - from[i]);
   const along = way.reduce((sum: number, value: number, i: number) => sum + value * shot[i], 0) / Math.hypot(...shot);

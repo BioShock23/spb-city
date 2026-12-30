@@ -1,5 +1,5 @@
-// @ts-nocheck
 import { createCrosswalkIndex } from './crosswalks.ts';
+import type { TrafficWorld } from '../cars.ts';
 
 const { sin, cos } = Math;
 
@@ -11,10 +11,10 @@ export const WAITING_WALKER = 2;
 export const BYSTANDER = 3;
 
 /** собирает людей, которых машине нельзя задеть: x, y, скорость по осям, высота, кто это */
-export function createWalkerCollector(world) {
+export function createWalkerCollector(world: TrafficWorld) {
   const { player } = world;
   const isNearCrosswalk = createCrosswalkIndex(world.city);
-  return (walkers, bystanders) => {
+  return (walkers: number[][], bystanders: number[][]) => {
     for (const man of world.people) {
       if (man.isOnRoad) {
         const record = man.walkerRecord || (man.walkerRecord = [0, 0, 0, 0, 0]);
@@ -24,7 +24,7 @@ export function createWalkerCollector(world) {
         record[3] = cos(man.yaw || 0) * man.speed;
         record[4] = man.z || 0;
         walkers.push(record);
-      } else if (man.waitTime > 0.5) {
+      } else if (man.waitTime! > 0.5) {
         const hx = sin(man.yaw || 0);
         const hy = cos(man.yaw || 0);
         if (man.crosswalkCheckX !== man.x) {

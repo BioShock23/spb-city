@@ -1,14 +1,16 @@
-// @ts-nocheck
 import { trafficLightState } from '../signals.ts';
 import { revokeGrant } from './junction-grants.ts';
 import { stopAccel } from './obstacles.ts';
+import type { TrafficCar } from './car-record.ts';
+import type { Pace } from './driver.ts';
+import type { Grant } from './junction-grants.ts';
 
 const { min, max } = Math;
 
 const NO_LIMIT = 99;
 
 /** торможение перед перекрёстком, на проезд которого ещё нет разрешения */
-const junctionAccel = (car, pace, time: number) => {
+const junctionAccel = (car: TrafficCar, pace: Pace, time: number) => {
   const junction = car.nextJunction;
   let accel = NO_LIMIT;
   if (!junction) {
@@ -34,7 +36,7 @@ const junctionAccel = (car, pace, time: number) => {
 };
 
 /** торможение перед стоп-линиями маршрута на красный и жёлтый */
-const stopLineAccel = (car, pace, time: number) => {
+const stopLineAccel = (car: TrafficCar, pace: Pace, time: number) => {
   const junction = car.nextJunction;
   let accel = NO_LIMIT;
   let base = -car.routeDistance - car.halfLength;
@@ -47,13 +49,13 @@ const stopLineAccel = (car, pace, time: number) => {
         continue;
       }
       const lightState = trafficLightState(time, phase);
-      const grant = lightState != 2 && car.grants.find((grant) => grant.crossingPaths.includes(path) || grant.approach === path);
+      const grant = lightState != 2 && car.grants.find((grant: Grant) => grant.crossingPaths.includes(path) || grant.approach === path);
       if (grant) {
         if (
           gap < (car.speed < 1 ? -0.3 : 0.5) ||
           car.speed * car.speed > max(1, 2 * 4.1 * gap) ||
           grant.crossingPaths.includes(car.currentPath) ||
-          (car.grants.some((grant) => grant.crossingPaths.includes(car.currentPath)) && stopS < car.halfLength * 2 + 3)
+          (car.grants.some((grant: Grant) => grant.crossingPaths.includes(car.currentPath)) && stopS < car.halfLength * 2 + 3)
         ) {
           continue;
         }
@@ -77,7 +79,7 @@ const stopLineAccel = (car, pace, time: number) => {
 };
 
 /** как тормозить перед перекрёстком и светофором */
-export const brakeForJunctions = (car, pace, time: number) => {
+export const brakeForJunctions = (car: TrafficCar, pace: Pace, time: number) => {
   if (pace.isMotorcade) {
     const junction = car.nextJunction;
     return junction && car.waitReason == 'busy' && car.speed * car.speed < 14 * max(0.3, junction.distance)

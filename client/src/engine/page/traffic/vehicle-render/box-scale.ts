@@ -1,12 +1,13 @@
-// @ts-nocheck
+import type { BufferGeometry } from 'three';
+
 const hasBoxShape = (kind: number) => kind < 4 || (kind > 7 && kind < 12) || kind == 28 || kind == 29 || kind == 30 || kind == 26;
 
 /** размеры коробки, которая вдали заменяет модель; у автобусов, трамваев и судов её нет */
-export const boxScaleOf = (model, kind: number) => {
+export const boxScaleOf = (model: BufferGeometry, kind: number) => {
   if (!hasBoxShape(kind)) {
     return null;
   }
-  const positions = model.attributes.position.array;
+  const positions = model.attributes.position!.array;
   const bounds = [0, 0, 1000000000, -1000000000];
   for (let i = 0; i < positions.length; i += 3) {
     bounds[0] = Math.max(bounds[0], positions[i]);

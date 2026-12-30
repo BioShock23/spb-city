@@ -1,4 +1,15 @@
-// @ts-nocheck
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+
+/** точка поверхности по двум долям */
+export type SurfaceAt = (u: number, v: number) => number[];
+
+/** цвет вершин: постоянный либо по долям поверхности */
+export type SurfaceMaterial = number[] | ((u: number, v: number) => number[]);
+
+/** число либо функция от координаты */
+export type Varying = number | ((x: number) => number);
+
 export const underbodyColor = [0.02, 0.02, 0.022, 0.5];
 
 export const claddingColor = [0.034, 0.035, 0.038, 0.5];
@@ -11,13 +22,13 @@ export const { abs, max, min, sqrt, PI, sign, hypot, cos: cosCarModels, sin: sin
 
 const encodeBodyZ = (x: number) => (x + 4) / 8;
 
-export const resolveValue = (source, x: number) => (typeof source == 'function' ? source(x) : source);
+export const resolveValue = (source: Varying, x: number) => (typeof source == 'function' ? source(x) : source);
 
 /** монотонный кубический сплайн по опорным точкам */
-export const monotoneSpline = (knots) => {
+export const monotoneSpline = (knots: number[][]) => {
   const knotCount = knots.length;
   const slopes = knots.slice(1).map((knot: number[], i: number) => (knot[1] - knots[i][1]) / (knot[0] - knots[i][0]));
-  const tangents = knots.map((knot, i: number) =>
+  const tangents = knots.map((knot: number[], i: number) =>
     i
       ? i == knotCount - 1
         ? slopes[knotCount - 2]
@@ -52,7 +63,7 @@ export const monotoneSpline = (knots) => {
   });
 };
 
-export const memoizeLastTwo = (compute) => {
+export const memoizeLastTwo = (compute: (x: number) => number) => {
   let lastX = NaN;
   let lastResult = 0;
   let olderX = NaN;
@@ -73,17 +84,17 @@ export const memoizeLastTwo = (compute) => {
 
 /** сетка параметрической поверхности с нормалями наружу */
 export const addLoftSurface = (
-  mesh,
-  uSamples,
-  vSamples,
-  surfaceAt,
-  material,
+  mesh: PropShape,
+  uSamples: number[],
+  vSamples: number[],
+  surfaceAt: SurfaceAt,
+  material: SurfaceMaterial,
   center = [0, 0.7, 0],
   inflate = 0,
   normalSurfaceAt = surfaceAt,
-  remapV?,
+  remapV?: (v: number, u: number) => number,
 ) => {
-  const vertices = [];
+  const vertices: number[] = [];
   const uCount = uSamples.length;
   const uFirst = uSamples[0];
   const uLast = uSamples[uCount - 1];
@@ -160,7 +171,7 @@ export const linspace = (from: number, to: number, segments: number) =>
     (unused, i) => from + ((to - from) * i) / segments,
   );
 
-export const addQuad = (mesh, corners, normal, material: number[]) => {
+export const addQuad = (mesh: PropShape, corners: number[][], normal: number[], material: SurfaceMaterial) => {
   const indices = corners.map((corner, i: number) =>
     mesh.addVertex(corner, normal, typeof material == 'function' ? material(i == 1 || i == 2 ? 1 : 0, i > 1 ? 1 : 0) : material),
   );
@@ -168,12 +179,12 @@ export const addQuad = (mesh, corners, normal, material: number[]) => {
 };
 
 /** пара колёс на оси: шина, протектор, диск */
-export const addWheel = (mesh, x: number, radius: number, z: number, isLow: number, tireWidth = 0.2, isMedium: number, isSteel?) => {
+export const addWheel = (mesh: PropShape, x: number, radius: number, z: number, isLow: Flag, tireWidth = 0.2, isMedium?: Flag, isSteel?: Flag) => {
   const treadUv = (v: number) => [encodeBodyZ(z), v, 0, 0.52];
   const segments = isLow ? 9 : isMedium ? 15 : 26;
   for (const side of [1, -1]) {
     if (isLow) {
-      const flatRing = [];
+      const flatRing: number[] = [];
       for (let i = 0; i < segments; i++) {
         const angle = ((i + 0.5) / segments) * 2 * PI;
         flatRing.push(
@@ -208,9 +219,9 @@ export const addWheel = (mesh, x: number, radius: number, z: number, isLow: numb
             [x - 0.01, radius * 0.705, 0.9, -0.45],
             [x - 0.022, radius * 0.69, 0.3, -1],
           ];
-      let previousRing;
+      let previousRing: number[] | undefined;
       for (const [px, ringRadius, nx, nr] of tireProfile) {
-        const ring = [];
+        const ring: number[] = [];
         const normalLength = hypot(nx, nr);
         for (let i = 0; i <= segments; i++) {
           const angle = (i / segments) * 2 * PI;
@@ -252,7 +263,7 @@ export const addWheel = (mesh, x: number, radius: number, z: number, isLow: numb
 
 const signedPow = (x: number, exponent: number) => sign(x) * Math.pow(abs(x), exponent);
 
-export const addSuperEllipsoid = (mesh, x: number, y: number, z: number, rx: number, ry: number, rz: number, material: number[], lonSegments = 10, latSegments = 6, exponent = 0.5, shear = 0) =>
+export const addSuperEllipsoid = (mesh: PropShape, x: number, y: number, z: number, rx: number, ry: number, rz: number, material: number[], lonSegments = 10, latSegments = 6, exponent = 0.5, shear = 0) =>
   addLoftSurface(
     mesh,
     linspace(PI / lonSegments, 2 * PI + PI / lonSegments, lonSegments),

@@ -1,6 +1,7 @@
-// @ts-nocheck
+import type { StationPlan } from './station-plan.ts';
+
 /** край платформы, полотно, рельсы и контактный рельс */
-export const addTrackBed = ({ mesh, inset }, side: number) => {
+export const addTrackBed = ({ mesh, inset }: StationPlan, side: number) => {
   const sideX = (platformX: number) => side * (platformX - inset);
   mesh.quad(
     [
@@ -37,7 +38,7 @@ export const addTrackBed = ({ mesh, inset }, side: number) => {
 };
 
 /** путевая стена с названиями станции и полоса у края платформы */
-export const addTrackWall = ({ mesh, white, gold, inset }, side: number) => {
+export const addTrackWall = ({ mesh, white, gold, inset }: StationPlan, side: number) => {
   const sideX = (platformX: number) => side * (platformX - inset);
   mesh.quad(
     [
@@ -87,7 +88,7 @@ export const addTrackWall = ({ mesh, white, gold, inset }, side: number) => {
 };
 
 /** свод над путями и ряды светильников под ним */
-export const addSideVault = ({ mesh, layout, white, gold, isLift, isSingleVault, isPylon }, side: number) => {
+export const addSideVault = ({ mesh, layout, white, gold, isLift, isSingleVault, isPylon }: StationPlan, side: number) => {
   if (layout == 'col' || isPylon) {
     const vaultProfile = [];
     for (let i = 0; i <= 18; i++) {

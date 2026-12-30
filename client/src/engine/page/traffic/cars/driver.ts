@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { clamp } from '../../../shared/math/scalar.ts';
 import { findBusStop } from './bus-stops.ts';
 import { carSpeedByClass } from './car-record.ts';
@@ -6,6 +5,8 @@ import { planDetour } from './detour.ts';
 import { brakeForJunctions } from './junction-braking.ts';
 import { createObstacleScan, stopAccel } from './obstacles.ts';
 import { sirenYieldAccel } from './siren-yield.ts';
+import type { TrafficCar } from './car-record.ts';
+import type { TrafficState, TrafficWorld } from '../cars.ts';
 
 const { sin, cos, min, max } = Math;
 
@@ -13,8 +14,16 @@ const NO_LIMIT = 99;
 
 const MINIBUS_MODEL = 4;
 
+/** как быстро машина хочет ехать в этот шаг и как далеко смотрит */
+export interface Pace {
+  isMotorcade: boolean;
+  freeAccel: number;
+  maxAccel: number;
+  range: number;
+}
+
 /** торможение перед поворотами маршрута */
-const bendAccel = (car, range: number) => {
+const bendAccel = (car: TrafficCar, range: number) => {
   let accel = NO_LIMIT;
   let base = -car.routeDistance;
   for (const path of car.route) {
@@ -44,7 +53,7 @@ const bendAccel = (car, range: number) => {
 };
 
 /** не проезжает мимо открытых дверей трамвая */
-const tramDoorAccel = (car, pace, tramDoorZones) => {
+const tramDoorAccel = (car: TrafficCar, pace: Pace, tramDoorZones: number[][]) => {
   let accel = NO_LIMIT;
   for (const zone of tramDoorZones) {
     const dx = car.x - zone[0];
@@ -68,7 +77,7 @@ const tramDoorAccel = (car, pace, tramDoorZones) => {
 };
 
 /** торможение перед концом маршрута, который некуда продолжить */
-const routeEndAccel = (car, pace) => {
+const routeEndAccel = (car: TrafficCar, pace: Pace) => {
   let remaining = -car.routeDistance - car.halfLength;
   for (const path of car.route) {
     remaining += path.len;
@@ -77,8 +86,8 @@ const routeEndAccel = (car, pace) => {
 };
 
 /** едет ли рядом сзади машина, которую надо пропустить, отъезжая от остановки */
-const isPassedFromBehind = (car, cars) =>
-  cars.some((other) => {
+const isPassedFromBehind = (car: TrafficCar, cars: TrafficCar[]) =>
+  cars.some((other: TrafficCar) => {
     if (other === car || other.speed < 1.5) {
       return false;
     }
@@ -90,8 +99,8 @@ const isPassedFromBehind = (car, cars) =>
   });
 
 /** подъезд к остановке, стоянка на ней и отъезд */
-const busStopAccel = (car, accel: number, pace, dt: number, cars) => {
-  const toBusStop = car.busStop.stopDistance - car.routeDistance;
+const busStopAccel = (car: TrafficCar, accel: number, pace: Pace, dt: number, cars: TrafficCar[]) => {
+  const toBusStop = car.busStop!.stopDistance - car.routeDistance;
   if (car.dwellTime === 0) {
     if (toBusStop < 0.9 && car.speed < 0.25) {
       car.dwellTime = car.bus ? 7 + car.colorSeed * 4 : 3 + car.colorSeed * 2;
@@ -111,14 +120,14 @@ const busStopAccel = (car, accel: number, pace, dt: number, cars) => {
     }
   }
   if (toBusStop < -24 || (car.dwellTime == 0 && toBusStop < -2)) {
-    car.last = car.busStop.id;
+    car.last = car.busStop!.id;
     car.busStop = null;
   }
   return accel;
 };
 
 /** доводит скорость до решения водителя: ускорение меняется плавно, резкое торможение срабатывает сразу */
-const applyAccel = (car, accel: number, dt: number) => {
+const applyAccel = (car: TrafficCar, accel: number, dt: number) => {
   accel = clamp(accel, -7.5, 2.4);
   car.acceleration += clamp(accel - car.acceleration, -26 * dt, (car.acceleration < 0 ? 14 : 4) * dt);
   if (accel < -3) {
@@ -134,11 +143,11 @@ const applyAccel = (car, accel: number, dt: number) => {
 };
 
 /** водитель: раз в два шага решает, с каким ускорением ехать */
-export function createDriver({ traffic, world }) {
+export function createDriver({ traffic, world }: { traffic: TrafficState; world: TrafficWorld }) {
   const accelForObstacles = createObstacleScan(traffic);
-  const pace = { isMotorcade: false, freeAccel: 0, maxAccel: 0, range: 0 };
+  const pace: Pace = { isMotorcade: false, freeAccel: 0, maxAccel: 0, range: 0 };
 
-  const updatePace = (car) => {
+  const updatePace = (car: TrafficCar) => {
     const isMotorcade = car.convoyPlace !== undefined;
     const maxAccel = isMotorcade ? 3.4 : car.bus ? 1.7 : 2.3;
     const desiredSpeed = isMotorcade
@@ -153,7 +162,7 @@ export function createDriver({ traffic, world }) {
       : min(48, 8 + car.speed * 1.4 + (car.speed * car.speed) / 4.4);
   };
 
-  const decideAccel = (car, dt: number) => {
+  const decideAccel = (car: TrafficCar, dt: number) => {
     const { isMotorcade } = pace;
     car.blocker = null;
     let accel = min(pace.freeAccel, bendAccel(car, pace.range));
@@ -183,7 +192,7 @@ export function createDriver({ traffic, world }) {
     return accel;
   };
 
-  return function driveCar(car, dt: number) {
+  return function driveCar(car: TrafficCar, dt: number) {
     updatePace(car);
     const { isMotorcade } = pace;
     const hasDecision = car.decidedAcceleration === car.decidedAcceleration;

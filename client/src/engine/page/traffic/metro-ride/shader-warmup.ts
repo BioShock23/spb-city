@@ -1,10 +1,43 @@
-// @ts-nocheck
 import { crowdVertex } from '../../people/crowd/create-crowd.ts';
 import { slowPeopleFragment } from '../../shaders/lite.ts';
 import { metroLines } from '../metro-data.ts';
 import { metroFragment, metroVertexHighp } from '../metro-shaders.ts';
 import { createMaterial } from './materials.ts';
 import { layoutOf } from './station.ts';
+import type { Material } from 'three';
+import type { ShaderTicket } from '../../render/shader-queue.ts';
+import type { MetroContext, MetroPlace } from '../metro-ride.ts';
+import type { CrowdShaders } from './crowd-shaders.ts';
+import type { MetroStage } from './stage.ts';
+
+/** ставит сборку материала в общую очередь */
+export type QueueCompile = (startCompile: () => Material, onReady: () => void) => ShaderTicket;
+
+/** подготовка шейдеров метро до спуска */
+export interface ShaderWarmup {
+  prep: (stationName?: string, priority?: number) => Promise<void>;
+  isStationReady: (stationName: string) => boolean;
+}
+
+interface WarmupParts {
+  context: MetroContext;
+  metro: MetroPlace;
+  stage: MetroStage;
+  build: () => void;
+  addShaderSample: () => void;
+  crowdShaders: CrowdShaders;
+}
+
+type SceneWarmupParts = Pick<WarmupParts, 'metro' | 'stage' | 'build' | 'addShaderSample'> & Pick<MetroContext, 'renderer'>;
+
+type QueuedWarmupParts = Pick<WarmupParts, 'crowdShaders' | 'build'> & { queueCompile: QueueCompile };
+
+interface ShaderSet {
+  programs: [ShaderTicket, Promise<void>][];
+  completion: Promise<void>;
+  /** 1: всё собрано */
+  ok?: number;
+}
 
 const variantForStation = (stationName: string) =>
   layoutOf(
@@ -15,8 +48,8 @@ const variantForStation = (stationName: string) =>
     : 'UG';
 
 /** готовит шейдеры всей сцены разом, пока игрок ещё на улице */
-const createSceneWarmup = ({ metro, stage, renderer, build, addShaderSample }) => {
-  let preparing = null;
+const createSceneWarmup = ({ metro, stage, renderer, build, addShaderSample }: SceneWarmupParts): ShaderWarmup => {
+  let preparing: Promise<void> | null = null;
   const prepare = () => {
     build();
     addShaderSample();
@@ -33,21 +66,23 @@ const createSceneWarmup = ({ metro, stage, renderer, build, addShaderSample }) =
 };
 
 /** слабые машины собирают шейдеры по одному в общей очереди, отдельно для станций под землёй и снаружи */
-const createQueuedWarmup = ({ queueCompile, crowdShaders, build }) => {
-  const shaderSets = {};
+const createQueuedWarmup = ({ queueCompile, crowdShaders, build }: QueuedWarmupParts): ShaderWarmup => {
+  const shaderSets: Record<string, ShaderSet> = {};
   const createShaderSet = (variant: string) => {
-    const programs = [
+    const programs = (
+      [
       [metroVertexHighp, metroFragment, 1],
       [metroVertexHighp, metroFragment, 2],
       [crowdShaders.vertex(crowdVertex), crowdShaders.fragment(slowPeopleFragment), 0],
-    ].map((spec) => {
-      let compileJob;
-      const compiled = new Promise((done) => {
+    ] as [string, string, number][]
+    ).map((spec): [ShaderTicket, Promise<void>] => {
+      let compileJob: ShaderTicket;
+      const compiled = new Promise<void>((done) => {
         compileJob = queueCompile(() => createMaterial(variant, ...spec, {}), done);
       });
-      return [compileJob, compiled];
+      return [compileJob!, compiled];
     });
-    const shaderSet = {
+    const shaderSet: ShaderSet = {
       programs,
       completion: Promise.all(programs.map((programPair) => programPair[1])).then(() => {
         shaderSet.ok = 1;
@@ -58,7 +93,7 @@ const createQueuedWarmup = ({ queueCompile, crowdShaders, build }) => {
   return {
     prep: (stationName?: string, priority = 8) => {
       build();
-      const variant = variantForStation(stationName);
+      const variant = variantForStation(stationName!);
       const shaderSet = (shaderSets[variant] ||= createShaderSet(variant));
       for (const [job] of shaderSet.programs) {
         job.want(priority);
@@ -69,7 +104,7 @@ const createQueuedWarmup = ({ queueCompile, crowdShaders, build }) => {
   };
 };
 
-export const createShaderWarmup = ({ context, metro, stage, build, addShaderSample, crowdShaders }) =>
+export const createShaderWarmup = ({ context, metro, stage, build, addShaderSample, crowdShaders }: WarmupParts) =>
   context.slow
     ? createQueuedWarmup({ queueCompile: context.slow, crowdShaders, build })
     : createSceneWarmup({ metro, stage, renderer: context.renderer, build, addShaderSample });

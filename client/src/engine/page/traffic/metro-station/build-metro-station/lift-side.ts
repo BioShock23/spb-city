@@ -1,10 +1,10 @@
-// @ts-nocheck
 import { trainDoorPositions } from '../kit.ts';
+import type { StationPlan } from './station-plan.ts';
 
 const shellColor = [0.16, 0.15, 0.14];
 
 /** проём со створками, которые открываются вместе с поездом */
-const addDoorway = ({ mesh, gold }, side: number, doorZ: number) => {
+const addDoorway = ({ mesh, gold }: StationPlan, side: number, doorZ: number) => {
   for (const jambOffset of [-0.8, 0.8]) {
     mesh.box(side * 5.74, 0, doorZ + jambOffset, 0.3, 2.16, 0.1, 13, gold);
   }
@@ -16,7 +16,7 @@ const addDoorway = ({ mesh, gold }, side: number, doorZ: number) => {
 };
 
 /** простенок между дверями, с обеих сторон */
-const addWallSegment = ({ mesh, white }, side: number, segmentStart: number, segmentEnd: number) => {
+const addWallSegment = ({ mesh, white }: StationPlan, side: number, segmentStart: number, segmentEnd: number) => {
   for (const [wallX, facing] of [
     [5.68, -side],
     [5.9, side],
@@ -42,7 +42,7 @@ const addWallSegment = ({ mesh, white }, side: number, segmentStart: number, seg
 };
 
 /** названия станции над дверями */
-const addStationNames = ({ mesh, gold }, side: number) => {
+const addStationNames = ({ mesh, gold }: StationPlan, side: number) => {
   for (let carIndex = 0; carIndex < 6; carIndex++) {
     const signZ = -49 + carIndex * 19.6;
     const signHalf = side * 2.6;
@@ -67,7 +67,7 @@ const addStationNames = ({ mesh, gold }, side: number) => {
 };
 
 /** стена с дверями между залом и поездом на станции «горизонтальный лифт» */
-export const addLiftSide = (station, side: number) => {
+export const addLiftSide = (station: StationPlan, side: number) => {
   const { mesh, white, gold, inset } = station;
   const sideX = (platformX: number) => side * (platformX - inset);
   mesh

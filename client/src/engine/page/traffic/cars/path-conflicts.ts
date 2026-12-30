@@ -1,5 +1,14 @@
-// @ts-nocheck
+import type { TrafficCar } from './car-record.ts';
+import type { Junction } from './junction-approach.ts';
+import type { CarPath } from './path-geometry.ts';
+
 const { cos, sin, min, max, abs, sqrt } = Math;
+
+/** по id пути последняя отметка сближения, в firstContact первая */
+interface PathConflict {
+  [pathId: number]: number;
+  firstContact: Record<number, number>;
+}
 
 /** время на distance метров при разгоне с accel до maxSpeed */
 const timeToTravel = (distance: number, speed: number, accel: number, maxSpeed: number) => {
@@ -12,7 +21,7 @@ const timeToTravel = (distance: number, speed: number, accel: number, maxSpeed: 
 };
 
 /** успеет ли машина проехать точку пересечения раньше другой или вслед за ней */
-const canPassConflict = (car, junction, ownPath, other, otherPath, conflict) => {
+const canPassConflict = (car: TrafficCar, junction: Junction, ownPath: CarPath, other: TrafficCar, otherPath: CarPath, conflict: PathConflict) => {
   if (other.convoyPlace !== undefined || (other.waitReason && other.speed < 1)) {
     return 0;
   }
@@ -44,8 +53,8 @@ const canPassConflict = (car, junction, ownPath, other, otherPath, conflict) => 
 };
 
 /** задевает ли стоящий кузов пути */
-export const isBodyOnPaths = (paths, car, radiusSq: number) => {
-  const bodyPoints = car.collisionBody.circleCenters;
+export const isBodyOnPaths = (paths: CarPath[], car: TrafficCar, radiusSq: number) => {
+  const bodyPoints = car.collisionBody!.circleCenters;
   const coordCount = bodyPoints.length;
   for (let i = 0; i < paths.length; i++) {
     const samples = paths[i].samples;
@@ -66,8 +75,8 @@ export const isBodyOnPaths = (paths, car, radiusSq: number) => {
 };
 
 /** где два пути сближаются: по id пути последняя отметка сближения, в firstContact первая; false, если не сближаются */
-const findPathConflict = (first, second, hasBus: number) => {
-  let conflict = false;
+const findPathConflict = (first: CarPath, second: CarPath, hasBus: number) => {
+  let conflict: PathConflict | false = false;
   const radiusSq = (hasBus ? 2.75 : 2.3) ** 2;
   const firstCount = first.samples.length;
   const secondCount = second.samples.length;
@@ -98,8 +107,8 @@ const findPathConflict = (first, second, hasBus: number) => {
 
 /** пересечения путей на перекрёстках, каждая пара считается один раз */
 export function createPathConflicts() {
-  const conflicts = new Map();
-  const pathConflict = (first, second, hasBus: number) => {
+  const conflicts = new Map<number, PathConflict | false>();
+  const pathConflict = (first: CarPath, second: CarPath, hasBus: number) => {
     if (first === second) {
       return false;
     }
@@ -114,7 +123,7 @@ export function createPathConflicts() {
   };
 
   /** мешает ли машине проехать перекрёсток другая, которой остались otherPaths */
-  return function hasPathConflict(car, junction, approach, other, otherPaths, otherApproach) {
+  return function hasPathConflict(car: TrafficCar, junction: Junction, approach: CarPath | undefined, other: TrafficCar, otherPaths: CarPath[], otherApproach: CarPath | undefined) {
     const isLeavingAhead =
       approach &&
       otherApproach &&
@@ -127,9 +136,9 @@ export function createPathConflicts() {
       return false;
     }
     const busFlag = car.bus || other.bus ? 1 : 0;
-    return otherPaths.some((otherPath) => {
+    return otherPaths.some((otherPath: CarPath) => {
       const passedS = otherPath === other.currentPath ? other.at - other.halfLength - 1.2 : -9;
-      return junction.crossingPaths.some((ownPath) => {
+      return junction.crossingPaths.some((ownPath: CarPath) => {
         if (ownPath === otherPath || (otherApproach === approach && ownPath.fromLane === otherPath.fromLane && ownPath.fromLane)) {
           return false;
         }

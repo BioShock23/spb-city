@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { between } from '../shared/random.ts';
 import { createField } from './field.ts';
 import { createArrival, NEAR } from './patrol/arrival.ts';
@@ -8,6 +7,17 @@ import { createRivals } from './patrol/rivals.ts';
 import { createShooting } from './patrol/shooting.ts';
 import { EYES } from './sight.ts';
 import { createSquad } from './squad.ts';
+import type { Game } from '../engine/page/boot/startup/game-object.ts';
+import type { PoliceShot } from '../net/fight.ts';
+import type { Rival } from '../net/peers.ts';
+import type { Man } from '../people/targets.ts';
+import type { Health } from '../player/health.ts';
+import type { Gun } from '../weapon/index.ts';
+import type { Cop } from './patrol/cop.ts';
+import type { Sight } from './sight.ts';
+import type { Squad } from './squad.ts';
+import type { Suspect } from './suspect.ts';
+import type { Wanted } from './wanted.ts';
 
 const RANGE = 26;
 const FORGOTTEN = 200;
@@ -15,12 +25,25 @@ const RUNNING = 3;
 const FLINCH = 0.4;
 const STEP_LENGTH = { run: 2.7, walk: 1.45 };
 
+interface PatrolParts {
+  game: Game;
+  weapon: Gun;
+  health: Health;
+  wanted: Wanted;
+  suspect: Suspect;
+  sight: Sight;
+  onWound: (from: { x: number; y: number }) => void;
+  onShot?: (shot: PoliceShot) => void;
+  onKill?: () => void;
+  rivals: () => Rival[];
+}
+
 /** Пешие полицейские: держит живой список cops и ведёт каждого по кадрам, пока идёт розыск. */
-export const createPatrol = ({ game, weapon, health, wanted, suspect, sight, onWound, onShot, onKill, rivals }) => {
+export const createPatrol = ({ game, weapon, health, wanted, suspect, sight, onWound, onShot, onKill, rivals }: PatrolParts) => {
   const field = createField(game);
   const squad = createSquad(game, weapon.people);
-  const cops = Array.from({ length: squad.SLOTS }, () => null);
-  const alive = () => cops.filter((cop) => cop && !cop.down);
+  const cops: (Cop | null)[] = Array.from({ length: squad.SLOTS }, () => null);
+  const alive = () => cops.filter((cop) => cop && !cop.down) as Cop[];
   const { state } = wanted;
   const movement = createMovement(game, field);
   const shooting = createShooting({ game, weapon, health, squad, wanted, onWound, onShot });
@@ -29,14 +52,14 @@ export const createPatrol = ({ game, weapon, health, wanted, suspect, sight, onW
   const others = createRivals({ sight, rivals, alive, range: RANGE });
 
   /** Раненый сбивается с прицела. Отвечает, выжил ли он. */
-  const wound = (cop, damage: number) => {
+  const wound = (cop: Cop, damage: number) => {
     Object.assign(cop, { health: Math.max(0, cop.health - damage), ready: Math.min(cop.ready, REACTION - FLINCH), kick: 0.7 });
     return cop.health > 0;
   };
 
-  const enlist = (cop) => {
+  const enlist = (cop: Cop) => {
     cops[cop.slot] = cop;
-    weapon.people.tough.set(squad.man(cop.slot), (damage: number) => {
+    weapon.people.tough.set(squad.man(cop.slot)!, (damage: number) => {
       const survived = wound(cop, damage);
       if (!survived) onKill?.();
       return survived;
@@ -44,14 +67,14 @@ export const createPatrol = ({ game, weapon, health, wanted, suspect, sight, onW
   };
 
   const arrival = createArrival({ game, field, squad, sight, wanted, suspect, cops, alive, enlist });
-  let figures = null;
+  let figures: Squad['figures'] = null;
 
   const remove = (slot: number) => {
     squad.hide(slot);
     cops[slot] = null;
   };
 
-  const look = (cop, dt: number) => {
+  const look = (cop: Cop, dt: number) => {
     cop.watch -= dt;
     if (cop.watch <= 0) Object.assign(cop, { watch: between(0.22, 0.34), sight: suspect.present() && sight.seesPlayer(cop, cop.height + EYES) });
     cop.lost = cop.sight ? 0 : cop.lost + dt;
@@ -59,7 +82,7 @@ export const createPatrol = ({ game, weapon, health, wanted, suspect, sight, onW
   };
 
   /** Стреляет в того, кто в розыске и на виду, иначе ищет своего игрока. Возвращает true, когда полицейского можно убрать. */
-  const chase = (cop, distance: number, dt: number) => {
+  const chase = (cop: Cop, distance: number, dt: number) => {
     if (state.level) look(cop, dt);
     const ready = state.level > 0 && suspect.present() && cop.lost < 0.5 && distance < RANGE;
     const rival = others.target(cop, ready ? distance : Infinity, dt);
@@ -73,7 +96,7 @@ export const createPatrol = ({ game, weapon, health, wanted, suspect, sight, onW
     return distance > NEAR.to * 2 || (cop.stuck > 3 && !sight.onScreen(cop, cop.height));
   };
 
-  const act = (cop, dt: number) => {
+  const act = (cop: Cop, dt: number) => {
     if (cop.down) return;
     if (squad.isDown(cop.slot)) {
       Object.assign(cop, { down: true, age: 0, health: 0 });
@@ -93,7 +116,7 @@ export const createPatrol = ({ game, weapon, health, wanted, suspect, sight, onW
     for (const cop of cops) {
       if (!cop?.down) continue;
       cop.age += dt;
-      const body = weapon.people.fallen.get(squad.man(cop.slot));
+      const body = weapon.people.fallen.get(squad.man(cop.slot)!);
       if (!body || body.buried) remove(cop.slot);
     }
   };
@@ -113,16 +136,16 @@ export const createPatrol = ({ game, weapon, health, wanted, suspect, sight, onW
       return cops.some(Boolean);
     },
     /** Номер полицейского с этой фигурой или 0. */
-    numberOf: (man) => cops.find((cop) => cop && squad.man(cop.slot) === man)?.number ?? 0,
+    numberOf: (man: Man) => cops.find((cop) => cop && squad.man(cop.slot) === man)?.number ?? 0,
     /** В полицейского попал другой игрок с этого места. */
-    struck(number, damage: number, from) {
+    struck(number: number, damage: number, from: { x: number; y: number }) {
       const cop = alive().find((one) => one.number === number);
       if (!cop || cop.health <= 0) return;
       const [dx, dy] = [cop.x - from.x, cop.y - from.y];
       const length = Math.hypot(dx, dy) || 1;
-      if (!wound(cop, damage)) weapon.people.fell(squad.man(cop.slot), [dx / length, 0, -dy / length]);
+      if (!wound(cop, damage)) weapon.people.fell(squad.man(cop.slot)!, [dx / length, 0, -dy / length]);
     },
-    has: (man) => cops.some((cop) => cop && squad.man(cop.slot) === man),
+    has: (man: Man) => cops.some((cop) => cop && squad.man(cop.slot) === man),
     summon: arrival.start,
     dismiss() {
       cops.forEach((cop, slot) => cop && squad.hide(slot));
@@ -135,7 +158,7 @@ export const createPatrol = ({ game, weapon, health, wanted, suspect, sight, onW
         return;
       }
       const ready = gather();
-      if (state.level) field.step(state.spot, dt);
+      if (state.level) field.step(state.spot!, dt);
       if (!ready) return;
       bury(dt);
       if (state.level) arrival.step(dt);
