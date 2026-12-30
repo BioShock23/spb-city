@@ -970,8 +970,7 @@ body:not(.play) #me .tg {
 .alone #start #noway {
   display: block;
 }
-#gbr,
-#gcity {
+#gbr {
   height: 54px;
   padding: 0 26px;
   border-radius: 14px;
@@ -980,12 +979,10 @@ body:not(.play) #me .tg {
   font-weight: 650;
   line-height: 1.2;
 }
-#gbr:hover,
-#gcity:hover {
+#gbr:hover {
   background: rgba(18, 21, 25, 0.9);
 }
-#gbr small,
-#gcity small {
+#gbr small {
   display: block;
   margin-top: 2px;
   font-size: 13px;
@@ -995,16 +992,6 @@ body:not(.play) #me .tg {
 .alone #gbr {
   background: #ffce54;
   color: #17191c;
-}
-/* два города на одной странице: видно только слова своего */
-:root:not(.izhevsk) .for-izhevsk,
-.izhevsk .for-spb,
-.battle :is(#gcity, #bcity),
-.izhevsk :is(#hero img, #bbr, #bsail, #bfind) {
-  display: none;
-}
-.izhevsk #hero {
-  background: linear-gradient(#5b8fc4, #a9c6dc 55%, #6f8f57 56%, #46603a);
 }
 /* в бою нет поиска, погоды и событий, а режим меняют только чтобы выйти из машины */
 .battle :is(#s, #mt, #mw, #mv),

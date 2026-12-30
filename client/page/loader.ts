@@ -1,12 +1,8 @@
-/** Скачивает игру и город, проверяет их и запускает. Сборка подставляет имена, размеры и отпечатки архивов. */
+/** Скачивает архив города, проверяет его и запускает игру. Сборка подставляет имя, размер и отпечаток архива. */
 (async () => {
   // До загрузки игры: ссылка ?battle меняет стартовый экран, а отметка от src/battle/story/passage.ts просит войти сразу.
   const { classList } = document.documentElement;
-  const address = new URLSearchParams(location.search);
-  classList.toggle('battle', address.has('battle'));
-  const isIzhevsk = address.get('city') === 'izhevsk' && !address.has('battle');
-  classList.toggle('izhevsk', isIzhevsk);
-  if (isIzhevsk) document.title = 'Виртуальный Ижевск в браузере в масштабе 1:1';
+  classList.toggle('battle', new URLSearchParams(location.search).has('battle'));
   try {
     classList.toggle('hurry', sessionStorage.getItem('start-now') !== null);
     sessionStorage.removeItem('start-now');
@@ -28,14 +24,7 @@
   };
   refresh().catch(() => {});
 
-  interface Archive {
-    name: string;
-    size: number;
-    sha256: string;
-  }
-  const archives = JSON.parse("{{archives}}") as Record<'app' | 'spb' | 'izhevsk', Archive>;
-  const wanted = [archives.app, isIzhevsk ? archives.izhevsk : archives.spb];
-  const total = wanted.reduce((sum, { size }) => sum + size, 0);
+  const pack = { name: '{{pack.name}}', size: +'{{pack.size}}', sha256: '{{pack.sha256}}' };
   const status = document.getElementById('st')!;
   const bar = document.getElementById('bar')!;
 
@@ -48,86 +37,76 @@
   const lastAttempt = 8;
   const megabytes = (bytes: number) => (bytes / 1e6).toFixed(1).replace('.', ',');
   const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
-  let before = 0;
+  const bytes = new Uint8Array(pack.size);
+  let received = 0;
+  let canResume = true;
 
-  /** Качает один архив, пока тот не придёт целиком. null: не вышло. */
-  const load = async (pack: Archive) => {
-    const bytes = new Uint8Array(pack.size);
-    let received = 0;
-    let canResume = true;
+  const showProgress = () => {
+    bar.style.width = `${(received / pack.size) * 100}%`;
+    status.textContent = `Качаю город: ${megabytes(received)} из ${megabytes(pack.size)} МБ`;
+  };
 
-    const showProgress = () => {
-      bar.style.width = `${((before + received) / total) * 100}%`;
-      status.textContent = `Качаю город: ${megabytes(before + received)} из ${megabytes(total)} МБ`;
-    };
-
-    /** У части людей скачивание замирает молча: после тишины обрываем соединение и докачиваем с того же места. */
-    const download = async (attempt: number) => {
-      const from = canResume ? received : 0;
-      canResume = true;
-      const connection = new AbortController();
-      let lastByteAt = performance.now();
-      const watch = setInterval(() => {
-        if (performance.now() - lastByteAt > (received ? 8000 : 6000)) connection.abort();
-      }, 500);
-      try {
-        const response = await fetch(pack.name, {
-          signal: connection.signal,
-          cache: attempt ? 'no-store' : 'default',
-          headers: from ? { Range: `bytes=${from}-` } : {},
-        }).catch((error) => {
-          if (from && error.name !== 'AbortError') canResume = false;
-          throw error;
-        });
-        if (!response.ok) throw new Error(response.status as unknown as string);
-        if (response.status !== 206) received = 0;
-        const reader = response.body!.getReader();
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          if (received + value.length > pack.size) {
-            received = 0;
-            throw new Error('size');
-          }
-          lastByteAt = performance.now();
-          bytes.set(value, received);
-          received += value.length;
-          showProgress();
+  /** У части людей скачивание замирает молча: после тишины обрываем соединение и докачиваем с того же места. */
+  const download = async (attempt: number) => {
+    const from = canResume ? received : 0;
+    canResume = true;
+    const connection = new AbortController();
+    let lastByteAt = performance.now();
+    const watch = setInterval(() => {
+      if (performance.now() - lastByteAt > (received ? 8000 : 6000)) connection.abort();
+    }, 500);
+    try {
+      const response = await fetch(pack.name, {
+        signal: connection.signal,
+        cache: attempt ? 'no-store' : 'default',
+        headers: from ? { Range: `bytes=${from}-` } : {},
+      }).catch((error) => {
+        if (from && error.name !== 'AbortError') canResume = false;
+        throw error;
+      });
+      if (!response.ok) throw new Error(response.status as unknown as string);
+      if (response.status !== 206) received = 0;
+      const reader = response.body!.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (received + value.length > pack.size) {
+          received = 0;
+          throw new Error('size');
         }
-        if (received !== pack.size) throw new Error('short');
-      } finally {
-        clearInterval(watch);
+        lastByteAt = performance.now();
+        bytes.set(value, received);
+        received += value.length;
+        showProgress();
       }
-    };
-
-    const verify = async () => {
-      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-      if ([...digest].map((byte) => byte.toString(16).padStart(2, '0')).join('') === pack.sha256) return;
-      received = 0;
-      throw new Error('sha');
-    };
-
-    for (let attempt = 0; ; attempt++) {
-      try {
-        await download(attempt);
-        await verify();
-        before += pack.size;
-        return bytes;
-      } catch {
-        if (attempt >= lastAttempt) return null;
-        if (attempt) {
-          status.textContent = 'Связь прервалась, пробую ещё раз';
-          await pause(500 * Math.min(attempt, 4));
-        }
-      }
+      if (received !== pack.size) throw new Error('short');
+    } finally {
+      clearInterval(watch);
     }
   };
 
-  const app = await load(wanted[0]!);
-  const city = app && (await load(wanted[1]!));
-  if (!app || !city) {
-    status.textContent = 'Не загрузилось. Проверь интернет и обнови страницу';
-    return;
+  const verify = async () => {
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    if ([...digest].map((byte) => byte.toString(16).padStart(2, '0')).join('') === pack.sha256) return;
+    received = 0;
+    throw new Error('sha');
+  };
+
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await download(attempt);
+      await verify();
+      break;
+    } catch {
+      if (attempt >= lastAttempt) {
+        status.textContent = 'Не загрузилось. Проверь интернет и обнови страницу';
+        return;
+      }
+      if (attempt) {
+        status.textContent = 'Связь прервалась, пробую ещё раз';
+        await pause(500 * Math.min(attempt, 4));
+      }
+    }
   }
 
   // На телефоне ссылку могли открыть и в другом браузере: пока страницу не видно, игру не запускаем.
@@ -143,9 +122,11 @@
 
   try {
     status.textContent = 'Строю город';
-    const pageSize = new DataView(app.buffer).getUint32(0, true);
-    const parts = app.subarray(8);
-    self.__pack = { worker: parts.subarray(pageSize), city: city.subarray(4) };
+    const header = new DataView(bytes.buffer);
+    const pageSize = header.getUint32(0, true);
+    const workerSize = header.getUint32(4, true);
+    const parts = bytes.subarray(12);
+    self.__pack = { worker: parts.subarray(pageSize, pageSize + workerSize), city: parts.subarray(pageSize + workerSize) };
     const code = await new Response(new Blob([parts.subarray(0, pageSize)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
     const script = document.createElement('script');
     script.src = URL.createObjectURL(new Blob([code], { type: 'text/javascript;charset=utf-8' }));

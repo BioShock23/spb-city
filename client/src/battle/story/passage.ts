@@ -29,22 +29,7 @@ export const enterAtOnce = () => {
   } catch {}
 };
 
-const go = (href: string) => {
+export const crossOver = () => {
   enterAtOnce();
-  leaveQuietly(() => location.assign(href));
+  leaveQuietly(() => location.assign(otherSide(location.href)));
 };
-
-export const crossOver = () => go(otherSide(location.href));
-
-const CITY = 'city';
-
-/** Та же страница в другом городе. Место на карте у каждого города своё, поэтому оно забывается. */
-export const otherCity = (href: string) => {
-  const url = new URL(href);
-  const rest = url.search.slice(1).split('&').filter((part) => part && ![CITY, 'at', 'n'].includes(part.split('=')[0]!));
-  if (url.searchParams.get(CITY) !== 'izhevsk') rest.push(`${CITY}=izhevsk`);
-  url.search = rest.join('&');
-  return url.href;
-};
-
-export const changeCity = () => go(otherCity(location.href));

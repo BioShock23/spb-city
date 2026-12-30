@@ -10,10 +10,10 @@ import type { Loader } from 'esbuild';
 const root = new URL('../', import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root));
 
-/** Архив: длина каждого файла по четыре байта, затем сами сжатые файлы. */
+/** Архив: три длины по четыре байта, затем сжатые код страницы, код воркера и данные города. */
 const pack = (...files: Uint8Array[]) => {
   const parts = files.map((file) => deflateRawSync(file, { level: 9 }));
-  const header = Buffer.alloc(files.length * 4);
+  const header = Buffer.alloc(12);
   parts.forEach((part, index) => header.writeUInt32LE(part.length, index * 4));
   return Buffer.concat([header, ...parts]);
 };
@@ -37,24 +37,15 @@ if (worker.length < 1000) throw Error('Empty city worker');
 const base = read('data/city.bin');
 if (city && createHash('sha256').update(base).digest('hex') !== '16bca3eec90a61d927ba6ff27b4b0d50d160183e5c655c0d85215d9b4364721c')
   throw Error('Revalidate city road and building IDs before enabling extensions');
-
-/** Файл с отпечатком в имени: браузер хранит его, пока он не поменяется. */
-const describe = (title: string, bytes: Buffer) => {
-  const sha256 = createHash('sha256').update(bytes).digest('hex');
-  return { name: `${title}-${sha256.slice(0, 10)}.bin`, size: bytes.length, sha256, bytes };
-};
-const archives = {
-  app: describe('app', pack(page, worker)),
-  spb: describe('spb', pack(city ? Buffer.concat([base, read('data/roads/routes.json')]) : base)),
-  izhevsk: describe('izhevsk', pack(read('data/izhevsk.bin'))),
-};
-const list = Object.fromEntries(Object.entries(archives).map(([key, { bytes: _, ...about }]) => [key, about]));
+const bundle = pack(page, worker, city ? Buffer.concat([base, read('data/roads/routes.json')]) : base);
+const sha256 = createHash('sha256').update(bundle).digest('hex');
+const bundleName = `spb-${sha256.slice(0, 10)}.bin`;
 const template = read('page/index.html').toString('utf8');
-const build = createHash('sha256').update(JSON.stringify([template, styles, loader, list])).digest('hex').slice(0, 10);
+const build = createHash('sha256').update(JSON.stringify([template, styles, loader, sha256])).digest('hex').slice(0, 10);
 const html = fill(template, {
   build,
   styles,
-  loader: fill(loader, { archives: JSON.stringify(list).replaceAll('"', '\\"') }),
+  loader: fill(loader, { 'pack.name': bundleName, 'pack.size': bundle.length, 'pack.sha256': sha256 }),
 });
 
 const dist = new URL('dist/', root);
@@ -62,7 +53,7 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist);
 writeFileSync(new URL('index.html', dist), html);
 writeFileSync(new URL('version.json', dist), JSON.stringify({ build }));
-for (const { name, bytes } of Object.values(archives)) writeFileSync(new URL(name, dist), bytes);
+writeFileSync(new URL(bundleName, dist), bundle);
 for (const file of ['hero-22073f62.webp', 'hero-p-43266833.webp', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-full-512.png'])
   copyFileSync(new URL(`page/${file}`, root), new URL(file, dist));
 cpSync(new URL('sounds/', root), new URL('sounds/', dist), { recursive: true });
@@ -74,4 +65,4 @@ if (city) {
     copyFileSync(new URL('../licenses/' + name + '.txt', root), new URL(name + '.LICENSE.txt', dist));
 }
 
-for (const { name, size } of Object.values(archives)) console.log(`dist/${name}: ${(size / 1e6).toFixed(2)} МБ`);
+console.log(`dist/${bundleName}: ${(bundle.length / 1e6).toFixed(2)} МБ`);
