@@ -232,7 +232,7 @@ fn gathering_waits_for_newcomers_and_hurries_when_all_are_ready() {
     // Arrange
     let mut stand = Stand::new(20);
     stand.join().unwrap();
-    stand.now = 35_000.0;
+    stand.now = GATHERING - 5000.0;
     stand.join().unwrap();
     let extended = stand.battle.takeoff();
 
@@ -249,8 +249,22 @@ fn gathering_waits_for_newcomers_and_hurries_when_all_are_ready() {
     // Assert
     assert_eq!(
         [extended, half, all, changed, alone],
-        [45_000.0, 45_000.0, 38_000.0, 45_000.0, 38_000.0]
+        [325_000.0, 325_000.0, 298_000.0, 325_000.0, 298_000.0]
     );
+}
+
+#[test]
+fn newcomer_right_after_the_start_does_not_move_the_takeoff() {
+    // Arrange
+    let mut stand = Stand::new(20);
+    stand.join().unwrap();
+    stand.now = 10_000.0;
+
+    // Act
+    stand.join().unwrap();
+
+    // Assert
+    assert_eq!(stand.battle.takeoff(), GATHERING);
 }
 
 #[test]
@@ -415,7 +429,7 @@ fn newcomers_do_not_delay_the_flight_forever() {
     stand.join();
 
     // Act
-    for _ in 0..14 {
+    for _ in 0..54 {
         stand.pass(8000.0);
         if let Some(id) = stand.join() {
             stand.leave(id);

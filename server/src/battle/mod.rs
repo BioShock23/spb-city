@@ -33,9 +33,9 @@ use crate::world::{Limits, World};
 
 /// В бою видно всех: ведущий обязан слышать своих ботов на другом краю круга.
 const ACROSS: f32 = 5000.0;
-const GATHERING: f64 = 40_000.0;
-const NEWCOMER: f64 = 10_000.0;
-const LONGEST_GATHERING: f64 = 90_000.0;
+const GATHERING: f64 = 300_000.0;
+const NEWCOMER: f64 = 30_000.0;
+const LONGEST_GATHERING: f64 = 420_000.0;
 const HURRY: f64 = 3000.0;
 const FAREWELL: f64 = 30_000.0;
 const CAMP: f32 = 25.0;
