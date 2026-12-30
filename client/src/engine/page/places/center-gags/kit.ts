@@ -1,6 +1,7 @@
-// @ts-nocheck
 import { HIDDEN_PLACE, addTubePath, linearColor } from '../scene-kit.ts';
 import { clampUnit } from '../../../shared/math/scalar.ts';
+import type { Stage } from '../scene-engine/stage.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
 
 export const seededNoise = (seed: number) => {
   const hashed = Math.sin(seed * 127.1 + 3.7) * 43758.5;
@@ -10,7 +11,7 @@ export const seededNoise = (seed: number) => {
 export const getPhase = (time: number, start: number, end: number) => clampUnit((time - start) / (end - start));
 
 /** зонт на кости: целый или вывернутый ветром */
-export const createUmbrella = (stage, color: string, isBroken) => {
+export const createUmbrella = (stage: Stage, color: string, isBroken?: Flag) => {
   const bone = stage.bone(HIDDEN_PLACE);
   stage.mesh(
     {

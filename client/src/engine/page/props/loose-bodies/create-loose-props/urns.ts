@@ -1,6 +1,14 @@
-// @ts-nocheck
+import type { createPlacement } from './placement.ts';
+import type { LooseUnit } from './units.ts';
+
+interface SpillParts {
+  urnUnits: LooseUnit[];
+  spawnBody: ReturnType<typeof createPlacement>['spawnBody'];
+  getRichness: () => number;
+}
+
 /** упавшая урна рассыпает мусор */
-export function createUrnSpill({ urnUnits, spawnBody, getRichness }) {
+export function createUrnSpill({ urnUnits, spawnBody, getRichness }: SpillParts) {
   const spillUrns = () => {
     for (const unit of urnUnits) {
       const urn = unit.b[0];

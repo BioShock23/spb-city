@@ -14,8 +14,9 @@ import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { createThoughtSign } from '../scene-kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const okkervScene = {
+export const okkervScene: Scene = {
   id: 'okkerv',
   title: 'Курьер ищет корпус',
   words: 'кудрово новый оккервиль человейник доставка',

@@ -20,9 +20,10 @@ import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка «Надувной замок улетел»: бабушка тянет верёвку */
-export const flyingCastleGag = {
+export const flyingCastleGag: Scene = {
   id: 'zamok',
   title: 'Надувной замок улетел',
   words: 'батут замок надувной бабушка верёвка полёт',
@@ -40,7 +41,7 @@ export const flyingCastleGag = {
     const inflatableColors = ['#d8452f', '#f2be2c', '#2f6fb5', '#3aa04a'].map((color) => linearColor(color, 0.08));
     const inflatableWhite = linearColor('#f4f2ea', 0.08);
     const castleBone = createPropBone(stage, (painter) => {
-      const paintTube = (from: number[], to: number[], radius: number, color) => {
+      const paintTube = (from: number[], to: number[], radius: number, color: number) => {
         addTubePath(painter, [from, to], radius, color, 10);
         addSphereShape(painter, ...from, radius, color, 8);
         addSphereShape(painter, ...to, radius, color, 8);

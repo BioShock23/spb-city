@@ -1,9 +1,11 @@
-// @ts-nocheck
 import { clamp } from '../../../../shared/math/scalar.ts';
+import type { RigidBody } from '../rigid-body.ts';
+import type { KinematicPerson } from '../create-physics-world.ts';
+import type { AddContact } from './contacts.ts';
 
 /** касания тела с человеком: мяч игрок подбивает вверх, остальное отодвигает */
-export function createManCollider(addContact) {
-  const collideBallWithMan = (body, man, dx: number, dz: number, manSpeed: number) => {
+export function createManCollider(addContact: AddContact) {
+  const collideBallWithMan = (body: RigidBody, man: KinematicPerson, dx: number, dz: number, manSpeed: number) => {
     const bodyType = body.bodyType;
     const nearY = clamp(body.y, man.y + 0.12, man.y + man.height - man.r);
     let nx = dx;
@@ -44,7 +46,7 @@ export function createManCollider(addContact) {
       man.touch(body, manSpeed);
     }
   };
-  const collideBoxesWithMan = (body, man, dx: number, dz: number, manSpeed: number) => {
+  const collideBoxesWithMan = (body: RigidBody, man: KinematicPerson, dx: number, dz: number, manSpeed: number) => {
     const bodyType = body.bodyType;
     const rotation = body.rotation;
     let deepest = 0;
@@ -95,7 +97,7 @@ export function createManCollider(addContact) {
       }
     }
   };
-  const collideBodyWithMan = (body, man) => {
+  const collideBodyWithMan = (body: RigidBody, man: KinematicPerson) => {
     const dx = body.x - man.x;
     const dz = body.z - man.z;
     const reach = body.bodyType.boundingRadius + man.r;

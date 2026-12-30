@@ -21,8 +21,9 @@ import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { Vector3 } from 'three';
 import { fract, lerp } from '../../../shared/math/scalar.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const dachaScene = {
+export const dachaScene: Scene = {
   id: 'dacha',
   title: 'Дача на воздушном шаре',
   words: 'дача воздушный шар таврический сад огурцы теплица бабушка грядки',
@@ -73,7 +74,7 @@ export const dachaScene = {
               return [Math.cos(angle) * profileRadius * puff, profileY, Math.sin(angle) * profileRadius * puff];
             }),
           );
-          const goreVertices = [];
+          const goreVertices: number[][] = [];
           goreColumns.forEach((row, rowIndex) => {
             goreVertices.push(
               row.map((point, columnIndex) => {

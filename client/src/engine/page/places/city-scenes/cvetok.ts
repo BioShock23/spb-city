@@ -15,8 +15,9 @@ import { createCat } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, fract, lerp, lerpDegrees } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const cvetokScene = {
+export const cvetokScene: Scene = {
   id: 'cvetok',
   title: 'Цветёт раз в год',
   words: ['ботанический сад', 'цветок', 'очередь', 'кот', 'оранжерея', 'аптекарский остров'],
@@ -89,7 +90,7 @@ export const cvetokScene = {
         }
       },
     );
-    const petalBuilder = (color, petalLength: number, petalWidth: number) => (painter) => {
+    const petalBuilder = (color: number[], petalLength: number, petalWidth: number) => (painter) => {
       const rows = [];
       for (let i = 0; i <= 6; i++) {
         const t = i / 6;

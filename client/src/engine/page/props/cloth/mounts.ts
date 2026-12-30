@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
+import type { ClothContext } from '../cloth.ts';
 
 /** ищет, к чему крепить: растяжке нужны две стены друг напротив друга и дома не ниже девяти метров */
-export function createMountSearch({ tileOf, segs: getWallSegments, city }) {
+export function createMountSearch({ tileOf, segs: getWallSegments, city }: ClothContext) {
   const raycastWalls = (x: number, y: number, dirX: number, dirY: number, maxDistance: number) => {
     let hitDistance = maxDistance;
     const hitNormal = [0, 0];

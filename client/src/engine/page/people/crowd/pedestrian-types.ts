@@ -1,5 +1,6 @@
-// @ts-nocheck
 import { pickAt } from '../../../shared/people/crowd.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { BodyOptions } from '../body/outfit.ts';
 
 const darkHairColors = ['#2a1a10', '#3a2a1e', '#1b1512', '#4e3624', '#6e5238', '#14100e'];
 
@@ -32,13 +33,33 @@ const everydayClothColors = [
   '#5c6652',
 ];
 
-const pickTopColor = (random, extraColors = []) =>
+/** случайное число человека, своё для каждой соли */
+export type PersonRandom = (salt: number) => number;
+
+/** типаж прохожих */
+export interface PedestrianType {
+  typeName: string;
+  isFemale?: Flag;
+  /** как часто встречается */
+  w: number;
+  heightRange: number[];
+  walkClips: string[];
+  standClips: string[];
+  speedFactor?: number;
+  summerOutfit: BodyOptions;
+  /** зимняя одежда */
+  x: BodyOptions;
+  /** верх, низ, волосы, обувь, вещь, сумка и, если задана, кожа */
+  pickColors: (random: PersonRandom, isWinter: Flag) => string[];
+}
+
+const pickTopColor = (random: PersonRandom, extraColors: string[] = []) =>
   pickAt(random(7) < 0.16 ? brightClothColors : everydayClothColors.concat(extraColors), random(1));
 
 const coatColors = ['#a5845c', '#1f2126', '#5a4a3a', '#5e2530', '#7c8188', '#2b3548', '#b8a88c', '#3d4a3a', '#17181b'];
 
 /** типажи прохожих: вес, рост, клипы, одежда, цвета */
-export const pedestrianTypes = [
+export const pedestrianTypes: PedestrianType[] = [
   {
     typeName: 'student',
     isFemale: 1,

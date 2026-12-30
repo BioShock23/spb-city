@@ -1,7 +1,33 @@
-// @ts-nocheck
 import { buildBirdProtos } from '../../../places/birds.ts';
 import { looseGroups, mannequinParts } from '../kit.ts';
 import { looseBodyTypes } from '../loose-body-types.ts';
+import type { RigidBody } from '../../../math/rigid-body/rigid-body.ts';
+import type { Joint, PhysicsWorld } from '../../../math/rigid-body/create-physics-world.ts';
+import type { WorldContext } from '../../../player/on-foot.ts';
+import type { DetailTile } from '../../../tiles/tile-assembly/kit.ts';
+import type { LooseGroup } from '../kit.ts';
+import type { createSlotGeometry } from './slot-geometry.ts';
+
+/** Предмет целиком: тела, соединения и место на плитке, откуда он взят. */
+export interface LooseUnit {
+  group: LooseGroup;
+  variant: number;
+  on: boolean;
+  tile: DetailTile | null;
+  spotIndex: number;
+  b: RigidBody[];
+  joints: Joint[];
+  /** 1: есть и на слабых устройствах */
+  lite: number;
+  /** 1: урна уже рассыпала мусор */
+  open: number;
+}
+
+interface UnitParts {
+  context: WorldContext;
+  physics: PhysicsWorld;
+  slotGeometry: ReturnType<typeof createSlotGeometry>;
+}
 
 const mannequinJoints = [
   [1, 0, 0, 1.05, 0, 0.45],
@@ -19,14 +45,14 @@ const mannequinJoints = [
 const MANNEQUIN_KIND = 8;
 
 /** заводит тела и слоты всех предметов: сначала набор для слабых устройств, затем остальные */
-export function createUnits({ context, physics, slotGeometry }) {
+export function createUnits({ context, physics, slotGeometry }: UnitParts) {
   const { proto: prepareProto, propGeometries: protos } = context;
   const { appendSlot } = slotGeometry;
-  const groupPools = looseGroups.map((group) => []);
-  const bodies = [];
-  const createUnit = (groupDef, variant: number, isLite: number) => {
-    const types = groupDef.b.map((typeName: number) => looseBodyTypes[typeName]);
-    const unit = {
+  const groupPools = looseGroups.map((group): LooseUnit[] => []);
+  const bodies: RigidBody[] = [];
+  const createUnit = (groupDef: LooseGroup, variant: number, isLite: number) => {
+    const types = groupDef.b.map((typeName) => looseBodyTypes[typeName]);
+    const unit: LooseUnit = {
       group: groupDef,
       variant,
       on: false,
@@ -48,7 +74,7 @@ export function createUnits({ context, physics, slotGeometry }) {
     }
     return unit;
   };
-  const joinMannequin = (unit) => {
+  const joinMannequin = (unit: LooseUnit) => {
     for (const [partA, partB, x, y, z, limit] of mannequinJoints) {
       const originA = mannequinParts[partA][3];
       const originB = mannequinParts[partB][3];

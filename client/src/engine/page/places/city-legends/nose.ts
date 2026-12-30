@@ -3,9 +3,10 @@ import { BELOW_GROUND, createSpeechBubble, fadeWindow, mirrorHandPose, poseWithH
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { lerpDegrees } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка по Гоголю: Нос в мундире и майор Ковалёв */
-export const noseScene = {
+export const noseScene: Scene = {
   id: 'nose',
   title: 'Нос у Казанского собора',
   words: 'гоголь нос майор ковалёв казанский собор',

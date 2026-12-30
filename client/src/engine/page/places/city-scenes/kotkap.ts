@@ -27,8 +27,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const kotkapScene = {
+export const kotkapScene: Scene = {
   id: 'kotkap',
   title: 'Холостой с «Авроры»',
   words: ['аврора', 'кот', 'капитан', 'выстрел', 'пушка', 'конфетти', 'петроградская набережная'],

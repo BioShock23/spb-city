@@ -15,9 +15,10 @@ import {
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** ряженый в костюме голубя */
-const buildPigeonMan = (stage, placement) => {
+const buildPigeonMan = (stage: Stage, placement) => {
   const grey = linearColor('#8f97a3');
   const neckGreen = linearColor('#2f6b5c', 0.1);
   const neckPurple = linearColor('#6a4a78', 0.1);
@@ -37,7 +38,7 @@ const buildPigeonMan = (stage, placement) => {
       man: pigeonMan,
       hold: 'head',
     },
-    (headMesh) => {
+    (headMesh: PropShape) => {
       addSphereShape(headMesh, 0, 0.06, -0.01, 0.29, grey, 14, 1.02);
       addSphereShape(headMesh, 0, -0.2, 0, 0.25, neckGreen, 12, 0.5);
       addSphereShape(headMesh, 0, -0.3, 0, 0.29, neckPurple, 12, 0.35);
@@ -118,7 +119,7 @@ const waddlePose = (phase: number, arms) => ({
   roll: Math.sin(phase * 6.283) * 9,
 });
 
-export const pigeonsScene = {
+export const pigeonsScene: Scene = {
   id: 'pigeons',
   title: 'Люди-голуби у арки Главного штаба',
   words: ['голуби', 'ряженые', 'пётр и екатерина', 'фото с голубем'],
@@ -328,7 +329,7 @@ export const pigeonsScene = {
       2,
     );
     const eachBubble = createThoughtSign(stage, 'За каждого!', 2.1);
-    const pigeons = [];
+    const pigeons: Bone[] = [];
     for (let i = 0; i < 5; i++) {
       const pigeon = stage.bone();
       stage.mesh(

@@ -16,8 +16,9 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const fontanScene = {
+export const fontanScene: Scene = {
   id: 'fontan',
   title: 'Прорвало трубу — открыли фонтан',
   words: ['фонтан', 'труба', 'прорвало', 'авария', 'ленточка', 'водоканал', 'лиговский'],

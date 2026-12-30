@@ -6,6 +6,7 @@ import { addBulb, addWinterProp, headingFromOffset } from './kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** положение на пути по времени, узлы t x z */
 const samplePathAtTime = (time: number, waypoints) => {
@@ -46,7 +47,7 @@ const samplePathAtTime = (time: number, waypoints) => {
   };
 };
 
-export const postovoyScene = {
+export const postovoyScene: Scene = {
   id: 'postovoy',
   title: 'Снеговик-постовой',
   words: ['снеговик', 'регулировщик', 'морковка', 'перекрёсток'],

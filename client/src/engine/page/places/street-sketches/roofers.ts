@@ -15,8 +15,9 @@ import { createCat } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const roofersScene = {
+export const roofersScene: Scene = {
   id: 'roofers',
   title: 'Экскурсия по крышам',
   words: ['руферы', 'крыша', 'крыши', 'экскурсия по крышам', 'конюшенная'],

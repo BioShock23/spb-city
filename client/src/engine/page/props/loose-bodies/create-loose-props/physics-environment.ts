@@ -1,12 +1,16 @@
-// @ts-nocheck
 import { waves } from '../../../water/waves.ts';
 import { looseBodyTypes } from '../loose-body-types.ts';
+import type { PhysicsEnvironment, PhysicsWorld } from '../../../math/rigid-body/create-physics-world.ts';
+import type { RigidBody } from '../../../math/rigid-body/rigid-body.ts';
+import type { WorldContext } from '../../../player/on-foot.ts';
+
+type CollectSurroundings = (body: RigidBody) => void;
 
 /** что мир физики спрашивает у города: опора, вода, течение */
-export const createEnvironment = ({ context, collectSurroundings }) => {
+export const createEnvironment = ({ context, collectSurroundings }: { context: WorldContext; collectSurroundings: CollectSurroundings }) => {
   const { water: isWater } = context;
   const flowResult = [0, 0];
-  const environment = {
+  const environment: PhysicsEnvironment = {
     frictionScale: 1,
     flowX: 0,
     flowZ: 0,
@@ -20,18 +24,20 @@ export const createEnvironment = ({ context, collectSurroundings }) => {
       environment.flowX = flowResult[0] * 0.55;
       environment.flowZ = -flowResult[1] * 0.55;
     },
-    isWater(x, z: number) {
+    isWater(x: number, z: number) {
       return context.waterLevel() > -0.2 || isWater(x, -z);
     },
   };
   return environment;
 };
 
+export type PlayImpact = ReturnType<typeof createImpactSound>;
+
 /** звук удара: тише с расстоянием, не чаще раза в 30 мс */
-export const createImpactSound = ({ context, physics }) => {
+export const createImpactSound = ({ context, physics }: { context: WorldContext; physics: PhysicsWorld }) => {
   const { player, citySound: sound } = context;
   let lastSoundTime = 0;
-  const playImpact = (kind, speed: number, x: number, z: number) => {
+  const playImpact = (kind: string | undefined, speed: number, x: number, z: number) => {
     if (!kind || !sound.hit) {
       return;
     }
@@ -46,17 +52,28 @@ export const createImpactSound = ({ context, physics }) => {
   return playImpact;
 };
 
+/** Рассыпавшиеся тела подряд по семь: тело, точка удара x, y, z и нормаль. */
+export type ImpactQueue = (RigidBody | number)[];
+
+interface ImpactHandlerParts {
+  context: WorldContext;
+  physics: PhysicsWorld;
+  impacts: ImpactQueue;
+  disturbVehicle: (x: number, z: number) => void;
+  playImpact: PlayImpact;
+}
+
 /** что происходит при ударе и всплеске: рассыпавшееся уходит в очередь impacts и разбирается после шага */
-export const createImpactHandlers = ({ context, physics, impacts, disturbVehicle, playImpact }) => {
+export const createImpactHandlers = ({ context, physics, impacts, disturbVehicle, playImpact }: ImpactHandlerParts): Pick<PhysicsEnvironment, 'splash' | 'hit'> => {
   const { particles } = context;
   return {
-    splash(body, surfaceY, speed: number) {
+    splash(body, surfaceY, speed) {
       particles.splash(body.x, surfaceY, body.z, Math.min(1, 0.15 + speed * 0.12) * Math.min(1, 0.3 + body.bodyType.boundingRadius));
       if (speed > 1) {
         playImpact('splash', speed, body.x, body.z);
       }
     },
-    hit(body, other, x, y: number, z, nx: number, ny, nz: number, impactSpeed: number) {
+    hit(body, other, x, y, z, nx, ny, nz, impactSpeed) {
       const type = body.bodyType;
       if (!other && impactSpeed > 3 && type.mass > 0.3 && y < 1.6) {
         disturbVehicle(x, z);

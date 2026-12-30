@@ -5,8 +5,9 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const manLocalToScene = (man, point: number[]) => {
+export const manLocalToScene = (man: PosedPerson, point: number[]) => {
   const headingRad = man.a * man.yawSign * DEGREE;
   const c = Math.cos(headingRad);
   const s = Math.sin(headingRad);
@@ -17,9 +18,9 @@ export const manLocalToScene = (man, point: number[]) => {
   ];
 };
 
-export const lerpPoint = (from, to: number[], t: number) => from.map((component, i: number) => lerp(component, to[i], t));
+export const lerpPoint = (from: number[], to: number[], t: number) => from.map((component: number, i: number) => lerp(component, to[i], t));
 
-export const aimBone = (bone, from, to) => {
+export const aimBone = (bone: Bone, from, to) => {
   const direction = normalizeVector([to[0] - from[0], to[1] - from[1], to[2] - from[2]]);
   bone.set({
     x: from[0],
@@ -30,7 +31,7 @@ export const aimBone = (bone, from, to) => {
   });
 };
 
-export const sixScene = {
+export const sixScene: Scene = {
   id: 'six',
   title: 'Один копает, шестеро смотрят',
   words: ['стройка', 'каски', 'копает', 'рабочие', 'яма', 'лиговка', 'ремонт'],

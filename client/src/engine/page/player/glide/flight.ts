@@ -1,7 +1,8 @@
-// @ts-nocheck
 import { clamp01, lerp, wrapAngle } from '../../../shared/math/scalar.ts';
 import { fallFor, bankForLook, bankForTurn, limitBank, sinkFor, trimFor, turnRate } from './steering.ts';
 import { slideAlongWalls, turnFromWalls, wayOffSight } from './walls.ts';
+import type { BodySpot } from '../ride/camera.ts';
+import type { Surface } from '../solid-top.ts';
 
 const GRAVITY = 18;
 /** сильнее этого из пике не выйти: перегрузка */
@@ -38,6 +39,42 @@ const SKIM_LIFT = 6;
 const SKIM_PATIENCE = 3;
 const LEAVE_SPEED = 8;
 
+/** Что полёт знает о городе. */
+export interface FlightWorld {
+  surfaceAt: (x: number, y: number, height: number) => Surface;
+}
+
+/** Клямки от -1 до 1, look и gaze: куда смотрит игрок и насколько вверх. */
+export interface FlightControls {
+  turn: number;
+  pitch: number;
+  look: number;
+  gaze?: number;
+}
+
+/** С чего начинается полёт. */
+export interface FlightStart extends BodySpot {
+  yaw: number;
+  speed?: number;
+  sink?: number;
+  opening?: number;
+  isOpen?: boolean;
+}
+
+export interface FlightState extends BodySpot {
+  course: number;
+  speed: number;
+  sink: number;
+  bank: number;
+  /** насколько раскрыт купол, от 0 до 1 */
+  canopy: number;
+  isOpen: boolean;
+  /** высота над тем, что внизу */
+  above: number;
+  /** снос мимо курса: на восток и на север */
+  drift: number[];
+}
+
 const ease = (dt: number, rate: number) => 1 - Math.exp(-dt * rate);
 const smooth = (share: number) => share * share * (3 - 2 * share);
 
@@ -49,16 +86,16 @@ const smooth = (share: number) => share * share * (3 - 2 * share);
  * drift: снос мимо курса, на восток и на север: в падении тело летит не только туда, куда смотрит.
  * Углы по часовой стрелке от севера, крен вправо положительный, height это ноги.
  */
-export function createFlight({ x, y, height, yaw, speed = PLANE_PUSH, sink = 0, opening = OPENING, isOpen = true }, world) {
-  const flight = { x, y, height, course: yaw, speed, sink, bank: 0, canopy: 0, isOpen, above: Infinity, drift: [0, 0] };
+export function createFlight({ x, y, height, yaw, speed = PLANE_PUSH, sink = 0, opening = OPENING, isOpen = true }: FlightStart, world: FlightWorld) {
+  const flight: FlightState = { x, y, height, course: yaw, speed, sink, bank: 0, canopy: 0, isOpen, above: Infinity, drift: [0, 0] };
   let unfolded = 0;
   let turnBank = 0;
   let lookBank = 0;
   let wallTurn = 0;
   let skimmed = 0;
-  let wayOff = null;
+  let wayOff: number | null = null;
 
-  const steer = (dt: number, { turn, look }) => {
+  const steer = (dt: number, { turn, look }: FlightControls) => {
     wallTurn = flight.canopy > 0.5 ? turnFromWalls(world, flight, wallTurn) : 0;
     const wanted = bankForTurn(turn) * (1 - Math.abs(wallTurn) * 0.7) + wallTurn * WALL_BANK;
     const byHand = Math.min(1, Math.abs(turn) + Math.abs(wallTurn));
@@ -77,7 +114,7 @@ export function createFlight({ x, y, height, yaw, speed = PLANE_PUSH, sink = 0, 
   const velocity = () => [Math.sin(flight.course) * flight.speed + flight.drift[0], Math.cos(flight.course) * flight.speed + flight.drift[1]];
 
   /** раскладывает скорость на ход по курсу и снос мимо него */
-  const follow = ([east, north]) => {
+  const follow = ([east, north]: number[]) => {
     const [sin, cos] = [Math.sin(flight.course), Math.cos(flight.course)];
     flight.speed = east * sin + north * cos;
     flight.drift = [east - sin * flight.speed, north - cos * flight.speed];
@@ -94,14 +131,14 @@ export function createFlight({ x, y, height, yaw, speed = PLANE_PUSH, sink = 0, 
   };
 
   /** воздух разгоняет падающее тело туда, куда просят клавиши и взгляд */
-  const pushBody = (dt: number, { ahead, aside, push }, look: number) => {
+  const pushBody = (dt: number, { ahead, aside, push }: ReturnType<typeof fallFor>, look: number) => {
     const [east, north] = velocity();
     const [sin, cos] = [Math.sin(look), Math.cos(look)];
     const share = ease(dt, lerp(FALL_GRIP.idle, FALL_GRIP.pushed, push) * (1 - flight.canopy));
     follow([lerp(east, sin * ahead + cos * aside, share), lerp(north, cos * ahead - sin * aside, share)]);
   };
 
-  const settleSpeed = (dt: number, controls, surface) => {
+  const settleSpeed = (dt: number, controls: FlightControls, surface: Surface) => {
     const trim = trimFor(controls.pitch);
     const fall = fallFor(controls);
     const canLand = surface.kind != 'sight' && surface.kind != 'loading';
@@ -184,7 +221,7 @@ export function createFlight({ x, y, height, yaw, speed = PLANE_PUSH, sink = 0, 
     return surface.kind;
   };
 
-  const unfold = (dt: number, { kind }) => {
+  const unfold = (dt: number, { kind }: Surface) => {
     if ((kind == 'sight' || kind == 'loading') && flight.above < NO_FALL) {
       flight.isOpen = true;
     }
@@ -200,7 +237,7 @@ export function createFlight({ x, y, height, yaw, speed = PLANE_PUSH, sink = 0, 
      * turn и pitch от -1 до 1, look и gaze: куда смотрит игрок и насколько вверх.
      * turned: на сколько повернуть взгляд вместе с куполом, landed: на что сел или null.
      */
-    step(dt: number, controls) {
+    step(dt: number, controls: FlightControls) {
       const surface = world.surfaceAt(flight.x, flight.y, flight.height);
       flight.above = Math.max(0, flight.height - surface.height);
       unfold(dt, surface);

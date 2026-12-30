@@ -19,7 +19,7 @@ const TOILET_TURN_SECONDS = 9;
 const TOILET_WALK_SPEED = 1.35;
 
 /** синяя кабинка биотуалета, дверь по желанию */
-const drawToiletCabin = (painter, cabinX: number, isDoorClosed?) => {
+const drawToiletCabin = (painter: PropShape, cabinX: number, isDoorClosed?) => {
   const cabinBlue = linearColor('#2f6fb0');
   const roofWhite = linearColor('#e8ecef');
   const cabinZ = -1.25;
@@ -162,7 +162,7 @@ export const palaceToiletScenes = prepareScenes([
       const longWaitSpeech = createThoughtSign(scene, 'Там долго ещё?', 2.1);
       const exitPathLength = pathLength(toiletExitPath);
       const enterPathLength = pathLength(toiletEnterPath);
-      const poseWaiting = (person, spot, queuePlace: number, time: number) => {
+      const poseWaiting = (person: PosedPerson, spot, queuePlace: number, time: number) => {
         person.at(spot[0], spot[1], queuePlace ? 86 : 70);
         person.pose({
           ...namedPoses.relax,

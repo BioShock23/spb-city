@@ -14,8 +14,9 @@ import {
 } from '../scene-kit.ts';
 import { createHorse } from '../scene-props.ts';
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const karkonScene = {
+export const karkonScene: Scene = {
   id: 'karkon',
   title: 'Лошадь едет в карете, кучер везёт',
   words: ['карета', 'лошадь', 'конюшенная площадь', 'кучер', 'выходной', 'покататься'],
@@ -278,7 +279,7 @@ export const karkonScene = {
       2,
     );
     const fasterBubble = createThoughtSign(stage, 'БЫСТРЕЕ!', 2.1);
-    const dustPuffs = [];
+    const dustPuffs: Bone[] = [];
     for (let i = 0; i < 14; i++) {
       const bone = stage.bone(HIDDEN_PLACE);
       stage.mesh(

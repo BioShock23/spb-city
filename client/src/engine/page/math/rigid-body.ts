@@ -1,8 +1,45 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 
+/** Описание тела, каким его пишут в таблице предметов; prepareBodyType разворачивает списки в ряды чисел. */
+export interface BodySpec {
+  mass: number;
+  size: number[];
+  ball?: number;
+  /** коробки: середина x, y, z и половины сторон */
+  box?: number[][] | Float64Array;
+  /** точки касания: x, y, z и радиус */
+  contactPoints?: number[][] | Float64Array;
+  /** кольца цилиндра: высота и радиус */
+  cylinderRings?: number[][] | Float64Array;
+  restitution?: number;
+  friction?: number;
+  buoyancy?: number;
+  angularDamping?: number;
+  /** насколько глубоко сидит в воде */
+  draft?: number;
+  impactSound?: string;
+  isWindblown?: number;
+  /** сколько точек касания по кругу у цилиндра */
+  sides?: number;
+  inverseInertia?: number[];
+  boundingRadius?: number;
+}
+
+/** Готовый тип тела. */
+export interface BodyType extends BodySpec {
+  box: Float64Array;
+  contactPoints: Float64Array;
+  cylinderRings: Float64Array;
+  restitution: number;
+  friction: number;
+  buoyancy: number;
+  angularDamping: number;
+  inverseInertia: number[];
+  boundingRadius: number;
+}
+
 /** досчитать инерцию, радиус и свойства по умолчанию типа тела */
-export function prepareBodyType(bodyType) {
+export function prepareBodyType(bodyType: BodySpec): BodyType {
   const [width, height, depth] = bodyType.size;
   const mass = bodyType.mass;
   const ballInertia = bodyType.ball ? (0.4 * mass * width * width) / 4 : 0;
@@ -13,9 +50,9 @@ export function prepareBodyType(bodyType) {
         12 / (mass * (width * width + depth * depth)),
         12 / (mass * (width * width + height * height)),
       ];
-  bodyType.contactPoints = Float64Array.from((bodyType.contactPoints || []).flat());
-  bodyType.box = Float64Array.from((bodyType.box || []).flat());
-  bodyType.cylinderRings = Float64Array.from((bodyType.cylinderRings || []).flat());
+  bodyType.contactPoints = Float64Array.from(((bodyType.contactPoints || []) as number[][]).flat());
+  bodyType.box = Float64Array.from(((bodyType.box || []) as number[][]).flat());
+  bodyType.cylinderRings = Float64Array.from(((bodyType.cylinderRings || []) as number[][]).flat());
   bodyType.restitution ??= 0.2;
   bodyType.friction ??= 0.6;
   bodyType.buoyancy ??= 1.8;
@@ -34,10 +71,10 @@ export function prepareBodyType(bodyType) {
   if (bodyType.ball) {
     bodyType.contactPoints = new Float64Array([0, 0, 0, width / 2]);
   }
-  return bodyType;
+  return bodyType as BodyType;
 }
 
-export const makeBoxBodyType = (mass: number, width: number, height: number, depth: number, options = {}) => {
+export const makeBoxBodyType = (mass: number, width: number, height: number, depth: number, options: Partial<BodySpec> = {}) => {
   const cornerRadius = Math.min(width, height, depth) * 0.12;
   const halfWidth = width / 2 - cornerRadius;
   const halfHeight = height / 2 - cornerRadius;
@@ -60,7 +97,7 @@ export const makeBoxBodyType = (mass: number, width: number, height: number, dep
 };
 
 /** тип тела в форме цилиндра или усечённого конуса */
-export const makeCylinderBodyType = (mass: number, bottomRadius: number, topRadius: number, height: number, options = {}) => {
+export const makeCylinderBodyType = (mass: number, bottomRadius: number, topRadius: number, height: number, options: Partial<BodySpec> = {}) => {
   const points = [];
   const sides = options.sides || 4;
   for (let i = 0; i < sides; i++) {

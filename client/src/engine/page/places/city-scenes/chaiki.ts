@@ -26,9 +26,10 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { namedPoses } from '../../people/pose-library.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** подвижная чайка с машущими или сложенными крыльями */
-const addSeagull = (scene, sizeScale = 1.7) => {
+const addSeagull = (scene: Stage, sizeScale = 1.7) => {
   const body = addSceneProp(scene, (painter) => {
     painter.loft(
       [
@@ -163,7 +164,7 @@ const addSeagull = (scene, sizeScale = 1.7) => {
   };
 };
 
-export const chaikiScene = {
+export const chaikiScene: Scene = {
   id: 'chaiki',
   title: 'Чайки унесли шаверму',
   words: ['чайка', 'шаверма', 'стрелка', 'биржевая площадь', 'промоутер', 'ограбление'],

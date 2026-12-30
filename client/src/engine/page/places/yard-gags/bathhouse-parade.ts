@@ -16,9 +16,10 @@ import { createCat } from '../scene-props.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка «Парад в баню»: горячую воду отключили, двор марширует */
-export const bathhouseParadeGag = {
+export const bathhouseParadeGag: Scene = {
   id: 'banya',
   title: 'Парад в баню',
   words: 'горячая вода отключили тазы баня веник парад лето',

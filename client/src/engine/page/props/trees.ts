@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { BufferAttribute, BufferGeometry, DataTexture, LinearFilter, LinearMipmapLinearFilter, Vector3 } from 'three';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 
@@ -177,7 +176,7 @@ void main(){if(uClip>.5&&vP.y<uClip-9.)discard;if(vS.w>0.&&ign(gl_FragCoord.xy)<
 #endif
 }`;
 
-export const makePixelTexture = (pixels) => {
+export const makePixelTexture = (pixels: Uint8Array<ArrayBuffer>) => {
   const side = Math.sqrt(pixels.length / 4);
   const texture = new DataTexture(pixels, side, side);
   texture.magFilter = LinearFilter;
@@ -186,7 +185,7 @@ export const makePixelTexture = (pixels) => {
   texture.anisotropy = 4;
   texture.needsUpdate = true;
   texture.onUpdate = () => {
-    texture.image.data = null;
+    texture.image.data = null as unknown as Uint8Array;
   };
   return texture;
 };
@@ -255,13 +254,13 @@ const broadleafSpecies = [
 export function buildTreeGeometry(species: number) {
   let seed = 11 + species * 97;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const positions = [];
+  const positions: number[] = [];
   const normals: number[] = [];
-  const colors = [];
-  const cardOffsets = [];
-  const indices = [];
-  const liteIndices = [];
-  const addVertex = (position: Vector3, normal: Vector3, color, offset: number[]) => {
+  const colors: number[] = [];
+  const cardOffsets: number[] = [];
+  const indices: number[] = [];
+  const liteIndices: number[] = [];
+  const addVertex = (position: Vector3, normal: Vector3, color: number[], offset: number[]) => {
     positions.push(position.x, position.y, position.z);
     normals.push(normal.x, normal.y, normal.z);
     colors.push(...color);
@@ -270,10 +269,10 @@ export function buildTreeGeometry(species: number) {
   };
   const randomVector = () => new Vector3(random() - 0.5, random() - 0.5, random() - 0.5);
   const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-  const addTube = (points, radii: number[], sides: number, swayAmount: number, isInLite: number) => {
-    let previousRing;
+  const addTube = (points: Vector3[], radii: number[], sides: number, swayAmount: number, isInLite: number) => {
+    let previousRing: number[] | undefined;
     let runLength = 0;
-    points.forEach((point, pointIndex: number) => {
+    points.forEach((point, pointIndex) => {
       const tangent = (points[pointIndex + 1] || point)
         .clone()
         .sub(points[pointIndex - 1] || point)
@@ -284,7 +283,7 @@ export function buildTreeGeometry(species: number) {
       if (pointIndex) {
         runLength += point.distanceTo(points[pointIndex - 1]);
       }
-      const ring = [];
+      const ring: number[] = [];
       for (let corner = 0; corner <= sides; corner++) {
         const angle = (corner / sides) * 6.2832;
         const outward = side.clone().multiplyScalar(Math.cos(angle)).addScaledVector(binormal, Math.sin(angle));
@@ -321,11 +320,11 @@ export function buildTreeGeometry(species: number) {
       previousRing = ring;
     });
   };
-  const branches = [];
+  const branches: { points: Vector3[]; r: number }[] = [];
   const spec = broadleafSpecies[species];
   const [crownY, crownRadius, crownHalfHeight] = spec ? spec.crownShape : species == 4 ? [4, 2.6, 6] : [4.5, 5, 5.5];
   let cardCounter = 0;
-  const addLeafCard = (base: Vector3, direction: Vector3, width: number, cardLength: number, facing: Vector3, fixedSeed?) => {
+  const addLeafCard = (base: Vector3, direction: Vector3, width: number, cardLength: number, facing: Vector3, fixedSeed?: number) => {
     direction = direction.clone().normalize();
     const sideAxis = direction.clone().cross(facing.clone().normalize().addScaledVector(randomVector(), 2.6)).normalize();
     const center = base.clone().addScaledVector(direction, cardLength * 0.45);
@@ -338,7 +337,7 @@ export function buildTreeGeometry(species: number) {
     leafNormal.normalize();
     const exposure = Math.min(1, Math.max(0.12, (crownDepth - 0.25) * 1.15 + inCrown.y * 0.18));
     const leafSeed = fixedSeed ?? 0.06 + 0.94 * ((cardCounter++ * 0.618) % 1);
-    const corners = [];
+    const corners: number[] = [];
     for (const [sideU, sideV] of [
       [-1, -1],
       [1, -1],
@@ -366,7 +365,7 @@ export function buildTreeGeometry(species: number) {
     }
   };
   if (spec) {
-    const trunk = [];
+    const trunk: Vector3[] = [];
     for (let level = 0; level <= 7; level++) {
       const share = level / 7;
       trunk.push(new Vector3((random() - 0.5) * 0.35 * share, spec.height * share, (random() - 0.5) * 0.35 * share));
@@ -405,7 +404,7 @@ export function buildTreeGeometry(species: number) {
         Math.sin(elevation),
         Math.sin(azimuth) * Math.cos(elevation),
       );
-      const branchPoints = [];
+      const branchPoints: Vector3[] = [];
       for (let branchStep = 0; branchStep <= 3; branchStep++) {
         const stepShare = branchStep / 3;
         branchPoints.push(
@@ -599,14 +598,14 @@ export function buildTreeGeometry(species: number) {
     maxY = Math.max(maxY, farY);
     maxRadius = Math.max(maxRadius, vectorLength(farX, farZ));
   }
-  const makeGeometry = (indexList) => {
+  const makeGeometry = (indexList: number[]) => {
     const geometry = new BufferGeometry();
     for (const [attributeName, numbers, itemSize] of [
       ['position', positions, 3],
       ['normal', normals, 3],
       ['color', colors, 4],
       ['aX', cardOffsets, 4],
-    ]) {
+    ] as [string, number[], number][]) {
       geometry.setAttribute(attributeName, new BufferAttribute(new Float32Array(numbers), itemSize));
     }
     geometry.setIndex(indexList);

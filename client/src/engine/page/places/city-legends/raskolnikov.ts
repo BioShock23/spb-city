@@ -5,9 +5,10 @@ import { makeHandPose } from '../scene-kit/kit.ts';
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { lerpDegrees } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка: Раскольников с топором идёт к старухе */
-export const raskolnikovScene = {
+export const raskolnikovScene: Scene = {
   id: 'raskolnikov',
   title: 'Раскольников идёт к старухе',
   words: 'достоевский преступление и наказание топор столярный переулок гражданская процентщица',

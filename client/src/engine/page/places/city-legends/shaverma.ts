@@ -4,9 +4,10 @@ import { handPoses } from '../scene-kit/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { lerpDegrees } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка у ларька: спор, шаверма или шаурма */
-export const shavermaScene = {
+export const shavermaScene: Scene = {
   id: 'shaverma',
   title: 'Шаверма, а не шаурма',
   words: 'шаверма шаурма поребрик бордюр площадь восстания московский вокзал',

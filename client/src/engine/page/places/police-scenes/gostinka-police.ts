@@ -16,6 +16,7 @@ import {
 import { attachMeshToHand, createThoughtSign } from '../scene-kit.ts';
 import { namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
+import type { Scene } from '../scene-engine.ts';
 
 const relaxedSitPose = posedWith('sit', {
   leftLeg: [80, 9],
@@ -24,7 +25,7 @@ const relaxedSitPose = posedWith('sit', {
 });
 
 /** сценка: полиция обжилась в автобусе у Гостиного двора */
-export const gostinkaPoliceScene = {
+export const gostinkaPoliceScene: Scene = {
   id: 'gostinka',
   title: 'Прописались у Гостиного двора',
   words: 'полиция менты бобик гостиный двор невский садовая',

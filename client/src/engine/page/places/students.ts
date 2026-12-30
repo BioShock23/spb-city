@@ -464,7 +464,7 @@ dumskayaScenes.push({
             torso: [4 + 4 * laughing * Math.sin(cycleTime * 14), 0, 0],
           });
         });
-        const sayAbove = (speaker, phraseIndex: number, from: number, to: number) => {
+        const sayAbove = (speaker: PosedPerson, phraseIndex: number, from: number, to: number) => {
           const headPos = speaker.head();
           speeches[phraseIndex].show(headPos.x, headPos.y + 0.3, headPos.z + 0.1, rampUpDown(cycleTime, from, from + 0.25, to - 0.25, to));
         };

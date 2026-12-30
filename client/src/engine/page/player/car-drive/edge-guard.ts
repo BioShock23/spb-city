@@ -1,9 +1,12 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { clamp } from '../../../shared/math/scalar.ts';
+import type { PlayerCar } from '../car-drive.ts';
+import type { BodyMotion } from './body-contact.ts';
+import type { BodyFit } from './body-fit.ts';
+import type { DrivingState } from './state.ts';
 
 /** не даёт колёсам сойти с обрыва: сдвигает кузов или возвращает на последнее свободное место */
-export function createEdgeGuard({ car, driving, motion, bodyFit: fit }) {
+export function createEdgeGuard({ car, driving, motion, bodyFit: fit }: { car: PlayerCar; driving: DrivingState; motion: BodyMotion; bodyFit: BodyFit }) {
   const { isDropOrStep, isWheelOverEdge } = fit;
   const carState = car.carState;
   /** сдвигает машину от обрыва туда, где земля ровная */

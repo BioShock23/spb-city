@@ -1,7 +1,9 @@
-// @ts-nocheck
 import { propGeometriesState } from '../../props/prop-geometries.ts';
 import { currentSky } from '../../weather/day-state.ts';
 import { player } from '../placement.ts';
+import type { EngineMesh } from '../../render/draw-batching.ts';
+
+export type Gull = ReturnType<typeof createGulls>[number];
 
 /** двенадцать чаек: r радиус круга, a угол, set уже в небе */
 export const createGulls = () =>
@@ -17,7 +19,7 @@ export const createGulls = () =>
   }));
 
 /** кружит чаек; новых выпускает рядом с игроком, если вокруг хватает воды и не зима */
-export function moveGulls(gulls, dt: number, waterAmount: number) {
+export function moveGulls(gulls: Gull[], dt: number, waterAmount: number) {
   for (const gull of gulls) {
     gull.a += gull.angularSpeed * dt;
     const dx = gull.x - player.x;
@@ -37,7 +39,7 @@ export function moveGulls(gulls, dt: number, waterAmount: number) {
 }
 
 /** пишет летящих чаек в инстансы меша; крылья машут рывками */
-export function drawGulls(gulls, gullMesh) {
+export function drawGulls(gulls: Gull[], gullMesh: EngineMesh) {
   const gullGeometry = gullMesh.geometry;
   const attributes = gullGeometry.attributes;
   const now = performance.now();
@@ -64,5 +66,5 @@ export function drawGulls(gulls, gullMesh) {
     attributes.iA.needsUpdate = attributes.iB.needsUpdate = true;
   }
   gullGeometry.instanceCount = shownGullCount;
-  gullMesh.userData.originUniform.value.set(propGeometriesState.instanceOrigin[0], 0, -propGeometriesState.instanceOrigin[1]);
+  gullMesh.userData.originUniform!.value.set(propGeometriesState.instanceOrigin[0], 0, -propGeometriesState.instanceOrigin[1]);
 }

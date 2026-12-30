@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createClothMesh } from './cloth/cloth-mesh.ts';
 import { createInstallationRefresh } from './cloth/installations.ts';
 import { createMountSearch } from './cloth/mounts.ts';
@@ -6,9 +5,35 @@ import { createClothParts } from './cloth/parts.ts';
 import { createSheetSimulation } from './cloth/sheet-simulation.ts';
 import { createUmbrellaUpdate } from './cloth/umbrellas.ts';
 import { createInstallationWriter } from './cloth/write-installation.ts';
+import type { PhysicsWorld } from '../math/rigid-body/create-physics-world.ts';
+import type { RigidBody } from '../math/rigid-body/rigid-body.ts';
+import type { WorldContext } from '../player/on-foot.ts';
+import type { EngineMesh } from '../render/draw-batching.ts';
+import type { ClothInstallation, Umbrella } from './cloth/parts.ts';
+import type { LooseUnit } from './loose-bodies/create-loose-props/units.ts';
+
+/** Что ткани нужно сверх общего окружения: тела, зонты в руках и хлопок купола. */
+export interface ClothContext extends WorldContext {
+  physics: PhysicsWorld;
+  bods: RigidBody[];
+  /** предметы, у которых есть зонт */
+  units: LooseUnit[];
+  flap: (body: RigidBody, strength: number) => void;
+}
+
+/** Ткань глазами остальной игры. */
+export interface ClothSim {
+  installations: ClothInstallation[];
+  umbrellas: Umbrella[];
+  readonly tris: number;
+  step: (dt: number, time: number) => void;
+  mesh?: EngineMesh | null;
+  /** счётчик пропущенных обходов */
+  w?: number;
+}
 
 /** физика белья, растяжек и зонтов на ветру */
-export function createClothSim(context) {
+export function createClothSim(context: ClothContext): ClothSim {
   const { add: addMesh, player, getConditions, mode: getMode, windSample: wind } = context;
   const parts = createClothParts();
   const { installations, umbrellas } = parts;
@@ -41,12 +66,12 @@ export function createClothSim(context) {
       lastScanWinter = isWinter;
     }
   };
-  const turnBannerToPlayer = (installation) => {
-    const mount = installation.mount;
+  const turnBannerToPlayer = (installation: ClothInstallation) => {
+    const mount = installation.mount!;
     const side = (player.x - mount[0]) * (mount[3] - mount[1]) - (player.y - mount[1]) * (mount[2] - mount[0]) < 0 ? 1 : 0;
     if (side != installation.facingSide) {
       installation.facingSide = side;
-      setSheetArt(installation.sheets[0], installation.bannerArt, side);
+      setSheetArt(installation.sheets[0], installation.bannerArt!, side);
     }
   };
   const simulateInstallations = (steps: number, time: number) => {
@@ -56,7 +81,7 @@ export function createClothSim(context) {
         continue;
       }
       isAnyVisible = true;
-      const distanceSq = (installation.x - player.x) ** 2 + (installation.y - player.y) ** 2;
+      const distanceSq = (installation.x! - player.x) ** 2 + (installation.y! - player.y) ** 2;
       const isFar = distanceSq > 1600;
       if (!(isFar && (installation.skipsFrame = !installation.skipsFrame) && installation.wasSimulated)) {
         installation.wasSimulated = 1;
@@ -74,7 +99,7 @@ export function createClothSim(context) {
     }
     return isAnyVisible;
   };
-  const cloth = {
+  const cloth: ClothSim = {
     installations,
     umbrellas,
     get tris() {
@@ -110,7 +135,7 @@ export function createClothSim(context) {
         uploadChanges();
         mesh.userData.on = view.triangleCount > 0;
         mesh.userData.lastShadowCascade = isRich ? 1 : 0;
-        geometry.boundingSphere.center.set(player.x, 4, -player.y);
+        geometry.boundingSphere!.center.set(player.x, 4, -player.y);
       }
     },
   };

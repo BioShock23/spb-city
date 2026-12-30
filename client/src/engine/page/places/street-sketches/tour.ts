@@ -17,8 +17,9 @@ import { createCat } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const tourScene = {
+export const tourScene: Scene = {
   id: 'tour',
   title: 'Экскурсия: собор или кот',
   words: ['экскурсия', 'экскурсовод', 'туристы', 'исаакиевский собор', 'кот'],

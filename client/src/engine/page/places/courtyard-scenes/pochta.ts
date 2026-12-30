@@ -16,8 +16,9 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const pochtaScene = {
+export const pochtaScene: Scene = {
   id: 'pochta',
   title: 'Интернет ловит только у ящика',
   words: ['интернет', 'связь', 'почтовый ящик', 'письмо', 'вайфай', 'глушат', 'телефон'],

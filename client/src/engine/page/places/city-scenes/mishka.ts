@@ -16,8 +16,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { namedPoses } from '../../people/pose-library.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, fract, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const mishkaScene = {
+export const mishkaScene: Scene = {
   id: 'mishka',
   title: 'Белому медведю жарко',
   words: ['зоопарк', 'белый медведь', 'погода', 'жара', 'петроградка', 'дождь'],

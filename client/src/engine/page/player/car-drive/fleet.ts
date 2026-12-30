@@ -1,5 +1,6 @@
-// @ts-nocheck
 import { isBesideCar } from './delivery.ts';
+import type { StandingCar } from '../../traffic/cars/car-record.ts';
+import type { PlayerCar } from '../car-drive.ts';
 
 const GOLDEN = 0.618;
 const AXLES = 0.15;
@@ -10,21 +11,42 @@ const { hypot } = Math;
 /** у каждой машины свой цвет, одинаковый в играх у всех */
 export const colorOfNumber = (number: number) => (number * GOLDEN) % 1;
 
+/** общая машина по сети: где стоит и кто за рулём */
+export interface FleetCar {
+  number: number;
+  x: number;
+  y: number;
+  height: number;
+  yaw: number;
+  driver?: unknown;
+}
+
+export type Fleet = ReturnType<typeof createFleet>;
+
 /**
  * Общие машины города. Свободные стоят среди стоящих машин движка, занятых тут нет: их рисует водитель.
  * Ближайшая свободная становится машиной игрока (car.parkedCar), поэтому посадка, салон и подсказка работают как с одной своей.
  */
-export function createFleet({ car, still, player, ground, clearParked, dress = () => {}, canSit = () => true, sit }) {
-  const free = new Map();
+export function createFleet({ car, still, player, ground, clearParked, dress = () => {}, canSit = () => true, sit }: {
+  car: PlayerCar;
+  still: StandingCar[];
+  player: { x: number; y: number; g: number };
+  ground: (x: number, y: number, maxHeight: number) => number | null;
+  clearParked: (bodies: StandingCar[]) => void;
+  dress?: (body: StandingCar) => void;
+  canSit?: () => boolean;
+  sit: () => void;
+}) {
+  const free = new Map<number, StandingCar>();
   let driven = 0;
   let boarding = 0;
-  let ask = null;
+  let ask: ((number: number) => boolean) | null = null;
   let hidePause = 0;
 
-  const distanceTo = (body) => hypot(body.x - player.x, body.y - player.y);
+  const distanceTo = (body: StandingCar) => hypot(body.x - player.x, body.y - player.y);
 
-  const remove = (number) => {
-    const at = still.indexOf(free.get(number));
+  const remove = (number: number) => {
+    const at = still.indexOf(free.get(number)!);
     if (at >= 0) {
       still.splice(at, 1);
     }
@@ -34,10 +56,10 @@ export function createFleet({ car, still, player, ground, clearParked, dress = (
     free.delete(number);
   };
 
-  const put = ({ number, x, y, height, yaw }) => {
+  const put = ({ number, x, y, height, yaw }: FleetCar) => {
     let body = free.get(number);
     if (!body) {
-      body = { kind: 9, colorSeed: colorOfNumber(number), lit: 1, on: 1, anchored: true, number };
+      body = { kind: 9, colorSeed: colorOfNumber(number), lit: 1, on: 1, anchored: true, number } as StandingCar;
       dress(body);
       free.set(number, body);
       still.push(body);
@@ -58,7 +80,7 @@ export function createFleet({ car, still, player, ground, clearParked, dress = (
   };
 
   const pickNearest = () => {
-    let nearest = null;
+    let nearest: StandingCar | null = null;
     for (const body of free.values()) {
       if (!nearest || distanceTo(body) < distanceTo(nearest)) {
         nearest = body;
@@ -86,7 +108,7 @@ export function createFleet({ car, still, player, ground, clearParked, dress = (
 
   return {
     /** все машины, где они и кто за рулём: { number, x, y, height, yaw, driver } */
-    set(cars) {
+    set(cars: FleetCar[]) {
       adoptLeftCar();
       if (!cars.some(({ number }) => number === boarding)) {
         boarding = 0;
@@ -118,11 +140,11 @@ export function createFleet({ car, still, player, ground, clearParked, dress = (
       return true;
     },
     /** answer(number) решает, можно ли сесть сейчас; true сажает сразу, иначе потом позовут board */
-    onAsk(answer) {
+    onAsk(answer: (number: number) => boolean) {
       ask = answer;
     },
     /** можно ли садиться в машину под рукой прямо сейчас */
-    mayBoard: () => !ask || ask(car.parkedCar.number) === true,
+    mayBoard: () => !ask || ask(car.parkedCar!.number!) === true,
     /** номер машины под рукой или 0 */
     get near() {
       return !car.on && car.parkedCar && isBesideCar(car.parkedCar, player) ? car.parkedCar.number ?? 0 : 0;
@@ -132,9 +154,9 @@ export function createFleet({ car, still, player, ground, clearParked, dress = (
       return car.on ? driven : boarding;
     },
     /** достаёт ли игрок до свободной машины */
-    isBeside: (number) => free.has(number) && isBesideCar(free.get(number), player),
+    isBeside: (number: number) => free.has(number) && isBesideCar(free.get(number)!, player),
     /** где стоит свободная машина или null */
-    placeOf(number) {
+    placeOf(number: number) {
       adoptLeftCar();
       const body = free.get(number);
       return body ? { x: body.x, y: body.y, height: body.z + AXLES, yaw: body.yaw } : null;

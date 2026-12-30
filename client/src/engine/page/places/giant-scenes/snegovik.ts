@@ -25,8 +25,9 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { Vector3 } from 'three';
 import { clampUnit, fract, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const snegovikScene = {
+export const snegovikScene: Scene = {
   id: 'snegovik',
   win: 1,
   title: 'Снеговик размером с дом',
@@ -50,7 +51,7 @@ export const snegovikScene = {
     const coalColor = linearColor('#17181a', 0.05);
     const bodyBone = scene.bone();
     const headBone = scene.bone();
-    const addSnowball = (builder, centerY: number, radius: number, seed: number) =>
+    const addSnowball = (builder: PropShape, centerY: number, radius: number, seed: number) =>
       loftRings(
         builder,
         [...Array(13)].map((unusedRing, ringIndex) => {

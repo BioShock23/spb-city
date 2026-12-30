@@ -5,7 +5,7 @@ export const balloonColors = ['#ff4f7a', '#ffd23a', '#4fc0ff', '#7ae06a', '#c58c
 
 /** баллон гелия с вентилем */
 export const drawHeliumTank = (scene, placement, unusedScale = 1) =>
-  scene.mesh(placement, (painter) => {
+  scene.mesh(placement, (painter: PropShape) => {
     const tankBrown = linearColor('#7a4a2c', 0.1);
     painter.cylinder(
       0,
@@ -80,13 +80,13 @@ export const heliumLabelTexture = (scene) =>
   });
 
 /** надутый шарик на своей кости */
-export const createBalloon = (scene, color: string) => {
+export const createBalloon = (scene: Stage, color: string) => {
   const balloonBone = scene.bone(HIDDEN_PLACE);
   scene.mesh(
     {
       bone: balloonBone,
     },
-    (painter) => {
+    (painter: PropShape) => {
       const rubber = linearColor(color, 0.1);
       addSphereShape(painter, 0, 0.2, 0, 0.17, rubber, 14, 1.18);
       painter.cylinder(
@@ -112,7 +112,7 @@ export const createBalloonBunch = (scene) => {
     {
       bone: bunchBone,
     },
-    (painter) => {
+    (painter: PropShape) => {
       for (let i = 0; i < 6; i++) {
         const angle = i * 1.1;
         const radius = 0.16 + 0.07 * (i % 3);

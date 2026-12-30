@@ -1,11 +1,11 @@
-// @ts-nocheck
 import { PI, abs, cos, max, min, sin, sqrt } from '../car-interior.ts';
 import { blackPlastic } from './colors.ts';
 import { setPaint } from './cockpit-mesh.ts';
 import { addBeveledBox, addRevolved, addSurface } from './shapes.ts';
 import { makeTransform } from './vectors.ts';
+import type { CockpitMesh } from './cockpit-mesh.ts';
 
-function addCushion(mesh, seatX: number, seatZ: number, seatHalfWidth: number) {
+function addCushion(mesh: CockpitMesh, seatX: number, seatZ: number, seatHalfWidth: number) {
   const flatUv = [0, 0, 1, 1];
   setPaint(mesh, [0.13, 0.085, 0.058], 1);
   addSurface(
@@ -56,9 +56,9 @@ function addCushion(mesh, seatX: number, seatZ: number, seatHalfWidth: number) {
   }
 }
 
-function addBackrest(mesh, seatX: number, seatZ: number, seatHalfWidth: number) {
+function addBackrest(mesh: CockpitMesh, seatX: number, seatZ: number, seatHalfWidth: number) {
   const softSign = (amount: number) => abs(amount) ** 0.45 * Math.sign(amount);
-  const stripeUv = (u: number, v, point: number[]) => [(point[0] - seatX + seatHalfWidth) / (2 * seatHalfWidth), sin(u * 2 * PI) < 0.05 ? v : 2.5];
+  const stripeUv = (u: number, v: number, point: number[]) => [(point[0] - seatX + seatHalfWidth) / (2 * seatHalfWidth), sin(u * 2 * PI) < 0.05 ? v : 2.5];
   setPaint(mesh, [0.13, 0.085, 0.058], 1);
   const backrestZ = (y: number) => seatZ + 0.2 + (y - 0.55) * 0.32;
   addSurface(
@@ -106,7 +106,7 @@ function addBackrest(mesh, seatX: number, seatZ: number, seatHalfWidth: number) 
 }
 
 /** переднее кресло: подушка и спинка с ручкой наклона */
-export function addFrontSeat(mesh, seatX: number, seatZ: number, seatHalfWidth: number) {
+export function addFrontSeat(mesh: CockpitMesh, seatX: number, seatZ: number, seatHalfWidth: number) {
   addCushion(mesh, seatX, seatZ, seatHalfWidth);
   addBackrest(mesh, seatX, seatZ, seatHalfWidth);
 }

@@ -18,8 +18,9 @@ import { makeHandPose } from '../scene-kit/kit.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { clamp01, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const tvgraveScene = {
+export const tvgraveScene: Scene = {
   id: 'tvgrave',
   title: 'Могила телевизора',
   words: 'телевизор стачек кировский район венок',

@@ -4,8 +4,9 @@ import { addGuitar } from '../scene-props.ts';
 import { addSignPanel, linearColor, mirrorHandPose, poseWithHands, setBoneOnActor, setBoneToHand } from '../scene-kit.ts';
 import { makeHandPose } from '../scene-kit/kit.ts';
 import { namedPoses } from '../../people/pose-library.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const basistScene = {
+export const basistScene: Scene = {
   id: 'basist',
   hidden: 1,
   win: 2,

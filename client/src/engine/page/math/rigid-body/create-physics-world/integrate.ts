@@ -1,7 +1,8 @@
-// @ts-nocheck
 import { physicsTimeStep } from './constants.ts';
+import type { RigidBody } from '../rigid-body.ts';
+import type { PhysicsEnvironment } from '../create-physics-world.ts';
 
-const rotateBody = (body) => {
+const rotateBody = (body: RigidBody) => {
   const halfWx = ((body.spinX + body.pushSpinX) * physicsTimeStep) / 2;
   const halfWy = ((body.spinY + body.pushSpinY) * physicsTimeStep) / 2;
   const halfWz = ((body.spinZ + body.pushSpinZ) * physicsTimeStep) / 2;
@@ -19,8 +20,8 @@ const rotateBody = (body) => {
 };
 
 /** двигает тела на подшаг: быстрые не пролетают сквозь стены, плавающие не выходят на берег */
-export function createIntegrator(environment) {
-  const integrateBody = (body) => {
+export function createIntegrator(environment: PhysicsEnvironment) {
+  const integrateBody = (body: RigidBody) => {
     const bodyType = body.bodyType;
     let x = body.x + (body.vx + body.pushVx) * physicsTimeStep;
     const y = body.y + (body.vy + body.pushVy) * physicsTimeStep;

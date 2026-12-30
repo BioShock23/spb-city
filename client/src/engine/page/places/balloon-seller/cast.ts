@@ -5,7 +5,7 @@ import { randomLook, skinTones } from '../dumskaya.ts';
 import { balloonColors, createBalloon, createBalloonBunch, drawHeliumTank, heliumLabelTexture } from './balloon-models.ts';
 
 /** баллоны, продавцы, покупатели, прохожие девушки, шары и полиция сценки */
-export const createBalloonCast = (scene, hasPoliceRaid: number) => {
+export const createBalloonCast = (scene: Stage, hasPoliceRaid: number) => {
   const labelTexture = heliumLabelTexture(scene);
   const tanks = [
     [-1.15, -0.55],
@@ -110,7 +110,7 @@ export const createBalloonCast = (scene, hasPoliceRaid: number) => {
 };
 
 /** облачка с репликами, ширина по самой длинной строке */
-export const createSpeeches = (scene, phrases: string[]) =>
+export const createSpeeches = (scene: Stage, phrases: string[]) =>
   phrases.map((phrase: string) =>
     createThoughtSign(
       scene,

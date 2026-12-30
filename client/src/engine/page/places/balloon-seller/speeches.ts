@@ -3,7 +3,7 @@ import { rampUpDown } from '../scene-kit.ts';
 import { isPlayerWithin } from '../dumskaya.ts';
 
 /** реплики по ходу сценки, вторая тройка только при облаве */
-export const showSpeeches = (scene, speeches, { sellers, buyers, passingGirls, police }, { cycleTime, hasPoliceRaid }) => {
+export const showSpeeches = (scene: Stage, speeches, { sellers, buyers, passingGirls, police }, { cycleTime, hasPoliceRaid }) => {
   const sayAbove = (speaker, speech, opacity: number) => {
     const headPos = speaker.head();
     speech.show(headPos.x, headPos.y + 0.3, headPos.z + 0.1, opacity);

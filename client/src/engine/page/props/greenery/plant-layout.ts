@@ -1,14 +1,35 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { forEachTrellisSection } from '../../places/summer-garden.ts';
 import { scatterPlants } from '../plants.ts';
 import { ensureCapacity } from './plant-buckets.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
+import type { Player } from '../../player/placement.ts';
+import type { Uniform } from '../../render/shared-uniforms.ts';
+import type { GreeneryParts, TreeUniforms } from '../greenery.ts';
+import type { ImpostorAtlas } from './impostor-atlas.ts';
+import type { createPassCulling } from './pass-culling.ts';
+import type { createPlantBuckets } from './plant-buckets.ts';
+import type { Vector3 } from 'three';
 
 const lodDistances = [
   [20, 52, 1400],
   [40, 105, 4000],
   [60, 160, 7500],
 ];
+
+interface LayoutParts {
+  player: Player;
+  tiles: GreeneryParts['tiles'];
+  detailTiles: GreeneryParts['detailTiles'];
+  getCity: GreeneryParts['city'];
+  tileSize: number;
+  isLawn: GreeneryParts['lawn'];
+  treeUniforms: TreeUniforms;
+  originUniform: Uniform<Vector3>;
+  atlas: ImpostorAtlas;
+  plantBuckets: ReturnType<typeof createPlantBuckets>;
+  culling: ReturnType<typeof createPassCulling>;
+}
 
 /** раскладывает деревья, кусты и изгороди вокруг игрока по корзинам */
 export function createPlantLayout({
@@ -23,10 +44,10 @@ export function createPlantLayout({
   atlas,
   plantBuckets,
   culling,
-}) {
+}: LayoutParts) {
   const { buckets, farHedgeBucket, vaseBucket } = plantBuckets;
-  const hedges = [];
-  forEachTrellisSection((hedgeX, hedgeY, hedgeYaw, hedgeScale) => hedges.push(hedgeX, hedgeY, hedgeYaw, hedgeScale));
+  const hedges: number[] = [];
+  forEachTrellisSection((hedgeX: number, hedgeY: number, hedgeYaw: number, hedgeScale: number) => hedges.push(hedgeX, hedgeY, hedgeYaw, hedgeScale));
   const layout = {
     centerX: 1000000000,
     centerY: 0,
@@ -38,7 +59,7 @@ export function createPlantLayout({
     update,
   };
   const view = {
-    lod: null,
+    lod: null! as number[],
     altitude: 0,
     plantRange: 0,
     hedgeRange: 0,
@@ -63,7 +84,7 @@ export function createPlantLayout({
           tileSize,
           lawn: isLawn,
           trees: plantTile.treePlacements,
-          vases: detailTiles.get(plantTile.tileIndex).vases,
+          vases: detailTiles.get(plantTile.tileIndex)!.vases,
         });
         layout.lastStamp = -1;
         break;
@@ -112,8 +133,8 @@ export function createPlantLayout({
       if (tileDistance > view.lod[1] + 44 || !treeTile.isReady) {
         continue;
       }
-      const tileA = treeTile.treePlacements;
-      const tileB = treeTile.treeParameters;
+      const tileA = treeTile.treePlacements!;
+      const tileB = treeTile.treeParameters!;
       const maxDistanceSq = (view.lod[1] + layout.transitionShift + 0.5) ** 2;
       const nearDistanceSq = (view.lod[0] + 2.5) ** 2;
       const localX = layout.centerX - treeTile.originX;
@@ -128,12 +149,12 @@ export function createPlantLayout({
         const lodBucket = buckets[tileB[treeOffset + 2] * 2 + (distanceSq < nearDistanceSq ? 0 : 1)];
         ensureCapacity(lodBucket, lodBucket.plantCount + 1);
         const slotOffset = lodBucket.plantCount++ * 4;
-        lodBucket.placements[slotOffset] = tileA[treeOffset] + treeTile.originX - view.snappedX;
-        lodBucket.placements[slotOffset + 1] = tileA[treeOffset + 1];
-        lodBucket.placements[slotOffset + 2] = tileA[treeOffset + 2] - treeTile.originY + view.snappedY;
-        lodBucket.placements[slotOffset + 3] = tileA[treeOffset + 3];
+        lodBucket.placements![slotOffset] = tileA[treeOffset] + treeTile.originX - view.snappedX;
+        lodBucket.placements![slotOffset + 1] = tileA[treeOffset + 1];
+        lodBucket.placements![slotOffset + 2] = tileA[treeOffset + 2] - treeTile.originY + view.snappedY;
+        lodBucket.placements![slotOffset + 3] = tileA[treeOffset + 3];
         for (let component = 0; component < 4; component++) {
-          lodBucket.parameters[slotOffset + component] = tileB[treeOffset + component];
+          lodBucket.parameters![slotOffset + component] = tileB[treeOffset + component];
         }
       }
     }
@@ -161,14 +182,14 @@ export function createPlantLayout({
         const destinationBucket = isVase ? vaseBucket : buckets[12 + tilePlants[plantOffset] - 6];
         ensureCapacity(destinationBucket, destinationBucket.plantCount + 1);
         const plantSlot = destinationBucket.plantCount++ * 4;
-        destinationBucket.placements[plantSlot] = tilePlants[plantOffset + 1] + plantsTile.originX - view.snappedX;
-        destinationBucket.placements[plantSlot + 1] = isVase ? tilePlants[plantOffset + 4] : tilePlants[plantOffset] == 8 ? 0.12 : 0.03;
-        destinationBucket.placements[plantSlot + 2] = tilePlants[plantOffset + 2] - plantsTile.originY + view.snappedY;
-        destinationBucket.placements[plantSlot + 3] = tilePlants[plantOffset + 3];
-        destinationBucket.parameters[plantSlot] = 10;
-        destinationBucket.parameters[plantSlot + 1] = tilePlants[plantOffset + 4];
-        destinationBucket.parameters[plantSlot + 2] = isVase ? 8 : tilePlants[plantOffset];
-        destinationBucket.parameters[plantSlot + 3] = tilePlants[plantOffset + 5];
+        destinationBucket.placements![plantSlot] = tilePlants[plantOffset + 1] + plantsTile.originX - view.snappedX;
+        destinationBucket.placements![plantSlot + 1] = isVase ? tilePlants[plantOffset + 4] : tilePlants[plantOffset] == 8 ? 0.12 : 0.03;
+        destinationBucket.placements![plantSlot + 2] = tilePlants[plantOffset + 2] - plantsTile.originY + view.snappedY;
+        destinationBucket.placements![plantSlot + 3] = tilePlants[plantOffset + 3];
+        destinationBucket.parameters![plantSlot] = 10;
+        destinationBucket.parameters![plantSlot + 1] = tilePlants[plantOffset + 4];
+        destinationBucket.parameters![plantSlot + 2] = isVase ? 8 : tilePlants[plantOffset];
+        destinationBucket.parameters![plantSlot + 3] = tilePlants[plantOffset + 5];
       }
     }
   }
@@ -182,14 +203,14 @@ export function createPlantLayout({
       }
       ensureCapacity(farHedgeBucket, farHedgeBucket.plantCount + 1);
       const hedgeSlot = farHedgeBucket.plantCount++ * 4;
-      farHedgeBucket.placements[hedgeSlot] = hedges[hedgeIndex] - view.snappedX;
-      farHedgeBucket.placements[hedgeSlot + 1] = 0.03;
-      farHedgeBucket.placements[hedgeSlot + 2] = view.snappedY - hedges[hedgeIndex + 1];
-      farHedgeBucket.placements[hedgeSlot + 3] = hedges[hedgeIndex + 2];
-      farHedgeBucket.parameters[hedgeSlot] = 10;
-      farHedgeBucket.parameters[hedgeSlot + 1] = hedges[hedgeIndex + 3];
-      farHedgeBucket.parameters[hedgeSlot + 2] = 6;
-      farHedgeBucket.parameters[hedgeSlot + 3] = -0.01 - (hedgeIndex % 97) / 99;
+      farHedgeBucket.placements![hedgeSlot] = hedges[hedgeIndex] - view.snappedX;
+      farHedgeBucket.placements![hedgeSlot + 1] = 0.03;
+      farHedgeBucket.placements![hedgeSlot + 2] = view.snappedY - hedges[hedgeIndex + 1];
+      farHedgeBucket.placements![hedgeSlot + 3] = hedges[hedgeIndex + 2];
+      farHedgeBucket.parameters![hedgeSlot] = 10;
+      farHedgeBucket.parameters![hedgeSlot + 1] = hedges[hedgeIndex + 3];
+      farHedgeBucket.parameters![hedgeSlot + 2] = 6;
+      farHedgeBucket.parameters![hedgeSlot + 3] = -0.01 - (hedgeIndex % 97) / 99;
     }
   }
   function fitPassMeshes() {
@@ -208,7 +229,7 @@ export function createPlantLayout({
           passMesh = culling.createBucketMesh(bucket, passNumber, requiredCount);
         }
         passMesh.userData.on = requiredCount > 0;
-        const boundingSphere = passMesh.geometry.boundingSphere;
+        const boundingSphere = passMesh.geometry.boundingSphere!;
         boundingSphere.center.set(player.x, 6, -player.y);
         boundingSphere.radius = view.lod[1] + 24;
       }
@@ -222,7 +243,7 @@ export function createPlantLayout({
     if (view.altitude < view.plantRange) {
       plantNextTile();
     }
-    treeUniforms.uLr.value.set(...view.lod);
+    treeUniforms.uLr.value.set(...(view.lod as Vec3));
     if (!moveCenter(quality, tilesStamp)) {
       return;
     }

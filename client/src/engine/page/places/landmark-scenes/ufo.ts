@@ -18,8 +18,9 @@ import { handPoses } from '../scene-kit/hand-poses.ts';
 import { poseWithHands, setBoneToHand } from '../scene-kit.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const ufoScene = {
+export const ufoScene: Scene = {
   id: 'ufo',
   title: 'НЛО «Горьковская»',
   words: 'горьковская тарелка инопланетяне шаверма',

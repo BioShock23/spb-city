@@ -24,9 +24,10 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка «Моя посылка самая нижняя»: башня коробок рушится */
-export const pickupPointGag = {
+export const pickupPointGag: Scene = {
   id: 'pvz',
   title: 'Моя посылка — самая нижняя',
   words: 'пункт выдачи посылки коробки очередь возврат',

@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { CanvasTexture, LinearMipmapLinearFilter } from 'three';
+import type { Vec2 } from '../../../shared/math/vec3.ts';
 
 /** где в атласе лежит каждый рисунок: x, y, ширина, высота */
-export const clothAtlasRects = {
+export const clothAtlasRects: Record<string, number[]> = {
   newYearBanner: [0, 136, 1024, 112],
   whiteNightsBanner: [0, 252, 1024, 112],
   windBanner: [0, 368, 1024, 112],
@@ -20,13 +20,13 @@ export const paintClothAtlas = function* () {
   canvas.height = 512;
   const context = canvas.getContext('2d', {
     willReadFrequently: true,
-  });
-  const fillBox = (color, x: number, y: number, w: number, h: number) => {
+  })!;
+  const fillBox = (color: string, x: number, y: number, w: number, h: number) => {
     context.fillStyle = color;
     context.fillRect(x, y, w, h);
   };
   yield;
-  const drawBanner = (key: string, text: string, background: string, ink) => {
+  const drawBanner = (key: string, text: string, background: string, ink: string) => {
     const [x, y, w, h] = clothAtlasRects[key];
     fillBox(background, x, y, w, h);
     context.fillStyle = ink;
@@ -58,7 +58,7 @@ export const paintClothAtlas = function* () {
     [478, 14],
     [450, 14],
   ]) {
-    context.lineTo(...point);
+    context.lineTo(...(point as Vec2));
   }
   context.fill();
   fillBox('#cc3c34', 430, 60, 68, 14);
@@ -75,7 +75,7 @@ export const paintClothAtlas = function* () {
     [570, 126],
     [534, 126],
   ]) {
-    context.lineTo(...point);
+    context.lineTo(...(point as Vec2));
   }
   context.fill();
   fillBox('#c58b3b', 540, 10, 80, 3);
@@ -93,7 +93,7 @@ export const paintClothAtlas = function* () {
   for (const [sockX, sockColor] of [
     [866, '#7a4ea8'],
     [924, '#7a4ea8'],
-  ]) {
+  ] as [number, string][]) {
     context.fillStyle = sockColor;
     context.beginPath();
     for (const point of [
@@ -104,7 +104,7 @@ export const paintClothAtlas = function* () {
       [sockX + 38, 108],
       [sockX + 4, 92],
     ]) {
-      context.lineTo(...point);
+      context.lineTo(...(point as Vec2));
     }
     context.fill();
     fillBox('#f0d24a', sockX, 20, 26, 8);

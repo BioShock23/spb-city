@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { hooks } from '../../../game.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { TILE_COLUMNS, tileIndexAt } from '../../shared/city/grid.ts';
@@ -11,21 +10,30 @@ import { player } from './placement.ts';
 import { floodState } from '../water/flood.ts';
 import { boardTram, salonPosition } from './tram-mode.ts';
 import { clamp } from '../../shared/math/scalar.ts';
+import type { Passage } from '../../shared/city/decode/buildings.ts';
+
+/** отрезок стены: x1, y1, x2, y2, у некоторых ещё верх и низ */
+export type WallSegment = number[] & { isFence?: boolean };
+
+/** сквозной проход с рамкой, внутри которой он режет стены */
+type BoundedPassage = Passage & { bounds?: number[] };
+
+type SegmentBuilder = Generator<undefined, WallSegment[]>;
 
 export const collisionState = {
-  landmarkSegments: [],
-  landmarkOutlines: null,
+  landmarkSegments: [] as WallSegment[],
+  landmarkOutlines: null as number[][] | null,
   landmarkTops: createLandmarkTops(),
 };
 
-export const wallSegmentsByTile = new Map();
+export const wallSegmentsByTile = new Map<number, WallSegment[]>();
 
-let passagesByTile;
+let passagesByTile: Map<number, BoundedPassage[]> | undefined;
 
 /** ограды плитки, по пять чисел: два конца и верх */
-export const yardSegmentsByTile = new Map();
+export const yardSegmentsByTile = new Map<number, ArrayLike<number> & Iterable<number> & { slice(from: number, to: number): Iterable<number> }>();
 
-export const segmentBuilders = new Map();
+export const segmentBuilders = new Map<number, SegmentBuilder>();
 
 export const wallSegmentsOf = (tileIndex: number) => {
   const ready = wallSegmentsByTile.get(tileIndex);
@@ -33,7 +41,7 @@ export const wallSegmentsOf = (tileIndex: number) => {
     return ready;
   }
   const builder = segmentBuilders.get(tileIndex) || buildWallSegments(tileIndex);
-  let step;
+  let step: IteratorResult<undefined, WallSegment[]>;
   do {
     step = builder.next();
   } while (!step.done);
@@ -65,11 +73,11 @@ export const prepareWallSegments = (tileIndex: number, budgetMs = 2) => {
 };
 
 /** генератор отрезков: дома, арки, проходы, достопримечательности */
-function* buildWallSegments(tileIndex: number) {
-  const segments = [];
+function* buildWallSegments(tileIndex: number): SegmentBuilder {
+  const segments: WallSegment[] = [];
   if (!passagesByTile) {
     passagesByTile = new Map();
-    for (const passage of tileStreamingState.city.passages) {
+    for (const passage of tileStreamingState.city.passages as BoundedPassage[]) {
       const ownerTile = tileIndexAt(passage.path[0], passage.path[1]);
       let bucket = passagesByTile.get(ownerTile);
       if (!bucket) {
@@ -87,13 +95,13 @@ function* buildWallSegments(tileIndex: number) {
       }
     }
   }
-  const nearbyPassages = [];
+  const nearbyPassages: BoundedPassage[] = [];
   for (let rowOffset = -1; rowOffset < 2; rowOffset++) {
     for (let columnOffset = -1; columnOffset < 2; columnOffset++) {
       nearbyPassages.push(...(passagesByTile.get(tileIndex + rowOffset * TILE_COLUMNS + columnOffset) || []));
     }
   }
-  const cutByPassages = (sourceSegments, ownPassage?) => {
+  const cutByPassages = (sourceSegments: WallSegment[], ownPassage?: Passage) => {
     let remaining = sourceSegments;
     let minX = 1000000000;
     let minY = 1000000000;
@@ -106,7 +114,7 @@ function* buildWallSegments(tileIndex: number) {
       maxY = Math.max(maxY, segment[1], segment[3]);
     }
     for (const passage of nearbyPassages) {
-      const bounds = passage.bounds;
+      const bounds = passage.bounds!;
       if (passage === ownPassage || bounds[0] > maxX || bounds[2] < minX || bounds[1] > maxY || bounds[3] < minY) {
         continue;
       }
@@ -134,7 +142,7 @@ function* buildWallSegments(tileIndex: number) {
         if (!remaining.some(touchesBox)) {
           continue;
         }
-        const pieces = [];
+        const pieces: WallSegment[] = [];
         for (const segment of remaining) {
           if (!touchesBox(segment)) {
             pieces.push(segment);
@@ -195,7 +203,7 @@ function* buildWallSegments(tileIndex: number) {
         continue;
       }
       const arches = buildings.arch.get(buildingIndex);
-      const edges = [];
+      const edges: number[][] = [];
       let edgeNumber = 0;
       for (let ringIndex = buildings.firstRing[buildingIndex]; ringIndex < buildings.firstRing[buildingIndex + 1]; ringIndex++) {
         const ringStart = buildings.ring[ringIndex];
@@ -206,7 +214,7 @@ function* buildWallSegments(tileIndex: number) {
           const startY = buildings.pointY[pointIndex];
           const endX = buildings.pointX[nextPoint];
           const endY = buildings.pointY[nextPoint];
-          const arch = arches && arches.find((candidateArch: number[]) => candidateArch[0] == edgeNumber);
+          const arch = arches && arches.find((candidateArch) => candidateArch[0] == edgeNumber);
           edgeNumber++;
           if (arch) {
             const edgeLength = vectorLength(endX - startX, endY - startY);
@@ -229,7 +237,7 @@ function* buildWallSegments(tileIndex: number) {
   }
   for (const passage of passagesByTile.get(tileIndex) || []) {
     const points = passage.path;
-    const sideSegments = [];
+    const sideSegments: number[][] = [];
     for (let i = 0; i < points.length - 2; i += 2) {
       const dx = points[i + 2] - points[i];
       const dy = points[i + 3] - points[i + 1];
@@ -270,7 +278,7 @@ const LEG_LIFT = 0.42;
 const JUMPABLE_TOP = 1.5;
 
 /** отодвигает круг от стен, возвращает точку и мешает ли низкая ограда; feetZ: высота ног в прыжке */
-export function pushOutOfWalls(x: number, y: number, radius: number, feetZ = -Infinity) {
+export function pushOutOfWalls(x: number, y: number, radius: number, feetZ = -Infinity): [x: number, y: number, isAtLowFence: boolean] {
   let isAtLowFence = false;
   for (let pass = 0; pass < 3; pass++) {
     let wasPushed = false;
@@ -301,7 +309,7 @@ export function pushOutOfWalls(x: number, y: number, radius: number, feetZ = -In
               x += (awayX / distance) * (radius - distance);
               y += (awayY / distance) * (radius - distance);
               wasPushed = true;
-              isAtLowFence ||= segment.isFence && segment[4] < JUMPABLE_TOP;
+              isAtLowFence ||= segment.isFence! && segment[4] < JUMPABLE_TOP;
             }
           }
         }
@@ -314,22 +322,22 @@ export function pushOutOfWalls(x: number, y: number, radius: number, feetZ = -In
   return [x, y, isAtLowFence];
 }
 
-let buildingHitTest;
+let buildingHitTest: ReturnType<typeof createBuildingHitTest> | undefined;
 
 export function isInsideBuilding(x: number, y: number) {
   return (buildingHitTest ||= createBuildingHitTest(tileStreamingState.city.buildings))(x, y);
 }
 
-let landmarkEdgesByRow = null;
+let landmarkEdgesByRow = null as unknown as Map<number, number[][]>;
 
 let indexedEdgeCount = -1;
 
 /** стены достопримечательностей в полосе точки */
 const landmarkEdgesNear = (y: number) => {
-  if (indexedEdgeCount !== collisionState.landmarkOutlines.length) {
-    indexedEdgeCount = collisionState.landmarkOutlines.length;
+  if (indexedEdgeCount !== collisionState.landmarkOutlines!.length) {
+    indexedEdgeCount = collisionState.landmarkOutlines!.length;
     landmarkEdgesByRow = new Map();
-    for (const segment of collisionState.landmarkOutlines) {
+    for (const segment of collisionState.landmarkOutlines!) {
       if (segment[1] != segment[3]) {
         for (
           let row = Math.floor(Math.min(segment[1], segment[3]) / 4), lastRow = Math.floor(Math.max(segment[1], segment[3]) / 4);
@@ -388,7 +396,7 @@ export function collideWithTrams(x: number, y: number) {
         if (Math.abs(along) > halfLength || Math.abs(across) > halfWidth) {
           continue;
         }
-        const openDoorZ = across > 0 && tram.doorOpenness > 0.7 && TRAM_DOOR_Z.find((doorZ) => Math.abs(along - doorZ) < 0.42);
+        const openDoorZ = across > 0 && tram.doorOpenness! > 0.7 && TRAM_DOOR_Z.find((doorZ) => Math.abs(along - doorZ) < 0.42);
         if (openDoorZ !== false && openDoorZ !== undefined) {
           if (across < 1.05) {
             boardTram(tram);
@@ -414,7 +422,7 @@ export function collideWithTrams(x: number, y: number) {
 }
 
 /** не пускает сквозь стоящие машины */
-export function collideWithParkedCars(previousX: number, previousY: number, x: number, y: number) {
+export function collideWithParkedCars(previousX: number, previousY: number, x: number, y: number): number[] {
   const crashBlock = hooks.crash.block(x, y);
   if (crashBlock) {
     return crashBlock;

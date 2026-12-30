@@ -1,24 +1,52 @@
-// @ts-nocheck
 import { Matrix3, Matrix4, Quaternion, Vector3 } from 'three';
 import { DEG_TO_RAD } from '../../../shared/people/pose.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import { eulerScratch, makePersonModel, pointScratch } from '../../people/figure.ts';
+import type { BufferGeometry } from 'three';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
+import type { PersonSpec } from './stage.ts';
+import type { UvRect } from './texture-atlas.ts';
 
 const quaternion = new Quaternion();
 
 const scaleVector = new Vector3();
 
+/** положение в метрах, поворот в градусах */
+export interface Placement {
+  x?: number;
+  y?: number;
+  z?: number;
+  /** курс */
+  a?: number;
+  pitch?: number;
+  roll?: number;
+  /** одно число или по осям */
+  scale?: number | number[];
+}
+
 /** матрица из положения, поворота в градусах и масштаба */
-export const composeTransform = (spec = {}, target = new Matrix4()) =>
+export const composeTransform = (spec: Placement = {}, target = new Matrix4()) =>
   target.compose(
     pointScratch.set(spec.x || 0, spec.y || 0, spec.z || 0),
     quaternion.setFromEuler(
       eulerScratch.set((spec.pitch || 0) * DEG_TO_RAD, -(spec.a || 0) * DEG_TO_RAD, (spec.roll || 0) * DEG_TO_RAD, 'YXZ'),
     ),
-    Array.isArray(spec.scale) ? scaleVector.set(...spec.scale) : scaleVector.setScalar(spec.scale || 1),
+    Array.isArray(spec.scale) ? scaleVector.set(...(spec.scale as Vec3)) : scaleVector.setScalar(spec.scale || 1),
   );
 
-export const createMeshBuffers = () => ({
+/** общая сетка сценки, растёт, пока та строится */
+export interface MeshBuffers {
+  positions: number[];
+  normals: number[];
+  colors: number[];
+  /** по три числа: две кости и доля второй */
+  boneAttr: number[];
+  uvs: number[];
+  indices: number[];
+  airIndices: number[];
+}
+
+export const createMeshBuffers = (): MeshBuffers => ({
   positions: [],
   normals: [],
   colors: [],
@@ -28,8 +56,18 @@ export const createMeshBuffers = () => ({
   airIndices: [],
 });
 
+/** к каким костям привязана точка: две кости и доля второй */
+export type SkinVertex = (point: number[]) => number[];
+
 /** дописывает готовую модель, перекрашивая её белые места */
-export const appendGeometry = (buffers, geometry, skinVertex, matrix: Matrix4, tintColor, targetIndices) => {
+export const appendGeometry = (
+  buffers: MeshBuffers,
+  geometry: BufferGeometry,
+  skinVertex: SkinVertex,
+  matrix: Matrix4,
+  tintColor: number[] | undefined,
+  targetIndices: number[],
+) => {
   const { positions, normals, colors, boneAttr, uvs } = buffers;
   const srcPositions = geometry.attributes.position.array;
   const srcNormals = geometry.attributes.normal.array;
@@ -59,13 +97,13 @@ export const appendGeometry = (buffers, geometry, skinVertex, matrix: Matrix4, t
     boneAttr.push(skin[0], skin[1], skin[2]);
     uvs.push(-1, -1);
   }
-  for (const index of geometry.index.array) {
+  for (const index of geometry.index!.array) {
     targetIndices.push(index + baseVertex);
   }
 };
 
 /** дописывает тело человека, его кости начинаются с firstBone */
-export const appendPerson = (buffers, bodySpec, firstBone: number) => {
+export const appendPerson = (buffers: MeshBuffers, bodySpec: PersonSpec, firstBone: number) => {
   const { positions, normals, colors, boneAttr, uvs, indices } = buffers;
   const [body, palette, styleCode] = makePersonModel(bodySpec);
   const baseVertex = positions.length / 3;
@@ -98,8 +136,18 @@ export const appendPerson = (buffers, bodySpec, firstBone: number) => {
   }
 };
 
+interface Board {
+  matrix: Matrix4;
+  boneIndex: number;
+  width: number;
+  height: number;
+  uvRect?: UvRect;
+  rgb: number[];
+  glow: number;
+}
+
 /** дописывает одну сторону плоской таблички */
-export const appendPanelSide = (buffers, side, { matrix, boneIndex, width, height, uvRect, rgb, glow }) => {
+export const appendPanelSide = (buffers: MeshBuffers, side: number, { matrix, boneIndex, width, height, uvRect, rgb, glow }: Board) => {
   const { positions, normals, colors, boneAttr, uvs, indices } = buffers;
   const baseVertex = positions.length / 3;
   const normal = new Vector3(0, 0, side).transformDirection(matrix);

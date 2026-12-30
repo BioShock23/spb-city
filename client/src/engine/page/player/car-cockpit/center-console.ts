@@ -1,13 +1,13 @@
-// @ts-nocheck
 import { PI, cos, sin } from '../car-interior.ts';
 import { blackPlastic, chrome, darkGray } from './colors.ts';
 import { setPaint } from './cockpit-mesh.ts';
 import { addDecal, addTexturedDisc } from './flat-shapes.ts';
 import { addBeveledBox, addRevolved, addSurface, addTube } from './shapes.ts';
 import { makeTransform } from './vectors.ts';
+import type { CockpitMesh } from './cockpit-mesh.ts';
 
 /** решётки обдува салона */
-export function addAirVents(mesh) {
+export function addAirVents(mesh: CockpitMesh) {
   mesh.partTransform = makeTransform([0.09, 0.862, -0.394], -0.1);
   setPaint(mesh, [1, 1, 1], 6);
   addDecal(mesh, [-0.075, 0, 0.003], 0.066, 0.021, 'airVent');
@@ -21,7 +21,7 @@ export function addAirVents(mesh) {
 }
 
 /** печка, магнитола, часы и кнопки */
-export function addRadioPanel(mesh) {
+export function addRadioPanel(mesh: CockpitMesh) {
   mesh.partTransform = makeTransform([0.09, 0.74, -0.415], -0.12);
   setPaint(mesh, [0.034, 0.034, 0.037], 0);
   addBeveledBox(mesh, [0, -0.02, -0.02], [0.178, 0.115, 0.03], 0.01);
@@ -51,7 +51,7 @@ export function addRadioPanel(mesh) {
 }
 
 /** бардачок */
-export function addGlovebox(mesh) {
+export function addGlovebox(mesh: CockpitMesh) {
   mesh.partTransform = makeTransform([0.45, 0.735, -0.431], -0.09);
   setPaint(mesh, darkGray, 0);
   addBeveledBox(mesh, [0, 0, 0.004], [0.165, 0.066, 0.008], 0.006);
@@ -72,7 +72,7 @@ export function addGlovebox(mesh) {
 }
 
 /** тоннель в полу и гармошка рычага передач */
-export function addTunnel(mesh) {
+export function addTunnel(mesh: CockpitMesh) {
   setPaint(mesh, [0.03, 0.03, 0.033], 0);
   addSurface(
     mesh,
@@ -104,7 +104,7 @@ export function addTunnel(mesh) {
 }
 
 /** рычаг передач: деталь 4 */
-export function addGearLever(mesh) {
+export function addGearLever(mesh: CockpitMesh) {
   mesh.partId = 4;
   setPaint(mesh, chrome, 3);
   addTube(
@@ -136,7 +136,7 @@ export function addGearLever(mesh) {
 }
 
 /** ручник */
-export function addHandbrake(mesh) {
+export function addHandbrake(mesh: CockpitMesh) {
   setPaint(mesh, blackPlastic, 0);
   addTube(
     mesh,

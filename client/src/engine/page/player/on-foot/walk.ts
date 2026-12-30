@@ -1,16 +1,37 @@
-// @ts-nocheck
 import { hooks } from '../../../../game.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import { waveHeight } from '../../water/waves.ts';
 import { pushOutOfHulls, resolveParapets } from './barriers.ts';
 import { jumpKeyName } from './jump-key.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { BodyState, WorldContext } from '../on-foot.ts';
+import type { PressedKeys } from '../placement.ts';
+import type { CameraBob } from './camera-bob.ts';
+import type { Climbing } from './climb.ts';
+import type { IceCover } from './ice-cover.ts';
+import type { createSwimming } from './swim.ts';
+import type { Vec2 } from '../../../shared/math/vec3.ts';
 
 const EYE_HEIGHT = 1.72;
 const GRAVITY = 18;
 
 /** кадр пешком: разгон, препятствия, лёд, прыжок и падение */
-export function createWalk({ context, body, ice, climbing, cameraBob, swimming }) {
+export function createWalk({
+  context,
+  body,
+  ice,
+  climbing,
+  cameraBob,
+  swimming,
+}: {
+  context: WorldContext;
+  body: BodyState;
+  ice: IceCover;
+  climbing: Climbing;
+  cameraBob: CameraBob;
+  swimming: ReturnType<typeof createSwimming>;
+}) {
   const {
     player,
     push: pushFromWalls,
@@ -30,7 +51,7 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
   const { findStairs, findClimbSpot, startClimb, stepClimb } = climbing;
   const { landingImpact, stepCameraBob } = cameraBob;
   const collideResult = [0, 0, 0];
-  const step = { edgeSpot: null, isVaulting: false };
+  const step = { edgeSpot: null as number[] | null, isVaulting: false as boolean | undefined };
   const forgetMotionAfterTeleport = () => {
     if (Math.abs(player.x - body.lastX) + Math.abs(player.y - body.lastY) > 1.5) {
       body.velocityX = body.velocityY = 0;
@@ -41,7 +62,7 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
       }
     }
   };
-  const readJumpKey = (dt: number, keys) => {
+  const readJumpKey = (dt: number, keys: PressedKeys) => {
     body.jumpBuffer -= dt;
     if ((keys.Space && !player.wasSpaceDown) || player.isJumpQueued) {
       body.jumpBuffer = 0.16;
@@ -49,7 +70,7 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
     }
     player.wasSpaceDown = keys.Space;
   };
-  const accelerate = (dt: number, forwardInput: number, sideInput: number, inputLength: number, isRunning, isOnIce) => {
+  const accelerate = (dt: number, forwardInput: number, sideInput: number, inputLength: number, isRunning: Flag, isOnIce: boolean) => {
     const sinYaw = Math.sin(player.yaw);
     const cosYaw = Math.cos(player.yaw);
     player.drag = Math.max(0, (player.drag || 0) - dt * 1.6);
@@ -86,9 +107,11 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
     step.isVaulting &&= player.air;
     for (let i = 0; i < substeps; i++) {
       const [freeX, freeY, isAtLowFence] = pushFromWalls(
-        ...getScenes().push(
-          ...pushFromTrams(...pushFromCars(player.x, player.y, player.x + moveX / substeps, player.y + moveY / substeps)),
-        ),
+        ...(getScenes().push(
+          ...(pushFromTrams(
+            ...(pushFromCars(player.x, player.y, player.x + moveX / substeps, player.y + moveY / substeps) as Vec2),
+          ) as Vec2),
+        ) as Vec2),
         0.38,
         player.air ? feetZ : undefined,
       );
@@ -144,7 +167,7 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
     }
     return true;
   };
-  const slideAlongObstacle = (dt: number, prevX: number, prevY: number, isOnIce) => {
+  const slideAlongObstacle = (dt: number, prevX: number, prevY: number, isOnIce: boolean) => {
     if (dt > 0) {
       const realVx = (player.x - prevX) / dt;
       const realVy = (player.y - prevY) / dt;
@@ -227,7 +250,7 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
     }
     return false;
   };
-  return (dt: number, forwardInput: number, sideInput: number, isRunning, keys) => {
+  return (dt: number, forwardInput: number, sideInput: number, isRunning: Flag, keys: PressedKeys) => {
     const inputLength = Math.max(1, vectorLength(forwardInput, sideInput));
     forgetMotionAfterTeleport();
     if (body.climbTween) {

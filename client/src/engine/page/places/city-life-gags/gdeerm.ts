@@ -14,6 +14,7 @@ import { makeHandPose } from '../scene-kit/kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 const armsUpPose = {
   leftArm: [165, 18, 0],
@@ -23,7 +24,7 @@ const armsUpPose = {
   head: [-14, 0, 0],
 };
 
-export const gdeermScene = {
+export const gdeermScene: Scene = {
   id: 'gdeerm',
   title: 'Подскажите, где Эрмитаж?',
   words: ['эрмитаж', 'турист', 'зимний дворец', 'дворцовая', 'карта', 'как пройти'],
@@ -146,7 +147,7 @@ export const gdeermScene = {
         sign.box(-0.25, 1.2, 0, 1.9, 0.62, 0.05, signRed);
       },
     );
-    const arrows = [];
+    const arrows: Bone[] = [];
     for (let i = 0; i < 5; i++) {
       const bone = stage.bone(HIDDEN_PLACE);
       stage.mesh(

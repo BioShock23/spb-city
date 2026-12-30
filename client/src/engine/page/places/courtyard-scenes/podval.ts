@@ -7,6 +7,7 @@ import { addHouseFacade, pointOnPolyline, polylineLength } from './kit.ts';
 import { createCat } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 const crawlPose = (phase: number) => ({
   rightGrip: floorPalmGrip(-0.2, 1.4 + 0.17 * Math.sin(phase)),
@@ -25,7 +26,7 @@ const crawlPose = (phase: number) => ({
   head: [-58, 0, 0],
 });
 
-export const podvalScene = {
+export const podvalScene: Scene = {
   id: 'podval',
   title: 'Кошка водит экскурсию по подвалам',
   words: ['кошка', 'экскурсия', 'подвал', 'туристы', 'коты', 'толстовский дом'],
@@ -37,7 +38,7 @@ export const podvalScene = {
   clear: 7,
   note: 'Петербургские подвалы знают только коты. Группа до пяти человек, вход на четвереньках.',
   build(stage) {
-    const paintVent = (painter, ventX: number) => {
+    const paintVent = (painter: PropShape, ventX: number) => {
       painter.box(ventX, 0, 0.17, 1.5, 1, 0.03, [0.006, 0.005, 0.005, 0]);
       painter.box(ventX, 1, 0.12, 1.8, 0.16, 0.2, linearColor('#d8d2c4'));
       for (const side of [-1, 1]) {

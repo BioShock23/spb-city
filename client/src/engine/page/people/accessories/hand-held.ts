@@ -1,9 +1,10 @@
-// @ts-nocheck
 import { bodyColorSlot, bodyMaterial } from '../mesh-builder.ts';
 import { rightHandBones } from './shared.ts';
+import type { BodyOptions } from '../body/outfit.ts';
+import type { SkinMeshBuilder } from '../mesh-builder.ts';
 
 /** телефон в руке */
-export function addPhone(builder, person, isLowDetail) {
+export function addPhone(builder: SkinMeshBuilder, person: BodyOptions, isLowDetail: boolean) {
   const diagonal = Math.SQRT1_2;
   const makePhoneRing = (x: number, halfLength: number, halfWidth: number, pointCount: number) => {
     const ring = [];
@@ -48,7 +49,7 @@ export function addPhone(builder, person, isLowDetail) {
 }
 
 /** раскрытый зонт */
-export function addUmbrella(builder, person, isLowDetail) {
+export function addUmbrella(builder: SkinMeshBuilder, person: BodyOptions, isLowDetail: boolean) {
   const sides = isLowDetail ? 8 : 16;
   const getUmbrellaPoint = (radius: number, z: number, angle: number) => [-0.206 + Math.cos(angle) * radius, 0.815 + Math.sin(angle) * radius, 0.02 + z];
   builder.tube(
@@ -88,7 +89,7 @@ export function addUmbrella(builder, person, isLowDetail) {
 }
 
 /** трость */
-export function addStick(builder, person, isLowDetail) {
+export function addStick(builder: SkinMeshBuilder, person: BodyOptions, isLowDetail: boolean) {
   builder.tube(
     [
       [-0.206, 0.808, -0.052, 0.01],
@@ -106,7 +107,7 @@ export function addStick(builder, person, isLowDetail) {
 }
 
 /** удочка с катушкой */
-export function addFishingRod(builder, person, isLowDetail) {
+export function addFishingRod(builder: SkinMeshBuilder, person: BodyOptions, isLowDetail: boolean) {
   builder.tube(
     [
       [-0.206, 0.815, -0.25, 0.012],

@@ -1,7 +1,17 @@
-// @ts-nocheck
+import type { BufferGeometry } from 'three';
+
+/** Вершины всех слотов подряд; после сборки сетки списки отдают память. */
+export interface MergedVertices {
+  pos: number[];
+  normals: number[];
+  colors: number[];
+  boneIndices: number[];
+  indices: number[];
+}
+
 /** копит вершины общей сетки: каждый предмет и птица занимают в ней свой слот со своей матрицей */
 export function createSlotGeometry() {
-  const merged = {
+  const merged: MergedVertices = {
     pos: [],
     normals: [],
     colors: [],
@@ -15,7 +25,7 @@ export function createSlotGeometry() {
     indexStart,
     indexEnd,
     slotCount: 1,
-    appendSlot(geometry) {
+    appendSlot(geometry: BufferGeometry): number {
       const slot = slotGeometry.slotCount++;
       const positions = geometry.attributes.position.array;
       const normals = geometry.attributes.normal.array;
@@ -34,7 +44,7 @@ export function createSlotGeometry() {
         merged.boneIndices.push(slot, slot, 0);
       }
       indexStart[slot] = merged.indices.length;
-      for (const index of geometry.index.array) {
+      for (const index of geometry.index!.array) {
         merged.indices.push(index + baseVertex);
       }
       indexEnd[slot] = merged.indices.length;

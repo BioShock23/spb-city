@@ -15,8 +15,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const sfinksScene = {
+export const sfinksScene: Scene = {
   id: 'sfinks',
   title: 'Сфинкс простудился',
   words: ['сфинкс', 'академия художеств', 'университетская набережная', 'фивы', 'шарф', 'египет', 'чихает'],

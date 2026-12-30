@@ -15,9 +15,10 @@ import {
 import { namedPoses } from '../../people/pose-library.ts';
 import { createThoughtSign } from '../scene-kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка: закладчик прячет свёрток, покупатель забирает */
-export const stashCourierScene = (slug: string, x: number, y: number, yaw: number, hideout: string, note: string, options = {}) => ({
+export const stashCourierScene = (slug: string, x: number, y: number, yaw: number, hideout: string, note: string, options = {}): Scene => ({
   id: 'klad_' + slug,
   title: options.t || 'Закладчик',
   words: 'закладчик кладмен закладка',

@@ -1,8 +1,11 @@
-// @ts-nocheck
+import type { windSample } from '../../weather/wind.ts';
+import type { ClothView } from './cloth-mesh.ts';
+import type { ClothInstallation, ClothRod, ClothSheet } from './parts.ts';
+
 /** переносит полотна, верёвки и шесты в вершины меша */
-export function createInstallationWriter(view, wind) {
+export function createInstallationWriter(view: ClothView, wind: typeof windSample) {
   const { positions, normals } = view;
-  const setRodRing = (rod, pointIndex: number, x: number, y: number, z: number, radius: number) => {
+  const setRodRing = (rod: ClothRod, pointIndex: number, x: number, y: number, z: number, radius: number) => {
     for (let k = 0; k < 4; k++) {
       const angle = (k * Math.PI) / 2 + Math.PI / 4;
       const i3 = (rod.firstVertex + pointIndex * 4 + k) * 3;
@@ -25,7 +28,7 @@ export function createInstallationWriter(view, wind) {
       }
     }
   };
-  function writeSheetMesh(sheet) {
+  function writeSheetMesh(sheet: ClothSheet) {
     const { positions: points, columns, rows } = sheet;
     for (let j = 0; j < rows; j++) {
       for (let i = 0; i < columns; i++) {
@@ -50,10 +53,10 @@ export function createInstallationWriter(view, wind) {
       }
     }
   }
-  function writeRods(installation) {
+  function writeRods(installation: ClothInstallation) {
     const rodList = installation.r;
     const sheet = installation.sheets[0];
-    const mount = installation.mount;
+    const mount = installation.mount!;
     if (installation.kind == 11) {
       const sinH = Math.sin(mount[2]);
       const cosH = Math.cos(mount[2]);

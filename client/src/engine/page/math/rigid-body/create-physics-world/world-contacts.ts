@@ -1,7 +1,18 @@
-// @ts-nocheck
+import type { RigidBody } from '../rigid-body.ts';
+import type { CountedList, KinematicVehicle, PhysicsEnvironment } from '../create-physics-world.ts';
+import type { AddContact } from './contacts.ts';
+
 /** касания точки тела с неподвижным городом и машинами */
-export function createWorldCollider({ environment, addContact, kinematicBoxes }) {
-  const collideWithGround = (body, x: number, y: number, z: number, radius: number) => {
+export function createWorldCollider({
+  environment,
+  addContact,
+  kinematicBoxes,
+}: {
+  environment: PhysicsEnvironment;
+  addContact: AddContact;
+  kinematicBoxes: CountedList<KinematicVehicle>;
+}) {
+  const collideWithGround = (body: RigidBody, x: number, y: number, z: number, radius: number) => {
     const bodyType = body.bodyType;
     let groundHeight = body.groundHeight;
     if (body.curbDistance < 8 && x * body.curbNormalX + z * body.curbNormalZ - body.curbOffset > 0) {
@@ -27,7 +38,7 @@ export function createWorldCollider({ environment, addContact, kinematicBoxes })
       );
     }
   };
-  const collideWithWalls = (body, x: number, y: number, z: number, radius: number) => {
+  const collideWithWalls = (body: RigidBody, x: number, y: number, z: number, radius: number) => {
     const bodyType = body.bodyType;
     for (let i = 0, walls = body.w; i < body.wallCount * 4; i += 4) {
       const dx = walls[i + 2] - walls[i];
@@ -66,7 +77,7 @@ export function createWorldCollider({ environment, addContact, kinematicBoxes })
       }
     }
   };
-  const collideWithParapets = (body, x: number, y: number, z: number, radius: number) => {
+  const collideWithParapets = (body: RigidBody, x: number, y: number, z: number, radius: number) => {
     const bodyType = body.bodyType;
     for (let i = 0, parapets = body.parapets; i < body.parapetCount * 6; i += 6) {
       if (y - radius > parapets[i + 5] || (body.isOverWater && y < 0)) {
@@ -112,7 +123,7 @@ export function createWorldCollider({ environment, addContact, kinematicBoxes })
       }
     }
   };
-  const collideWithVehicles = (body, x: number, y: number, z: number, radius: number) => {
+  const collideWithVehicles = (body: RigidBody, x: number, y: number, z: number, radius: number) => {
     const bodyType = body.bodyType;
     for (let i = 0; i < kinematicBoxes.count; i++) {
       const box = kinematicBoxes[i];
@@ -176,7 +187,7 @@ export function createWorldCollider({ environment, addContact, kinematicBoxes })
       }
     }
   };
-  const collidePointWithWorld = (body, x: number, y: number, z: number, radius: number) => {
+  const collidePointWithWorld = (body: RigidBody, x: number, y: number, z: number, radius: number) => {
     collideWithGround(body, x, y, z, radius);
     collideWithWalls(body, x, y, z, radius);
     collideWithParapets(body, x, y, z, radius);

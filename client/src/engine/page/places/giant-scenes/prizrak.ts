@@ -22,8 +22,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { Vector3 } from 'three';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const prizrakScene = {
+export const prizrakScene: Scene = {
   id: 'prizrak',
   title: 'Призрак Михайловского замка',
   words: 'призрак михайловский инженерный замок свеча треуголка ночь охранник прописка',

@@ -1,4 +1,3 @@
-// @ts-nocheck
 const AIRBORNE = new Set(['fly', 'plane', 'glide']);
 const CARRIED = new Set(['plane', 'glide']);
 

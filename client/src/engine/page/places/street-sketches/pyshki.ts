@@ -19,8 +19,9 @@ import { createCat } from '../scene-props.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const pyshkiScene = {
+export const pyshkiScene: Scene = {
   id: 'pyshki',
   title: 'Очередь за пышками',
   words: ['пышечная', 'пышка', 'пудра', 'большая конюшенная'],

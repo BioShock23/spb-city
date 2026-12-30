@@ -12,8 +12,9 @@ import {
 } from '../street-scene-kit.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const supScene = {
+export const supScene: Scene = {
   id: 'sup',
   win: 2,
   title: 'Карнавал на сапах',
@@ -290,7 +291,7 @@ export const supScene = {
     stage.put('cat', {
       bone: catBone,
     });
-    const splashDrops = [];
+    const splashDrops: Bone[] = [];
     for (let i = 0; i < 14; i++) {
       splashDrops.push(
         addBoneMesh(

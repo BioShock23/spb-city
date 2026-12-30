@@ -1,8 +1,11 @@
-// @ts-nocheck
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { clamp, lerp } from '../../../../shared/math/scalar.ts';
 import { pedestrianTypeByName } from '../kit.ts';
 import { propWalks } from './stance.ts';
+import type { Flag } from '../../../../shared/math/scalar.ts';
+import type { Vec2 } from '../../../../shared/math/vec3.ts';
+import type { CrowdPerson, Walker } from '../../walkers/kit.ts';
+import type { Appearance } from './appearance.ts';
 
 export const wrapAngle = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
@@ -25,26 +28,43 @@ const photoSights = [
 ];
 
 /** отшатнувшегося сносит в сторону с затуханием */
-const slideAside = (person, dt: number) => {
+const slideAside = (person: CrowdPerson, dt: number) => {
   if (person.shoveX) {
     const decay = Math.exp(-dt * 5);
     person.shoveStepX = person.shoveX * dt;
-    person.shoveStepY = person.shoveY * dt;
+    person.shoveStepY = person.shoveY! * dt;
     person.shoveX *= decay;
-    person.shoveY *= decay;
-    if (Math.abs(person.shoveX) + Math.abs(person.shoveY) < 0.1) {
+    person.shoveY! *= decay;
+    if (Math.abs(person.shoveX) + Math.abs(person.shoveY!) < 0.1) {
       person.shoveX = person.shoveY = person.shoveStepX = person.shoveStepY = 0;
     }
   }
 };
 
+/** чьими глазами видна толпа: игрок на улице или в метро */
+export interface CrowdViewer {
+  x: number;
+  y: number;
+  yaw: number;
+  eyeHeight: number;
+}
+
+/** прохожий уступает дорогу игроку */
+export type Dodge = (walker: Walker, isWalking: number, dt: number) => void;
+
+interface ReactionTools {
+  player: CrowdViewer;
+  getTime: () => number;
+  random: () => number;
+}
+
 /** как прохожий замечает игрока и город: пугается бегущего, смотрит, фотографирует */
-export function createReactions({ player, getTime, random }) {
-  let lastPlayerPosition = null;
+export function createReactions({ player, getTime, random }: ReactionTools) {
+  let lastPlayerPosition: Vec2 | null = null;
   let playerSpeed = 0;
   let playerDirX = 0;
   let playerDirY = 0;
-  function trackPlayer(dt: number, isCounted) {
+  function trackPlayer(dt: number, isCounted: Flag) {
     if (lastPlayerPosition && dt > 0.0001) {
       const vx = (player.x - lastPlayerPosition[0]) / dt;
       const vy = (player.y - lastPlayerPosition[1]) / dt;
@@ -57,7 +77,7 @@ export function createReactions({ player, getTime, random }) {
     }
     lastPlayerPosition = [player.x, player.y];
   }
-  const takeFright = (person, dx: number, dy: number, distance: number, now: number) => {
+  const takeFright = (person: CrowdPerson, dx: number, dy: number, distance: number, now: number) => {
     const approach = -(dx * playerDirX + dy * playerDirY) / distance;
     if (
       window.__spb?.mode != 'car' &&
@@ -65,7 +85,7 @@ export function createReactions({ player, getTime, random }) {
       distance < 3.4 &&
       approach > 0.55 &&
       (!person.act || person.act.clip != 'fear') &&
-      !(person.nextScareAt > now)
+      !(person.nextScareAt! > now)
     ) {
       person.act = {
         clip: 'fear',
@@ -78,7 +98,7 @@ export function createReactions({ player, getTime, random }) {
       person.shoveY = playerDirX * -side * 2.6;
     }
   };
-  const turnHead = (person, dx: number, dy: number, distance: number, now: number, dt: number) => {
+  const turnHead = (person: CrowdPerson, dx: number, dy: number, distance: number, now: number, dt: number) => {
     const bearing = wrapAngle(Math.atan2(dx, dy) - (person.yaw || 0));
     if ((person.glanceTimer = (person.glanceTimer ?? random() * 3) - dt) < 0) {
       person.glanceTimer = 1.2 + random() * 3.5;
@@ -89,28 +109,28 @@ export function createReactions({ player, getTime, random }) {
     let headPitch = 0;
     const actName = person.act && person.act.clip;
     const isLookingAtDevice =
-      actName == 'photo' || actName == 'sPhone' || actName == 'sText' || (person.walkClip == 'phone' && person.walkAmount > 0.5);
+      actName == 'photo' || actName == 'sPhone' || actName == 'sText' || (person.walkClip == 'phone' && person.walkAmount! > 0.5);
     if (now < (person.lookAtPlayerUntil || 0) || (person.looksAtPlayer && distance < 10 && !isLookingAtDevice)) {
       headYaw = bearing;
       headPitch = clamp(Math.atan2(1.62 * 0 + (player.eyeHeight - 1.62 - (person.z || 0)), distance), -0.4, 0.4);
     } else if (isLookingAtDevice) {
       headYaw *= 0.15;
-    } else if ((person.leader && person.looksAtPlayer !== 1 && person.glanceYaw > 0.1) || (person.mate && person.glanceYaw < -0.1)) {
-      const companion = person.leader || person.mate;
+    } else if ((person.leader && person.looksAtPlayer !== 1 && person.glanceYaw! > 0.1) || (person.mate && person.glanceYaw! < -0.1)) {
+      const companion = (person.leader || person.mate) as Walker;
       headYaw = wrapAngle(Math.atan2(companion.x - person.x, companion.y - person.y) - (person.yaw || 0));
     }
     const ease = Math.min(1, dt * 6);
     person.headYaw = lerp(person.headYaw || 0, -clamp(headYaw, -1.25, 1.25), ease);
     person.headPitch = lerp(person.headPitch || 0, -headPitch, ease);
   };
-  const chooseAct = (person, look, now: number, dt: number) => {
+  const chooseAct = (person: CrowdPerson, look: Appearance | undefined, now: number, dt: number) => {
     if (
       !(person.leader || person.sit || person.isStationary || !look) &&
       (person.at = (person.at ?? 2 + random() * 9) - dt) < 0 &&
       !person.act
     ) {
       person.at = 5 + random() * 9;
-      if (person.isOnRoad || person.isRoadAhead || person.waitTime > 0 || !person.walkSpeed) {
+      if (person.isOnRoad || person.isRoadAhead || person.waitTime! > 0 || !person.walkSpeed) {
         return;
       }
       const isTourist = look.typeIndex == pedestrianTypeByName.tourist;
@@ -136,7 +156,7 @@ export function createReactions({ player, getTime, random }) {
       }
     }
   };
-  function updatePerson(person, dt: number) {
+  function updatePerson(person: CrowdPerson, dt: number) {
     const now = getTime();
     const dx = player.x - person.x;
     const dy = player.y - person.y;
@@ -151,7 +171,7 @@ export function createReactions({ player, getTime, random }) {
     }
     if (look && !person.isSpeedScaled) {
       person.isSpeedScaled = 1;
-      person.walkSpeed *= look.speedFactor;
+      person.walkSpeed! *= look.speedFactor;
     }
     takeFright(person, dx, dy, distance, now);
     slideAside(person, dt);

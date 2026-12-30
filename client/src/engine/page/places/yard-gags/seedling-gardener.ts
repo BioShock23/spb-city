@@ -22,9 +22,10 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { makeWalkPose, walkCycleLength } from '../../people/pose-library.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка «Дачник с рассадой»: стопка ящиков проходит габарит лимбо */
-export const seedlingGardenerGag = {
+export const seedlingGardenerGag: Scene = {
   id: 'rassada',
   title: 'Дачник с рассадой',
   words: 'дачник рассада электричка девяткино помидоры лимбо',

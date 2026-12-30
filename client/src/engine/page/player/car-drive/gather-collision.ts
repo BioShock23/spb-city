@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { hooks } from '../../../../game.ts';
 import { addObstacle, addWall, areWallsFull } from './contacts.ts';
 import { createPropFootprints } from './prop-footprint.ts';
@@ -12,13 +11,23 @@ import {
   gatherSolidDots,
   gatherTrees,
 } from './street-obstacles.ts';
+import type { CarGame, PlayerCar } from '../car-drive.ts';
+import type { Contacts } from './contacts.ts';
+import type { WallsOffRoads } from './wall-gaps.ts';
+
+export type GatherCollision = (x: number, y: number, ground: number, range: number) => void;
 
 /** собирает в contacts всё, во что может упереться машина рядом с точкой */
-export function createCollisionGatherer({ game, car, contacts, getWallsOffRoads }) {
+export function createCollisionGatherer({ game, car, contacts, getWallsOffRoads }: {
+  game: CarGame;
+  car: PlayerCar;
+  contacts: Contacts;
+  getWallsOffRoads: WallsOffRoads;
+}): GatherCollision {
   const getPropFootprint = createPropFootprints(game);
   const visitedTiles = [0, 0, 0, 0];
   const addSceneryPost = (x: number, y: number, radius: number) => addObstacle(contacts, x, y, 0, radius, 0, 0);
-  const gatherWalls = (tileKey, cornerX: number, cornerY: number, x: number, y: number, ground: number, range: number) => {
+  const gatherWalls = (tileKey: number, cornerX: number, cornerY: number, x: number, y: number, ground: number, range: number) => {
     for (const wall of getWallsOffRoads(tileKey, cornerX, cornerY)) {
       if (
         wall[4] < ground ||
@@ -37,7 +46,7 @@ export function createCollisionGatherer({ game, car, contacts, getWallsOffRoads 
       addWall(contacts, wall);
     }
   };
-  const gatherStreet = (tileKey, isWinter: boolean, x: number, y: number, range: number) => {
+  const gatherStreet = (tileKey: number, isWinter: boolean, x: number, y: number, range: number) => {
     const detail = game.detailTiles.get(tileKey);
     const tile = game.tiles.get(tileKey);
     if (detail && detail.solidCells) {

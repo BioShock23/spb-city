@@ -14,8 +14,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { handPoses } from '../scene-kit/hand-poses.ts';
 import { poseWithHands, setBoneToHand } from '../scene-kit.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const sunScene = {
+export const sunScene: Scene = {
   id: 'sun',
   title: 'Солнечный день, один из шестидесяти',
   words: 'марсово поле солнце загорают',
@@ -178,7 +179,7 @@ export const sunScene = {
       );
     });
     const sunbathers = [];
-    const addSunbather = (x: number, z: number, heading: number, pose, look, isCrawler?) => {
+    const addSunbather = (x: number, z: number, heading: number, pose: Pose, look, isCrawler?) => {
       const bather = stage.man({
         ...look,
         x,

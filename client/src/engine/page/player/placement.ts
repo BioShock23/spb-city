@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { hooks } from '../../../game.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { tileIndexAt } from '../../shared/city/grid.ts';
@@ -31,8 +30,39 @@ import { getAddressLocator } from '../ui/place-search.ts';
 import { landmarkStreamer } from '../landmarks/landmark-lod.ts';
 import { Vector3 } from 'three';
 import { clamp } from '../../shared/math/scalar.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { Scene } from '../places/scene-engine.ts';
+import type { Vec2 } from '../../shared/math/vec3.ts';
 
-export const placementState = {
+export type PlayerMode = 'intro' | 'walk' | 'fly' | 'boat' | 'car' | 'tram' | 'top' | 'roof' | 'sub' | 'plane' | 'glide';
+
+/** перенос в другое место: ждёт, пока оно построится */
+export interface PendingJump {
+  x: number;
+  y: number;
+  onReady: () => void;
+  /** секунд ожидания */
+  waitTime: number;
+  nextToastTime: number;
+  startedAt?: number;
+  isQuick?: boolean;
+  /** режим, который попросили, пока ждали */
+  modeAfter?: PlayerMode;
+}
+
+/** нажатые клавиши по KeyboardEvent.code */
+export type PressedKeys = Record<string, Flag>;
+
+export interface PlacementState {
+  pendingJump: PendingJump | null;
+  jumpNumber: number;
+  playerMode: PlayerMode;
+  pressedKeys: PressedKeys;
+  hasEntered: boolean;
+  isHudVisible: boolean;
+}
+
+export const placementState: PlacementState = {
   pendingJump: null,
   jumpNumber: 0,
   playerMode: 'intro',
@@ -52,7 +82,7 @@ export const cancelJump = () => {
   }
 };
 
-export function jumpWhenReady(x: number, y: number, onReady) {
+export function jumpWhenReady(x: number, y: number, onReady: () => void) {
   if (frameStats) {
     frameStats.note('jump');
   }
@@ -86,13 +116,13 @@ export function stepJump(dt: number) {
       areTilesReady(
         jump.x,
         jump.y,
-        ...(!isVeilUp && elapsed > (isMobile ? 2000 : 1500)
+        ...((!isVeilUp && elapsed > (isMobile ? 2000 : 1500)
           ? isMobile
             ? [260, 130]
             : [450, 220]
           : jump.isQuick
             ? quickReadyRadii
-            : [1100, qualityLevel < 1 || isVeilUp ? 400 : 600]),
+            : [1100, qualityLevel < 1 || isVeilUp ? 400 : 600]) as Vec2),
       )
     ) &&
       jump.waitTime < 7) ||
@@ -130,7 +160,49 @@ export function stepJump(dt: number) {
   renderFrameState.shouldSnapFov = 1;
 }
 
-export const player = {
+/** игрок: x на восток, y на север, высоты в метрах, углы в радианах */
+export interface Player {
+  x: number;
+  y: number;
+  eyeHeight: number;
+  verticalSpeed: number;
+  yaw: number;
+  pitch: number;
+  /** высота камеры: глаза с приседанием и качкой */
+  cameraHeight: number;
+  bobPhase: number;
+  /** высота земли под ногами */
+  g: number;
+  roll?: number;
+  pitchOffset?: number;
+  shake?: number;
+  velocityX?: number;
+  velocityY?: number;
+  air?: boolean;
+  swim?: number;
+  lastStroke?: number;
+  onIce?: Flag;
+  /** замедление от сбитых предметов, от 0 до 1 */
+  drag?: number;
+  isJumpQueued?: Flag;
+  wasSpaceDown?: Flag;
+  isOnParapet?: Flag;
+  isWallJumping?: Flag;
+  boatYaw?: number;
+  boatTurnRate?: number;
+  boatStuckTime?: number;
+  hitCooldown?: number;
+  /** куда катер отворачивает от берега: -1, 0 или 1 */
+  side?: number;
+  shoreNormal?: number[] | null;
+  /** курс и сколько секунд его держать */
+  escapeCourse?: number[] | null;
+  stuckCheckX?: number | null;
+  stuckCheckY?: number;
+  lastTramYaw?: number;
+}
+
+export const player: Player = {
   x: 0,
   y: 0,
   eyeHeight: 1.8,
@@ -208,7 +280,7 @@ export function stepAwayFromWalls() {
 }
 
 /** ставит игрока в точку, ищет свободное место рядом */
-export function placePlayer(x, y, yawDegrees: number, flyHeight?) {
+export function placePlayer(x: number, y: number, yawDegrees: number, flyHeight?: number) {
   const requestedX = x;
   const requestedY = y;
   if (!flyHeight && (isInsideBuilding(x, y) || isInsideLandmark(x, y))) {
@@ -295,7 +367,7 @@ export function placePlayer(x, y, yawDegrees: number, flyHeight?) {
   updateHud();
 }
 
-export const requestMode = (mode: string) => {
+export const requestMode = (mode: PlayerMode) => {
   if (isCarried(placementState.playerMode) || !hooks.allows(mode, placementState.playerMode)) {
     return;
   }
@@ -311,7 +383,7 @@ export const requestMode = (mode: string) => {
 };
 
 /** меняет режим передвижения и расставляет игрока */
-export function setPlayerMode(mode: string) {
+export function setPlayerMode(mode: PlayerMode): unknown {
   if (placementState.playerMode == 'sub') {
     return leaveMetro(mode);
   }
@@ -375,14 +447,14 @@ export function setPlayerMode(mode: string) {
 }
 
 /** переносит к находке на удобную точку обзора */
-export function goToPlace(place) {
+export function goToPlace(place: Scene) {
   enterCity();
   if (place.win === 1 && !timeOfDayPresets[dayStateState.timeOfDayKey].win) {
     setTimeOfDay('frost');
   } else if (place.win === 0 && timeOfDayPresets[dayStateState.timeOfDayKey].win) {
     setTimeOfDay('day');
   }
-  if (place.timeOfDay && !place.when(dayStateState.timeOfDayKey)) {
+  if (place.timeOfDay && !place.when!(dayStateState.timeOfDayKey)) {
     setTimeOfDay(place.timeOfDay);
   }
 
@@ -463,7 +535,7 @@ export function goToPlace(place) {
     player.yaw = (viewpoint[2] * Math.PI) / 180;
     player.pitch = ((viewpoint[3] || 0) * Math.PI) / 180;
     if (place.roof) {
-      climbRoof(0, 0, [viewpoint[0], viewpoint[1], place.z]);
+      climbRoof(0, 0, [viewpoint[0], viewpoint[1], place.z!]);
       player.yaw = (viewpoint[2] * Math.PI) / 180;
       player.pitch = ((viewpoint[3] || 0) * Math.PI) / 180;
     }
@@ -532,7 +604,7 @@ export const findClearSpot = (centerX: number, centerY: number, clearRadius: num
   return null;
 };
 
-const squaredDistanceToSegment = (segment, x: number, y: number) => {
+const squaredDistanceToSegment = (segment: ArrayLike<number>, x: number, y: number) => {
   const dx = segment[2] - segment[0];
   const dy = segment[3] - segment[1];
   const t = clamp(((x - segment[0]) * dx + (y - segment[1]) * dy) / (dx * dx + dy * dy + 1e-9), 0, 1);
@@ -618,7 +690,7 @@ export function goToBuilding(buildingIndex: number) {
     }
     return true;
   };
-  const facades = [];
+  const facades: number[][] = [];
   let lookPoint = [centerX, centerY];
   let isFacadeFound = false;
   for (let pointIndex = ringStart; pointIndex < ringEnd; pointIndex++) {

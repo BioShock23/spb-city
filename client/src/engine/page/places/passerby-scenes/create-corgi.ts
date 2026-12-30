@@ -12,7 +12,7 @@ const poseMatrixB = new Matrix4();
 
 /** собака из частей с анимацией, опционально на тележке */
 export const createCorgi = (
-  scene,
+  scene: Stage,
   {
     coatColor = '#d8843a',
     w: whiteColor = '#f6f0e4',
@@ -52,7 +52,7 @@ export const createCorgi = (
     {
       bone: bodyPart.b,
     },
-    (painter) => {
+    (painter: PropShape) => {
       painter.loft(
         [
           bodyRing(-halfLength - 0.03, bodyY + 0.01, bodyRadius * 0.42),
@@ -188,7 +188,7 @@ export const createCorgi = (
     {
       bone: headPart.b,
     },
-    (painter) => {
+    (painter: PropShape) => {
       addSphereShape(painter, 0, 0.05, 0, 0.105, coat, 12, 0.92, 1.06, 1.05);
       addTubePath(
         painter,
@@ -250,7 +250,7 @@ export const createCorgi = (
       {
         bone: leg.b,
       },
-      (painter) => {
+      (painter: PropShape) => {
         addTubePath(
           painter,
           isHind
@@ -279,7 +279,7 @@ export const createCorgi = (
         {
           bone: wheel.b,
         },
-        (painter) => {
+        (painter: PropShape) => {
           const rim = [];
           for (let i = 0; i <= 20; i++) {
             const angle = (i / 20) * 2 * Math.PI;
@@ -320,7 +320,7 @@ export const createCorgi = (
       {
         bone: tailPart.b,
       },
-      (painter) =>
+      (painter: PropShape) =>
         addTubePath(
           painter,
           [

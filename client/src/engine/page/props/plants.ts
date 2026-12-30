@@ -1,7 +1,9 @@
-// @ts-nocheck
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { forEachTrellisSection } from '../places/summer-garden.ts';
+import type { City } from '../../shared/city/decode.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { Vec3 } from '../../shared/math/vec3.ts';
 
 /** кусты, изгородь, плющ и цветы из листовых карточек */
 export function buildPlantGeometry(plantKind: number) {
@@ -11,7 +13,7 @@ export function buildPlantGeometry(plantKind: number) {
   const normals: number[] = [];
   const colors: number[] = [];
   const cardOffsets: number[] = [];
-  const indices = [];
+  const indices: number[] = [];
   const addVertex = (position: Vector3, normal: Vector3, color: number[], offset: number[]) => {
     positions.push(position.x, position.y, position.z);
     normals.push(normal.x, normal.y, normal.z);
@@ -44,7 +46,7 @@ export function buildPlantGeometry(plantKind: number) {
   if (plantKind == 6) {
     const addHedgeFace = (faceCorners: number[][], faceNormal: Vector3) => {
       const faceVertices = faceCorners.map((corner: number[]) =>
-        addVertex(new Vector3(...corner), faceNormal, [corner[0] * 2, corner[1] * 2, 0.35 + 0.5 * corner[1], 0], [0, 0, 0, 0]),
+        addVertex(new Vector3(...(corner as Vec3)), faceNormal, [corner[0] * 2, corner[1] * 2, 0.35 + 0.5 * corner[1], 0], [0, 0, 0, 0]),
       );
       indices.push(faceVertices[0], faceVertices[1], faceVertices[2], faceVertices[0], faceVertices[2], faceVertices[3]);
     };
@@ -158,7 +160,7 @@ export function buildPlantGeometry(plantKind: number) {
       );
     }
   } else {
-    const rim = [];
+    const rim: number[] = [];
     const moundPoint = (angle: number, radiusShare: number) =>
       new Vector3(Math.cos(angle) * 2.5 * radiusShare, 0.02 + 0.1 * (1 - radiusShare * radiusShare), Math.sin(angle) * 1.25 * radiusShare);
     const apex = addVertex(moundPoint(0, 0), new Vector3(0, 1, 0), [0, 0, 0.5, 0], [0, 0, 0, 0]);
@@ -201,7 +203,7 @@ export function buildPlantGeometry(plantKind: number) {
     ['normal', normals, 3],
     ['color', colors, 4],
     ['aX', cardOffsets, 4],
-  ]) {
+  ] as [string, number[], number][]) {
     geometry.setAttribute(attributeName, new BufferAttribute(new Float32Array(numbers), itemSize));
   }
   geometry.setIndex(indices);
@@ -214,9 +216,21 @@ const positionHash = (x: number, y: number) => {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 };
 
+interface ScatterParts {
+  city: City;
+  tileIndex: number;
+  originX: number;
+  originY: number;
+  tileSize: number;
+  /** газон ли в точке */
+  lawn: (x: number, y: number) => Flag;
+  trees: Float32Array;
+  vases: Float32Array | undefined;
+}
+
 /** расставляет в плитке кусты, изгороди, вазоны и плющ */
-export function scatterPlants({ city, tileIndex, originX, originY, tileSize, lawn: isLawn, trees, vases }) {
-  const plants = [];
+export function scatterPlants({ city, tileIndex, originX, originY, tileSize, lawn: isLawn, trees, vases }: ScatterParts) {
+  const plants: number[] = [];
   const buildings = city.buildings;
   const pushPlant = (kind: number, x: number, y: number, yaw: number, scale: number, seed: number) => plants.push(kind, x - originX, -(y - originY), yaw, scale, seed);
   const isInTile = (x2: number, y2: number) => x2 >= originX && x2 < originX + tileSize && y2 >= originY && y2 < originY + tileSize;

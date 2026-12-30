@@ -1,11 +1,14 @@
-// @ts-nocheck
 import { DEGREE, HIDDEN_PLACE, isWinterScene } from '../scene-kit.ts';
+import type { DrawProp, PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { Stage } from '../scene-engine/stage.ts';
+import type { Placement } from '../scene-engine/mesh-buffers.ts';
+import type { PersonSpec } from '../scene-engine/stage.ts';
 
 export const TWO_PI_WINTER = Math.PI * 2;
 
 export const headingFromOffset = (dx: number, dz: number) => Math.atan2(-dx, dz) / DEGREE;
 
-export const addWinterProp = (scene, buildMesh, initialPose = HIDDEN_PLACE) => {
+export const addWinterProp = (scene: Stage, buildMesh: DrawProp, initialPose: Placement = HIDDEN_PLACE) => {
   const bone = scene.bone(initialPose);
   scene.mesh(
     {
@@ -23,7 +26,7 @@ export const GARLAND_COLORS = [
   [0.15, 0.9, 0.3, 0.95],
 ];
 
-export const addBulb = (painter, x: number, y: number, z: number, radius: number, color, sides = 4) =>
+export const addBulb = (painter: PropShape, x: number, y: number, z: number, radius: number, color: number[], sides = 4) =>
   painter.cylinder(
     x,
     y - radius,
@@ -37,7 +40,10 @@ export const addBulb = (painter, x: number, y: number, z: number, radius: number
     sides,
   );
 
-export const dressForSeason = (scene, outfit) =>
+/** человек, у которого зимой внешность другая */
+export type SeasonalPerson = PersonSpec & { w?: PersonSpec };
+
+export const dressForSeason = (scene: Stage, outfit: SeasonalPerson): PersonSpec =>
   isWinterScene(scene)
     ? {
         coat: 1,
@@ -48,7 +54,7 @@ export const dressForSeason = (scene, outfit) =>
       }
     : outfit;
 
-export const addBystander = (scene, outfit) =>
+export const addBystander = (scene: Stage, outfit: SeasonalPerson) =>
   scene.man({
     lite: 1,
     ...dressForSeason(scene, outfit),

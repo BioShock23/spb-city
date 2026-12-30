@@ -1,7 +1,12 @@
-// @ts-nocheck
 import { gripLibrary, namedPoses } from './pose-library.ts';
 import { DEGREE } from '../places/scene-kit.ts';
 import { cross } from '../../shared/math/vec3.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { Grip, Pose, PoseName } from './pose-library.ts';
+import type { PosedPerson } from './figure.ts';
+import type { Vec3 } from '../../shared/math/vec3.ts';
+import type { DrawProp } from '../../shared/geometry/prop-shape.ts';
+import type { MeshSpec, Stage } from '../places/scene-engine/stage.ts';
 
 const { mirrorGrip: mirrorGripToLeft, shiftGrip, phoneGripAt } = gripLibrary;
 
@@ -130,7 +135,7 @@ export const handPoses = {
     palmNormal: [0.25, 0, 1],
     elbowDirection: [-1, -0.2, 0.1],
   },
-  grip(isRight: number, position, axis: number[], palmNormal: number[], elbow?, extra?) {
+  grip(isRight: Flag, position: number[], axis: number[], palmNormal: number[], elbow?: number[] | 0 | null, extra?: Partial<Grip>): Grip {
     return {
       handPoint: position,
       fingerDirection: isRight ? cross(axis, palmNormal) : cross(palmNormal, axis),
@@ -139,7 +144,7 @@ export const handPoses = {
       ...extra,
     };
   },
-  toManLocal(man, point, isDirection?) {
+  toManLocal(man: PosedPerson, point: number[], isDirection?: Flag): Vec3 {
     const yaw = man.a * man.yawSign * DEGREE;
     const cos = Math.cos(yaw);
     const sin = Math.sin(yaw);
@@ -149,7 +154,7 @@ export const handPoses = {
     const manScale = isDirection ? 1 : man.heightScale;
     return [(dx * cos + dz * sin) / manScale, dy / manScale, (dz * cos - dx * sin) / manScale];
   },
-  to(man, point, fingers: number[], palmNormal: number[], elbow?, extra?) {
+  to(man: PosedPerson, point: number[], fingers: number[], palmNormal: number[], elbow?: number[], extra?: Partial<Grip>): Grip {
     return {
       root: 1,
       handPoint: handPoses.toManLocal(man, point),
@@ -159,13 +164,21 @@ export const handPoses = {
       ...extra,
     };
   },
-  hold(man, isRight: number, point, axis: number[], palmNormal: number[], elbow?, extra?) {
+  hold(
+    man: PosedPerson,
+    isRight: Flag,
+    point: number[],
+    axis: number[],
+    palmNormal: number[],
+    elbow?: number[] | null,
+    extra?: Partial<Grip>,
+  ): Grip {
     return handPoses.grip(isRight, handPoses.toManLocal(man, point), handPoses.toManLocal(man, axis, 1), palmNormal, elbow, {
       root: 1,
       ...extra,
     });
   },
-  attachToHand(scene, man, isLeft: number, placement, buildMesh) {
+  attachToHand(scene: Stage, man: PosedPerson, isLeft: Flag, placement: MeshSpec, buildMesh: DrawProp) {
     return scene.mesh(
       {
         ...placement,
@@ -182,8 +195,8 @@ export const handPoses = {
 };
 
 /** поза из базовой, хватов двух рук и правок */
-export const composePose = (base, rightGrip, leftGrip?, overrides?) => {
-  const pose = {
+export const composePose = (base: PoseName | Pose, rightGrip?: Grip | 0 | null, leftGrip?: Grip | 0 | null, overrides?: Pose): Pose => {
+  const pose: Pose = {
     ...(typeof base == 'string' ? namedPoses[base] : base),
   };
   delete pose.rightGrip;

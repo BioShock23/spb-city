@@ -24,6 +24,7 @@ import { namedPoses } from '../../people/pose-library.ts';
 import { createThoughtSign } from '../scene-kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** костюм ёлки с игрушками, в котором прячется человек */
 const addWalkingFirCostume = (mesh) => {
@@ -112,7 +113,7 @@ const addBush = (mesh, scale = 1) => {
 };
 
 /** сценка: закладчик прячется от полиции в костюме ёлки */
-export const firTreeArrestScene = (slug: string, x: number, y: number, yaw: number, note: string, options = {}) => ({
+export const firTreeArrestScene = (slug: string, x: number, y: number, yaw: number, note: string, options = {}): Scene => ({
   id: 'zader_' + slug,
   title: options.title || 'Подозрительная ёлка',
   words: 'полиция менты задержание закладчик ёлка',
@@ -138,14 +139,14 @@ export const firTreeArrestScene = (slug: string, x: number, y: number, yaw: numb
         x: flipX(-2.3),
         z: -2,
       },
-      (treeMesh) => addFirTree(treeMesh, 3.8, 1.25),
+      (treeMesh: PropShape) => addFirTree(treeMesh, 3.8, 1.25),
     );
     stage.mesh(
       {
         x: flipX(-6.6),
         z: -3,
       },
-      (farTreeMesh) => addFirTree(farTreeMesh, 2.7, 0.95),
+      (farTreeMesh: PropShape) => addFirTree(farTreeMesh, 2.7, 0.95),
     );
     stage.mesh(
       {
@@ -159,7 +160,7 @@ export const firTreeArrestScene = (slug: string, x: number, y: number, yaw: numb
         x: flipX(3.9),
         z: -3.9,
       },
-      (backTreeMesh) => addFirTree(backTreeMesh, 3.2, 1.1),
+      (backTreeMesh: PropShape) => addFirTree(backTreeMesh, 3.2, 1.1),
     );
     const flashCar = addPoliceCar(stage, 'bobik', {
       x: flipX(5.4),

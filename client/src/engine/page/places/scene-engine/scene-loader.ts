@@ -1,37 +1,53 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { quality } from '../../boot/quality.ts';
 import { deviceModeFlags } from '../../ui/graphics-settings.ts';
 import { createSceneBuilder } from './scene-builder.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { Player } from '../../player/placement.ts';
+import type { TimeOfDay } from '../../render/time-of-day.ts';
+import type { RemoveMesh, Scene, SceneEntry, SceneTools } from '../scene-engine.ts';
+import type { SceneFocus } from './scene-focus.ts';
+import type { Stage } from './stage.ts';
+
+interface LoaderOptions {
+  entries: SceneEntry[];
+  focus: SceneFocus;
+  tools: SceneTools;
+  player: Player;
+  getSeason: () => TimeOfDay;
+  isWeak: () => boolean;
+  isLite: () => boolean;
+  isLean: () => Flag | undefined;
+}
 
 /** собирает сценки рядом с игроком и убирает далёкие и не по сезону */
-export function createSceneLoader({ entries, focus, tools, player, getSeason, isWeak, isLite, isLean }) {
+export function createSceneLoader({ entries, focus, tools, player, getSeason, isWeak, isLite, isLean }: LoaderOptions) {
   const seasonIndex = () => {
     const season = getSeason();
     return season == 'winter' || season == 'frost' ? 1 : 0;
   };
-  const failBuild = (entry, error) => {
+  const failBuild = (entry: SceneEntry, error: unknown) => {
     console.error('сцена ' + entry.description.id, error);
     entry.stage = {
       hasFailed: 1,
-    };
+    } as Stage;
   };
-  const takeBuilt = (entry) => {
-    const built = entry.buildNext();
+  const takeBuilt = (entry: SceneEntry) => {
+    const built = entry.buildNext!();
     if (built) {
       entry.stage = built;
       entry.buildNext = null;
     }
     return built;
   };
-  const removeStage = (stage, removeMesh) => {
+  const removeStage = (stage: Stage, removeMesh: RemoveMesh) => {
     removeMesh(stage.sceneMesh);
     removeMesh(stage.airMesh);
     stage.free();
   };
   return {
     seasonIndex,
-    isInSeason: (def) => def.win === undefined || def.win == 2 || def.win == seasonIndex(),
+    isInSeason: (def: Scene) => def.win === undefined || def.win == 2 || def.win == seasonIndex(),
     /** строит заранее одну сценку за вызов, true: рядом всё построено */
     warm() {
       const seasonNow = seasonIndex();
@@ -65,7 +81,7 @@ export function createSceneLoader({ entries, focus, tools, player, getSeason, is
       }
       return true;
     },
-    advanceBuild(entry) {
+    advanceBuild(entry: SceneEntry) {
       try {
         if (entry.buildNext) {
           takeBuilt(entry);
@@ -77,7 +93,7 @@ export function createSceneLoader({ entries, focus, tools, player, getSeason, is
       }
     },
     /** убирает сценку другого сезона, false: этой сценки сейчас нет */
-    fitSeason(entry, seasonNow: number, removeMesh) {
+    fitSeason(entry: SceneEntry, seasonNow: number, removeMesh: RemoveMesh) {
       const def = entry.description;
       if (def.win === undefined) {
         return true;
@@ -106,19 +122,19 @@ export function createSceneLoader({ entries, focus, tools, player, getSeason, is
       }
       return true;
     },
-    loadRadiusOf: (def) =>
+    loadRadiusOf: (def: Scene): number =>
       def.moving
-        ? def.see
+        ? def.see!
         : isWeak()
           ? 60
           : ((player.eyeHeight < 14 && def.seeg) ||
               def.see ||
               ((isLite() || deviceModeFlags.lite()) && player.eyeHeight > 30 ? 130 : 220)) * (isLean() ? 0.4 : quality.mid ? 0.65 : 1),
-    unload(entry, removeMesh) {
+    unload(entry: SceneEntry, removeMesh: RemoveMesh) {
       if (focus.current == entry) {
         focus.current = null;
       }
-      removeStage(entry.stage, removeMesh);
+      removeStage(entry.stage!, removeMesh);
       entry.stage = null;
       entry.elapsed = -1;
     },

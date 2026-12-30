@@ -17,8 +17,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const ehoScene = {
+export const ehoScene: Scene = {
   id: 'eho',
   title: 'Двор-колодец: «Лёха!»',
   words: ['эхо', 'двор-колодец', 'лёха', 'колодец', 'окна', 'кузнечный переулок'],

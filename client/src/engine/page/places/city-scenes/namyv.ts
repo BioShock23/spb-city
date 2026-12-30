@@ -15,8 +15,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { fract, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const namyvScene = {
+export const namyvScene: Scene = {
   id: 'namyv',
   title: 'Чай на намыве',
   words: ['намыв', 'ветер', 'чай', 'васильевский', 'залив', 'самовар'],
@@ -245,7 +246,7 @@ export const namyvScene = {
       }),
       addSceneProp(scene, (painter) => addDuck(painter)),
     ];
-    function buildChair(painter) {
+    function buildChair(painter: PropShape) {
       painter.box(0, 0.42, 0, 0.45, 0.05, 0.45, linearColor('#f4f4f2', 0.1));
       for (const side of [-1, 1]) {
         for (const side2 of [-1, 1]) {

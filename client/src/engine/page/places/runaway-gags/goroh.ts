@@ -18,8 +18,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const gorohScene = {
+export const gorohScene: Scene = {
   id: 'goroh',
   title: 'Горох на Гороховой',
   words: ['горох', 'гороховая', 'самосвал', 'скользко', 'фигурное катание', 'адмиралтейский'],

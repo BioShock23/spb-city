@@ -25,8 +25,9 @@ import {
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, fract, lerp, lerpDegrees } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-const twoHandHoldAt = (forward: number, height: number, man) => {
+const twoHandHoldAt = (forward: number, height: number, man: PosedPerson) => {
   const rightGrip = {
     root: 1,
     handPoint: [-0.2 / man.heightScale, height / man.heightScale, forward / man.heightScale],
@@ -41,7 +42,7 @@ const twoHandHoldAt = (forward: number, height: number, man) => {
 };
 
 /** магазинная тележка из прутьев на колёсах */
-const addShoppingCart = (painter, accentColor = '#d8241c') => {
+const addShoppingCart = (painter: PropShape, accentColor = '#d8241c') => {
   const chrome = linearColor('#c4cacf', 0.1);
   const accent = linearColor(accentColor, 0.1);
   const addBar = (x: number, y: number, z: number, width: number, height: number, depth: number, color = chrome) => painter.box(x, y, z, width, height, depth, color);
@@ -88,7 +89,7 @@ const addShoppingCart = (painter, accentColor = '#d8241c') => {
   addBar(0, 0.9, 0.47, 0.5, 0.12, 0.02, accent);
 };
 
-export const driftScene = {
+export const driftScene: Scene = {
   id: 'drift',
   title: 'Дрифт на тележках',
   words: ['дрифт', 'тележки', 'гипермаркет', 'юбилейный', 'гонки', 'бабушка'],

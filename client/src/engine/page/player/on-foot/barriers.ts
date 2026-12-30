@@ -1,9 +1,8 @@
-// @ts-nocheck
 /**
  * не пускает сквозь парапеты набережных.
  * result: [высота парапета под ногами или -1, x, y]
  */
-export function resolveParapets(parapets, x: number, y: number, radius: number, feetZ: number, result: number[]) {
+export function resolveParapets(parapets: ArrayLike<number> | undefined, x: number, y: number, radius: number, feetZ: number, result: number[]) {
   result[0] = -1;
   result[1] = x;
   result[2] = y;

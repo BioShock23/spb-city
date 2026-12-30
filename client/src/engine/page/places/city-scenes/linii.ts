@@ -4,8 +4,9 @@ import { addSignPanel, addSphereShape, createThoughtSign, linearColor, loopTime,
 import { handPoses } from '../../people/hand-poses.ts';
 import { namedPoses } from '../../people/pose-library.ts';
 import { clampUnit } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const liniiScene = {
+export const liniiScene: Scene = {
   id: 'linii',
   title: 'Он на шестой, она на седьмой',
   words: ['васильевский', 'линия', '6-я линия', '7-я линия', 'свидание', 'телефон'],

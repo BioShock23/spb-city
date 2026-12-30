@@ -23,9 +23,10 @@ import { namedPoses } from '../../people/pose-library.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { clampUnit } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка «Автобус-гармошка»: растянутый автобус и баянист */
-export const accordionBusGag = {
+export const accordionBusGag: Scene = {
   id: 'garmoshka',
   title: 'Автобус-гармошка',
   words: 'автобус гармошка баян сочленённый остановка парнас',
@@ -49,7 +50,7 @@ export const accordionBusGag = {
     addGroundSlab(stage, 31, 4.6, '#4a4b4f', -0.3, -1.2);
     const cabBone = stage.bone();
     const tailBone = stage.bone();
-    const buildBusSection = (bone, sectionLength: number, isCab: number) =>
+    const buildBusSection = (bone: Bone, sectionLength: number, isCab: number) =>
       stage.mesh(
         {
           bone,

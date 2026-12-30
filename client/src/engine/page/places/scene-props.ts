@@ -1,8 +1,22 @@
-// @ts-nocheck
 import { DEGREE, addSphereShape, addTubePath, ellipseRing, linearColor } from './scene-kit.ts';
+import type { PersonSpec, Stage } from './scene-engine/stage.ts';
+import type { Placement } from './scene-engine/mesh-buffers.ts';
+import type { PropShape } from '../../shared/geometry/prop-shape.ts';
+import type { Scene } from './scene-engine.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+
+/** место зверя: масштаб один на все оси */
+export interface BeastPlace extends Placement {
+  scale?: number;
+}
 
 /** кошка сидя или стоя: тело, голова, хвост */
-export const createCat = (kit, placement, furColor = '#c8702a', { stand: isStanding, belly: bellyColor = '#efe2cc' } = {}) => {
+export const createCat = (
+  kit: Stage,
+  placement: BeastPlace,
+  furColor = '#c8702a',
+  { stand: isStanding, belly: bellyColor = '#efe2cc' }: { stand?: Flag; belly?: string } = {},
+) => {
   const fur = linearColor(furColor);
   const belly = linearColor(bellyColor);
   const black = [0.02, 0.02, 0.02, 0.1];
@@ -15,7 +29,7 @@ export const createCat = (kit, placement, furColor = '#c8702a', { stand: isStand
       {
         bone: body,
       },
-      (bodyShape) => {
+      (bodyShape: PropShape) => {
         bodyShape.loft(
           [
             [-0.3, 0.1],
@@ -58,7 +72,7 @@ export const createCat = (kit, placement, furColor = '#c8702a', { stand: isStand
       {
         bone: body,
       },
-      (sitShape) => {
+      (sitShape: PropShape) => {
         sitShape.cylinder(
           0,
           0,
@@ -98,7 +112,7 @@ export const createCat = (kit, placement, furColor = '#c8702a', { stand: isStand
     {
       bone: head,
     },
-    (headShape) => {
+    (headShape: PropShape) => {
       addSphereShape(headShape, 0, 0.1, 0, 0.125, fur, 10, 0.92, 1.08);
       addSphereShape(headShape, 0, 0.06, 0.1, 0.05, belly, 6, 0.8, 1.3);
       for (const side2 of [-1, 1]) {
@@ -123,7 +137,7 @@ export const createCat = (kit, placement, furColor = '#c8702a', { stand: isStand
     {
       bone: tail,
     },
-    (tailShape) =>
+    (tailShape: PropShape) =>
       addTubePath(
         tailShape,
         [
@@ -143,9 +157,9 @@ export const createCat = (kit, placement, furColor = '#c8702a', { stand: isStand
     tailBone: tail,
     placement: {
       ...placement,
-    },
+    } as BeastPlace,
     stand: isStanding,
-    set(nextPlacement = {}, headTurn = 0, tailTurn = 0, headPitch = 0) {
+    set(nextPlacement: BeastPlace = {}, headTurn = 0, tailTurn = 0, headPitch = 0) {
       Object.assign(cat.placement, nextPlacement);
       const { x = 0, y = 0, z: z2 = 0, a: yaw = 0, scale = 1 } = cat.placement;
       const yawRadians = yaw * DEGREE;
@@ -177,7 +191,7 @@ export const createCat = (kit, placement, furColor = '#c8702a', { stand: isStand
   return cat.set();
 };
 
-export const addCapWithHair = (builder, hairColor = '#6b4a30') => {
+export const addCapWithHair = (builder: PropShape, hairColor = '#6b4a30') => {
   const hair = linearColor(hairColor);
   const cap = linearColor('#2c2a2a');
   builder.loft(
@@ -191,7 +205,7 @@ export const addCapWithHair = (builder, hairColor = '#6b4a30') => {
   }
 };
 
-export const addBroom = (builder, baseY = 0) => {
+export const addBroom = (builder: PropShape, baseY = 0) => {
   builder.cylinder(
     0,
     baseY,
@@ -217,7 +231,7 @@ export const addBroom = (builder, baseY = 0) => {
   );
 };
 
-export const addChair = (builder, woodColor = '#5a3a22', x = 0, z = 0) => {
+export const addChair = (builder: PropShape, woodColor = '#5a3a22', x = 0, z = 0) => {
   const wood = linearColor(woodColor);
   builder.box(x, 0.42, z, 0.42, 0.04, 0.42, wood);
   for (const sideX of [-1, 1]) {
@@ -232,7 +246,7 @@ export const addChair = (builder, woodColor = '#5a3a22', x = 0, z = 0) => {
 };
 
 /** гитара с грифом */
-export const addGuitar = (builder, woodColor = '#b5712c') => {
+export const addGuitar = (builder: PropShape, woodColor = '#b5712c') => {
   const wood = linearColor(woodColor, 0.1);
   const dark = linearColor('#2a1a10');
   builder.loft(
@@ -255,14 +269,14 @@ export const addGuitar = (builder, woodColor = '#b5712c') => {
 };
 
 /** готовит сценки: мужчинам флаг, считает точку камеры */
-export const prepareScenes = (scenes) =>
+export const prepareScenes = (scenes: Scene[]) =>
   scenes.map((scene) => {
     const originalBuild = scene.build;
-    scene.build = (kit) =>
+    scene.build = (kit: Stage) =>
       originalBuild(
         Object.create(kit, {
           man: {
-            value: (manOptions) =>
+            value: (manOptions: PersonSpec) =>
               kit.man({
                 ...manOptions,
                 yawSign: -1,
@@ -285,7 +299,7 @@ export const prepareScenes = (scenes) =>
   });
 
 /** лошадь с гривой, шеей и ногами, умеет вздыбиться */
-export const createHorse = (kit, placement, coatColor = '#6a4630', maneColor = '#1c1512', material = 0) => {
+export const createHorse = (kit: Stage, placement: BeastPlace, coatColor = '#6a4630', maneColor = '#1c1512', material = 0) => {
   const coat = linearColor(coatColor, material);
   const mane = linearColor(maneColor, material);
   const body = kit.bone(placement);
@@ -303,7 +317,7 @@ export const createHorse = (kit, placement, coatColor = '#6a4630', maneColor = '
     {
       bone: body,
     },
-    (bodyShape) => {
+    (bodyShape: PropShape) => {
       bodyShape.loft(
         [
           bodyRing(-0.88, 1.27, 0.07, 0.1),
@@ -337,7 +351,7 @@ export const createHorse = (kit, placement, coatColor = '#6a4630', maneColor = '
     {
       bone: neck,
     },
-    (neckShape) => {
+    (neckShape: PropShape) => {
       addTubePath(
         neckShape,
         [
@@ -416,7 +430,7 @@ export const createHorse = (kit, placement, coatColor = '#6a4630', maneColor = '
       {
         bone: legBone,
       },
-      (legShape) => {
+      (legShape: PropShape) => {
         if (legIndex < 2) {
           addTubePath(
             legShape,
@@ -471,8 +485,8 @@ export const createHorse = (kit, placement, coatColor = '#6a4630', maneColor = '
     legBones: legs,
     placement: {
       ...placement,
-    },
-    set(nextPlacement = {}, neckPitch = 0, gaitPhase = null, rearAngle = 0) {
+    } as BeastPlace,
+    set(nextPlacement: BeastPlace = {}, neckPitch = 0, gaitPhase: number | null = null, rearAngle = 0) {
       Object.assign(this.placement, nextPlacement);
       const { x = 0, y: y2 = 0, z: z2 = 0, a: yaw = 0, scale = 1 } = this.placement;
       const yawRadians = yaw * DEGREE;

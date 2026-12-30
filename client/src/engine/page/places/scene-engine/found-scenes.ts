@@ -1,7 +1,10 @@
-// @ts-nocheck
+import type { SceneEntry } from '../scene-engine.ts';
+
+export type FoundScenes = ReturnType<typeof createFoundScenes>;
+
 /** найденные игроком сценки, переживают перезагрузку страницы */
 export function createFoundScenes(storageKey: string) {
-  let ids = {};
+  let ids: Record<string, number> = {};
   try {
     ids = JSON.parse(localStorage.getItem(storageKey) || '{}');
   } catch {}
@@ -10,7 +13,7 @@ export function createFoundScenes(storageKey: string) {
   }
   return {
     ids,
-    markFound(entry) {
+    markFound(entry: SceneEntry) {
       ids[entry.description.id] = 1;
       entry.foundAt = performance.now();
       try {

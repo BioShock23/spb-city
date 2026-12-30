@@ -17,8 +17,9 @@ import { makeHandPose } from '../scene-kit/kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const zazyvScene = {
+export const zazyvScene: Scene = {
   id: 'zazyv',
   title: 'Экскурсии по рекам и каналам',
   words: ['зазывала', 'мегафон', 'экскурсии', 'реки и каналы', 'развод мостов', 'кораблики'],
@@ -139,7 +140,7 @@ export const zazyvScene = {
         }
       },
     );
-    const soundRings = [];
+    const soundRings: Bone[] = [];
     for (let i = 0; i < 9; i++) {
       const bone = stage.bone(HIDDEN_PLACE);
       stage.mesh(

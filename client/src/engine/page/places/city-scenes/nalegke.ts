@@ -28,8 +28,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, fract, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const nalegkeScene = {
+export const nalegkeScene: Scene = {
   id: 'nalegke',
   title: 'Налегке на дачу',
   words: ['финляндский вокзал', 'дача', 'бабушка', 'тележка', 'рассада', 'электричка', 'выборгская сторона'],

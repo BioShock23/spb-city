@@ -16,9 +16,10 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка «Ворона против квадрокоптера»: ворона забирает пульт */
-export const crowVersusDroneGag = {
+export const crowVersusDroneGag: Scene = {
   id: 'dron',
   title: 'Ворона против квадрокоптера',
   words: 'дрон квадрокоптер ворона закат пульт',
@@ -261,7 +262,7 @@ export const crowVersusDroneGag = {
     const cawBubble = createThoughtSign(stage, 'КАР-Р!', 1.7);
     const giveRemoteBubble = createThoughtSign(stage, 'Отдай пульт!', 2.2);
     const onAirBubble = createThoughtSign(stage, 'Мы в эфире!', 2.1);
-    const placeCrow = (crowPos, heading: number, pitch: number, wingAngle, headTurn = 0, headTilt = 0) => {
+    const placeCrow = (crowPos: number[], heading: number, pitch: number, wingAngle, headTurn = 0, headTilt = 0) => {
       placeBone(crowBody, ...crowPos, heading, pitch, 0, 1.7);
       const headingRad = (heading * Math.PI) / 180;
       const crowPoint = (x: number, y: number, z: number) => {

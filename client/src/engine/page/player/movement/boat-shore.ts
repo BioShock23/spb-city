@@ -1,10 +1,10 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import { canBoatBeAt } from '../../water/flood.ts';
 import { boatModeState } from '../boat-mode.ts';
 import { isInsideBuilding, pushOutOfWalls } from '../collision.ts';
 import { player } from '../placement.ts';
+import type { Vec2 } from '../../../shared/math/vec3.ts';
 
 /** точки корпуса, по которым видно берег: вперёд, вбок */
 const HULL_POINTS = [
@@ -16,14 +16,23 @@ const HULL_POINTS = [
   [1, -1.3],
 ];
 
-const hullPointAt = (hull, x: number, y: number, [along, across]: number[]) => [x + hull.sin * along + hull.cos * across, y + hull.cos * along - hull.sin * across];
+/** Корпус катера: курс, новое место и сколько его точек на суше. */
+export interface BoatPose {
+  sin: number;
+  cos: number;
+  x: number;
+  y: number;
+  blockedPoints: number;
+}
+
+const hullPointAt = (hull: BoatPose, x: number, y: number, [along, across]: number[]): Vec2 => [x + hull.sin * along + hull.cos * across, y + hull.cos * along - hull.sin * across];
 
 /** сколько точек корпуса оказалось на суше, если поставить катер в x, y; hull хранит sin и cos курса */
-export const countBlockedPoints = (hull, x: number, y: number) =>
-  HULL_POINTS.reduce((blockedCount, hullPoint) => blockedCount + !canBoatBeAt(...hullPointAt(hull, x, y, hullPoint)), 0);
+export const countBlockedPoints = (hull: BoatPose, x: number, y: number) =>
+  HULL_POINTS.reduce((blockedCount, hullPoint) => blockedCount + (!canBoatBeAt(...hullPointAt(hull, x, y, hullPoint)) as unknown as number), 0);
 
 /** в наводнение катер ходит по улицам: отталкивает корпус от стен */
-export function pushBoatOffWalls(hull, dt: number) {
+export function pushBoatOffWalls(hull: BoatPose, dt: number) {
   let pushX = 0;
   let pushY = 0;
   for (const hullPoint of HULL_POINTS) {
@@ -45,7 +54,7 @@ export function pushBoatOffWalls(hull, dt: number) {
   }
 }
 
-const sumDirectionsToWater = (hull) => {
+const sumDirectionsToWater = (hull: BoatPose) => {
   let shoreX = 0;
   let shoreY = 0;
   for (const hullPoint of HULL_POINTS) {
@@ -69,7 +78,7 @@ const sumDirectionsToWater = (hull) => {
 };
 
 /** ведёт катер вдоль берега: убирает ход в берег, доворачивает нос, отталкивает корпус */
-export function slideAlongShore(hull, dt: number, sideways: number) {
+export function slideAlongShore(hull: BoatPose, dt: number, sideways: number) {
   const [shoreX, shoreY] = sumDirectionsToWater(hull);
   const shoreLength = vectorLength(shoreX, shoreY);
   if (shoreLength > 0.001) {
@@ -98,7 +107,7 @@ export function slideAlongShore(hull, dt: number, sideways: number) {
     }
     if (boatModeState.boatSpeed > 0 && headingAlongNormal < 0.1) {
       const turnStep = player.side * dt * 1.3;
-      player.boatYaw += turnStep;
+      player.boatYaw! += turnStep;
       player.yaw += turnStep;
     }
     const pushStep = Math.min(dt * 1.1, shoreLength);

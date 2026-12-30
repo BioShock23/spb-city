@@ -5,9 +5,10 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** голубь из костей: тело, голова с клевком, крылья */
-const createPigeon = (stage, breastColor = '#6f7884') => {
+const createPigeon = (stage: Stage, breastColor = '#6f7884') => {
   const bodyBone = stage.bone();
   const headBone = stage.bone();
   const wingBones = [stage.bone(), stage.bone()];
@@ -18,7 +19,7 @@ const createPigeon = (stage, breastColor = '#6f7884') => {
     {
       bone: bodyBone,
     },
-    (painter) => {
+    (painter: PropShape) => {
       addSphereShape(painter, 0, 0.2, 0, 0.11, featherColor, 10, 1, 0.95, 1.5);
       painter.box(0, 0.2, -0.23, 0.12, 0.03, 0.2, wingColor, 0.7, 1);
       for (const side of [-1, 1]) {
@@ -41,7 +42,7 @@ const createPigeon = (stage, breastColor = '#6f7884') => {
     {
       bone: headBone,
     },
-    (painter) => {
+    (painter: PropShape) => {
       addSphereShape(painter, 0, -0.02, 0, 0.065, linearColor('#3f7a68', 0.1), 8, 1.3);
       addSphereShape(painter, 0, 0.09, 0.02, 0.058, featherColor, 8);
       painter.cylinder(
@@ -133,7 +134,7 @@ const createPigeon = (stage, breastColor = '#6f7884') => {
   };
 };
 
-export const kodScene = {
+export const kodScene: Scene = {
   id: 'kod',
   title: 'Код от двора знает только голубь',
   words: ['домофон', 'код', 'голубь', 'курьер', 'ворота', 'доставка', 'двор'],

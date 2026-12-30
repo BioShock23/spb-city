@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { addBigWave, waveHeight } from '../water/waves.ts';
@@ -6,17 +5,25 @@ import { blendPoses } from '../people/pose-library.ts';
 import { DEGREE, HIDDEN_PLACE, addSphereShape, addTubePath, createThoughtSign, linearColor } from './scene-kit.ts';
 import { composePose, handPoses } from '../people/hand-poses.ts';
 import { clampUnit, fract, lerp } from '../../shared/math/scalar.ts';
+import type { Bone, Stage } from './scene-engine/stage.ts';
+import type { CitySound } from '../audio/city-sound.ts';
+import type { DrawProp, PropShape } from '../../shared/geometry/prop-shape.ts';
+import type { Grip } from '../people/pose-library.ts';
+import type { PosedPerson } from '../people/figure.ts';
+import type { Vec3 } from '../../shared/math/vec3.ts';
+import type { Placement } from './scene-engine/mesh-buffers.ts';
+import type { PersonSpec } from './scene-engine/stage.ts';
 
 export const hashBySeed = (seed: number, salt = 1) => fract(Math.sin(seed * 127.1 + salt * 311.7) * 43758.5);
 
-export const poseMatrix = (pose = {}) =>
+export const poseMatrix = (pose: Placement = {}) =>
   new Matrix4().compose(
     new Vector3(pose.x || 0, pose.y || 0, pose.z || 0),
     new Quaternion().setFromEuler(new Euler((pose.pitch || 0) * DEGREE, -(pose.a || 0) * DEGREE, (pose.roll || 0) * DEGREE, 'YXZ')),
     new Vector3(...(Array.isArray(pose.scale) ? pose.scale : [pose.scale || 1, pose.scale || 1, pose.scale || 1])),
   );
 
-export const addPaintedBone = (stage, paint, pose = HIDDEN_PLACE) => {
+export const addPaintedBone = (stage: Stage, paint: DrawProp, pose = HIDDEN_PLACE) => {
   const bone = stage.bone(pose);
   stage.mesh(
     {
@@ -27,7 +34,7 @@ export const addPaintedBone = (stage, paint, pose = HIDDEN_PLACE) => {
   return bone;
 };
 
-export const addAirBone = (stage, paint, pose = HIDDEN_PLACE) => {
+export const addAirBone = (stage: Stage, paint: DrawProp, pose = HIDDEN_PLACE) => {
   const bone = stage.bone(pose);
   stage.mesh(
     {
@@ -39,17 +46,17 @@ export const addAirBone = (stage, paint, pose = HIDDEN_PLACE) => {
   return bone;
 };
 
-export const setBoneFade = (scene, bone, opacity: number) => {
+export const setBoneFade = (scene: Stage, bone: Bone, opacity: number) => {
   scene.mats[bone.boneIndex].elements[3] = 1 - clampUnit(opacity);
 };
 
 export const headingDegrees = (dx: number, dz: number) => Math.atan2(-dx, dz) / DEGREE;
 
-export const lerpPoint = (fromPoint, toPoint: number[], t: number) => fromPoint.map((coord, axis: number) => lerp(coord, toPoint[axis], t));
+export const lerpPoint = (fromPoint: number[], toPoint: number[], t: number) => fromPoint.map((coord: number, axis: number) => lerp(coord, toPoint[axis], t));
 
-export const lerpColor = (fromColor, toColor, t: number) => fromColor.map((channel, channelIndex: number) => lerp(channel, toColor[channelIndex], t));
+export const lerpColor = (fromColor: number[], toColor: number[], t: number) => fromColor.map((channel: number, channelIndex: number) => lerp(channel, toColor[channelIndex], t));
 
-export const ellipseRing = (center, axisA, axisB, segments = 12) => {
+export const ellipseRing = (center: number[], axisA: number[], axisB: number[], segments = 12) => {
   const ring = [];
   for (let i = 0; i < segments; i++) {
     const angle = (i / segments) * 2 * Math.PI;
@@ -64,11 +71,14 @@ export const ellipseRing = (center, axisA, axisB, segments = 12) => {
   return ring;
 };
 
+/** цвет точки по доле длины, углу вокруг и самой точке */
+type ColorAt = (along: number, angle: number, point: number[]) => number[];
+
 /** натягивает поверхность на кольца точек с нормалями */
-export const loftRings = (builder, rings, colorAt) => {
+export const loftRings = (builder: PropShape, rings: number[][][], colorAt: ColorAt) => {
   const ringCount = rings.length;
   const sideCount = rings[0].length;
-  const ringCenters = rings.map((ringPoints) =>
+  const ringCenters = rings.map((ringPoints: number[][]) =>
     ringPoints.reduce(
       (sum: number[], point: number[]) => [sum[0] + point[0] / sideCount, sum[1] + point[1] / sideCount, sum[2] + point[2] / sideCount],
       [0, 0, 0],
@@ -89,7 +99,7 @@ export const loftRings = (builder, rings, colorAt) => {
         alongDir[2] * aroundDir[0] - alongDir[0] * aroundDir[2],
         alongDir[0] * aroundDir[1] - alongDir[1] * aroundDir[0],
       ];
-      const normalLength = vectorLength(...normal) || 1;
+      const normalLength = vectorLength(...(normal as Vec3)) || 1;
       const outwardSign =
         normal[0] * (vertexPos[0] - ringCenters[ringIndex][0]) +
           normal[1] * (vertexPos[1] - ringCenters[ringIndex][1]) +
@@ -114,12 +124,12 @@ export const loftRings = (builder, rings, colorAt) => {
 };
 
 /** труба по точкам с цветом из функции */
-export const addTaperedTube = (builder, path, radius: number, colorAt, segments = 10) => {
-  const rings = path.map((point, i: number) => {
+export const addTaperedTube = (builder: PropShape, path: number[][], radius: number | number[], colorAt: ColorAt, segments = 10) => {
+  const rings = path.map((point: number[], i: number) => {
     const prevPoint = path[Math.max(0, i - 1)];
     const nextPoint = path[Math.min(path.length - 1, i + 1)];
     const tangent = [nextPoint[0] - prevPoint[0], nextPoint[1] - prevPoint[1], nextPoint[2] - prevPoint[2]];
-    const tangentLength = vectorLength(...tangent) || 1;
+    const tangentLength = vectorLength(...(tangent as Vec3)) || 1;
     const direction = tangent.map((component) => component / tangentLength);
     const upAxis = Math.abs(direction[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0];
     let sideAxis = [
@@ -127,7 +137,7 @@ export const addTaperedTube = (builder, path, radius: number, colorAt, segments 
       direction[2] * upAxis[0] - direction[0] * upAxis[2],
       direction[0] * upAxis[1] - direction[1] * upAxis[0],
     ];
-    const sideLength = vectorLength(...sideAxis) || 1;
+    const sideLength = vectorLength(...(sideAxis as Vec3)) || 1;
     sideAxis = sideAxis.map((sideComponent) => sideComponent / sideLength);
     const crossAxis = [
       direction[1] * sideAxis[2] - direction[2] * sideAxis[1],
@@ -146,8 +156,8 @@ export const addTaperedTube = (builder, path, radius: number, colorAt, segments 
 };
 
 /** цепочка костей для гибких тел: щупальца, хоботы, шея */
-export const createBoneChain = (scene, segmentCount: number, segmentLength: number) => {
-  const bones = [];
+export const createBoneChain = (scene: Stage, segmentCount: number, segmentLength: number) => {
+  const bones: Bone[] = [];
   for (let i = 0; i <= segmentCount; i++) {
     bones.push(scene.bone(HIDDEN_PLACE));
   }
@@ -166,14 +176,14 @@ export const createBoneChain = (scene, segmentCount: number, segmentLength: numb
         bone.set(HIDDEN_PLACE);
       }
     },
-    set(path, sideHint = [0, 0, 1], thickness = 1) {
+    set(path: number[][], sideHint = [0, 0, 1], thickness: number | number[] = 1) {
       for (let jointIndex = 0; jointIndex <= segmentCount; jointIndex++) {
         const prevPoint = path[Math.max(0, jointIndex - 1)];
         const nextPoint = path[Math.min(segmentCount, jointIndex + 1)];
         const jointPoint = path[jointIndex];
         tangent.set(nextPoint[0] - prevPoint[0], nextPoint[1] - prevPoint[1], nextPoint[2] - prevPoint[2]).normalize();
         sideAxis
-          .set(...sideHint)
+          .set(...(sideHint as Vec3))
           .addScaledVector(tangent, -tangent.dot(sideAxis))
           .normalize();
         binormal.crossVectors(sideAxis, tangent);
@@ -206,7 +216,7 @@ export const createBoneChain = (scene, segmentCount: number, segmentLength: numb
 export const SPLASH_COLOR = [0.78, 0.86, 0.9];
 
 /** стенка брызг из колец с прозрачностью */
-export const addSplashRings = (builder, profile, segments = 40) => {
+export const addSplashRings = (builder: PropShape, profile: number[][], segments = 40) => {
   const rings = profile.map(([radius, opacity, height = 0]) => {
     const ring = [];
     for (let i = 0; i < segments; i++) {
@@ -237,8 +247,8 @@ export const addSplashRings = (builder, profile, segments = 40) => {
 };
 
 /** большой всплеск: столб, капли и расходящиеся круги */
-export const createBigSplash = (scene, baseRadius = 6, baseHeight = 8, dropCount = 150) => {
-  const columnBone = addAirBone(scene, (columnBuilder) => {
+export const createBigSplash = (scene: Stage, baseRadius = 6, baseHeight = 8, dropCount = 150) => {
+  const columnBone = addAirBone(scene, (columnBuilder: PropShape) => {
     for (const [radiusScale, heightScale] of [
       [1, 1],
       [0.62, 0.72],
@@ -267,7 +277,7 @@ export const createBigSplash = (scene, baseRadius = 6, baseHeight = 8, dropCount
       );
     }
   });
-  const dropsBone = addPaintedBone(scene, (dropsBuilder) => {
+  const dropsBone = addPaintedBone(scene, (dropsBuilder: PropShape) => {
     for (let dropIndex = 0; dropIndex < dropCount; dropIndex++) {
       const dropAngle = hashBySeed(dropIndex, 2) * 2 * Math.PI;
       const dropSpread = 0.12 + 0.34 * hashBySeed(dropIndex, 3);
@@ -288,7 +298,7 @@ export const createBigSplash = (scene, baseRadius = 6, baseHeight = 8, dropCount
     }
   });
   const waveBones = [0, 1].map(() =>
-    addAirBone(scene, (waveBuilder) =>
+    addAirBone(scene, (waveBuilder: PropShape) =>
       addSplashRings(waveBuilder, [
         [0.7, 0],
         [0.84, 0.4, 0.45],
@@ -362,7 +372,7 @@ export const createBigSplash = (scene, baseRadius = 6, baseHeight = 8, dropCount
 };
 
 /** брызги и волна по кругу, если игрок рядом */
-export const splashAt = (scene, localX: number, localZ: number, strength = 2, radius = 5, waveForce = 1, burstCount = 6) => {
+export const splashAt = (scene: Stage, localX: number, localZ: number, strength = 2, radius = 5, waveForce = 1, burstCount = 6) => {
   try {
     const game = globalThis.__spb;
     const [worldX, worldZ] = scene.world(localX, localZ);
@@ -373,16 +383,16 @@ export const splashAt = (scene, localX: number, localZ: number, strength = 2, ra
       const angle = (i / burstCount) * 2 * Math.PI + hashBySeed(localX + i);
       const cosine = Math.cos(angle);
       const sine = Math.sin(angle);
-      game.waterSpray.burst(
+      game!.waterSpray!.burst(
         worldX + cosine * radius,
         worldZ + sine * radius,
-        scene.description.z + 0.1,
+        scene.description.z! + 0.1,
         strength,
         cosine * 0.9,
         sine * 0.9,
       );
       if (waveForce > 0) {
-        game.waterEffects.splash(worldX + cosine * radius * 0.9, worldZ + sine * radius * 0.9, Math.min(1.6, strength * 0.6));
+        game!.waterEffects!.splash(worldX + cosine * radius * 0.9, worldZ + sine * radius * 0.9, Math.min(1.6, strength * 0.6));
       }
     }
     if (waveForce > 0) {
@@ -392,7 +402,7 @@ export const splashAt = (scene, localX: number, localZ: number, strength = 2, ra
 };
 
 /** матрица предмета, качающегося на волнах */
-export const floatOnWaves = (scene, localX: number, localZ: number, yaw = 0, halfLength = 3, waveScale = 1.5) => {
+export const floatOnWaves = (scene: Stage, localX: number, localZ: number, yaw = 0, halfLength = 3, waveScale = 1.5) => {
   const waveAt = (offsetX: number, offsetZ: number) => waveHeight(...scene.world(localX + offsetX, localZ + offsetZ)) * waveScale;
   const yawRadians = yaw * DEGREE;
   const cosine = Math.cos(yawRadians);
@@ -415,13 +425,13 @@ export const floatOnWaves = (scene, localX: number, localZ: number, yaw = 0, hal
 };
 
 /** байдарка с гребцом, качающаяся на волнах */
-export const createKayaker = (scene, kayakX: number, kayakZ: number, kayakYaw, hullColor: string, paddlerOptions = {}) => {
+export const createKayaker = (scene: Stage, kayakX: number, kayakZ: number, kayakYaw: number, hullColor: string, paddlerOptions: PersonSpec = {}) => {
   const hullBone = scene.bone();
   scene.mesh(
     {
       bone: hullBone,
     },
-    (builder) => {
+    (builder: PropShape) => {
       builder.loft(
         [
           [-2.9, 0.7, 0.95],
@@ -492,11 +502,11 @@ export const createKayaker = (scene, kayakX: number, kayakZ: number, kayakYaw, h
   };
 };
 
-export const addSoftPuff = (builder, x: number, y: number, z: number, radius: number, color, segments = 10, squash = 1) =>
+export const addSoftPuff = (builder: PropShape, x: number, y: number, z: number, radius: number, color: number[], segments = 10, squash = 1) =>
   addSphereShape(builder, x, y, z, radius, [color[0] + 4, color[1], color[2], color[3]], segments, squash);
 
-export const createFoamRing = (scene, radius: number, opacity = 0.8) => {
-  const ringBone = addAirBone(scene, (builder) =>
+export const createFoamRing = (scene: Stage, radius: number, opacity = 0.8) => {
+  const ringBone = addAirBone(scene, (builder: PropShape) =>
     addSplashRings(
       builder,
       [
@@ -528,7 +538,7 @@ export const createFoamRing = (scene, radius: number, opacity = 0.8) => {
 
 const scratchMatrix = new Matrix4();
 
-export const attachToHand = (bone, figure, isRightHand = 0, scale = 1 / figure.heightScale, twist = 0) => {
+export const attachToHand = (bone: Bone, figure: PosedPerson, isRightHand = 0, scale = 1 / figure.heightScale, twist = 0) => {
   const matrix = figure.boneMatrices[isRightHand ? 13 : 14]
     .clone()
     .multiply(scratchMatrix.makeTranslation(isRightHand ? 0.206 : -0.206, 0.815, 0.018))
@@ -543,7 +553,7 @@ export const attachToHand = (bone, figure, isRightHand = 0, scale = 1 / figure.h
   return matrix;
 };
 
-export const gripOnShaft = (handIndex: number, gripPoint, shaftAxis, palmDirection: number[], elbowHint?, curl?) => {
+export const gripOnShaft = (handIndex: number, gripPoint: number[], shaftAxis: number[], palmDirection: number[], elbowHint?: number[] | 0 | null, curl?: Partial<Grip>) => {
   const projection =
     (shaftAxis[0] * palmDirection[0] + shaftAxis[1] * palmDirection[1] + shaftAxis[2] * palmDirection[2]) /
     (shaftAxis[0] * shaftAxis[0] + shaftAxis[1] * shaftAxis[1] + shaftAxis[2] * shaftAxis[2]);
@@ -557,7 +567,7 @@ export const gripOnShaft = (handIndex: number, gripPoint, shaftAxis, palmDirecti
   );
 };
 
-export const twoHandGrip = (firstPoint, shaftAxis, spacing: number, firstPalm = [0.8, -0.3, -0.5], secondPalm = [-0.8, 0.2, -0.5], curl?) => {
+export const twoHandGrip = (firstPoint: number[], shaftAxis: number[], spacing: number, firstPalm = [0.8, -0.3, -0.5], secondPalm = [-0.8, 0.2, -0.5], curl?: Partial<Grip>) => {
   const axisLength = vectorLength(vectorLength(shaftAxis[0], shaftAxis[1]), shaftAxis[2]);
   return [
     gripOnShaft(0, firstPoint, shaftAxis, firstPalm, 0, curl),
@@ -572,8 +582,8 @@ export const twoHandGrip = (firstPoint, shaftAxis, spacing: number, firstPalm = 
   ];
 };
 
-export const createFishingLine = (scene) =>
-  addPaintedBone(scene, (builder) =>
+export const createFishingLine = (scene: Stage) =>
+  addPaintedBone(scene, (builder: PropShape) =>
     builder.cylinder(
       0,
       0,
@@ -589,7 +599,7 @@ export const createFishingLine = (scene) =>
 
 const scratchPoint = new Vector3();
 
-export const stretchLine = (lineBone, rodMatrix: Matrix4, rodLength: number, waterY: number, target?) => {
+export const stretchLine = (lineBone: Bone, rodMatrix: Matrix4, rodLength: number, waterY: number, target?: number[]) => {
   scratchPoint.set(0, rodLength, 0).applyMatrix4(rodMatrix);
   const tipX = scratchPoint.x;
   const tipY = scratchPoint.y;
@@ -608,11 +618,11 @@ export const stretchLine = (lineBone, rodMatrix: Matrix4, rodLength: number, wat
   });
 };
 
-export const createSpeechSign = (scene, text: string, worldWidth: number, worldHeight: number) => {
+export const createSpeechSign = (scene: Stage, text: string, worldWidth: number, worldHeight: number) => {
   const widthScale = worldWidth / 2.9;
   const sign = createThoughtSign(scene, text, 2.9, worldHeight && worldHeight / widthScale);
   return {
-    show(x: number, y: number, z, visibility) {
+    show(x: number, y: number, z: number, visibility: number) {
       if (visibility < 0.02) {
         return sign.show(0, 0, 0, 0);
       }
@@ -623,10 +633,10 @@ export const createSpeechSign = (scene, text: string, worldWidth: number, worldH
   };
 };
 
-const isPlayerWithin = (scene, distance: number) =>
+const isPlayerWithin = (scene: Stage, distance: number) =>
   vectorLength(scene.player.x - scene.description.x, scene.player.y - scene.description.y) < distance;
 
-export const playSceneSound = (scene, distance: number, play) => {
+export const playSceneSound = (scene: Stage, distance: number, play: (sound: CitySound) => void) => {
   try {
     const sounds = globalThis.__spb?.citySound;
     if (sounds?.on && isPlayerWithin(scene, distance)) {
@@ -636,8 +646,8 @@ export const playSceneSound = (scene, distance: number, play) => {
 };
 
 export const createOnceTrigger = () => {
-  const fired = {};
-  return (time: number, key: number, moment: number, action) => {
+  const fired: Record<string, number> = {};
+  return (time: number, key: number | string, moment: number, action: () => void) => {
     if (time < moment) {
       fired[key] = 0;
     } else if (!fired[key]) {

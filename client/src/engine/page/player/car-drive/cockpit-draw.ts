@@ -1,11 +1,16 @@
-// @ts-nocheck
 import { hooks } from '../../../../game.ts';
 import { clamp } from '../../../shared/math/scalar.ts';
 import { GAUGE_LAYOUT, INSTRUMENT_PANEL_MOUNT, REAR_MIRROR_POSITION, STEERING_WHEEL_MOUNT } from '../car-interior.ts';
 import { createCockpitRain } from './cockpit-rain.ts';
+import type { Camera, Matrix4, Vector3 } from 'three';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { CarGame, PlayerCar } from '../car-drive.ts';
+import type { CarSound } from './car-sound.ts';
+import type { Cockpit } from './cockpit-build.ts';
+import type { DriverView } from './driver-view.ts';
 
 /** подвижное в салоне: руль, стрелки, рычаг, ароматизатор, лампы, зеркало, дворники */
-export function createCockpitDrawing({ game, car, view, cockpit, sound }) {
+export function createCockpitDrawing({ game, car, view, cockpit, sound }: { game: CarGame; car: PlayerCar; view: DriverView; cockpit: Cockpit; sound: CarSound }) {
   const { THREE, sharedUniforms: uniforms } = game;
   const { inputs } = cockpit;
   const carState = car.carState;
@@ -18,7 +23,7 @@ export function createCockpitDrawing({ game, car, view, cockpit, sound }) {
   let freshenerSpeedX = 0;
   let shownKmh = 0;
   let shownRpm = 0;
-  let lastBlink = 0;
+  let lastBlink: Flag = 0;
   let mirrorTimer = 0;
   const updateViewProjection = () => {
     const cameraPosition = uniforms.uCam.value;
@@ -27,14 +32,14 @@ export function createCockpitDrawing({ game, car, view, cockpit, sound }) {
       .multiply(uniforms.uVP.value)
       .multiply(translationMatrix.makeTranslation(cameraPosition.x, cameraPosition.y, cameraPosition.z));
   };
-  const setPartMatrix = (target, pivotX: number, pivotY: number, pivotZ: number, tiltAngle: number, spinAngle: number) =>
+  const setPartMatrix = (target: Matrix4, pivotX: number, pivotY: number, pivotZ: number, tiltAngle: number, spinAngle: number) =>
     target
       .copy(relativeMatrix)
       .multiply(scratchMatrix.makeTranslation(pivotX, pivotY, pivotZ))
       .multiply(scratchMatrix.makeRotationX(tiltAngle))
       .multiply(scratchMatrix.makeRotationZ(spinAngle));
   const { moveWipers, showRainOnGlass } = createCockpitRain({ game, cockpit, setPartMatrix });
-  const placeBody = (cameraPosition) => {
+  const placeBody = (cameraPosition: Vector3) => {
     relativeMatrix.copy(view.bodyMatrix);
     const elements = relativeMatrix.elements;
     elements[12] -= cameraPosition.x;
@@ -140,7 +145,7 @@ export function createCockpitDrawing({ game, car, view, cockpit, sound }) {
       }
     }
   };
-  const draw = (dt: number, camera) => {
+  const draw = (dt: number, camera: Camera) => {
     hooks.car.draw(carState);
     if (!car.mesh) {
       return;

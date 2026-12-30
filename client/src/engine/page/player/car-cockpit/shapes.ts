@@ -1,10 +1,14 @@
-// @ts-nocheck
 import { PI, abs, cos, max, min, sin } from '../car-interior.ts';
 import { addVertex } from './cockpit-mesh.ts';
 import { addScaled, cross, normalize, subtract } from './vectors.ts';
+import type { CockpitMesh } from './cockpit-mesh.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+
+/** прямоугольник текстуры u0, v0, u1, v1 или своя функция */
+export type SurfaceUv = number[] | ((u: number, v: number, point: number[]) => number[]);
 
 /** коробка со скошенными рёбрами */
-export function addBeveledBox(mesh, center: number[], halfSize: number[], bevel = 0.006, deform?) {
+export function addBeveledBox(mesh: CockpitMesh, center: number[], halfSize: number[], bevel = 0.006, deform?: (point: number[]) => number[]) {
   bevel = min(bevel, halfSize[0], halfSize[1], halfSize[2]);
   const addCorner = (signX: number, signY: number, signZ: number, faceAxis: number) => {
     const signs = [signX, signY, signZ];
@@ -54,7 +58,7 @@ export function addBeveledBox(mesh, center: number[], halfSize: number[], bevel 
 }
 
 /** поверхность по функции точки от u и v, uvSpec задаёт прямоугольник текстуры или функцию */
-export function addSurface(mesh, surfacePoint, uSteps: number, vSteps: number, uvSpec?) {
+export function addSurface(mesh: CockpitMesh, surfacePoint: (u: number, v: number) => number[], uSteps: number, vSteps: number, uvSpec?: SurfaceUv) {
   const grid = [];
   for (let j = 0; j <= vSteps; j++) {
     for (let i = 0; i <= uSteps; i++) {
@@ -69,7 +73,7 @@ export function addSurface(mesh, surfacePoint, uSteps: number, vSteps: number, u
           point,
           normalize(cross(tangentU, tangentV)),
           ...(typeof uvSpec == 'function'
-            ? uvSpec(u, v, point)
+            ? (uvSpec(u, v, point) as [number, number])
             : uvSpec
               ? [uvSpec[0] + (uvSpec[2] - uvSpec[0]) * u, uvSpec[1] + (uvSpec[3] - uvSpec[1]) * v]
               : [u, v]),
@@ -86,7 +90,7 @@ export function addSurface(mesh, surfacePoint, uSteps: number, vSteps: number, u
 }
 
 /** профиль в плоскости yz, протянутый вдоль x */
-export function addExtrudedProfile(mesh, profile, xFrom: number, xTo: number, hasCaps: number) {
+export function addExtrudedProfile(mesh: CockpitMesh, profile: number[][], xFrom: number, xTo: number, hasCaps: Flag) {
   const pointCount = profile.length;
   for (let i = 0; i < pointCount - 1; i++) {
     const from = profile[i];
@@ -114,10 +118,10 @@ export function addExtrudedProfile(mesh, profile, xFrom: number, xTo: number, ha
 }
 
 /** трубка вдоль ломаной */
-export function addTube(mesh, path, radius: number, sides = 8, isClosed?) {
+export function addTube(mesh: CockpitMesh, path: number[][], radius: number | ((t: number) => number), sides = 8, isClosed?: Flag) {
   const pointCount = path.length;
-  let previousRing;
-  let previousAxis;
+  let previousRing: number[] | undefined;
+  let previousAxis: number[] | undefined;
   for (let k = 0; k < pointCount + (isClosed ? 1 : 0); k++) {
     const point = path[k % pointCount];
     const tangent = normalize(
@@ -149,12 +153,12 @@ export function addTube(mesh, path, radius: number, sides = 8, isClosed?) {
 }
 
 /** тело вращения вокруг оси z */
-export function addRevolved(mesh, profile, segments = 20, center = [0, 0, 0]) {
+export function addRevolved(mesh: CockpitMesh, profile: number[][], segments = 20, center = [0, 0, 0]) {
   for (let i = 0; i < profile.length - 1; i++) {
     const from = profile[i];
     const to = profile[i + 1];
     const profileNormal = normalize([to[1] - from[1], 0, -(to[0] - from[0])]);
-    let previousPair;
+    let previousPair: number[] | undefined;
     for (let s = 0; s <= segments; s++) {
       const angle = (s / segments) * 2 * PI;
       const sinAngle = sin(angle);

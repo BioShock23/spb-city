@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { gripLibrary } from '../../people/pose-library.ts';
 import { makeHandPose } from './kit.ts';
 

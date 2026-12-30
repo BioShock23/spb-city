@@ -1,12 +1,12 @@
-// @ts-nocheck
 import { clamp } from '../../../shared/math/scalar.ts';
 import { Vector3 } from 'three';
 import { isWaterAt } from '../../city/ground-height.ts';
 import { floodState } from '../../water/flood.ts';
 import { flyVelocity, placementState, player } from '../placement.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
 
 /** кадр свободного полёта: чем выше, тем быстрее */
-export function flyPlayer(dt: number, forward: number, sideways: number, isFast) {
+export function flyPlayer(dt: number, forward: number, sideways: number, isFast: Flag) {
   const yawCos = Math.cos(player.yaw);
   const yawSin = Math.sin(player.yaw);
   const flySpeed = (isFast ? 4 : 1) * clamp(player.eyeHeight * 0.55, 14, 260);

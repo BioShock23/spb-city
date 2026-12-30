@@ -1,8 +1,15 @@
-// @ts-nocheck
+import type { TimeOfDay } from '../../render/time-of-day.ts';
+import type { SceneEntry, SceneView } from '../scene-engine.ts';
+
 /** запускает, останавливает и двигает во времени построенную сценку */
-export function playScene(entry, dt, season, { distance, flatDistance, nearRadius, isFacing, isShaderReady }) {
+export function playScene(
+  entry: SceneEntry,
+  dt: number,
+  season: TimeOfDay,
+  { distance, flatDistance, nearRadius, isFacing, isShaderReady }: SceneView,
+) {
   const def = entry.description;
-  const scene = entry.stage;
+  const scene = entry.stage!;
   const canStart = distance < nearRadius && isFacing && isShaderReady;
   if (entry.elapsed < 0) {
     if (canStart && (!def.when || def.when(season))) {
@@ -33,7 +40,7 @@ export function playScene(entry, dt, season, { distance, flatDistance, nearRadiu
 }
 
 /** возвращает сценку к началу, следующий показ пойдёт заново */
-export function rewindScene(entry) {
+export function rewindScene(entry: SceneEntry) {
   entry.elapsed = -1;
   entry.away = 0;
   if (entry.stage && !entry.stage.hasFailed) {

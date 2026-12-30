@@ -21,8 +21,9 @@ import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const sosuliScene = {
+export const sosuliScene: Scene = {
   id: 'sosuli',
   title: 'Сосули и лазер',
   words: ['сосулька', 'сосульки', 'сосули', 'лазер', 'дворник'],

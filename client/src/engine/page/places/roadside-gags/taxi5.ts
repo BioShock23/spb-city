@@ -6,8 +6,9 @@ import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { namedPoses } from '../../people/pose-library.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { clampUnit } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const taxi5Scene = {
+export const taxi5Scene: Scene = {
   id: 'taxi5',
   title: 'Навигатор уверен: это Пулково',
   words: ['навигатор', 'такси', 'пулково', 'gps', 'глушат', 'конюшенная', 'аэропорт'],

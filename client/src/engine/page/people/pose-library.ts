@@ -1,9 +1,90 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { cross } from '../../shared/math/vec3.ts';
 import { lerp } from '../../shared/math/scalar.ts';
+import type { Vec3 } from '../../shared/math/vec3.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
 
-const neutralPose = {
+/** хват кисти: где ладонь, куда пальцы и куда смотрит ладонь; в метрах от стоп человека ростом 1,84 */
+export interface Grip {
+  handPoint: number[];
+  fingerDirection: number[];
+  palmNormal: number[];
+  elbowDirection?: number[];
+  /** точки отсчитаны от стоп, а не от груди */
+  root?: Flag;
+  /** точки отсчитаны от таза, а не от груди */
+  hip?: Flag;
+  /** насколько рука дотянута до хвата, от 0 до 1 */
+  w?: number;
+  /** углы руки, для которых хват задуман: другая рука его отменяет */
+  a?: number[];
+}
+
+/** поза человека: углы в градусах, чего нет, берётся из нейтральной */
+export interface Pose {
+  tilt?: number;
+  roll?: number;
+  /** сдвиг тела по высоте */
+  dy?: number;
+  torso?: number[];
+  head?: number[];
+  leftArm?: number[];
+  rightArm?: number[];
+  leftElbow?: number;
+  rightElbow?: number;
+  leftLeg?: number[];
+  rightLeg?: number[];
+  leftKnee?: number;
+  rightKnee?: number;
+  leftFoot?: number;
+  rightFoot?: number;
+  pelvisYaw?: number;
+  pelvisRoll?: number;
+  pelvisShift?: number;
+  /** ноги не ставятся на землю */
+  free?: Flag;
+  leftGrip?: Grip;
+  rightGrip?: Grip;
+}
+
+type BodyAngles = 'torso' | 'head' | 'leftArm' | 'rightArm' | 'leftElbow' | 'rightElbow' | 'leftLeg' | 'rightLeg' | 'leftKnee' | 'rightKnee';
+
+type NeutralPose = Required<Pick<Pose, BodyAngles | 'tilt' | 'roll' | 'dy'>>;
+
+/** поза, где заданы все углы тела */
+export type CompletePose = Pose & NeutralPose;
+
+type StepAngles = 'leftFoot' | 'rightFoot' | 'pelvisYaw' | 'pelvisRoll' | 'pelvisShift';
+
+/** поза шага: углы тела, стопы и таз заданы */
+export type WalkPose = Pose & Required<Pick<Pose, BodyAngles | StepAngles>>;
+
+export type PoseName =
+  | 'stand'
+  | 'relax'
+  | 'belt'
+  | 'pockets'
+  | 'crossed'
+  | 'phone'
+  | 'stars'
+  | 'stars2'
+  | 'up'
+  | 'reach'
+  | 'wave'
+  | 'point'
+  | 'axe'
+  | 'guard'
+  | 'punch'
+  | 'bag'
+  | 'squat'
+  | 'sit'
+  | 'prone'
+  | 'lie'
+  | 'cuffed'
+  | 'kneel'
+  | 'hands';
+
+const neutralPose: NeutralPose = {
   tilt: 0,
   roll: 0,
   dy: 0,
@@ -20,7 +101,7 @@ const neutralPose = {
 };
 
 /** именованные позы: стоит, расслаблен, за пояс и другие */
-export const namedPoses = {
+export const namedPoses: Record<PoseName, Pose> = {
   stand: {},
   relax: {
     leftArm: [0, 7, 0],
@@ -223,7 +304,7 @@ export const namedPoses = {
   },
 };
 
-const mirrorGrip = (grip) => ({
+const mirrorGrip = (grip: Grip): Grip => ({
   ...grip,
   a: undefined,
   handPoint: [-grip.handPoint[0], grip.handPoint[1], grip.handPoint[2]],
@@ -232,18 +313,18 @@ const mirrorGrip = (grip) => ({
   elbowDirection: grip.elbowDirection && [-grip.elbowDirection[0], grip.elbowDirection[1], grip.elbowDirection[2]],
 });
 
-const shiftGrip = (grip, dx = 0, dy = 0, dz = 0) => ({
+const shiftGrip = (grip: Grip, dx = 0, dy = 0, dz = 0): Grip => ({
   ...grip,
   handPoint: [grip.handPoint[0] + dx, grip.handPoint[1] + dy, grip.handPoint[2] + dz],
 });
 
 const normalizePoseVector = (vector: number[]) => {
-  const magnitude = vectorLength(...vector);
+  const magnitude = vectorLength(...(vector as Vec3));
   return vector.map((component: number) => component / magnitude);
 };
 
-const makeFacingGrip = (position: number[], target: number[], elbow: number[], twist = 0) => {
-  const normal = normalizePoseVector(target.map((component: number, i: number) => component - position[i]));
+const makeFacingGrip = (position: number[], target: number[], elbow: number[], twist = 0): Grip => {
+  const normal = normalizePoseVector(target.map((component, i) => component - position[i]));
   const sideAxis = normalizePoseVector(cross([0, 1, 0], normal));
   const upAxis = cross(normal, sideAxis);
   const angle = ((45 + twist) * Math.PI) / 180;
@@ -343,7 +424,7 @@ const crossedLeftGrip = {
   elbowDirection: [0.75, -1, 0.28],
 };
 
-const makeHandleGrip = (x, y) => ({
+const makeHandleGrip = (x: number, y: number): Grip => ({
   root: 1,
   handPoint: [x, y, 0.03],
   fingerDirection: [-0.12, -1, 0.1],
@@ -374,7 +455,7 @@ export const gripLibrary = {
 };
 
 {
-  const attachGrips = (poseName: string, rightGrip, leftGrip?) => {
+  const attachGrips = (poseName: PoseName, rightGrip: Grip, leftGrip?: Grip) => {
     const pose = namedPoses[poseName];
     const sittingFlags =
       poseName == 'sit'
@@ -384,7 +465,7 @@ export const gripLibrary = {
           }
         : {};
     if (rightGrip) {
-      pose.rightArm = [...pose.rightArm];
+      pose.rightArm = [...pose.rightArm!];
       pose.rightGrip = {
         ...rightGrip,
         ...sittingFlags,
@@ -392,7 +473,7 @@ export const gripLibrary = {
       };
     }
     if (leftGrip) {
-      pose.leftArm = [...pose.leftArm];
+      pose.leftArm = [...pose.leftArm!];
       pose.leftGrip = {
         ...leftGrip,
         ...sittingFlags,
@@ -414,12 +495,12 @@ export const gripLibrary = {
   attachGrips('belt', beltGrip, mirrorGrip(beltGrip));
 }
 
-const extraPoseKeys = ['leftFoot', 'rightFoot', 'pelvisYaw', 'pelvisRoll', 'pelvisShift'];
+const extraPoseKeys = ['leftFoot', 'rightFoot', 'pelvisYaw', 'pelvisRoll', 'pelvisShift'] as const;
 
-export const completePose = (pose: number) => {
-  const completed = {};
+export const completePose = (pose: Pose): CompletePose => {
+  const completed = {} as CompletePose;
   for (const key in neutralPose) {
-    completed[key] = pose[key] ?? neutralPose[key];
+    (completed as unknown as Record<string, unknown>)[key] = pose[key as keyof NeutralPose] ?? neutralPose[key as keyof NeutralPose];
   }
   for (const key of extraPoseKeys) {
     if (pose[key]) {
@@ -427,33 +508,33 @@ export const completePose = (pose: number) => {
     }
   }
   completed.free = pose.free;
-  for (const side of ['left', 'right']) {
-    const grip = pose[side + 'Grip'];
-    if (grip && (!grip.a || grip.a === pose[side + 'Arm'])) {
-      completed[side + 'Grip'] = grip;
+  for (const side of ['left', 'right'] as const) {
+    const grip = pose[(side + 'Grip') as 'leftGrip'];
+    if (grip && (!grip.a || grip.a === pose[(side + 'Arm') as 'leftArm'])) {
+      completed[(side + 'Grip') as 'leftGrip'] = grip;
     }
   }
   return completed;
 };
 
 /** плавная смесь двух поз вместе с хватами */
-export const blendPoses = (fromPose, toPose, t: number) => {
+export const blendPoses = (fromPose: Pose, toPose: Pose, t: number): CompletePose => {
   fromPose = completePose(fromPose);
   toPose = completePose(toPose);
   const blended = {
     free: t < 0.5 ? fromPose.free : toPose.free,
-  };
+  } as CompletePose;
   for (const key in neutralPose) {
-    blended[key] = Array.isArray(neutralPose[key])
-      ? neutralPose[key].map((component, i) => lerp(fromPose[key][i] ?? 0, toPose[key][i] ?? 0, t))
-      : lerp(fromPose[key], toPose[key], t);
+    (blended as unknown as Record<string, unknown>)[key] = Array.isArray(neutralPose[key as keyof NeutralPose])
+      ? neutralPose[key as 'torso'].map((component, i) => lerp(fromPose[key as 'torso']![i] ?? 0, toPose[key as 'torso']![i] ?? 0, t))
+      : lerp(fromPose[key as 'tilt']!, toPose[key as 'tilt']!, t);
   }
   for (const key of extraPoseKeys) {
     if (fromPose[key] || toPose[key]) {
       blended[key] = lerp(fromPose[key] || 0, toPose[key] || 0, t);
     }
   }
-  for (const gripKey of ['leftGrip', 'rightGrip']) {
+  for (const gripKey of ['leftGrip', 'rightGrip'] as const) {
     const fromGrip = fromPose[gripKey];
     const toGrip = toPose[gripKey];
     if (!fromGrip && !toGrip) {
@@ -467,20 +548,20 @@ export const blendPoses = (fromPose, toPose, t: number) => {
       continue;
     }
     const gripT = toWeight / totalWeight;
-    const grip =
+    const grip: Grip =
       fromGrip && toGrip && !fromGrip.root == !toGrip.root && !fromGrip.hip == !toGrip.hip
         ? {
-            handPoint: fromGrip.handPoint.map((component, i: number) => lerp(component, toGrip.handPoint[i], gripT)),
-            fingerDirection: fromGrip.fingerDirection.map((component, i: number) => lerp(component, toGrip.fingerDirection[i], gripT)),
-            palmNormal: fromGrip.palmNormal.map((component, i: number) => lerp(component, toGrip.palmNormal[i], gripT)),
-            elbowDirection: (fromGrip.elbowDirection || [gripKey == 'leftGrip' ? 0.35 : -0.35, -1, -0.35]).map((component, i: number) =>
+            handPoint: fromGrip.handPoint.map((component, i) => lerp(component, toGrip.handPoint[i], gripT)),
+            fingerDirection: fromGrip.fingerDirection.map((component, i) => lerp(component, toGrip.fingerDirection[i], gripT)),
+            palmNormal: fromGrip.palmNormal.map((component, i) => lerp(component, toGrip.palmNormal[i], gripT)),
+            elbowDirection: (fromGrip.elbowDirection || [gripKey == 'leftGrip' ? 0.35 : -0.35, -1, -0.35]).map((component, i) =>
               lerp(component, (toGrip.elbowDirection || [gripKey == 'leftGrip' ? 0.35 : -0.35, -1, -0.35])[i], gripT),
             ),
             root: fromGrip.root,
             hip: fromGrip.hip,
           }
         : {
-            ...(fromWeight > toWeight ? fromGrip : toGrip),
+            ...(fromWeight > toWeight ? fromGrip : toGrip)!,
           };
     grip.w = totalWeight;
     grip.a = blended[armKey];
@@ -489,7 +570,7 @@ export const blendPoses = (fromPose, toPose, t: number) => {
   return blended;
 };
 
-const sampleCycle = (keys, phase: number) => {
+const sampleCycle = (keys: number[], phase: number) => {
   phase = (((phase % 1) + 1) % 1) * 10;
   const index = phase | 0;
   const t = phase - index;
@@ -507,7 +588,7 @@ const walkKneeCycle = [4, 15, 14, 7, 5, 10, 36, 60, 50, 18];
 const walkFootCycle = [18, 3, 0, 0, -2, -14, -42, -30, -4, 12];
 
 /** поза ходьбы по фазе шага */
-export const makeWalkPose = (phase: number, stride = 1, basePose?) => {
+export const makeWalkPose = (phase: number, stride = 1, basePose?: Pose | 0 | '' | null): WalkPose => {
   const sinPhase = Math.sin(phase * 6.2832);
   const cosPhase = Math.cos(phase * 6.2832);
   const base = basePose ? completePose(basePose) : null;

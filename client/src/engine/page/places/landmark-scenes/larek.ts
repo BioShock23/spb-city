@@ -15,8 +15,9 @@ import { mirrorHandPose, poseWithHands, setBoneOnActor } from '../scene-kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const larekScene = {
+export const larekScene: Scene = {
   id: 'larek',
   title: 'Ларёк ушёл от проверки',
   words: 'девяткино ларёк киоск продукты круглосуточно снос',

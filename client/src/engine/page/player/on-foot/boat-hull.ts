@@ -1,8 +1,12 @@
-// @ts-nocheck
 import { clamp, lerp } from '../../../shared/math/scalar.ts';
 import { getWakeHeight, setWakeBoats } from '../../water/wake.ts';
 import { waveHeight } from '../../water/waves.ts';
 import { createBoatSpray } from './boat-spray.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { LooseProps } from '../../props/loose-bodies/create-loose-props.ts';
+import type { WakeBoat } from '../../water/wake.ts';
+import type { BodyState, WorldContext } from '../on-foot.ts';
+import type { CameraBob } from './camera-bob.ts';
 
 /** точки опоры корпуса на воде: вперёд, вбок */
 const BOAT_PROBES = [
@@ -12,11 +16,44 @@ const BOAT_PROBES = [
   [-0.3, -1.05],
 ];
 
+/** Катер на волне: z высота, r крен, air время в воздухе, y прошлый курс. */
+export interface BoatState {
+  z: number;
+  verticalSpeed: number;
+  pitch: number;
+  pitchSpeed: number;
+  r: number;
+  rollSpeed: number;
+  air: number;
+  y: number;
+  smoothedSpeed: number;
+  cameraHeight: number;
+  /** где катер был в прошлом кадре: x и w */
+  x?: number;
+  w?: number;
+  new?: Flag;
+  jumpCooldown?: number;
+  hitCooldown?: number;
+  /** накопленные капли из-под бортов */
+  pendingSpray?: number;
+}
+
+/** Ход корпуса в этом кадре. */
+export interface HullMotion {
+  sinH: number;
+  cosH: number;
+  speed: number;
+  absSpeed: number;
+  /** доля глиссирования */
+  planing: number;
+  turnRate: number;
+}
+
 /** катер на воде: качка на волне, прыжки с гребня, удары, брызги, матрица модели */
-export function createBoatHull({ context, body, cameraBob }) {
+export function createBoatHull({ context, body, cameraBob }: { context: WorldContext; body: BodyState; cameraBob: CameraBob }) {
   const { player, waterLevel: getWaterLevel } = context;
   // z высота, r крен, air время в воздухе, y прошлый курс
-  const boatState = {
+  const boatState: BoatState = {
     z: 0,
     verticalSpeed: 0,
     pitch: 0,
@@ -31,13 +68,13 @@ export function createBoatHull({ context, body, cameraBob }) {
   const boatMatrix = new Float64Array(9);
   const waveSurfaceAt = (x: number, y: number) => getWaterLevel() + waveHeight(x, y) + getWakeHeight(x, y);
   const probeWasWet = [0, 0, 0, 0];
-  const hull = { sinH: 0, cosH: 0, speed: 0, absSpeed: 0, planing: 0, turnRate: 0 };
+  const hull: HullMotion = { sinH: 0, cosH: 0, speed: 0, absSpeed: 0, planing: 0, turnRate: 0 };
   const { splashJump, splashSlam, splashHit, sprayFromSides } = createBoatSpray({ context, boatState, hull, probeWasWet });
   const settleAfterTeleport = (heading: number) => {
     if (
       Math.abs(boatState.z - getWaterLevel()) > 4 ||
       boatState.new ||
-      Math.abs(player.x - boatState.x) + Math.abs(player.y - boatState.w) > 25
+      Math.abs(player.x - boatState.x!) + Math.abs(player.y - boatState.w!) > 25
     ) {
       boatState.z = getWaterLevel() + 0.05;
       boatState.verticalSpeed = boatState.pitchSpeed = boatState.rollSpeed = boatState.pitch = boatState.r = 0;
@@ -113,8 +150,8 @@ export function createBoatHull({ context, body, cameraBob }) {
       }
     }
   };
-  const placeModel = (scenes) => {
-    const yaw = Math.PI - player.boatYaw;
+  const placeModel = (scenes: LooseProps) => {
+    const yaw = Math.PI - player.boatYaw!;
     const cosY = Math.cos(yaw);
     const sinY = Math.sin(yaw);
     const cosP = Math.cos(-boatState.pitch);
@@ -133,9 +170,9 @@ export function createBoatHull({ context, body, cameraBob }) {
     matrix[8] = cosY * cosP;
     scenes.bone(scenes.boat, matrix, player.x, boatState.z, -player.y, 1);
   };
-  const sail = (dt: number, speed: number, unusedInput, collisionSpeed: number, wakeSources) => {
+  const sail = (dt: number, speed: number, unusedInput: number, collisionSpeed: number, wakeSources: WakeBoat[] | null | undefined) => {
     setWakeBoats(wakeSources || []);
-    const heading = player.boatYaw;
+    const heading = player.boatYaw!;
     settleAfterTeleport(heading);
     boatState.x = player.x;
     boatState.w = player.y;
@@ -154,7 +191,7 @@ export function createBoatHull({ context, body, cameraBob }) {
       splashSlam(slamSpeed);
       body.bounceVelocity -= slamSpeed * 0.35;
     }
-    if (collisionSpeed > 1.6 && !(boatState.hitCooldown > 0)) {
+    if (collisionSpeed > 1.6 && !(boatState.hitCooldown! > 0)) {
       boatState.hitCooldown = 0.5;
       boatState.pitchSpeed -= Math.min(0.9, collisionSpeed * 0.09);
       boatState.rollSpeed += (Math.random() < 0.5 ? -1 : 1) * Math.min(0.75, collisionSpeed * 0.11);

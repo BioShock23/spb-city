@@ -5,9 +5,10 @@ import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка «Папы на детской площадке» катаются с горки */
-export const dadsSlideGag = {
+export const dadsSlideGag: Scene = {
   id: 'papy',
   title: 'Папы на детской площадке',
   words: 'горка отцы дети двор площадка',
@@ -188,7 +189,7 @@ export const dadsSlideGag = {
       ...slidingPose,
       ...bothHands(waistGrip),
     };
-    const animateDad = (dad, dadIndex: number, t: number, waitTime: number, slideFrom: number, slideTo: number) => {
+    const animateDad = (dad: PosedPerson, dadIndex: number, t: number, waitTime: number, slideFrom: number, slideTo: number) => {
       const unusedDuration = 3 + waitTime + 0.7;
       if (t < 0) {
         placeMan(dad, -3.75 - 0.75 * dadIndex * 0.6, 0.55 + 0.1 * dadIndex, 75).pose({

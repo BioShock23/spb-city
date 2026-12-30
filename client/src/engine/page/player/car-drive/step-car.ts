@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { dynamics } from '../../../shared/driving/drive.ts';
 import { hooks } from '../../../../game.ts';
@@ -8,11 +7,31 @@ import { createBodyContact } from './body-contact.ts';
 import { createEdgeGuard } from './edge-guard.ts';
 import { createSpeedLimit } from './speed-limit.ts';
 import { createSuspension } from './suspension.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { CarGame, PlayerCar } from '../car-drive.ts';
+import type { BodyFit } from './body-fit.ts';
+import type { CarSound } from './car-sound.ts';
+import type { Contacts } from './contacts.ts';
+import type { DriverView } from './driver-view.ts';
+import type { GatherCollision } from './gather-collision.ts';
+import type { DrivingState } from './state.ts';
 
 const DRY_GRIP = 8.2;
 
+/** нажатые клавиши; рывок сцепления и ручника гаснет, как только прочитан */
+export type CarKeys = Record<string, Flag>;
+
 /** один кадр езды: физика колёс из hooks.car, затем столкновения, дорога, поворотник и взгляд */
-export function createCarStep({ game, car, driving, contacts, gatherCollision, bodyFit: fit, view, sound }) {
+export function createCarStep({ game, car, driving, contacts, gatherCollision, bodyFit: fit, view, sound }: {
+  game: CarGame;
+  car: PlayerCar;
+  driving: DrivingState;
+  contacts: Contacts;
+  gatherCollision: GatherCollision;
+  bodyFit: BodyFit;
+  view: DriverView;
+  sound: CarSound;
+}): PlayerCar['step'] {
   const { sharedUniforms: uniforms, player } = game;
   const carState = car.carState;
   const motion = { sinHeading: 0, cosHeading: 0, velocityX: 0, velocityY: 0, contactKind: 0, impact: 0, startX: 0, startY: 0 };
@@ -20,7 +39,7 @@ export function createCarStep({ game, car, driving, contacts, gatherCollision, b
   const { moveThroughObstacles, feelImpact } = createBodyContact({ game, car, contacts, motion, gatherCollision });
   const keepOffEdges = createEdgeGuard({ car, driving, motion, bodyFit: fit });
   const { followGround, feelRoadBumps, swingBody } = createSuspension({ game, car, driving, motion, sound });
-  const turnWheels = (dt: number, gasInput: number, steerInput: number, isHandbrake, keys) => {
+  const turnWheels = (dt: number, gasInput: number, steerInput: number, isHandbrake: boolean, keys: CarKeys) => {
     const wetness = uniforms.uWet.value;
     const winter = uniforms.uWinter.value;
     const grip = DRY_GRIP * (1 - 0.22 * wetness - 0.42 * winter);
@@ -94,7 +113,7 @@ export function createCarStep({ game, car, driving, contacts, gatherCollision, b
     player.pitch = clamp(player.pitch, -1.1, 0.7);
     driving.lastYaw = player.yaw;
   };
-  return (dt: number, gasInput: number, steerInput: number, keys) => {
+  return (dt: number, gasInput: number, steerInput: number, keys: CarKeys) => {
     const isHandbrake = cityEnabled ? car.isReady && !!(keys.Space || keys.handTap) &&
       !globalThis.document?.body?.classList.contains('menu') : !!keys.Space;
     if (cityEnabled) keys.handTap = false;

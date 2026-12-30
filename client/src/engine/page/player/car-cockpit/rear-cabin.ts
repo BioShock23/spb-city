@@ -1,12 +1,12 @@
-// @ts-nocheck
 import { PI, abs, min, sin } from '../car-interior.ts';
 import { blackPlastic, chrome, trimBeige } from './colors.ts';
 import { setPaint } from './cockpit-mesh.ts';
 import { addBeveledBox, addRevolved, addSurface, addTube } from './shapes.ts';
 import { makeTransform } from './vectors.ts';
+import type { CockpitMesh } from './cockpit-mesh.ts';
 
 /** подголовники передних кресел */
-export function addHeadrests(mesh) {
+export function addHeadrests(mesh: CockpitMesh) {
   for (const seatX of [-0.36, 0.36]) {
     setPaint(mesh, [0.11, 0.072, 0.05], 1);
     mesh.partTransform = makeTransform([seatX, 1.135, 0.665], -0.2);
@@ -28,7 +28,7 @@ export function addHeadrests(mesh) {
 }
 
 /** задний диван */
-export function addRearSeat(mesh) {
+export function addRearSeat(mesh: CockpitMesh) {
   setPaint(mesh, [0.12, 0.078, 0.053], 1);
   addSurface(
     mesh,
@@ -72,7 +72,7 @@ export function addRearSeat(mesh) {
 }
 
 /** полка с динамиками и стойки заднего стекла */
-export function addRearShelf(mesh) {
+export function addRearShelf(mesh: CockpitMesh) {
   setPaint(mesh, [0.05, 0.045, 0.04], 2);
   addSurface(mesh, (u: number, v: number) => [(u * 2 - 1) * 0.7, 0.95 - 0.012 * v, 1.3 + v * 0.3], 2, 1);
   addSurface(mesh, (u: number, v: number) => [(u * 2 - 1) * 0.74, 0.28 + v * 0.68, 1.585], 1, 1);

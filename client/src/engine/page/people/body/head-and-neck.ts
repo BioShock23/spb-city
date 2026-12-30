@@ -1,9 +1,10 @@
-// @ts-nocheck
 import { bodyColorSlot, bodyMaterial, smoothStep } from '../mesh-builder.ts';
 import { getHeadAngle, getHeadSurfacePoint, headBone, headOcclusion, headRingHeights, headRingHeightsCoarse } from '../head.ts';
 import { getTorsoPoint } from './torso-shape.ts';
+import type { Outfit } from './outfit.ts';
+import type { SkinMeshBuilder } from '../mesh-builder.ts';
 
-function addHead(builder, outfit) {
+function addHead(builder: SkinMeshBuilder, outfit: Outfit) {
   const { person, isLowDetail, face } = outfit;
   const headSides = isLowDetail ? 9 : 24;
   const headRings = (isLowDetail ? headRingHeightsCoarse : headRingHeights).map((y) =>
@@ -27,7 +28,7 @@ function addHead(builder, outfit) {
   );
 }
 
-function addNeck(builder, outfit) {
+function addNeck(builder: SkinMeshBuilder, outfit: Outfit) {
   const { person, isLowDetail, wear } = outfit;
   const isOpenNeck = wear == 'tee' || wear == 'shirt' || wear == 'knit' || wear == 'skin' || wear == 'plaid';
   const neckSides = isLowDetail ? 6 : 16;
@@ -54,7 +55,7 @@ function addNeck(builder, outfit) {
   );
 }
 
-function addEars(builder, outfit) {
+function addEars(builder: SkinMeshBuilder, outfit: Outfit) {
   const { face } = outfit;
   for (const side of [-1, 1]) {
     const earX = side * 0.0755 * face.w;
@@ -64,7 +65,7 @@ function addEars(builder, outfit) {
 }
 
 /** голова, шея и уши */
-export function addHeadAndNeck(builder: SkinMeshBuilder, outfit) {
+export function addHeadAndNeck(builder: SkinMeshBuilder, outfit: Outfit) {
   addHead(builder, outfit);
   addNeck(builder, outfit);
   if (!outfit.isLowDetail) {

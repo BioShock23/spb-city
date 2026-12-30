@@ -17,8 +17,9 @@ import { HIDDEN_PLACE, addSphereShape, linearColor, rampUpDown } from '../scene-
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { namedPoses } from '../../people/pose-library.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const dominoScene = {
+export const dominoScene: Scene = {
   id: 'domino',
   win: 1,
   title: 'Ёлочное домино на Московской',

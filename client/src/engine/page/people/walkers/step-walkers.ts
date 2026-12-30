@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { MAX_WALKERS, createSpawnSampler, crowdFactor, walkerWeight } from '../../traffic/density.ts';
 import { placementState, player } from '../../player/placement.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
@@ -15,12 +14,15 @@ import { quality } from '../../boot/quality.ts';
 import { qualityLevelState } from '../../boot/quality-level.ts';
 import { leanMode } from '../../tiles/visibility.ts';
 import { stepWalker } from './step-walker.ts';
+import type { Road } from '../../../shared/city/decode/roads-and-water.ts';
+import type { Walker } from './kit.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
 
 const maxWalkers = MAX_WALKERS;
 
-let walkerSpawnSampler = null;
+let walkerSpawnSampler: ReturnType<typeof createSpawnSampler> | null = null;
 
-let walkerSpawnTable;
+let walkerSpawnTable: ReturnType<ReturnType<typeof createSpawnSampler>>;
 
 const isInSight = (x: number, y: number) => {
   const dx = x - player.x;
@@ -37,10 +39,10 @@ const isInSight = (x: number, y: number) => {
 export let farWalkerPhase = 0;
 
 /** добавляет и убирает пешеходов вокруг игрока, затем двигает всех */
-export function stepWalkers(dt: number, roads) {
+export function stepWalkers(dt: number, roads: Road[]) {
   walkersState.crowd.prepare(dt, placementState.playerMode == 'walk');
   const allWalkers = walkers;
-  walkerSpawnTable = (walkerSpawnSampler ||= createSpawnSampler(190, (road) => walkerWeight(tileStreamingState.city, road)))(
+  walkerSpawnTable = (walkerSpawnSampler ||= createSpawnSampler(190, (road: Road) => walkerWeight(tileStreamingState.city, road)))(
     dt,
     roads.concat(collectYardRoads()),
     player.x,
@@ -51,7 +53,7 @@ export function stepWalkers(dt: number, roads) {
   const yawCos = Math.cos(player.yaw);
   const isLow = player.eyeHeight < 25;
   const isAhead = (x: number, y: number, distance: number) => (x - player.x) * yawSin + (y - player.y) * yawCos > distance * 0.66;
-  if (allWalkers.lastPlayerX !== undefined && vectorLength(player.x - allWalkers.lastPlayerX, player.y - allWalkers.lastPlayerY) > 30) {
+  if (allWalkers.lastPlayerX !== undefined && vectorLength(player.x - allWalkers.lastPlayerX, player.y - allWalkers.lastPlayerY!) > 30) {
     allWalkers.length = 0;
     allWalkers.warm = allWalkers.cool = 0;
     walkerSpawnSampler.reset();
@@ -89,7 +91,7 @@ export function stepWalkers(dt: number, roads) {
         return;
       }
       const [road, pieceIndex, pieceOffset] = spot;
-      let isUnseen = 0;
+      let isUnseen: Flag = 0;
       if (nearMode) {
         const spotX = spot[3];
         const spotY = spot[4];
@@ -103,7 +105,7 @@ export function stepWalkers(dt: number, roads) {
           continue;
         }
       }
-      const walker = {
+      const walker: Walker = {
         r: road,
         segmentIndex: pieceIndex,
         segmentDistance: pieceOffset,
@@ -113,7 +115,7 @@ export function stepWalkers(dt: number, roads) {
         side: Math.random() < 0.5 ? 1 : -1,
         lateralOffset: Math.random() * 1.6,
         heightScale: 0.92 + Math.random() * 0.14,
-        yaw: null,
+        yaw: null as unknown as number,
         x: 0.1,
         y: 0.1,
         walkSpeed: 0.1,
@@ -243,7 +245,7 @@ export function stepWalkers(dt: number, roads) {
   const wantedNear = isLow ? wantedCount * 0.45 : 0;
   for (const spawnStart = performance.now(); allWalkers.length < wantedCount && attemptsLeft-- && performance.now() - spawnStart < 3;) {
     const previousCount = allWalkers.length;
-    const nearMode = allWalkers.cool > 0 ? 0 : aheadCount < wantedAhead ? 2 : nearCount < wantedNear ? 1 : 0;
+    const nearMode = allWalkers.cool! > 0 ? 0 : aheadCount < wantedAhead ? 2 : nearCount < wantedNear ? 1 : 0;
     addWalker(nearMode);
     if (nearMode && allWalkers.length == previousCount) {
       allWalkers.cool = 3;
@@ -255,12 +257,12 @@ export function stepWalkers(dt: number, roads) {
       }
     }
   }
-  if (allWalkers.cool > 0) {
-    allWalkers.cool -= dt;
+  if (allWalkers.cool! > 0) {
+    allWalkers.cool! -= dt;
   }
   if (
     allWalkers.warm &&
-    !(allWalkers.cool > 0) &&
+    !(allWalkers.cool! > 0) &&
     (aheadCount < wantedAhead - 1 || nearCount < wantedNear - 2) &&
     allWalkers.length >= wantedCount - 1
   ) {

@@ -10,8 +10,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const velostolbScene = {
+export const velostolbScene: Scene = {
   id: 'velostolb',
   title: 'Велодорожка ведёт в столб',
   words: ['велодорожка', 'самокат', 'столб', 'проект', 'разметка', 'финляндский вокзал'],

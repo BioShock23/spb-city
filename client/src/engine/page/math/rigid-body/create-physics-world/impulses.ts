@@ -1,4 +1,6 @@
-// @ts-nocheck
+import type { Contact } from './contacts.ts';
+import type { RigidBody } from '../rigid-body.ts';
+
 /** масса, которую чувствует толчок в точке касания вдоль оси */
 export const getEffectiveMass = (contact: Contact, x: number, y: number, z: number) => {
   const bodyA = contact.a;
@@ -27,7 +29,7 @@ export const getEffectiveMass = (contact: Contact, x: number, y: number, z: numb
 };
 
 /** толкает тело: меняет скорость и вращение */
-export const applyImpulse = (body, magnitude: number, x: number, y: number, z: number, rx: number, ry: number, rz: number) => {
+export const applyImpulse = (body: RigidBody, magnitude: number, x: number, y: number, z: number, rx: number, ry: number, rz: number) => {
   body.vx += x * body.inverseMass * magnitude;
   body.vy += y * body.inverseMass * magnitude;
   body.vz += z * body.inverseMass * magnitude;
@@ -41,7 +43,7 @@ export const applyImpulse = (body, magnitude: number, x: number, y: number, z: n
 };
 
 /** раздвигает тела: эта скорость живёт один подшаг и в движение не переходит */
-export const applyPushImpulse = (body, magnitude: number, x: number, y: number, z: number, rx: number, ry: number, rz: number) => {
+export const applyPushImpulse = (body: RigidBody, magnitude: number, x: number, y: number, z: number, rx: number, ry: number, rz: number) => {
   body.pushVx += x * body.inverseMass * magnitude;
   body.pushVy += y * body.inverseMass * magnitude;
   body.pushVz += z * body.inverseMass * magnitude;

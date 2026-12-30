@@ -1,11 +1,11 @@
-// @ts-nocheck
 import { PI, STEERING_WHEEL_MOUNT, cos, min, sin } from '../car-interior.ts';
 import { blackPlastic, chrome } from './colors.ts';
 import { setPaint } from './cockpit-mesh.ts';
 import { addBeveledBox, addRevolved, addSurface, addTube } from './shapes.ts';
 import { makeTransform } from './vectors.ts';
+import type { CockpitMesh } from './cockpit-mesh.ts';
 
-function addSpoke(mesh, spokeAngle: number) {
+function addSpoke(mesh: CockpitMesh, spokeAngle: number) {
   const sinSpoke = sin(spokeAngle);
   const cosSpoke = cos(spokeAngle);
   setPaint(mesh, [0.022, 0.022, 0.024], 0);
@@ -39,7 +39,7 @@ function addSpoke(mesh, spokeAngle: number) {
 }
 
 /** руль: деталь 1, его поворачивает шейдер */
-export function addSteeringWheel(mesh) {
+export function addSteeringWheel(mesh: CockpitMesh) {
   mesh.partId = 1;
   setPaint(mesh, [0.018, 0.018, 0.02], 0);
   const rimPath = [];
@@ -76,7 +76,7 @@ export function addSteeringWheel(mesh) {
 }
 
 /** рулевая колонка с подрулевыми рычагами и замок зажигания */
-export function addSteeringColumn(mesh) {
+export function addSteeringColumn(mesh: CockpitMesh) {
   mesh.partTransform = makeTransform([STEERING_WHEEL_MOUNT[0], STEERING_WHEEL_MOUNT[1], STEERING_WHEEL_MOUNT[2]], -STEERING_WHEEL_MOUNT[3]);
   setPaint(mesh, blackPlastic, 0);
   addBeveledBox(mesh, [0, -0.012, -0.14], [0.052, 0.045, 0.085], 0.022);

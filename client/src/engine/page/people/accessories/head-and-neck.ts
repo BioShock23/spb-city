@@ -1,11 +1,12 @@
-// @ts-nocheck
 import { bodyColorSlot, bodyMaterial, makeSuperellipseRing, smoothStep } from '../mesh-builder.ts';
 import { headBone } from '../head.ts';
 import { clothThickness } from '../body/cloth.ts';
 import { torsoBones } from './shared.ts';
+import type { BodyOptions } from '../body/outfit.ts';
+import type { SkinMeshBuilder } from '../mesh-builder.ts';
 
 /** очки */
-export function addGlasses(builder, person, isLowDetail, glassesKind: number) {
+export function addGlasses(builder: SkinMeshBuilder, person: BodyOptions, isLowDetail: boolean, glassesKind: number) {
   const glassesMaterial = glassesKind == 2 ? bodyMaterial.lens : bodyMaterial.gloss;
   for (const side of [-1, 1]) {
     const sides = isLowDetail ? 6 : 12;
@@ -62,7 +63,7 @@ export function addGlasses(builder, person, isLowDetail, glassesKind: number) {
 }
 
 /** шарф, второй вид без свисающего конца */
-export function addScarf(builder, person, isLowDetail, scarfKind: number) {
+export function addScarf(builder: SkinMeshBuilder, person: BodyOptions, isLowDetail: boolean, scarfKind: number) {
   const thickness = clothThickness[person.wear || 'zip'];
   const pufferShift = thickness > 0.03 ? 0.02 : 0;
   const sides = isLowDetail ? 6 : 14;
@@ -103,7 +104,7 @@ export function addScarf(builder, person, isLowDetail, scarfKind: number) {
 }
 
 /** наушники */
-export function addHeadphones(builder, person, isLowDetail) {
+export function addHeadphones(builder: SkinMeshBuilder, person: BodyOptions, isLowDetail: boolean) {
   const nodeCount = isLowDetail ? 6 : 11;
   builder.tube(
     Array.from(

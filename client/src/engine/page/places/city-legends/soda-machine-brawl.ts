@@ -14,9 +14,10 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { Vector3 } from 'three';
 import { fract, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка: пьяный дерётся с автоматом газировки Аркадием */
-export const sodaMachineBrawlScene = {
+export const sodaMachineBrawlScene: Scene = {
   id: 'arkady',
   title: 'Разборка питерская',
   words: 'автомат аркадий академическая академка драка пьяный газировка автомат робот',

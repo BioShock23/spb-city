@@ -1,16 +1,33 @@
-// @ts-nocheck
 import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { pushCircleOut } from './contacts.ts';
 import { CAR_TOP_SPEED } from './state.ts';
+import type { CarGame, PlayerCar } from '../car-drive.ts';
+import type { CarSound } from './car-sound.ts';
+import type { Cockpit } from './cockpit-build.ts';
+import type { Contacts } from './contacts.ts';
+import type { DriverView } from './driver-view.ts';
+import type { GatherCollision } from './gather-collision.ts';
+import type { createSpawnSpotFinder } from './spawn-spot.ts';
+import type { DrivingState } from './state.ts';
 
 const STEP_ASIDE = 6;
 
 /** где стоит машина: появление, возврат на дорогу, парковка и выход из неё */
-export function createCarPlacement({ game, car, driving, contacts, gatherCollision, findSpawnSpot, view, cockpit, sound }) {
+export function createCarPlacement({ game, car, driving, contacts, gatherCollision, findSpawnSpot, view, cockpit, sound }: {
+  game: CarGame;
+  car: PlayerCar;
+  driving: DrivingState;
+  contacts: Contacts;
+  gatherCollision: GatherCollision;
+  findSpawnSpot: ReturnType<typeof createSpawnSpotFinder>;
+  view: DriverView;
+  cockpit: Cockpit;
+  sound: CarSound;
+}) {
   const { player } = game;
   const carState = car.carState;
-  const resetCarAt = (spot) => {
+  const resetCarAt = (spot: number[]) => {
     if (cityEnabled) {
       carState.placement = (carState.placement ?? 0) + 1;
       carState.brakeHold = false;
@@ -66,13 +83,13 @@ export function createCarPlacement({ game, car, driving, contacts, gatherCollisi
       car.parkedCar = null;
     }
   };
-  const parkAt = ([x, y, heading, ground]) => {
+  const parkAt = ([x, y, heading, ground]: number[]) => {
     removeParkedCar();
     car.parkedCar = { x, y, z: ground - 0.15, yaw: heading, kind: 9, colorSeed: car.colorSeed, lit: 0, on: 1 };
     game.still.push(car.parkedCar);
   };
   /** ставит машину у обочины рядом с точкой, false: места нет */
-  const parkNear = (x, y, heading, ground) => {
+  const parkNear = (x: number, y: number, heading: number, ground: number) => {
     const spot =
       findSpawnSpot(x, y, heading, ground, { minDistance: STEP_ASIDE, isAtCurb: true }) ||
       findSpawnSpot(x, y, heading, ground, { minDistance: STEP_ASIDE });
@@ -83,7 +100,7 @@ export function createCarPlacement({ game, car, driving, contacts, gatherCollisi
   };
   /** сажает игрока в его стоящую машину */
   const board = () => {
-    const { x, y, yaw, z } = car.parkedCar;
+    const { x, y, yaw, z } = car.parkedCar!;
     removeParkedCar();
     resetCarAt([x, y, yaw, z + 0.15]);
     car.on = true;
@@ -118,7 +135,7 @@ export function createCarPlacement({ game, car, driving, contacts, gatherCollisi
   /** место рядом с машиной, куда выходит водитель */
   const findExitSpot = () => {
     let bestScore = 1000000000;
-    let bestSpot = null;
+    let bestSpot: number[] | null = null;
     const sinHeading = Math.sin(carState.a);
     const cosHeading = Math.cos(carState.a);
     for (const sideways of [1.75, -1.75, 2.6, -2.6, 3.6, -3.6, 4.8, -4.8]) {

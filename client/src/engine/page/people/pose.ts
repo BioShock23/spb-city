@@ -1,5 +1,7 @@
-// @ts-nocheck
-export const toLinearRgb = (color: string) => {
+/** цвет: '#rrggbb' или готовые линейные доли, четвёртым числом может идти блеск */
+export type ColorLike = string | number[];
+
+export const toLinearRgb = (color: ColorLike) => {
   if (Array.isArray(color)) {
     return color;
   }

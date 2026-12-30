@@ -15,9 +15,10 @@ import {
 import { createThoughtSign } from '../scene-kit.ts';
 import { handPoses } from '../scene-kit/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка: два закладчика встретились под одним деревом */
-export const couriersMeetingScene = (slug: string, x: number, y: number, yaw: number, note: string, options = {}) => ({
+export const couriersMeetingScene = (slug: string, x: number, y: number, yaw: number, note: string, options = {}): Scene => ({
   id: 'klad_' + slug,
   title: options.title || 'Встреча коллег',
   words: 'закладчик кладмен',

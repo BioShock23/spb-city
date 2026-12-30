@@ -18,8 +18,9 @@ import { getPhase } from './kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const svadbyScene = {
+export const svadbyScene: Scene = {
   id: 'svadby',
   title: 'Пять свадеб на одном мосту',
   words: ['свадьба', 'невеста', 'горько', 'мало-конюшенный мост', 'молодожёны', 'букет'],
@@ -35,7 +36,7 @@ export const svadbyScene = {
     const white = linearColor('#f7f4ee');
     const grooms = [];
     const brides = [];
-    const bouquets = [];
+    const bouquets: Bone[] = [];
     const hairColors = ['#3a2416', '#c8a050', '#17120e', '#a8502a', '#5a3a1e'];
     const accentColors = ['#e02a5a', '#ffd23a', '#ffffff', '#b05cff', '#ff7a30'];
     for (let i = 0; i < 5; i++) {

@@ -17,6 +17,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { handsUpPose, lyingPose } from './kit.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 const gesturingPose = {
   rightArm: [92, 14, 0],
@@ -27,7 +28,7 @@ const gesturingPose = {
   head: [-6, 0, 0],
 };
 
-export const porebrikScene = {
+export const porebrikScene: Scene = {
   id: 'porebrik',
   title: 'Поребрик против бордюра',
   words: ['поребрик', 'бордюр', 'москва и питер', 'спор', 'невский'],

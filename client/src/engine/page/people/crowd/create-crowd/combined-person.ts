@@ -1,17 +1,24 @@
-// @ts-nocheck
 import { accessoryOptionIds } from '../../accessories.ts';
 import { buildPersonMesh } from '../../body.ts';
 import { bodyColorSlot } from '../../mesh-builder.ts';
+import type { BodyOptions } from '../../body/outfit.ts';
+import type { SkinMeshBuilder } from '../../mesh-builder.ts';
+
+/** часть чужой модели: номер вещи и какие вершины взять */
+interface OptionalPart {
+  b: number;
+  keepsVertex: (colorSlot: number, material: number, height: number) => boolean;
+}
 
 /** добавляет к общей модели вершины другой одежды, они видны только с её признаком */
-const addOptionalPart = (combined: SkinMeshBuilder, options, part) => {
+const addOptionalPart = (combined: SkinMeshBuilder, options: BodyOptions, part: OptionalPart) => {
   const model = buildPersonMesh(options, 0);
   const baseVertexCount = combined.positions.length / 3;
-  const keptVertices = [];
+  const keptVertices: boolean[] = [];
   for (let i = 0; i < model.positions.length / 3; i++) {
     keptVertices.push(part.keepsVertex(model.paint[i * 4], model.paint[i * 4 + 1], model.positions[i * 3 + 1]));
   }
-  const remap = new Map();
+  const remap = new Map<number, number>();
   for (let i = 0; i < model.indices.length; i += 3) {
     if (keptVertices[model.indices[i]] && keptVertices[model.indices[i + 1]] && keptVertices[model.indices[i + 2]]) {
       for (let k = 0; k < 3; k++) {
@@ -37,7 +44,7 @@ const addOptionalPart = (combined: SkinMeshBuilder, options, part) => {
 
 /** одна модель на всех: со всеми вещами сразу, лишние прячет шейдер. Вблизи (level 0) ещё и крупные вещи */
 export function buildCombinedPerson(level: number) {
-  const partOptions = {
+  const partOptions: BodyOptions = {
     opts: 1,
     wear: 'zip',
     hat: 'none',
@@ -91,7 +98,7 @@ export function buildCombinedPerson(level: number) {
     },
     {
       b: accessoryOptionIds.coat,
-      keepsVertex: (material: number, unusedBone, height: number) => material == bodyColorSlot.top && height < 1.06,
+      keepsVertex: (material: number, unusedBone: number, height: number) => material == bodyColorSlot.top && height < 1.06,
     },
   );
   combined.optionId = 0;

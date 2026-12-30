@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { sharedUniforms } from '../render/shared-uniforms.ts';
 import { isMobile } from '../render/webgl-renderer.ts';
 import { enterCity } from '../boot/enter-city.ts';
@@ -11,20 +10,24 @@ import { climbColonnade, leaveColonnade, roofModeState } from './roof-mode.ts';
 import { showToast, updateHud } from '../ui/hud.ts';
 import { metroModeState } from './metro-mode.ts';
 import { isMapOpen, toggleCityMap } from '../ui/city-map.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { TramPassengers } from '../people/tram-passengers.ts';
+import type { EngineMesh } from '../render/draw-batching.ts';
+import type { StreetTram } from '../traffic/trams.ts';
 
 export const tramModeState = {
-  tramPassengers: undefined,
-  tramDoorMesh: undefined,
+  tramPassengers: undefined as unknown as TramPassengers,
+  tramDoorMesh: undefined as unknown as EngineMesh,
   actionText: '',
-  tramSalonMesh: undefined,
-  tramNearby: null,
+  tramSalonMesh: undefined as unknown as EngineMesh,
+  tramNearby: null as StreetTram | null,
 };
 
-export let riddenTram = null;
+export let riddenTram = null as StreetTram | null;
 
 export const salonPosition = [0, 4.7];
 
-export function boardTram(tram) {
+export function boardTram(tram: StreetTram) {
   enterCity();
   riddenTram = tram;
   tram.in = 1;
@@ -44,7 +47,7 @@ export function boardTram(tram) {
 }
 
 /** высаживает игрока на свободное место рядом */
-export function leaveTram(isLastStop?) {
+export function leaveTram(isLastStop?: Flag) {
   const tram = riddenTram;
   riddenTram = null;
   if (tram) {
@@ -107,7 +110,7 @@ export function rideNearestTram() {
   placementState.playerMode = 'walk';
   placePlayer(1116, 150, 0);
   boardTram(tram);
-  riddenTram.z = null;
+  riddenTram!.z = null as unknown as number;
   player.lastTramYaw = undefined;
 }
 
@@ -123,10 +126,10 @@ export function stepTramRide() {
     sharedUniforms.uCab.value.set(0, 0, 0, 0);
     return;
   }
-  if (!streetTrafficState.trams.includes(tram)) {
+  if (!streetTrafficState.trams.includes(tram!)) {
     return leaveTram(1);
   }
-  const [sectionX, sectionY, sectionYaw] = tram.sections[0];
+  const [sectionX, sectionY, sectionYaw] = tram!.sections![0];
   const yawSin = Math.sin(sectionYaw);
   const yawCos = Math.cos(sectionYaw);
   if (player.lastTramYaw === undefined) {
@@ -136,14 +139,14 @@ export function stepTramRide() {
   }
   player.lastTramYaw = sectionYaw;
   const seconds = performance.now() / 1000;
-  const shakeStrength = Math.min(1, tram.speed / 8);
+  const shakeStrength = Math.min(1, tram!.speed / 8);
   player.x = sectionX + yawSin * salonPosition[1] + yawCos * salonPosition[0];
   player.y = sectionY + yawCos * salonPosition[1] - yawSin * salonPosition[0];
-  player.g = tram.z;
+  player.g = tram!.z!;
   player.cameraHeight = player.eyeHeight =
-    tram.z + 2.12 + (Math.sin(seconds * 7.3) * 0.006 + Math.sin(seconds * 2.1) * 0.008) * shakeStrength;
+    tram!.z! + 2.12 + (Math.sin(seconds * 7.3) * 0.006 + Math.sin(seconds * 2.1) * 0.008) * shakeStrength;
   const attributes = tramModeState.tramSalonMesh.geometry.attributes;
-  attributes.iA.setXYZW(0, 0, tram.z + 0.06, 0, Math.PI - sectionYaw);
+  attributes.iA.setXYZW(0, 0, tram!.z! + 0.06, 0, Math.PI - sectionYaw);
   attributes.iB.setXYZW(0, 1, 1, 1, 0.5);
   attributes.iA.needsUpdate = attributes.iB.needsUpdate = true;
   tramModeState.tramSalonMesh.userData.originUniform.value.set(sectionX, 0, -sectionY);

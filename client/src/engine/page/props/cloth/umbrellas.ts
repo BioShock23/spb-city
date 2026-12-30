@@ -1,5 +1,9 @@
-// @ts-nocheck
 import { clamp } from '../../../shared/math/scalar.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { RigidBody } from '../../math/rigid-body/rigid-body.ts';
+import type { ClothContext } from '../cloth.ts';
+import type { ClothView } from './cloth-mesh.ts';
+import type { Umbrella } from './parts.ts';
 
 const domeDrop = [0, -0.09, -0.23, -0.44];
 const invertedRise = [0, 0.06, 0.24, 0.52];
@@ -7,11 +11,11 @@ const domeRadii = [0, 0.42, 0.84, 1.22];
 const invertedRadii = [0, 0.42, 0.8, 1.06];
 
 /** зонты прохожих: порыв выворачивает купол, потом он встаёт обратно */
-export function createUmbrellaUpdate({ context, umbrellas, view }) {
+export function createUmbrellaUpdate({ context, umbrellas, view }: { context: ClothContext; umbrellas: Umbrella[]; view: ClothView }) {
   const { getConditions, windSample: wind, units: walkers } = context;
   const sampleWind = context.wind;
   const { positions, normals } = view;
-  const swingUmbrella = (umbrella, carrier, dt: number) => {
+  const swingUmbrella = (umbrella: Umbrella, carrier: RigidBody, dt: number) => {
     const isUpright = carrier.rotation[4] > 0.7;
     umbrella.flipCooldown -= dt;
     if (isUpright) {
@@ -42,7 +46,7 @@ export function createUmbrellaUpdate({ context, umbrellas, view }) {
     umbrella.tiltX += umbrella.tiltSpeedX * dt;
     umbrella.tiltZ += (tiltTargetZ - umbrella.tiltZ) * Math.min(1, dt * 4);
   };
-  const writeUmbrella = (umbrella, carrier, time: number) => {
+  const writeUmbrella = (umbrella: Umbrella, carrier: RigidBody, time: number) => {
     const rotation = carrier.rotation;
     const openness = umbrella.openness * 0.5 + 0.5;
     const shaftHeight = 2.09;
@@ -80,12 +84,12 @@ export function createUmbrellaUpdate({ context, umbrellas, view }) {
       }
     }
   };
-  const animateUmbrella = (umbrella, carrier, dt: number, time: number) => {
+  const animateUmbrella = (umbrella: Umbrella, carrier: RigidBody, dt: number, time: number) => {
     sampleWind(carrier.x, -carrier.z, time);
     swingUmbrella(umbrella, carrier, dt);
     writeUmbrella(umbrella, carrier, time);
   };
-  const updateUmbrellas = (dt: number, time: number, isRich) => {
+  const updateUmbrellas = (dt: number, time: number, isRich: Flag) => {
     let isAnyVisible = false;
     let umbrellaIndex = 0;
     for (const walker of walkers) {

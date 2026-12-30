@@ -1,9 +1,12 @@
-// @ts-nocheck
 import { makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { RADIANS_PER_DEGREE, actorToWorldSpace, poseWithHands, sampleTrack } from '../scene-kit.ts';
 import { makeHandPose } from '../scene-kit/kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { fract, lerp, lerpDegrees } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
+import type { Stage } from '../scene-engine/stage.ts';
+import type { Pose } from '../../people/pose-library.ts';
+import type { PersonSpec } from '../scene-engine/stage.ts';
 
 export const stargazerPoses = {
   a: {
@@ -53,18 +56,18 @@ export const stargazerPoses = {
   },
 };
 
-export const swayPose = (pose, time: number, seed: number) => ({
+export const swayPose = (pose: Pose, time: number, seed: number): Pose => ({
   ...pose,
   tilt: (pose.tilt || 0) + 2.2 * Math.sin(time * 0.45 + seed * 1.7),
   roll: (pose.roll || 0) + 3.2 * Math.sin(time * 0.37 + seed * 2.3),
   torso: [
-    pose.torso[0] + 5 * Math.sin(time * 0.3 + seed),
-    pose.torso[1] + 3 * Math.sin(time * 0.23 + seed * 3),
-    pose.torso[2] + 3 * Math.sin(time * 0.41 + seed * 2),
+    pose.torso![0] + 5 * Math.sin(time * 0.3 + seed),
+    pose.torso![1] + 3 * Math.sin(time * 0.23 + seed * 3),
+    pose.torso![2] + 3 * Math.sin(time * 0.41 + seed * 2),
   ],
-  head: [pose.head[0] + 5 * Math.sin(time * 0.52 + seed * 4), pose.head[1], pose.head[2] + 4 * Math.sin(time * 0.33 + seed)],
-  leftKnee: pose.leftKnee + 5 * Math.sin(time * 0.45 + seed * 1.7),
-  rightKnee: pose.rightKnee + 5 * Math.sin(time * 0.45 + seed * 1.7),
+  head: [pose.head![0] + 5 * Math.sin(time * 0.52 + seed * 4), pose.head![1], pose.head![2] + 4 * Math.sin(time * 0.33 + seed)],
+  leftKnee: pose.leftKnee! + 5 * Math.sin(time * 0.45 + seed * 1.7),
+  rightKnee: pose.rightKnee! + 5 * Math.sin(time * 0.45 + seed * 1.7),
 });
 
 const signOfCrossPose = (t: number) => {
@@ -86,7 +89,7 @@ const signOfCrossPose = (t: number) => {
 };
 
 /** бабушка с тележкой на колёсиках */
-export const buildCartGranny = (stage, look = {}) => {
+export const buildCartGranny = (stage: Stage, look: PersonSpec = {}) => {
   const granny = stage.man({
     isFemale: 1,
     height: 1.54,
@@ -124,7 +127,7 @@ export const buildCartGranny = (stage, look = {}) => {
 };
 
 /** ведёт бабушку с тележкой по маршруту, крестится мимо зевак */
-export const walkCartGranny = (cartGranny, route, time: number, lookYaw: number, gazeAt: number) => {
+export const walkCartGranny = (cartGranny: ReturnType<typeof buildCartGranny>, route: number[][], time: number, lookYaw: number, gazeAt: number) => {
   let routeTime = Math.max(0, time);
   {
     const legDuration = route[route.length - 1][0] + 7;
@@ -172,7 +175,10 @@ export const walkCartGranny = (cartGranny, route, time: number, lookYaw: number,
   });
 };
 
-export const stargazerScene = (spec, setup) => ({
+/** то, чем сценка отличается от образца */
+type SceneSpec = Omit<Scene, 'build'>;
+
+export const stargazerScene = (spec: SceneSpec, setup: (stage: Stage) => (time: number, elapsed: number) => void): Scene => ({
   words: 'звёзды звездочёты любуются на звёзды',
   see: 200,
   near: 40,

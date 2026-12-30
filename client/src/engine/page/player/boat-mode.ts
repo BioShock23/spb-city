@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { shipSpecs } from '../traffic/ships.ts';
 import { tileStreamingState } from '../tiles/tile-streaming.ts';
@@ -9,15 +8,17 @@ import { canBoatBeAt, floodState } from '../water/flood.ts';
 import { updateHud } from '../ui/hud.ts';
 import { riverFestivalState } from '../places/river-festival.ts';
 import { clamp } from '../../shared/math/scalar.ts';
+import type { EngineMesh } from '../render/draw-batching.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
 
 export const boatModeState = {
-  boatMesh: undefined,
+  boatMesh: undefined! as EngineMesh,
   boatSpeed: 0,
 };
 
 /** суда, затопленные автобусы и трамваи рядом с катером */
 export function boatObstacles() {
-  const obstacles = [];
+  const obstacles: number[][] = [];
   const isNear = (x: number, y: number) => Math.abs(x - player.x) < 60 && Math.abs(y - player.y) < 60;
   if (
     riverFestivalState.shipState &&
@@ -28,7 +29,7 @@ export function boatObstacles() {
   }
   for (const ship of streetTrafficState.ships ? [...streetTrafficState.ships, ...streetTrafficState.ships.moor] : []) {
     if (isNear(ship.x, ship.y)) {
-      obstacles.push([ship.x, ship.y, ship.heading, shipSpecs[ship.kind].hullLength / 2, shipSpecs[ship.kind].w]);
+      obstacles.push([ship.x, ship.y, ship.heading, shipSpecs[ship.kind]!.hullLength / 2, shipSpecs[ship.kind]!.w]);
     }
   }
   if (floodState.waterLevel > 0.9) {
@@ -50,8 +51,8 @@ export function boatObstacles() {
 
 /** отталкивает катер от судов */
 export function pushBoatOffShips(dt: number) {
-  const boatSin = Math.sin(player.boatYaw);
-  const boatCos = Math.cos(player.boatYaw);
+  const boatSin = Math.sin(player.boatYaw!);
+  const boatCos = Math.cos(player.boatYaw!);
   let hasCollided = 0;
   for (const [x, y, heading, halfLength, halfWidth] of boatObstacles()) {
     const shipSin = Math.sin(heading);
@@ -115,7 +116,7 @@ export function findBoatSpot(x = player.x, y = player.y, preferredYaw = player.y
   const isRingClear = (x: number, y: number, radius: number) =>
     [0, 1, 2, 3, 4, 5, 6, 7].every((i) => canBoatBeAt(x + Math.cos(i * 0.785) * radius, y + Math.sin(i * 0.785) * radius));
   const isFlooded = floodState.waterLevel > 0.9;
-  let farSpot = null;
+  let farSpot: number[] | null = null;
   for (const [clearRadius, minRun] of isFlooded
     ? [
         [4.5, 30],
@@ -125,7 +126,7 @@ export function findBoatSpot(x = player.x, y = player.y, preferredYaw = player.y
         [10, 90],
         [6, 60],
       ]) {
-    let bestSpot = null;
+    let bestSpot: number[] | null = null;
     let bestScore = 1000000000;
     for (let radius = 0; radius < (farSpot ? 110 : 1000) && radius - 170 < bestScore; radius += 6) {
       const angleCount = radius ? Math.ceil((radius * 6.3) / 14) + 5 : 1;
@@ -176,7 +177,7 @@ export function findBoatSpot(x = player.x, y = player.y, preferredYaw = player.y
   return farSpot;
 }
 
-export function enterBoat(spot) {
+export function enterBoat(spot: number[]) {
   player.escapeCourse = null;
   player.stuckCheckX = null;
   player.x = spot[0];
@@ -193,7 +194,7 @@ export function enterBoat(spot) {
 export function waterPlaceName() {
   let nearestDistance = 1000000000;
   let nearestNameIndex = 0;
-  let isOpenWater = 1;
+  let isOpenWater: Flag = 1;
   for (let i = 0; isOpenWater && i < 8; i++) {
     isOpenWater = isWaterAt(player.x + Math.cos(i * 0.785) * 46, player.y + Math.sin(i * 0.785) * 46);
   }

@@ -1,11 +1,12 @@
-// @ts-nocheck
 import { bodyColorSlot, bodyMaterial, makeSuperellipseRing } from '../mesh-builder.ts';
 import { clothThickness } from '../body/cloth.ts';
 import { getTorsoEllipse } from '../body/torso-shape.ts';
 import { torsoBones, rightHandBones, getChestSurfaceZ } from './shared.ts';
+import type { BodyOptions } from '../body/outfit.ts';
+import type { SkinMeshBuilder } from '../mesh-builder.ts';
 
 /** портфель в руке */
-function addBriefcase(builder, isLowDetail) {
+function addBriefcase(builder: SkinMeshBuilder, isLowDetail: boolean) {
   builder.skin(
     [
       [0.49, 0.03, 0.17],
@@ -38,7 +39,7 @@ function addBriefcase(builder, isLowDetail) {
 }
 
 /** ремень через грудь */
-function addCrossBodyStrap(builder, person: number, bagX: number) {
+function addCrossBodyStrap(builder: SkinMeshBuilder, person: BodyOptions, bagX: number) {
   const thickness = clothThickness[person.wear || 'zip'];
   const chestZ = 0.135 + thickness;
   const getStrapZ = (y: number, x: number, minZ: number) => {
@@ -66,7 +67,7 @@ function addCrossBodyStrap(builder, person: number, bagX: number) {
 }
 
 /** ремень на плече */
-function addShoulderStrap(builder, person, bagX: number) {
+function addShoulderStrap(builder: SkinMeshBuilder, person: BodyOptions, bagX: number) {
   const thickness = clothThickness[person.wear || 'zip'];
   builder.tube(
     [
@@ -87,7 +88,7 @@ function addShoulderStrap(builder, person, bagX: number) {
 }
 
 /** сумка: 1 через плечо, 2 большая на плече, 3 портфель */
-export function addBag(builder, person, isLowDetail, bagKind: number) {
+export function addBag(builder: SkinMeshBuilder, person: BodyOptions, isLowDetail: boolean, bagKind: number) {
   if (bagKind == 3) {
     addBriefcase(builder, isLowDetail);
     return;

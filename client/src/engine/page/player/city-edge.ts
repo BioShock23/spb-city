@@ -1,17 +1,31 @@
-// @ts-nocheck
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, tileIndexAt } from '../../shared/city/grid.ts';
 import { CITY_HEIGHT, CITY_WIDTH, distanceOutsideCity } from '../city/bounds.ts';
+import type { Buildings } from '../../shared/city/decode/buildings.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { isWaterAt } from '../city/ground-height.ts';
+import type { showToast as showHudToast } from '../ui/hud.ts';
+import type { Player } from './placement.ts';
+
+interface EdgeParts {
+  buildings: Buildings;
+  player: Player;
+  water: typeof isWaterAt;
+  button: HTMLElement;
+  toast: typeof showHudToast;
+}
+
+export type CityEdge = ReturnType<typeof createCityEdge>;
 
 /** у края города: замедление, кнопка и подсказка */
-export function createCityEdge({ buildings, player, water: isWater, button, toast: showToast }) {
-  let outsideTiles = null;
+export function createCityEdge({ buildings, player, water: isWater, button, toast: showToast }: EdgeParts) {
+  let outsideTiles: Uint8Array | null = null;
   let checkDelay = 0;
   let isOutside = false;
   let lastToastAt = -1000000000;
   const floodOutsideTiles = () => {
     outsideTiles = new Uint8Array(TILE_COLUMNS * TILE_ROWS);
     const isEmptyTile = (tileId: number) => !buildings.countInTile[tileId];
-    const queue = [];
+    const queue: number[] = [];
     for (let tileId = 0; tileId < TILE_COLUMNS * TILE_ROWS; tileId++) {
       const column = tileId % TILE_COLUMNS;
       const row = (tileId / TILE_COLUMNS) | 0;
@@ -21,14 +35,14 @@ export function createCityEdge({ buildings, player, water: isWater, button, toas
       }
     }
     for (; queue.length;) {
-      const tileId = queue.pop();
+      const tileId = queue.pop()!;
       const column = tileId % TILE_COLUMNS;
       for (const [step, isAllowed] of [
         [1, column < TILE_COLUMNS - 1],
         [-1, column > 0],
         [TILE_COLUMNS, 1],
         [-TILE_COLUMNS, 1],
-      ]) {
+      ] as [number, Flag][]) {
         const neighbor = tileId + step;
         if (isAllowed && neighbor >= 0 && neighbor < TILE_COLUMNS * TILE_ROWS && !outsideTiles[neighbor] && isEmptyTile(neighbor)) {
           outsideTiles[neighbor] = 1;
@@ -41,7 +55,7 @@ export function createCityEdge({ buildings, player, water: isWater, button, toas
     for (let rowStep = -1; rowStep < 2; rowStep++) {
       for (let columnStep = -1; columnStep < 2; columnStep++) {
         const tileId = tileIndexAt(x + columnStep * 400, y + rowStep * 400);
-        if (tileId >= 0 && !outsideTiles[tileId]) {
+        if (tileId >= 0 && !outsideTiles![tileId]) {
           return false;
         }
       }

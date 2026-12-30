@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addBackpack, addDeliveryBox } from './accessories/backpack.ts';
 import { addBag } from './accessories/bag.ts';
 import { addCamera } from './accessories/camera.ts';
@@ -6,6 +5,8 @@ import { addDog } from './accessories/dog.ts';
 import { addFishingRod, addPhone, addStick, addUmbrella } from './accessories/hand-held.ts';
 import { addGlasses, addHeadphones, addScarf } from './accessories/head-and-neck.ts';
 import { addCart, addPram } from './accessories/wheeled.ts';
+import type { BodyOptions } from './body/outfit.ts';
+import type { SkinMeshBuilder } from './mesh-builder.ts';
 
 export const accessoryOptionIds = {
   glasses: 1,
@@ -27,17 +28,21 @@ export const accessoryOptionIds = {
   rod: 17,
 };
 
+type AccessoryKey = Exclude<keyof typeof accessoryOptionIds, 'hat' | 'longh' | 'coat'>;
+
+type BuildAccessory = (builder: SkinMeshBuilder, person: BodyOptions, isLowDetail: boolean, kind: number) => void;
+
 /** строит вещь, если она есть у человека, и помечает её вершины номером: по нему толпа прячет лишнее */
-const addAccessory = (builder, person, isLowDetail, key: string, build) => {
+const addAccessory = (builder: SkinMeshBuilder, person: BodyOptions, isLowDetail: boolean, key: AccessoryKey, build: BuildAccessory) => {
   if (person[key]) {
     builder.optionId = (person.opts && accessoryOptionIds[key]) || 0;
-    build(builder, person, isLowDetail, person[key]);
+    build(builder, person, isLowDetail, person[key] as number);
     builder.optionId = 0;
   }
 };
 
 /** очки, шарф, сумки, зонт, тележка, коляска, собака, удочка */
-export function addAccessories(builder: SkinMeshBuilder, person, isLowDetail) {
+export function addAccessories(builder: SkinMeshBuilder, person: BodyOptions, isLowDetail: boolean) {
   addAccessory(builder, person, isLowDetail, 'glasses', addGlasses);
   addAccessory(builder, person, isLowDetail, 'scarf', addScarf);
   addAccessory(builder, person, isLowDetail, 'phones', addHeadphones);

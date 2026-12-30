@@ -1,8 +1,12 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { DEG_TO_RAD } from '../../shared/people/pose.ts';
+import type { Scene } from './scene-engine.ts';
 
-export const getSpotViewpoint = (spot) => {
+/** место, на которое смотрят: сценка или что-то на неё похожее */
+export type Spot = Pick<Scene, 'x' | 'y' | 'z' | 'yaw' | 'from' | 'dist' | 'pitch' | 'roof'>;
+
+/** x, y, курс и наклон в градусах */
+export const getSpotViewpoint = (spot: Spot): number[] => {
   if (spot.from) {
     return spot.from;
   }
@@ -12,8 +16,8 @@ export const getSpotViewpoint = (spot) => {
 };
 
 /** проверка, загораживает ли место вид на точки */
-export function makeSightlineBlocker(spots) {
-  const grid = new Map();
+export function makeSightlineBlocker(spots: Spot[]) {
+  const grid = new Map<number, number[][]>();
   const cellSize = 40;
   for (const spot of spots) {
     if (spot.roof || spot.z || spot.x === undefined) {

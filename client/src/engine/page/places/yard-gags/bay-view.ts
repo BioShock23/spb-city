@@ -21,9 +21,10 @@ import {
 import { handPoses } from '../../people/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка «Вид на залив»: баннер падает, за ним труба */
-export const bayViewGag = {
+export const bayViewGag: Scene = {
   id: 'truba',
   title: 'Вид на залив',
   words: 'жк новостройка труба риелтор шушары вид пентхаус маяк',

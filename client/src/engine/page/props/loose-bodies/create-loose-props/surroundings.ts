@@ -1,15 +1,23 @@
-// @ts-nocheck
 import { clamp } from '../../../../shared/math/scalar.ts';
 import { iceCoverAt } from '../../../water/waves.ts';
+import type { RigidBody } from '../../../math/rigid-body/rigid-body.ts';
+import type { WorldContext } from '../../../player/on-foot.ts';
 
 const MAX_BODY_PARAPETS = 6;
 
 const iceAmountAt = (x: number, y: number) => (iceCoverAt ? iceCoverAt(x, y) : 1);
 
+interface SurroundingParts {
+  context: WorldContext;
+  /** false: стены плитки ещё не готовы */
+  collectWalls: (body: RigidBody) => boolean;
+  isWinter: () => boolean;
+}
+
 /** что окружает тело: стены, парапеты, высота опоры, поребрик и вода */
-export function createSurroundings({ context, collectWalls, isWinter }) {
+export function createSurroundings({ context, collectWalls, isWinter }: SurroundingParts) {
   const { tiles, tileOf, water: isWater, deck: deckHeightAt, roadsNear } = context;
-  const collectParapets = (body) => {
+  const collectParapets = (body: RigidBody) => {
     const x = body.x;
     const y = -body.z;
     const reach = body.bodyType.boundingRadius + 0.7;
@@ -40,7 +48,7 @@ export function createSurroundings({ context, collectWalls, isWinter }) {
     }
     body.parapetCount = count;
   };
-  const findRoadEdge = (body, x: number, y: number) => {
+  const findRoadEdge = (body: RigidBody, x: number, y: number) => {
     let nearestEdge = 1000000000;
     for (const road of roadsNear(x, y, 0)) {
       if (road.roadClass > 3 || (road.z && road.isBridge)) {
@@ -78,7 +86,7 @@ export function createSurroundings({ context, collectWalls, isWinter }) {
     }
     return nearestEdge;
   };
-  const findSupport = (body) => {
+  const findSupport = (body: RigidBody) => {
     const x = body.x;
     const y = -body.z;
     const waterLevel = context.waterLevel();
@@ -131,7 +139,7 @@ export function createSurroundings({ context, collectWalls, isWinter }) {
     }
     return false;
   };
-  const collectSurroundings = (body) => {
+  const collectSurroundings = (body: RigidBody) => {
     if (collectWalls(body)) {
       collectParapets(body);
       findSupport(body);

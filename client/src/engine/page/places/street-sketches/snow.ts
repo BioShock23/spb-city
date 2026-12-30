@@ -20,8 +20,9 @@ import { handPoses } from '../scene-kit/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const snowScene = {
+export const snowScene: Scene = {
   id: 'snow',
   title: 'Лопата, одна на район',
   words: ['лопата', 'снег', 'сугроб', 'дворник', 'пушкинская'],
@@ -157,7 +158,7 @@ export const snowScene = {
       );
       snowClumps.push([clump, carX + Math.cos(angle) * radiusX, 0.35 + layer * 0.78, carZ + Math.sin(angle) * radiusZ, layer]);
     }
-    const flyingSnow = [];
+    const flyingSnow: Bone[] = [];
     for (let i = 0; i < 4; i++) {
       const puff = stage.bone(HIDDEN_PLACE);
       stage.mesh(

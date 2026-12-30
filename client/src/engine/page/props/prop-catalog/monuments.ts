@@ -1,10 +1,11 @@
-// @ts-nocheck
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+
 const pedestalColor = [0.33, 0.25, 0.22, 0];
 
 const bronzeColor = [0.075, 0.095, 0.08, 0];
 
 /** бронзовая фигура в рост или бюст */
-const addFigure = (shape, baseY: number, scale: number, isBust: number) => {
+const addFigure = (shape: PropShape, baseY: number, scale: number, isBust: number) => {
   if (!isBust) {
     shape.cylinder(
       0,
@@ -83,7 +84,7 @@ const addFigure = (shape, baseY: number, scale: number, isBust: number) => {
 };
 
 /** памятник в рост на ступенчатом постаменте */
-export const drawStatue = (shape) => {
+export const drawStatue = (shape: PropShape) => {
   shape.box(0, 0, 0, 3.4, 0.35, 3.4, pedestalColor);
   shape.box(0, 0.35, 0, 2, 0.4, 2, pedestalColor);
   shape.box(0, 0.75, 0, 1.5, 2.1, 1.5, pedestalColor, 0.93, 0.93);
@@ -92,7 +93,7 @@ export const drawStatue = (shape) => {
 };
 
 /** бюст на постаменте */
-export const drawBust = (shape) => {
+export const drawBust = (shape: PropShape) => {
   shape.box(0, 0, 0, 1.3, 0.25, 1.3, pedestalColor);
   shape.box(0, 0.25, 0, 0.72, 1.55, 0.72, pedestalColor, 0.85, 0.85);
   addFigure(shape, 1.8, 1.15, 1);

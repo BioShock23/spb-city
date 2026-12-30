@@ -1,13 +1,15 @@
-// @ts-nocheck
 import { lerp } from '../../../shared/math/scalar.ts';
 import { bodyColorSlot, bodyMaterial, smoothStep } from '../mesh-builder.ts';
 import { getTorsoBones } from './torso-shape.ts';
+import type { Outfit } from './outfit.ts';
+import type { SkinMeshBuilder } from '../mesh-builder.ts';
+import type { TorsoSurface } from './torso-surface.ts';
 
 /** верх одежды от подола до ворота */
-function addTop(builder, outfit, surface) {
+function addTop(builder: SkinMeshBuilder, outfit: Outfit, surface: TorsoSurface) {
   const { isLowDetail, sides, wear, topMaterial, topSlot, ribTopY, isTucked } = outfit;
   const { getRingAngle, getCollarY, getTopPoint, fitSkinRing } = surface;
-  const heights = [];
+  const heights: number[] = [];
   const bottomY = wear == 'skin' ? 1 : isTucked ? 0.93 : ribTopY;
   if (isLowDetail) {
     heights.push(...(bottomY < 0.5 ? [bottomY, 0.65, 0.88] : bottomY < 0.7 ? [bottomY, 0.88] : [bottomY]), 1.05, 1.2, 1.32, 1.42);
@@ -52,7 +54,7 @@ function addTop(builder, outfit, surface) {
 }
 
 /** резинка по низу */
-function addRibHem(builder, outfit, surface) {
+function addRibHem(builder: SkinMeshBuilder, outfit: Outfit, surface: TorsoSurface) {
   const { isLowDetail, thickness, topSlot, ribTopY, hemY } = outfit;
   const { makeTorsoRing } = surface;
   builder.skin(
@@ -68,7 +70,7 @@ function addRibHem(builder, outfit, surface) {
   );
 }
 
-function addHips(builder, outfit, surface) {
+function addHips(builder: SkinMeshBuilder, outfit: Outfit, surface: TorsoSurface) {
   const { person, isLowDetail, wear, drape, isTucked } = outfit;
   const { makeTorsoRing, fitSkinRing } = surface;
   builder.skin(
@@ -98,7 +100,7 @@ function addHips(builder, outfit, surface) {
 }
 
 /** туловище: верх, резинка по низу и таз */
-export function addTorso(builder: SkinMeshBuilder, outfit, surface) {
+export function addTorso(builder: SkinMeshBuilder, outfit: Outfit, surface: TorsoSurface) {
   addTop(builder, outfit, surface);
   if (outfit.hasRibHem) {
     addRibHem(builder, outfit, surface);

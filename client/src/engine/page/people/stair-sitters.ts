@@ -1,13 +1,23 @@
-// @ts-nocheck
 import { sinHash } from '../water/waves.ts';
+import type { Sitter } from './sitters.ts';
 
-const stairSeats = [];
+interface StairSeat {
+  x: number;
+  y: number;
+  top: number;
+  yaw: number;
+  /** от 0 до 1: кто и как часто здесь сидит */
+  variation: number;
+  seatIndex: number;
+}
+
+const stairSeats: StairSeat[] = [];
 
 const makeSeatPlacer = (originX: number, originY: number, degrees: number) => {
   const angle = (degrees * Math.PI) / 180;
   const cosine = Math.cos(angle);
   const sine = Math.sin(angle);
-  return (u: number, v: number, faceU: number, faceV: number, topZ, seatIndex: number) => {
+  return (u: number, v: number, faceU: number, faceV: number, topZ: number, seatIndex: number) => {
     const random = sinHash(originX + seatIndex * 7.3, seatIndex);
     stairSeats.push({
       x: originX + u * cosine + v * sine,
@@ -43,7 +53,7 @@ const SEAT_DROP = 0.68;
 
 const stairPoses = ['stair', 'stairPh', 'stairTalk', 'stair'];
 
-const makeStairSitter = (x: number, y: number, topZ: number, yaw: number, random: number, phase: number) => ({
+const makeStairSitter = (x: number, y: number, topZ: number, yaw: number, random: number, phase: number): Sitter => ({
   x,
   y,
   z: topZ - SEAT_DROP,
@@ -61,8 +71,8 @@ const makeStairSitter = (x: number, y: number, topZ: number, yaw: number, random
 });
 
 /** сидящие на лестницах и спусках рядом с точкой */
-export function stairSittersNear(x: number, y: number, descentLists) {
-  const sitters = [];
+export function stairSittersNear(x: number, y: number, descentLists: ArrayLike<number>[]) {
+  const sitters: Sitter[] = [];
   for (const seat of stairSeats) {
     if (Math.abs(seat.x - x) < 130 && Math.abs(seat.y - y) < 130 && seat.variation < 0.8) {
       sitters.push(makeStairSitter(seat.x, seat.y, seat.top, seat.yaw, seat.variation, seat.variation * 1.2));

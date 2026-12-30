@@ -1,10 +1,10 @@
-// @ts-nocheck
 import { blackPlastic } from './colors.ts';
 import { setPaint } from './cockpit-mesh.ts';
 import { addBeveledBox, addSurface, addTube } from './shapes.ts';
+import type { CockpitMesh } from './cockpit-mesh.ts';
 
 /** пол, коврики и педали */
-export function addFloor(mesh) {
+export function addFloor(mesh: CockpitMesh) {
   setPaint(mesh, [0.02, 0.02, 0.022], 2);
   setPaint(mesh, [0.036, 0.036, 0.04], 2);
   addSurface(mesh, (u: number, v: number) => [(u * 2 - 1) * 0.74, 0.29, -0.82 + v * 2.42], 1, 1);

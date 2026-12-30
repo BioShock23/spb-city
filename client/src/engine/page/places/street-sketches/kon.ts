@@ -14,8 +14,9 @@ import {
 import { handPoses } from '../scene-kit/hand-poses.ts';
 import { makeHandPose } from '../scene-kit/kit.ts';
 import { namedPoses } from '../../people/pose-library.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const konScene = {
+export const konScene: Scene = {
   id: 'kon',
   title: 'Конь в пальто на Невском',
   words: ['конь в пальто', 'музыкант', 'уличный музыкант', 'невский', 'танцы', 'гитарист'],
@@ -304,7 +305,7 @@ export const konScene = {
         height: 1.78 + 0.06 * i,
       }),
     );
-    const musicNotes = [];
+    const musicNotes: Bone[] = [];
     for (let i = 0; i < 7; i++) {
       const musicNote = stage.bone(HIDDEN_PLACE);
       stage.mesh(

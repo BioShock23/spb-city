@@ -7,6 +7,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 const stoopPose = {
   torso: [48, 0, 0],
@@ -21,7 +22,7 @@ const stoopPose = {
   rightKnee: 22,
 };
 
-export const ploshadScene = {
+export const ploshadScene: Scene = {
   id: 'ploshad',
   hidden: 1,
   win: 2,

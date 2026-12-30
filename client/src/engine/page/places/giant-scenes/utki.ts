@@ -25,8 +25,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { Vector3 } from 'three';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const utkiScene = {
+export const utkiScene: Scene = {
   id: 'utki',
   win: 0,
   title: 'Уточки сбежали с баржи',
@@ -47,7 +48,7 @@ export const utkiScene = {
     const once = createOnceTrigger();
     const duckYellow = [1, 0.74, 0.05];
     const beakColor = [0.95, 0.36, 0.03, 0.1];
-    const buildDuck = (builder, duckX: number, duckZ: number, size: number, yaw: number, isSmall: number) => {
+    const buildDuck = (builder: PropShape, duckX: number, duckZ: number, size: number, yaw: number, isSmall: number) => {
       const smoothRings = (rings) =>
         isSmall
           ? rings

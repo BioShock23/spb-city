@@ -1,8 +1,10 @@
-// @ts-nocheck
 import { clamp, lerp } from '../../../shared/math/scalar.ts';
+import type { BodyState, WorldContext } from '../on-foot.ts';
+
+export type CameraBob = ReturnType<typeof createCameraBob>;
 
 /** качание камеры: пружина толчков, шаги, крен, удар при приземлении */
-export function createCameraBob({ context, body, isFrozen }) {
+export function createCameraBob({ context, body, isFrozen }: { context: WorldContext; body: BodyState; isFrozen: () => boolean }) {
   const { player, citySound: sound, particles, getConditions } = context;
   const stepBounce = (dt: number) => {
     body.bounceVelocity += (-body.bounceOffset * 190 - body.bounceVelocity * 17) * dt;

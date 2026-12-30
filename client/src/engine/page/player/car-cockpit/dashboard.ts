@@ -1,11 +1,11 @@
-// @ts-nocheck
 import { abs } from '../car-interior.ts';
 import { blackPlastic, chrome } from './colors.ts';
 import { setPaint } from './cockpit-mesh.ts';
 import { addBeveledBox, addExtrudedProfile, addSurface } from './shapes.ts';
+import type { CockpitMesh } from './cockpit-mesh.ts';
 
 /** передняя панель и козырёк над приборами */
-export function addDashboard(mesh) {
+export function addDashboard(mesh: CockpitMesh) {
   setPaint(mesh, blackPlastic, 0);
   for (const [xFrom, xTo] of [
     [-0.69, -0.618],

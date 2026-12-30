@@ -1,10 +1,11 @@
-// @ts-nocheck
 import { bodyColorSlot, bodyMaterial } from '../mesh-builder.ts';
 import { addBeard, addFallingHair, addHair, addHairShell, addMustache, hashNoise, longHairBone, shortHairlineHeight } from '../head.ts';
 import { addHat } from '../hats.ts';
+import type { Outfit } from './outfit.ts';
+import type { SkinMeshBuilder } from '../mesh-builder.ts';
 
 /** волосы, которые видно из-под головного убора */
-function addHairUnderHat(builder, outfit) {
+function addHairUnderHat(builder: SkinMeshBuilder, outfit: Outfit) {
   const { person, isLowDetail, isFemale, face } = outfit;
   const style = person.style || (person.long ? 'long' : isFemale ? 'bob' : 'short');
   const seed = face.sd * 40;
@@ -12,7 +13,7 @@ function addHairUnderHat(builder, outfit) {
     addFallingHair(builder, person, isLowDetail, face, {
       sides: isLowDetail ? 10 : 26,
       clumpNoise: (angle: number, t: number) => Math.abs(Math.sin(angle * 4.5 + seed + t * 2)),
-      shadeAt: isLowDetail ? 0 : (degrees, t: number, angle: number) => 0.72 + 0.28 * Math.abs(Math.sin(angle * 4.5 + seed + t * 2)),
+      shadeAt: isLowDetail ? 0 : (degrees: number, t: number, angle: number) => 0.72 + 0.28 * Math.abs(Math.sin(angle * 4.5 + seed + t * 2)),
       randomAt: (salt: number) => hashNoise(seed + salt),
       top: 1.79,
       thickness: 0.013,
@@ -43,7 +44,7 @@ function addHairUnderHat(builder, outfit) {
 }
 
 /** причёска или головной убор, борода и усы */
-export function addHairAndHat(builder: SkinMeshBuilder, outfit) {
+export function addHairAndHat(builder: SkinMeshBuilder, outfit: Outfit) {
   const { person, isLowDetail, isFemale, face } = outfit;
   if (!person.hat || person.hat == 'none') {
     addHair(builder, person, isLowDetail, face);

@@ -1,9 +1,27 @@
-// @ts-nocheck
 import { prepareBodyType } from '../../math/rigid-body.ts';
+import type { DrawProp, PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { BodySpec, BodyType } from '../../math/rigid-body.ts';
+
+/** Тип тела и его модель; variant выбирает окраску. */
+export type LooseBodyType = [type: BodyType, build: (builder: PropShape, variant: number) => void];
+
+/** Вид предметов на улице: из каких тел собран и сколько штук завести для слабых и обычных устройств. */
+export interface LooseGroup {
+  kind: number;
+  b: string[];
+  unitCounts: number[];
+  showRadius?: number;
+  /** 1: только летом, 2: только зимой */
+  season?: number;
+}
 
 /** добавить в сетку сферу или сплюснутый эллипсоид */
-export const addEllipsoid = (builder, radius: number, colorAt, segments = 14, rings = 9, cx = 0, cy = 0, cz = 0, squash = 1) => {
-  const grid = [];
+export const addEllipsoid = (
+  builder: PropShape,
+  radius: number,
+  colorAt: (nx: number, ny: number, nz: number, i: number, j: number) => number[],
+  segments = 14, rings = 9, cx = 0, cy = 0, cz = 0, squash = 1) => {
+  const grid: number[] = [];
   for (let j = 0; j <= rings; j++) {
     for (let i = 0; i <= segments; i++) {
       const phi = (i / segments) * 2 * Math.PI;
@@ -31,7 +49,7 @@ export const mirroredCorners = (x: number, y: number, z: number, radius: number)
   [-x, y, -z, radius],
 ];
 
-const limbBodyType = (mass: number, radius: number, partLength: number, overrides = {}) =>
+const limbBodyType = (mass: number, radius: number, partLength: number, overrides: Partial<BodySpec> = {}) =>
   prepareBodyType({
     mass,
     size: [radius * 2.2, partLength, radius * 2.2],
@@ -52,7 +70,7 @@ const mannequinColor = [0.74, 0.68, 0.6, 0.12];
 
 const limbMesh =
   (bottomRadius: number, topRadius: number, partLength: number, color = mannequinColor) =>
-  (builder) => {
+  (builder: PropShape) => {
     builder.cylinder(
       0,
       -partLength / 2,
@@ -71,7 +89,7 @@ const limbMesh =
   };
 
 /** части манекена: тип, физика, сетка, положение */
-export const mannequinParts = [
+export const mannequinParts: [name: string, type: BodyType, build: DrawProp, origin: number[]][] = [
   [
     'pel',
     prepareBodyType({
@@ -85,7 +103,7 @@ export const mannequinParts = [
       box: [[0, 0, 0, 0.15, 0.1, 0.1]],
       contactPoints: mirroredCorners(0.09, -0.03, 0.04, 0.07).concat(mirroredCorners(0.09, 0.04, 0.04, 0.06)),
     }),
-    (builder) =>
+    (builder: PropShape) =>
       builder.cylinder(
         0,
         -0.12,
@@ -117,7 +135,7 @@ export const mannequinParts = [
       box: [[0, 0, 0, 0.17, 0.22, 0.1]],
       contactPoints: mirroredCorners(0.1, 0.15, 0.03, 0.07).concat(mirroredCorners(0.07, -0.18, 0.03, 0.06)),
     }),
-    (builder) => {
+    (builder: PropShape) => {
       builder.cylinder(
         0,
         -0.24,
@@ -171,7 +189,7 @@ export const mannequinParts = [
         [0, -0.06, 0.01, 0.075],
       ],
     }),
-    (builder) => addEllipsoid(builder, 0.1, () => mannequinColor, 12, 9, 0, 0.01, 0.005, 1.28),
+    (builder: PropShape) => addEllipsoid(builder, 0.1, () => mannequinColor, 12, 9, 0, 0.01, 0.005, 1.28),
     [0, 1.72, 0],
   ],
   ['ua', limbBodyType(2, 0.045, 0.3), limbMesh(0.038, 0.048, 0.3), [0.215, 1.33, 0]],
@@ -188,7 +206,7 @@ export const mannequinParts = [
         [0, -0.2, 0.12, 0.03],
       ],
     }),
-    (builder) => {
+    (builder: PropShape) => {
       limbMesh(0.034, 0.052, 0.44)(builder);
       builder.box(0, -0.235, 0.05, 0.08, 0.05, 0.23, mannequinColor);
     },
@@ -204,7 +222,7 @@ export const mannequinParts = [
         [0, -0.2, 0.12, 0.03],
       ],
     }),
-    (builder) => {
+    (builder: PropShape) => {
       limbMesh(0.034, 0.052, 0.44)(builder);
       builder.box(0, -0.235, 0.05, 0.08, 0.05, 0.23, mannequinColor);
     },
@@ -212,7 +230,7 @@ export const mannequinParts = [
   ],
 ];
 
-export const looseGroups = [
+export const looseGroups: LooseGroup[] = [
   {
     kind: 0,
     b: ['urn'],
@@ -314,4 +332,4 @@ export const looseGroups = [
   },
 ];
 
-export const groupIndexByKind = [];
+export const groupIndexByKind: number[] = [];

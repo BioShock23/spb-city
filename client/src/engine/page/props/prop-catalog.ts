@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { cityEnabled } from '../../shared/driving/enabled.ts';
 import { installRoadSigns, roadArrow } from '../../shared/driving/road-render-signs.ts';
 import { TILE_SIZE } from '../../shared/city/grid.ts';
@@ -54,7 +53,7 @@ export function buildPropCatalog() {
     detailTiles,
     city: () => tileStreamingState.city,
     tileSize: TILE_SIZE,
-    lawn: (x, y) => grassField.lawn(x, y),
+    lawn: (x: number, y: number) => grassField.lawn(x, y),
   });
   propGeometries.post = buildPropGeometry(buildParapetPost);
   propGeometries.postLo = buildPropGeometry(buildParapetPostFar);

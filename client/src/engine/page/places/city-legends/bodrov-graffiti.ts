@@ -4,9 +4,10 @@ import { handPoses } from '../scene-kit/hand-poses.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { fract } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** рисует на холсте граффити с портретом Бодрова */
-function paintBodrovMural(painter, width, height: number) {
+function paintBodrovMural(painter: OffscreenCanvasRenderingContext2D, width: number, height: number) {
   painter.fillStyle = '#c9e0d8';
   painter.fillRect(0, 0, width, height);
   painter.translate(0, 56);
@@ -148,7 +149,7 @@ function paintBodrovMural(painter, width, height: number) {
 }
 
 /** сценка у граффити с Бодровым: прохожие фотографируются */
-export const bodrovGraffitiScene = {
+export const bodrovGraffitiScene: Scene = {
   id: 'bodrov',
   title: 'Граффити с Бодровым',
   words: 'бодров граффити площадь александра невского портрет',

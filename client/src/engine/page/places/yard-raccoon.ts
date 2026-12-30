@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { framedPictureDataPacked } from './yard-raccoon.data.ts';
+import type { Scene } from './scene-engine.ts';
 
 const framedPictureData = framedPictureDataPacked;
 
@@ -19,7 +20,7 @@ const loadFramedPicture = () => {
 };
 
 /** места: енот на Типанова и картина на кирпичной стене */
-export const yardPlaces = [
+export const yardPlaces: Scene[] = [
   {
     id: 'enot',
     title: 'Енот на Типанова',

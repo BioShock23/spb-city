@@ -1,12 +1,12 @@
-// @ts-nocheck
 import { PI, cos, sin } from '../car-interior.ts';
 import { addVertex, setPaint } from './cockpit-mesh.ts';
 import { addDecal } from './flat-shapes.ts';
 import { addBeveledBox, addSurface, addTube } from './shapes.ts';
 import { makeTransform } from './vectors.ts';
+import type { CockpitMesh } from './cockpit-mesh.ts';
 
 /** ремень водителя с замком */
-export function addSeatBelt(mesh) {
+export function addSeatBelt(mesh: CockpitMesh) {
   setPaint(mesh, [0.02, 0.02, 0.022], 2);
   addSurface(
     mesh,
@@ -26,7 +26,7 @@ export function addSeatBelt(mesh) {
 }
 
 /** записка на панели и пончик на салфетке */
-export function addDashboardClutter(mesh) {
+export function addDashboardClutter(mesh: CockpitMesh) {
   mesh.partTransform = makeTransform([0.33, 0.938, -0.47], -0.62, -0.42, 0.05);
   setPaint(mesh, [1, 1, 1], 6);
   addDecal(mesh, [0, 0, 0], 0.052, 0.039, 'stickyNote');
@@ -50,7 +50,7 @@ export function addDashboardClutter(mesh) {
 }
 
 /** ёлочка на зеркале: деталь 7, она качается */
-export function addAirFreshener(mesh) {
+export function addAirFreshener(mesh: CockpitMesh) {
   mesh.partId = 7;
   setPaint(mesh, [0.5, 0.5, 0.45], 2);
   addTube(

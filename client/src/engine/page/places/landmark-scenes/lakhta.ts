@@ -3,8 +3,9 @@ import { DEG_TO_RAD, addBoneMesh, glossColor, headingDegrees, horizontalRing, ma
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { namedPoses } from '../../people/pose-library.ts';
 import { makeHandPose } from '../scene-kit/kit.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const lakhtaScene = {
+export const lakhtaScene: Scene = {
   id: 'lakhta',
   title: 'Облако зацепилось за шпиль',
   words: 'лахта центр башня облако альпинист',

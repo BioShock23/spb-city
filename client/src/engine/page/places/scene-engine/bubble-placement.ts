@@ -1,11 +1,85 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { DEG_TO_RAD } from '../../../shared/people/pose.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import { pointScratch } from '../../people/figure.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { Player } from '../../player/placement.ts';
+import type { Placement } from './mesh-buffers.ts';
+import type { Bone, Stage } from './stage.ts';
+
+/** облачко с репликой: где висит и куда сдвинуто; заполняет движок */
+export interface Bubble {
+  /** кость, на которой висит табличка */
+  b?: Bone;
+  /** x, y, z, полуширина и высота на прошлом кадре */
+  r?: number[];
+  on?: Flag;
+  peakScale?: number;
+  shiftSide?: number;
+  shiftUp?: number;
+  targetShiftSide?: number;
+  targetShiftUp?: number;
+  layoutCamX?: number;
+  layoutCamZ?: number;
+  x?: number;
+  z?: number;
+  motionTrack?: number[];
+}
+
+/** ставит облачко над точкой, null: сейчас его не видно */
+export type PlaceBubble = (
+  bubble: Bubble,
+  x: number,
+  y: number,
+  z: number,
+  scale: number,
+  boardWidth: number,
+  boardHeight: number,
+) => BubblePlace | null;
+
+export type BubblePlace = Placement & { x: number; y: number; z: number; scale: number };
+
+/** камера относительно площадки */
+interface Eye {
+  camX: number;
+  camY: number;
+  camZ: number;
+  awayX: number;
+  awayZ: number;
+  sideX: number;
+  sideZ: number;
+}
+
+interface BoardView extends Eye {
+  distance: number;
+  distanceScale: number;
+  isPortrait: boolean;
+  boardWidth: number;
+  boardHeight: number;
+}
+
+interface ShiftView {
+  distance: number;
+  distanceScale: number;
+  halfAngle: number;
+  tallAngle: number;
+  baseElevation: number;
+  isInView: boolean;
+  tanBearing: number;
+  limitX: number;
+  limitTop: number;
+  pitch: number;
+}
+
+interface BubbleOptions {
+  stage: Stage;
+  baseZ: number;
+  player: Player;
+  getFov: () => number;
+}
 
 /** что загораживать нельзя: таблички, головы и другие облачка, в углах от глаз игрока */
-const collectBlockers = (stage, bubble, { camX, camY, camZ, awayX, awayZ, sideX, sideZ }) => {
+const collectBlockers = (stage: Stage, bubble: Bubble, { camX, camY, camZ, awayX, awayZ, sideX, sideZ }: Eye) => {
   const bones = stage.mats;
   const blockers: number[][] = [];
   const addBlocker = (x: number, y: number, z: number, halfWidth: number, bottomOffset: number, topOffset: number, weight: number) => {
@@ -43,7 +117,7 @@ const collectBlockers = (stage, bubble, { camX, camY, camZ, awayX, awayZ, sideX,
   }
   for (const otherBubble of stage.bubbles) {
     if (otherBubble != bubble && otherBubble.on) {
-      addBlocker(otherBubble.r[0], otherBubble.r[1], otherBubble.r[2], otherBubble.r[3], 0, otherBubble.r[4], 3);
+      addBlocker(otherBubble.r![0], otherBubble.r![1], otherBubble.r![2], otherBubble.r![3], 0, otherBubble.r![4], 3);
     }
   }
   return blockers;
@@ -52,8 +126,8 @@ const collectBlockers = (stage, bubble, { camX, camY, camZ, awayX, awayZ, sideX,
 /** ищет сдвиг облачка с наименьшей ценой: не закрывать важное, не уходить далеко и за край экрана */
 export const findBubbleShift = (
   blockers: number[][],
-  bubble,
-  { distance, distanceScale, halfAngle, tallAngle, baseElevation, isInView, tanBearing, limitX, limitTop, pitch },
+  bubble: Bubble,
+  { distance, distanceScale, halfAngle, tallAngle, baseElevation, isInView, tanBearing, limitX, limitTop, pitch }: ShiftView,
 ) => {
   let bestCost = 1000000000;
   let bestShiftSide = 0;
@@ -67,7 +141,7 @@ export const findBubbleShift = (
       let cost =
         0.16 * Math.abs(shiftSide) +
         (j < 0 ? 0.5 : 0.13) * Math.abs(shiftUp) +
-        (bubble.on ? 0.1 * (Math.abs(shiftSide - bubble.targetShiftSide) + Math.abs(shiftUp - bubble.targetShiftUp)) : 0);
+        (bubble.on ? 0.1 * (Math.abs(shiftSide - bubble.targetShiftSide!) + Math.abs(shiftUp - bubble.targetShiftUp!)) : 0);
       for (const blocker of blockers) {
         const overlapX = Math.min(u + halfAngle, blocker[1]) - Math.max(u - halfAngle, blocker[0]);
         const overlapY = Math.min(v + tallAngle, blocker[3]) - Math.max(v, blocker[2]);
@@ -92,11 +166,11 @@ export const findBubbleShift = (
 };
 
 /** ставит облачко с репликой так, чтобы его было видно с места игрока */
-export function createBubblePlacement({ stage, baseZ, player, getFov }) {
-  const layOut = (bubble, x: number, y: number, z: number, camera) => {
+export function createBubblePlacement({ stage, baseZ, player, getFov }: BubbleOptions): PlaceBubble {
+  const layOut = (bubble: Bubble, x: number, y: number, z: number, camera: BoardView) => {
     const { camX, camY, camZ, distance, distanceScale, isPortrait, boardWidth, boardHeight, sideX, sideZ } = camera;
-    const halfAngle = (boardWidth * distanceScale * bubble.peakScale) / 2 / distance;
-    const tallAngle = (boardHeight * distanceScale * bubble.peakScale) / distance;
+    const halfAngle = (boardWidth * distanceScale * bubble.peakScale!) / 2 / distance;
+    const tallAngle = (boardHeight * distanceScale * bubble.peakScale!) / distance;
     const baseElevation = (y - camY) / distance;
     const blockers = collectBlockers(stage, bubble, camera);
     const tanHalfFov = Math.tan((getFov() * DEG_TO_RAD) / 2);
@@ -127,7 +201,7 @@ export function createBubblePlacement({ stage, baseZ, player, getFov }) {
     bubble.targetShiftSide = bestShiftSide;
     bubble.targetShiftUp = bestShiftUp;
     {
-      const rect = bubble.r;
+      const rect = bubble.r!;
       rect[0] = x + sideX * bestShiftSide;
       rect[1] = y + bestShiftUp;
       rect[2] = z + sideZ * bestShiftSide;
@@ -139,7 +213,7 @@ export function createBubblePlacement({ stage, baseZ, player, getFov }) {
     bubble.x = x;
     bubble.z = z;
   };
-  return function placeBubble(bubble, x: number, y: number, z: number, scale: number, boardWidth, boardHeight) {
+  return function placeBubble(bubble: Bubble, x: number, y: number, z: number, scale: number, boardWidth: number, boardHeight: number) {
     if (!bubble.r) {
       bubble.r = [0, 0, 0, 0, 0];
       stage.bubbles.push(bubble);
@@ -174,8 +248,8 @@ export function createBubblePlacement({ stage, baseZ, player, getFov }) {
     const sideZ = awayX;
     if (
       !bubble.on ||
-      vectorLength(camX - bubble.layoutCamX, camZ - bubble.layoutCamZ) > 1.5 ||
-      vectorLength(x - bubble.x, z - bubble.z) > 0.9
+      vectorLength(camX - bubble.layoutCamX!, camZ - bubble.layoutCamZ!) > 1.5 ||
+      vectorLength(x - bubble.x!, z - bubble.z!) > 0.9
     ) {
       layOut(bubble, x, y, z, {
         camX,
@@ -192,12 +266,12 @@ export function createBubblePlacement({ stage, baseZ, player, getFov }) {
         sideZ,
       });
     }
-    bubble.shiftSide += (bubble.targetShiftSide - bubble.shiftSide) * 0.07;
-    bubble.shiftUp += (bubble.targetShiftUp - bubble.shiftUp) * 0.07;
+    bubble.shiftSide! += (bubble.targetShiftSide! - bubble.shiftSide!) * 0.07;
+    bubble.shiftUp! += (bubble.targetShiftUp! - bubble.shiftUp!) * 0.07;
     return {
-      x: x + sideX * bubble.shiftSide,
-      y: y + bubble.shiftUp,
-      z: z + sideZ * bubble.shiftSide,
+      x: x + sideX * bubble.shiftSide!,
+      y: y + bubble.shiftUp!,
+      z: z + sideZ * bubble.shiftSide!,
       scale: scale * distanceScale,
     };
   };

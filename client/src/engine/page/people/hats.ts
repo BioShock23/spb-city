@@ -1,10 +1,12 @@
-// @ts-nocheck
 import { bodyColorSlot, bodyMaterial, makeSuperellipseRing, smoothStep } from './mesh-builder.ts';
 import { addHairShell, headBone, makeProfile, shortHairlineHeight, torsoBone } from './head.ts';
 import { lerp } from '../../shared/math/scalar.ts';
+import type { BodyOptions } from './body/outfit.ts';
+import type { FaceTraits } from './head.ts';
+import type { SkinMeshBuilder } from './mesh-builder.ts';
 
-function addCapVisor(builder, y: number, visorLength: number, halfAngle: number, colorSlot: number, material: number, thickness = 0.012, frontZ = 0.07) {
-  const rings = [[], []];
+function addCapVisor(builder: SkinMeshBuilder, y: number, visorLength: number, halfAngle: number, colorSlot: number, material: number, thickness = 0.012, frontZ = 0.07) {
+  const rings: number[][][] = [[], []];
   for (let i = 0; i < 9; i++) {
     const angle = (i / 8 - 0.5) * 2 * halfAngle;
     const x = Math.sin(angle) * 0.086;
@@ -24,7 +26,7 @@ function addCapVisor(builder, y: number, visorLength: number, halfAngle: number,
 }
 
 /** головной убор по виду: шапка, кепка, платок, капюшон и другие */
-export function addHat(builder, person, isLowDetail, face) {
+export function addHat(builder: SkinMeshBuilder, person: BodyOptions, isLowDetail: boolean, face: FaceTraits) {
   const hatKind = person.hat;
   const sides = isLowDetail ? 9 : 20;
   const rows = isLowDetail ? 3 : 6;

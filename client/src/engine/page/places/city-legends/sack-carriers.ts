@@ -16,9 +16,10 @@ import { handPoses } from '../scene-kit/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { lerp, lerpDegrees } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка: двое топят в реке подозрительный длинный мешок */
-export const sackCarriersScene = {
+export const sackCarriersScene: Scene = {
   id: 'sack',
   title: 'Двое и мешок',
   words: 'мешок речка оккервиль кудрово ковёр',

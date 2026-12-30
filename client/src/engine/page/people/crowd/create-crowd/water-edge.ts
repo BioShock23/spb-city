@@ -1,9 +1,9 @@
-// @ts-nocheck
 import { pickAt } from '../../../../shared/people/crowd.ts';
 import { pedestrianTypeByName } from '../kit.ts';
+import type { IsWalkable, Walker } from '../../walkers/kit.ts';
 
 /** ставит человека у воды: рыбак или зевака, 1: встал */
-export function placeAtWaterEdge(person, dirX: number, dirY: number, isWater, random) {
+export function placeAtWaterEdge(person: Walker, dirX: number, dirY: number, isWater: IsWalkable, random: () => number) {
   if (random() > 0.3) {
     return;
   }

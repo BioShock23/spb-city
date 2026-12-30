@@ -20,8 +20,9 @@ import { handPoses } from '../scene-kit/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const chizhikScene = {
+export const chizhikScene: Scene = {
   id: 'chizhik',
   title: 'Чижик-Пыжик и рюмка на верёвочке',
   words: ['чижик', 'пыжик', 'монетка', 'свадьба', 'фонтанка'],
@@ -127,7 +128,7 @@ export const chizhikScene = {
     const groomString = stage.bone();
     const shotGlass = stage.bone();
     const coinCup = stage.bone();
-    const coins = [];
+    const coins: Bone[] = [];
     const catcherString = stage.bone();
     stage.mesh(
       {

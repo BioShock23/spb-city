@@ -1,5 +1,6 @@
-// @ts-nocheck
 import { bodyColorSlot, bodyMaterial, makeSuperellipseRing } from '../mesh-builder.ts';
+import type { BodyOptions } from './outfit.ts';
+import type { SkinMeshBuilder } from '../mesh-builder.ts';
 
 const handPoses = [
   {
@@ -70,7 +71,7 @@ export const handOptionIds = {
 };
 
 /** общее для частей кисти: где она, чем покрыта, к какой кости привязана */
-const describeHand = (side: number, person) => {
+const describeHand = (side: number, person: BodyOptions) => {
   const handBone = side > 0 ? 20 : 21;
   const bones = [handBone, handBone, 0];
   const colorSlot = person.glove ? bodyColorSlot.glove : bodyColorSlot.skin;
@@ -80,8 +81,10 @@ const describeHand = (side: number, person) => {
   return { side, bones, colorSlot, material, x, handScale };
 };
 
+type Hand = ReturnType<typeof describeHand>;
+
 /** кисть издалека: сжатая или раскрытая, без пальцев */
-function addSimpleHand(builder, side: number, person) {
+function addSimpleHand(builder: SkinMeshBuilder, side: number, person: BodyOptions) {
   const { bones, colorSlot, material, x } = describeHand(side, person);
   if (person[side > 0 ? 'leftHandPose' : 'rightHandPose'] == 1) {
     builder.skin(
@@ -116,7 +119,7 @@ function addSimpleHand(builder, side: number, person) {
   );
 }
 
-function addPalm(builder, hand) {
+function addPalm(builder: SkinMeshBuilder, hand: Hand) {
   const { side, bones, colorSlot, material, x, handScale } = hand;
   builder.skin(
     [
@@ -150,7 +153,7 @@ function addPalm(builder, hand) {
 }
 
 /** пальцы в одной из поз handPoses; option помечает вершины, чтобы толпа выбирала позу без новой сетки */
-function addPosedHand(builder, hand, poseIndex: number, option: number) {
+function addPosedHand(builder: SkinMeshBuilder, hand: Hand, poseIndex: number, option: number) {
   const { side, bones, colorSlot, material, x, handScale } = hand;
   const previousOption = builder.optionId;
   builder.optionId = option;
@@ -212,7 +215,7 @@ function addPosedHand(builder, hand, poseIndex: number, option: number) {
 }
 
 /** кисть или варежка с пальцами в нужной позе */
-export function addHand(builder: SkinMeshBuilder, side: number, person, isLowDetail: boolean) {
+export function addHand(builder: SkinMeshBuilder, side: number, person: BodyOptions, isLowDetail: boolean) {
   if (isLowDetail) {
     addSimpleHand(builder, side, person);
     return;
@@ -221,8 +224,8 @@ export function addHand(builder: SkinMeshBuilder, side: number, person, isLowDet
   addPalm(builder, hand);
   const sideLetter = side > 0 ? 'L' : 'R';
   if (person.opts) {
-    addPosedHand(builder, hand, 0, handOptionIds[sideLetter + 0]);
-    addPosedHand(builder, hand, 1, handOptionIds[sideLetter + 1]);
+    addPosedHand(builder, hand, 0, handOptionIds[(sideLetter + 0) as 'R0']);
+    addPosedHand(builder, hand, 1, handOptionIds[(sideLetter + 1) as 'R1']);
     if (side < 0) {
       addPosedHand(builder, hand, 2, handOptionIds.R2);
       addPosedHand(builder, hand, 3, handOptionIds.R3);

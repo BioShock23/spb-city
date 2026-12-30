@@ -17,8 +17,9 @@ import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const kabinkaScene = {
+export const kabinkaScene: Scene = {
   id: 'kabinka',
   title: 'Кран поднял занятую кабинку',
   words: ['кран', 'кабинка', 'туалет', 'занято', 'стройка', 'аттракцион', 'очередь'],

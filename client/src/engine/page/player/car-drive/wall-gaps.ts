@@ -1,9 +1,11 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
+import type { Road } from '../../../shared/city/decode/roads-and-water.ts';
+import type { CarGame } from '../car-drive.ts';
+import type { WallSegment } from '../collision.ts';
 
 /** режет стены там, где сквозь них идёт проезжая дорога: арки и ворота */
-export function cutWallsAtRoads(walls: number[][], roads) {
-  const roadSegments = [];
+export function cutWallsAtRoads(walls: WallSegment[], roads: Iterable<Road>) {
+  const roadSegments: number[] = [];
   for (const road of roads) {
     if (road.roadClass <= 3 && road.w >= 4) {
       for (let points = road.points, i = 0; i < points.length - 2; i += 2) {
@@ -11,7 +13,7 @@ export function cutWallsAtRoads(walls: number[][], roads) {
       }
     }
   }
-  const clipped = [];
+  const clipped: WallSegment[] = [];
   for (const wall of walls) {
     const minX = Math.min(wall[0], wall[2]);
     const maxX = Math.max(wall[0], wall[2]);
@@ -20,7 +22,7 @@ export function cutWallsAtRoads(walls: number[][], roads) {
     const dx = wall[2] - wall[0];
     const dy = wall[3] - wall[1];
     const wallLength = vectorLength(dx, dy) || 1;
-    let gaps = null;
+    let gaps: number[][] | null = null;
     for (let i = 0; i < roadSegments.length; i += 5) {
       const ax = roadSegments[i];
       const ay = roadSegments[i + 1];
@@ -69,9 +71,11 @@ export function cutWallsAtRoads(walls: number[][], roads) {
   return clipped;
 }
 
+export type WallsOffRoads = (tileKey: number, x: number, y: number) => WallSegment[];
+
 /** стены клетки с проездами, результат на каждый набор стен считается один раз */
-export function createWallsOffRoads(game) {
-  const clippedWallsCache = new WeakMap();
+export function createWallsOffRoads(game: CarGame): WallsOffRoads {
+  const clippedWallsCache = new WeakMap<WallSegment[], WallSegment[]>();
   return (tileKey, x, y) => {
     const walls = game.segs(tileKey);
     let clipped = clippedWallsCache.get(walls);

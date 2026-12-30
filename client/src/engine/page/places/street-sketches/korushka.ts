@@ -21,8 +21,9 @@ import { makeHandPose } from '../scene-kit/kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const korushkaScene = {
+export const korushkaScene: Scene = {
   id: 'korushka',
   title: 'Корюшка пахнет огурцом',
   words: ['корюшка', 'огурец', 'рыбаки', 'весна', 'рыба'],
@@ -36,7 +37,7 @@ export const korushkaScene = {
     const silver = linearColor('#b9c8d2', 0.1);
     const darkSilver = linearColor('#5f7a86', 0.1);
     const cucumberGreen = linearColor('#3f8a2e');
-    const addSmelt = (mesh, x: number, y: number, z: number, scale = 1, yaw = 0) => {
+    const addSmelt = (mesh: PropShape, x: number, y: number, z: number, scale = 1, yaw = 0) => {
       const cosine = Math.cos(yaw);
       const sine = Math.sin(yaw);
       const spine = [-0.17, -0.1, 0.02, 0.1, 0.15].map((along) => [x + along * scale * cosine, y, z + along * scale * sine]);

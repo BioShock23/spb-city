@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { Vector2, Vector3, Vector4 } from 'three';
 import { createFallingLeaves } from './greenery/falling-leaves.ts';
 import { createImpostorAtlas } from './greenery/impostor-atlas.ts';
@@ -8,6 +7,52 @@ import { createPlantLayout } from './greenery/plant-layout.ts';
 import { createTileImpostors } from './greenery/tile-impostors.ts';
 import { buildPlantGeometry } from './plants.ts';
 import { buildTreeGeometry, makePixelTexture } from './trees.ts';
+import type { City } from '../../shared/city/decode.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { Vec2 } from '../../shared/math/vec3.ts';
+import type { Player } from '../player/placement.ts';
+import type { EngineMesh } from '../render/draw-batching.ts';
+import type { CreateMaterial } from '../render/materials.ts';
+import type { addMesh, withBoundingSphere } from '../render/mesh-registry.ts';
+import type { SharedUniforms, Uniform } from '../render/shared-uniforms.ts';
+import type { DetailTile, Tile } from '../tiles/tile-assembly/kit.ts';
+import type { instancedGeometry } from '../tiles/visibility.ts';
+import type { BufferGeometry, Texture, WebGLRenderer } from 'three';
+
+export interface GreeneryParts {
+  add: typeof addMesh;
+  createMaterial: CreateMaterial;
+  sphere: typeof withBoundingSphere;
+  inst: typeof instancedGeometry;
+  renderer: WebGLRenderer;
+  sharedUniforms: SharedUniforms;
+  player: Player;
+  tiles: Map<number, Tile>;
+  /** маленький экран: атлас вдвое мельче */
+  small: boolean;
+  isMultisampled: () => Flag | null;
+  detailTiles: Map<number, DetailTile>;
+  city: () => City;
+  tileSize: number;
+  lawn: (x: number, y: number) => Flag;
+}
+
+/** Вид растения: подробная и упрощённая модель; у деревьев середина и радиус кроны. */
+export interface PlantSpecies {
+  g: BufferGeometry[];
+  boundingSphere?: number[];
+}
+
+/** Общие uniform деревьев: центр подробной раскладки, прошлый центр, атлас листвы, дальности. */
+export interface TreeUniforms {
+  [name: string]: Uniform<unknown>;
+  uShm: Uniform<number>;
+  uAn: Uniform<Vector4>;
+  uAp: Uniform<Vector3>;
+  uTa: Uniform<Texture | null>;
+  uLr: Uniform<Vector3>;
+  uMs: Uniform<number>;
+}
 
 /** деревья и кусты: запекает атлас, отсекает, рисует уровни, листопад */
 export function createGreenery({
@@ -25,11 +70,11 @@ export function createGreenery({
   city: getCity,
   tileSize,
   lawn: isLawn,
-}) {
-  const uniform = (initial) => ({
+}: GreeneryParts) {
+  const uniform = <Value>(initial: Value): Uniform<Value> => ({
     value: initial,
   });
-  const treeUniforms = {
+  const treeUniforms: TreeUniforms = {
     uShm: uniform(1),
     uAn: uniform(new Vector4(0, 0, 0, 1)),
     uAp: uniform(new Vector3()),
@@ -37,13 +82,13 @@ export function createGreenery({
     uLr: uniform(new Vector3(30, 70, 1500)),
     uMs: uniform(0),
   };
-  const species = [];
-  const speciesSpheres = uniform([]);
+  const species: PlantSpecies[] = [];
+  const speciesSpheres = uniform([] as Vector2[]);
   const originUniform = uniform(new Vector3());
   for (let treeKind = 0; treeKind < 6; treeKind++) {
     const treeModel = buildTreeGeometry(treeKind);
     species.push(treeModel);
-    speciesSpheres.value.push(new Vector2(...treeModel.boundingSphere));
+    speciesSpheres.value.push(new Vector2(...(treeModel.boundingSphere as Vec2)));
   }
   for (let plantKind = 6; plantKind < 10; plantKind++) {
     const plantGeometry = buildPlantGeometry(plantKind);
@@ -90,8 +135,8 @@ export function createGreenery({
       layout.lastStamp = -1;
     }
   };
-  let leavesMesh = null;
-  function updateGreenery(quality: number, tilesStamp: number, isNearGround) {
+  let leavesMesh: EngineMesh | null = null;
+  function updateGreenery(quality: number, tilesStamp: number, isNearGround: boolean) {
     if (!leavesMesh && globalUniforms.uAut.value > 0.02) {
       leavesMesh = createFallingLeaves({ addToScene, setBoundingSphere, makeInstanced });
     }
@@ -116,7 +161,7 @@ export function createGreenery({
         bakeImpostors();
       }
     },
-    setTreeTexture: (atlasPixels) => {
+    setTreeTexture: (atlasPixels: Uint8Array<ArrayBuffer>) => {
       treeUniforms.uTa.value?.dispose?.();
       treeUniforms.uTa.value = makePixelTexture(atlasPixels);
     },

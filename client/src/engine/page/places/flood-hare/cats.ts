@@ -14,8 +14,9 @@ import {
 import { addBroom, createCat } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const catsScene = {
+export const catsScene: Scene = {
   id: 'cats',
   title: 'Коты Малой Садовой',
   words: ['кот елисей', 'кошка василиса', 'елисей', 'василиса', 'малая садовая', 'монетка'],
@@ -27,7 +28,7 @@ export const catsScene = {
   note: 'Елисей и Василиса, живут на карнизах с 2000 года. Монетка не упала, значит, желание приняли в работу.',
   build(stage) {
     const boostColor = (hexColor: string, gain: number) => toLinearRgb(hexColor).map((channel) => channel * gain);
-    const buildLedge = (painter, ledgeWidth: number) => {
+    const buildLedge = (painter: PropShape, ledgeWidth: number) => {
       painter.box(0, -0.16, 0, ledgeWidth, 0.16, 0.75, linearColor(boostColor('#e6dfce', 2)));
       painter.box(0, -0.26, -0.08, ledgeWidth * 0.92, 0.1, 0.55, linearColor(boostColor('#d2c9b4', 1.8)));
       for (const side of [-1, 1]) {

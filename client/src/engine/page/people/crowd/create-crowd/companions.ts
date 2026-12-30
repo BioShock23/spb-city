@@ -1,14 +1,14 @@
-// @ts-nocheck
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { wrapAngle } from './reactions.ts';
+import type { IsWalkable, Walker } from '../../walkers/kit.ts';
 
 /** спутник держится рядом с ведущим и обходит непроходимое */
-export function followLeader(follower, dt: number, isWalkable) {
-  const leader = follower.leader;
+export function followLeader(follower: Walker, dt: number, isWalkable: IsWalkable) {
+  const leader = follower.leader as Walker;
   const sin = Math.sin(leader.yaw || 0);
   const cos = Math.cos(leader.yaw || 0);
-  let targetX = leader.x + cos * follower.off - sin * follower.backOffset;
-  let targetY = leader.y - sin * follower.off - cos * follower.backOffset;
+  let targetX = leader.x + cos * follower.off! - sin * follower.backOffset!;
+  let targetY = leader.y - sin * follower.off! - cos * follower.backOffset!;
   if (isWalkable(targetX, targetY)) {
     follower.tight = 0;
   } else {
@@ -46,17 +46,17 @@ export function followLeader(follower, dt: number, isWalkable) {
   const handHeld = follower.tight || follower.act || leader.act ? 0 : follower.handSide;
   follower.hand = handHeld;
   if (leader.handCompanion === follower) {
-    leader.hand = -handHeld;
+    leader.hand = -handHeld!;
   }
-  if (handHeld && leader.gaitPhase !== undefined && follower.walkAmount > 0.3) {
+  if (handHeld && leader.gaitPhase !== undefined && follower.walkAmount! > 0.3) {
     follower.gaitPhase = leader.gaitPhase;
   }
 }
 
 /** с кем идёт прохожий: ребёнок, пара или друзья, чаще никого */
-export function makeCompanions(leader, random) {
+export function makeCompanions(leader: Walker, random: () => number) {
   const roll = random();
-  const companions = [];
+  const companions: Walker[] = [];
   if (roll > 0.4) {
     return companions;
   }
@@ -73,7 +73,7 @@ export function makeCompanions(leader, random) {
   }
   for (let i = 0; i < count; i++) {
     const side = i ? -1 : random() < 0.5 ? 1 : -1;
-    const companion = {
+    const companion = ({
       r: leader.r,
       segmentIndex: leader.segmentIndex,
       segmentDistance: leader.segmentDistance,
@@ -89,7 +89,7 @@ export function makeCompanions(leader, random) {
       walkSpeed: leader.walkSpeed,
       handSide: (isCouple && random() < 0.75) || isWithChild ? (side > 0 ? 1 : -1) : 0,
       yaw: null,
-    };
+    } as unknown) as Walker;
     if (isCouple) {
       companion.isFemale = 1 - sex;
     }

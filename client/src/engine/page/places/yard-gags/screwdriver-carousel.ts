@@ -19,9 +19,10 @@ import { handPoses } from '../../people/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка «Карусель на шуруповёрте»: папа разгоняет детей */
-export const screwdriverCarouselGag = {
+export const screwdriverCarouselGag: Scene = {
   id: 'krug',
   title: 'Карусель на шуруповёрте',
   words: 'карусель шуруповёрт двор папа дети кот',
@@ -292,7 +293,7 @@ export const screwdriverCarouselGag = {
       rightKnee: 22,
       free: 1,
     };
-    const holdRailPose = (rider, angle: number, railY: number) => {
+    const holdRailPose = (rider: PosedPerson, angle: number, railY: number) => {
       const handPoints = [-0.15, 0.15]
         .map((offset) => handPoses.toManLocal(rider, [Math.cos(angle + offset) * railRadius, railY, Math.sin(angle + offset) * railRadius]))
         .sort((a, b) => a[0] - b[0]);

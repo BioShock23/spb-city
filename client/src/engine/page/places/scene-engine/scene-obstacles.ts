@@ -1,12 +1,25 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { distanceToSightline, zeroQuad } from '../sightlines.ts';
+import type { Player } from '../../player/placement.ts';
+import type { Scene, SceneEntry } from '../scene-engine.ts';
+import type { SceneFocus } from './scene-focus.ts';
+
+interface ObstacleOptions {
+  entries: SceneEntry[];
+  focus: SceneFocus;
+  sceneDefs: Scene[];
+  player: Player;
+  isNearApproach: (x: number, y: number, clearance: number, viewerRadius?: number) => boolean;
+  isInSeason: (def: Scene) => boolean;
+}
+
+export type VisitSolid = (x: number, y: number, radius: number) => void;
 
 /** что сценка занимает на улице: столбики, люди и место, куда прохожим нельзя */
-export function createSceneObstacles({ entries, focus, sceneDefs, player, isNearApproach, isInSeason }) {
+export function createSceneObstacles({ entries, focus, sceneDefs, player, isNearApproach, isInSeason }: ObstacleOptions) {
   const clearDefs = sceneDefs.filter((def) => def.clear);
   const clearCount = clearDefs.length;
-  const clearCircles = Float64Array.from(clearDefs.flatMap((def) => [def.x, def.y, def.clear]));
+  const clearCircles = Float64Array.from(clearDefs.flatMap((def) => [def.x, def.y, def.clear!]));
   return {
     push(x: number, y: number) {
       for (const entry of entries) {
@@ -27,7 +40,7 @@ export function createSceneObstacles({ entries, focus, sceneDefs, player, isNear
       }
       return [x, y];
     },
-    sols(x: number, y: number, reach: number, visit) {
+    sols(x: number, y: number, reach: number, visit: VisitSolid) {
       for (const entry of entries) {
         if (!(!entry.stage || entry.stage.hasFailed || vectorLength(entry.description.x - x, entry.description.y - y) > 60)) {
           for (const solid of entry.stage.solids) {
@@ -51,7 +64,7 @@ export function createSceneObstacles({ entries, focus, sceneDefs, player, isNear
       }
     },
     into(x: number, y: number, dx: number, dy: number) {
-      if (focus.current && focus.current.elapsed >= 0 && player.eyeHeight < 14 && focus.current.playerDistance < 26) {
+      if (focus.current && focus.current.elapsed >= 0 && player.eyeHeight < 14 && focus.current.playerDistance! < 26) {
         const segment = zeroQuad;
         segment[0] = player.x;
         segment[1] = player.y;
@@ -73,7 +86,7 @@ export function createSceneObstacles({ entries, focus, sceneDefs, player, isNear
           continue;
         }
         const def = clearDefs[i];
-        if (isInSeason(def) && (def.x - x) * dx + (def.y - y) * dy > 0 && vectorLength(def.x - x - dx, def.y - y - dy) < def.clear) {
+        if (isInSeason(def) && (def.x - x) * dx + (def.y - y) * dy > 0 && vectorLength(def.x - x - dx, def.y - y - dy) < def.clear!) {
           return def;
         }
       }

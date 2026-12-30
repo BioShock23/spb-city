@@ -22,8 +22,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { Vector3 } from 'three';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const metrozmeyScene = {
+export const metrozmeyScene: Scene = {
   id: 'metrozmey',
   win: 0,
   title: 'Поезд метро плывёт по Неве',
@@ -59,7 +60,7 @@ export const metrozmeyScene = {
       const angle = distance / TRACK_RADIUS;
       return [Math.cos(angle) * TRACK_RADIUS, WAVE_BASE + HUMP_HEIGHT * Math.sin(HUMPS * angle), Math.sin(angle) * TRACK_RADIUS];
     };
-    const buildCar = (builder, isEndCar: boolean, isRearCar: boolean) => {
+    const buildCar = (builder: PropShape, isEndCar: boolean, isRearCar: boolean) => {
       const halfWidth = 1.55 * CAR_SCALE;
       const halfLength = CAR_LENGTH / 2 - 0.35;
       const crossSection = (sectionZ: number, widthScale = 1, liftY = 0) =>

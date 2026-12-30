@@ -15,8 +15,9 @@ import {
 import { handPoses } from '../scene-kit/hand-poses.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const hareScene = {
+export const hareScene: Scene = {
   id: 'hare',
   title: 'Заяц, спасшийся от наводнения',
   words: ['заяц', 'зайчик', 'иоанновский мост', 'монетка', 'наводнение'],
@@ -295,7 +296,7 @@ export const hareScene = {
           a: headYaw,
           roll: headTilt,
         });
-        const placeEar = (ear, side: number, earBend: number) => {
+        const placeEar = (ear: Bone, side: number, earBend: number) => {
           const yawRad = headYaw * DEGREE;
           const earOffsetX = side * 0.07;
           const earOffsetY = 0.2;
@@ -327,7 +328,7 @@ export const hareScene = {
           scale: hareScale,
           pitch: -50,
         });
-        const poseThrow = (thrower, unusedSlot: number, throwAt: number, basePose) => {
+        const poseThrow = (thrower: PosedPerson, unusedSlot: number, throwAt: number, basePose: Pose) => {
           const windUp = rampUpDown(sceneTime, throwAt - 1, throwAt - 0.4, throwAt - 0.35, throwAt - 0.1);
           const followThrough = rampUpDown(sceneTime, throwAt - 0.12, throwAt, throwAt + 0.4, throwAt + 1);
           thrower.pose(

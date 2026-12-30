@@ -3,8 +3,9 @@ import { HIDDEN_PLACE, addSphereShape, addTubePath, linearColor, poseWithHands }
 import { aimHandAt, handPoses } from '../scene-kit/hand-poses.ts';
 import { GARLAND_COLORS, TWO_PI_WINTER, addBulb, addBystander, addWinterProp, headingFromOffset } from './kit.ts';
 import { namedPoses } from '../../people/pose-library.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const elka24Scene = {
+export const elka24Scene: Scene = {
   id: 'elka24',
   title: 'Ёлка на Дворцовой',
   words: ['ёлка', 'новый год', 'гирлянда', 'новогодняя ёлка'],

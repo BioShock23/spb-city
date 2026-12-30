@@ -1,12 +1,12 @@
-// @ts-nocheck
 import { GAUGE_LAYOUT, INSTRUMENT_PANEL_MOUNT, cos, sin } from '../car-interior.ts';
 import { blackPlastic, chrome } from './colors.ts';
 import { addVertex, setPaint } from './cockpit-mesh.ts';
 import { addIndicatorLamp, addTexturedDisc } from './flat-shapes.ts';
 import { addBeveledBox, addRevolved, addSurface } from './shapes.ts';
 import { makeTransform } from './vectors.ts';
+import type { CockpitMesh } from './cockpit-mesh.ts';
 
-function addGauges(mesh) {
+function addGauges(mesh: CockpitMesh) {
   setPaint(mesh, [0.02, 0.02, 0.022], 0);
   addSurface(mesh, (u: number, v: number) => [(u * 2 - 1) * 0.25, -0.085 + v * 0.175, -0.004], 2, 1);
   setPaint(mesh, [1, 1, 1], 6);
@@ -44,7 +44,7 @@ function addGauges(mesh) {
   }
 }
 
-function addWarningLamps(mesh) {
+function addWarningLamps(mesh: CockpitMesh) {
   for (const [lampX, lampY, lampBit] of [
     [-0.212, 0.05, 1],
     [0.212, 0.05, 2],
@@ -57,7 +57,7 @@ function addWarningLamps(mesh) {
 }
 
 /** стрелки скорости и оборотов: детали 2 и 3, их поворачивает шейдер */
-function addMovingNeedles(mesh) {
+function addMovingNeedles(mesh: CockpitMesh) {
   setPaint(mesh, [1, 0.16, 0.03], 7);
   for (const needleIndex of [0, 1]) {
     mesh.partId = 2 + needleIndex;
@@ -78,7 +78,7 @@ function addMovingNeedles(mesh) {
 }
 
 /** стрелки топлива и температуры стоят неподвижно */
-function addFixedNeedles(mesh) {
+function addFixedNeedles(mesh: CockpitMesh) {
   for (const [gaugeIndex, needleAngle] of [
     [2, -0.35],
     [3, 0.25],
@@ -100,7 +100,7 @@ function addFixedNeedles(mesh) {
 }
 
 /** щиток приборов: шкалы, лампочки, стрелки */
-export function addInstrumentPanel(mesh) {
+export function addInstrumentPanel(mesh: CockpitMesh) {
   mesh.partTransform = makeTransform(
     [INSTRUMENT_PANEL_MOUNT[0], INSTRUMENT_PANEL_MOUNT[1], INSTRUMENT_PANEL_MOUNT[2]],
     -INSTRUMENT_PANEL_MOUNT[3],

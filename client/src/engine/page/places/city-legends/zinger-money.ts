@@ -16,9 +16,10 @@ import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { fract, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка: самолётики из пятитысячных из башни Дома Зингера */
-export const zingerMoneyScene = {
+export const zingerMoneyScene: Scene = {
   id: 'money',
   title: 'Деньги из башни Зингера',
   words: 'дом зингера дом книги пятитысячные купюры самолётики невский',
@@ -117,8 +118,8 @@ export const zingerMoneyScene = {
     });
     const noteCount = 76;
     const planeCount = 10;
-    const noteBones = [];
-    const planeBones = [];
+    const noteBones: Bone[] = [];
+    const planeBones: Bone[] = [];
     const planeColor = stage.color('#ff8a4a');
     const planeShade = stage.color('#d9552a');
     for (let i = 0; i < noteCount; i++) {
@@ -151,7 +152,7 @@ export const zingerMoneyScene = {
           bone: planeBone,
         },
         (planeMesh) => {
-          const addTriangle = (tipA: number[], tipB: number[], tipC: number[], color) => {
+          const addTriangle = (tipA: number[], tipB: number[], tipC: number[], color: number[]) => {
             const normal = [0, 1, 0];
             const vertexIds = [tipA, tipB, tipC].map((point) => planeMesh.addVertex(point, normal, [...color, 0]));
             planeMesh.indices.push(vertexIds[0], vertexIds[1], vertexIds[2]);

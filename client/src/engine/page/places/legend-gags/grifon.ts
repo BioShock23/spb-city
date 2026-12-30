@@ -14,8 +14,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { legendNoise, lyingPose } from './kit.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const grifonScene = {
+export const grifonScene: Scene = {
   id: 'grifon',
   title: 'Студент просит грифонов о зачёте',
   words: ['банковский мост', 'грифоны', 'зачётка', 'сессия', 'студент', 'экзамен'],
@@ -80,7 +81,7 @@ export const grifonScene = {
       );
       return bone;
     });
-    const griffinEyes = [];
+    const griffinEyes: Bone[] = [];
     for (const side of [-1, 1]) {
       for (let colorIndex = 0; colorIndex < 2; colorIndex++) {
         const bone = stage.bone(HIDDEN_PLACE);
@@ -105,7 +106,7 @@ export const grifonScene = {
         griffinEyes.push(bone);
       }
     }
-    const coins = [];
+    const coins: Bone[] = [];
     for (let i = 0; i < 30; i++) {
       const bone = stage.bone(HIDDEN_PLACE);
       stage.mesh(

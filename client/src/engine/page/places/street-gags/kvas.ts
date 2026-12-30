@@ -26,8 +26,9 @@ import { createCat } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, fract, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const kvasScene = {
+export const kvasScene: Scene = {
   id: 'kvas',
   title: 'Сбежала бочка кваса',
   words: ['квас', 'бочка', 'погоня', 'лето', 'очередь', 'кот', 'бидон'],

@@ -18,8 +18,9 @@ import {
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clamp01, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const gazelScene = {
+export const gazelScene: Scene = {
   id: 'gazel',
   title: 'Мост глупости',
   words: 'газель софийская низкий мост 2,7 фургон застрял',
@@ -398,7 +399,7 @@ export const gazelScene = {
         },
       );
     }
-    const debrisPuffs = [];
+    const debrisPuffs: Bone[] = [];
     for (let i = 0; i < 7; i++) {
       debrisPuffs.push(
         addBoneMesh(

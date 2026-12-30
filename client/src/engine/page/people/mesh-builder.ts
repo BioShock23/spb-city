@@ -1,6 +1,7 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { clampUnit } from '../../shared/math/scalar.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { Vec3 } from '../../shared/math/vec3.ts';
 
 export const smoothStep = (edge0: number, edge1: number, x: number) => {
   const t = clampUnit((x - edge0) / (edge1 - edge0));
@@ -58,8 +59,33 @@ export const bodyMaterial = {
   roll: 24,
 };
 
+/** точка кольца: x, y, z и, если есть, затенение от 0 до 1 */
+export type SkinPoint = number[];
+
+/** две кости и доля второй: у всей детали или своя у каждой точки */
+export type BoneSource = number[] | ((point: SkinPoint) => number[]);
+
+export interface SkinOptions {
+  capStart?: Flag;
+  capEnd?: Flag;
+  /** затенение детали */
+  ao?: number | ((point: SkinPoint) => number);
+  /** кольца не замкнуты: полоса, а не труба */
+  open?: Flag;
+}
+
 /** построитель сеток людей: кольца, коробки, трубки, сферы, колёса */
 export class SkinMeshBuilder {
+  declare positions: number[];
+  declare normals: number[];
+  declare paint: number[];
+  declare b: number[];
+  declare indices: number[];
+  declare optionId: number;
+  /** детская голова крупнее: толпа помечает такую сетку сама */
+  declare kid?: Flag;
+  /** сколько индексов без зонта: сухая погода рисует только их */
+  declare dry?: number;
   constructor() {
     this.positions = [];
     this.normals = [];
@@ -68,14 +94,20 @@ export class SkinMeshBuilder {
     this.indices = [];
     this.optionId = 0;
   }
-  addVertex(point, normal, colorSlot: number, material: number, occlusion: number, bone) {
+  addVertex(point: number[], normal: number[], colorSlot: number, material: number, occlusion: number, bone: number[]) {
     this.positions.push(point[0], point[1], point[2]);
     this.normals.push(normal[0], normal[1], normal[2]);
     this.paint.push(colorSlot, material, occlusion, this.optionId);
     this.b.push(bone[0], bone[1], bone[2]);
     return this.positions.length / 3 - 1;
   }
-  skin(rings, colorSlot: number, material: number, bone: number[], { capStart, capEnd, ao: occlusion = 1, open: isOpen } = {}) {
+  skin(
+    rings: SkinPoint[][],
+    colorSlot: number,
+    material: number,
+    bone: BoneSource,
+    { capStart, capEnd, ao: occlusion = 1, open: isOpen }: SkinOptions = {},
+  ) {
     const sides = rings[0].length;
     const ringCount = rings.length;
     const hasBoneFn = typeof bone == 'function';
@@ -88,7 +120,7 @@ export class SkinMeshBuilder {
     const baseVertex = positions.length / 3;
     const indices = this.indices;
     const firstIndex = indices.length;
-    const addPoint = (point) => {
+    const addPoint = (point: SkinPoint) => {
       const pointBone = hasBoneFn ? bone(point) : bone;
       let pointOcclusion = (hasOcclusionFn ? occlusion(point) : occlusion) * (point[3] ?? 1);
       pointOcclusion = pointOcclusion < 0.05 ? 0.05 : pointOcclusion > 1 ? 1 : pointOcclusion;
@@ -110,7 +142,7 @@ export class SkinMeshBuilder {
         indices.push(rowStart + j, rowStart + next, rowStart + sides + next, rowStart + j, rowStart + sides + next, rowStart + sides + j);
       }
     }
-    const ringCenters = new Array(ringCount);
+    const ringCenters: number[][] = new Array(ringCount);
     for (let i = 0; i < ringCount; i++) {
       const ring = rings[i];
       let sumX = 0;
@@ -178,7 +210,18 @@ export class SkinMeshBuilder {
     }
     return this;
   }
-  box(x: number, y: number, z: number, width: number, height: number, depth: number, colorSlot: number, material: number, bone: number[], occlusion = 1) {
+  box(
+    x: number,
+    y: number,
+    z: number,
+    width: number,
+    height: number,
+    depth: number,
+    colorSlot: number,
+    material: number,
+    bone: BoneSource,
+    occlusion = 1,
+  ) {
     const getBone = typeof bone == 'function' ? bone : () => bone;
     const faces = [
       [
@@ -233,12 +276,13 @@ export class SkinMeshBuilder {
     }
     return this;
   }
-  tube(path, colorSlot: number, material: number, bone: number[], sides = 5, occlusion = 1) {
-    const rings = path.map((node: number[], i: number) => {
+  /** труба по узлам: x, y, z и радиус */
+  tube(path: number[][], colorSlot: number, material: number, bone: BoneSource, sides = 5, occlusion = 1) {
+    const rings = path.map((node, i) => {
       const previous = path[Math.max(0, i - 1)];
       const next = path[Math.min(path.length - 1, i + 1)];
       let tangent = [next[0] - previous[0], next[1] - previous[1], next[2] - previous[2]];
-      let magnitude = vectorLength(...tangent) || 1;
+      let magnitude = vectorLength(...(tangent as Vec3)) || 1;
       tangent = tangent.map((component) => component / magnitude);
       const helperAxis = Math.abs(tangent[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
       let side = [
@@ -246,7 +290,7 @@ export class SkinMeshBuilder {
         helperAxis[2] * tangent[0] - helperAxis[0] * tangent[2],
         helperAxis[0] * tangent[1] - helperAxis[1] * tangent[0],
       ];
-      magnitude = vectorLength(...side);
+      magnitude = vectorLength(...(side as Vec3));
       side = side.map((component) => component / magnitude);
       const binormal = [
         tangent[1] * side[2] - tangent[2] * side[1],
@@ -275,7 +319,20 @@ export class SkinMeshBuilder {
       ao: occlusion,
     });
   }
-  blob(x: number, y: number, z: number, radiusX: number, radiusY: number, radiusZ: number, colorSlot: number, material: number, bone: number[], sides = 8, stacks = 4, occlusion = 1) {
+  blob(
+    x: number,
+    y: number,
+    z: number,
+    radiusX: number,
+    radiusY: number,
+    radiusZ: number,
+    colorSlot: number,
+    material: number,
+    bone: BoneSource,
+    sides = 8,
+    stacks = 4,
+    occlusion = 1,
+  ) {
     const rings = [];
     for (let i = 0; i <= stacks; i++) {
       const polar = 0.12 + (i / stacks) * (Math.PI - 0.24);
@@ -288,7 +345,17 @@ export class SkinMeshBuilder {
       ao: occlusion,
     });
   }
-  wheel(x: number, y: number, z: number, radius: number, width: number, colorSlot: number, material: number, bone: number[], segments = 10) {
+  wheel(
+    x: number,
+    y: number,
+    z: number,
+    radius: number,
+    width: number,
+    colorSlot: number,
+    material: number,
+    bone: BoneSource,
+    segments = 10,
+  ) {
     const rings = [
       [radius * 0.7, -width / 2],
       [radius, -width / 2],
@@ -329,11 +396,11 @@ export const makeSuperellipseRing = (y: number, centerX: number, centerZ: number
 };
 
 /** эрмитов сплайн по таблице опорных строк */
-export const makeSpline = (keys) => {
+export const makeSpline = (keys: number[][]) => {
   const keyCount = keys.length;
   const columnCount = keys[0].length;
-  const slopes = keys.map((row, i: number) =>
-    row.map((cell, column: number) => {
+  const slopes = keys.map((row, i) =>
+    row.map((cell, column) => {
       const previous = keys[Math.max(0, i - 1)];
       const next = keys[Math.min(keyCount - 1, i + 1)];
       return column ? (next[column] - previous[column]) / (next[0] - previous[0]) : 0;

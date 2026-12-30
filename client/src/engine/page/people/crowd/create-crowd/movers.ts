@@ -1,7 +1,21 @@
-// @ts-nocheck
+import type { CrowdPerson } from '../../walkers/kit.ts';
+import type { CrowdClip } from '../../crowd-animation.ts';
+import type { PersonMesh } from './crowd-meshes.ts';
+
+/** идущий рядом: куда и как быстро сдвигать его между расчётами толпы */
+interface Mover {
+  a: CrowdPerson;
+  mesh: PersonMesh;
+  instanceOffset: number;
+  x: number;
+  z: number;
+  framesPerSecond: number;
+  lastFrame: number;
+}
+
 /** идущие рядом: между расчётами толпы их двигают на каждом кадре */
 export function createMovers() {
-  const movers = [];
+  const movers: Mover[] = [];
   let moverCount = 0;
   return {
     clear() {
@@ -12,26 +26,26 @@ export function createMovers() {
       count: moverCount,
     }),
     /** legScale: рост человека, 0 вдали: там ноги между расчётами стоят */
-    add(person, mesh, offset: number, clip, legScale: number) {
+    add(person: CrowdPerson, mesh: PersonMesh, offset: number, clip: CrowdClip, legScale: number) {
       const mover =
         movers[moverCount] ||
         (movers[moverCount] = {
-          a: null,
-          mesh: null,
+          a: null as unknown as CrowdPerson,
+          mesh: null as unknown as PersonMesh,
           instanceOffset: 0,
           x: 0,
           z: 0,
           framesPerSecond: 0,
           lastFrame: 0,
         });
-      const speed = person.gaitSpeed * person.heightScale;
+      const speed = person.gaitSpeed! * person.heightScale;
       moverCount++;
       mover.a = person;
       mover.mesh = mesh;
       mover.instanceOffset = offset;
       mover.x = Math.sin(person.yaw) * speed;
       mover.z = -Math.cos(person.yaw) * speed;
-      mover.framesPerSecond = legScale ? (speed / (legScale * clip.strideLength * Math.max(person.walkAmount, 0.45))) * clip[0] : 0;
+      mover.framesPerSecond = legScale ? (speed / (legScale * clip.strideLength * Math.max(person.walkAmount!, 0.45))) * clip[0] : 0;
       mover.lastFrame = clip.firstFrame + clip[0];
     },
     glide(dt: number) {

@@ -1,9 +1,9 @@
-// @ts-nocheck
 import { DASHBOARD_ATLAS, PI, cos, sin } from '../car-interior.ts';
 import { addVertex } from './cockpit-mesh.ts';
+import type { CockpitMesh } from './cockpit-mesh.ts';
 
 /** круг с картинкой из атласа приборов */
-export function addTexturedDisc(mesh, center, radius: number, atlasKey: string, segments = 24) {
+export function addTexturedDisc(mesh: CockpitMesh, center: number[], radius: number, atlasKey: string, segments = 24) {
   const [atlasX, atlasY, atlasWidth, atlasHeight] = DASHBOARD_ATLAS[atlasKey];
   const centerVertex = addVertex(mesh, center, [0, 0, 1], (atlasX + atlasWidth / 2) / 1024, (atlasY + atlasHeight / 2) / 512);
   let previousVertex;
@@ -24,7 +24,7 @@ export function addTexturedDisc(mesh, center, radius: number, atlasKey: string, 
 }
 
 /** прямоугольник с картинкой из атласа приборов */
-export function addDecal(mesh, center, halfWidth: number, halfHeight: number, atlasKey: string) {
+export function addDecal(mesh: CockpitMesh, center: number[], halfWidth: number, halfHeight: number, atlasKey: string) {
   const [atlasX, atlasY, atlasWidth, atlasHeight] = DASHBOARD_ATLAS[atlasKey];
   const quad = [
     [-1, -1],
@@ -44,7 +44,7 @@ export function addDecal(mesh, center, halfWidth: number, halfHeight: number, at
 }
 
 /** круглая лампочка */
-export function addIndicatorLamp(mesh, center, radius: number) {
+export function addIndicatorLamp(mesh: CockpitMesh, center: number[], radius: number) {
   const centerVertex = addVertex(mesh, center, [0, 0, 1]);
   let previousVertex;
   for (let s = 0; s <= 12; s++) {

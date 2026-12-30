@@ -17,8 +17,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { namedPoses } from '../../people/pose-library.ts';
 import { fract, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const fenyScene = {
+export const fenyScene: Scene = {
   id: 'feny',
   title: 'Сушат поле фенами',
   words: ['стадион', 'крестовский', 'газпром арена', 'поле', 'фен', 'футбол', 'выкатное поле'],

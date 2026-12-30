@@ -1,9 +1,10 @@
-// @ts-nocheck
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+
 const letterColor = [0.02, 0.13, 0.62, 0.7];
 
 /** буква М над входом */
-const addMetroLetter = (shape, centerX: number, baseY: number, centerZ: number) => {
-  const addStroke = (bottomEdge, topEdge) => {
+const addMetroLetter = (shape: PropShape, centerX: number, baseY: number, centerZ: number) => {
+  const addStroke = (bottomEdge: number[], topEdge: number[]) => {
     for (const offsetZ of [0.03, -0.03]) {
       const corners = [
         [bottomEdge[0], bottomEdge[1]],
@@ -21,7 +22,7 @@ const addMetroLetter = (shape, centerX: number, baseY: number, centerZ: number) 
 };
 
 /** вход в метро через двери дома */
-export const drawMetroDoors = (shape) => {
+export const drawMetroDoors = (shape: PropShape) => {
   const stoneColor = [0.36, 0.34, 0.32, 0.55];
   const glowColor = [0.05, 0.043, 0.032, 0.7];
   const metalColor = [0.3, 0.31, 0.32, 0];
@@ -44,7 +45,7 @@ export const drawMetroDoors = (shape) => {
 };
 
 /** лестница в подземный вестибюль */
-export const drawMetroStairs = (shape) => {
+export const drawMetroStairs = (shape: PropShape) => {
   const wallColor = [0.33, 0.28, 0.25, 0];
   const copingColor = [0.42, 0.37, 0.34, 0];
   for (const x of [-1.95, 1.95]) {
@@ -93,8 +94,8 @@ export const drawMetroStairs = (shape) => {
 };
 
 /** столб с буквой М */
-export const drawMetroSign = (shape) => {
-  const addStroke = (bottomEdge, topEdge) => {
+export const drawMetroSign = (shape: PropShape) => {
+  const addStroke = (bottomEdge: number[], topEdge: number[]) => {
     for (const offsetZ of [0.05, -0.05]) {
       const corners = [
         [bottomEdge[0], bottomEdge[1]],

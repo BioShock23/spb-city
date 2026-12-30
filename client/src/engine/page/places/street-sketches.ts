@@ -16,8 +16,9 @@ import { chizhikScene } from './street-sketches/chizhik.ts';
 import { rubinScene } from './street-sketches/rubin.ts';
 import { evgenyScene } from './street-sketches/evgeny.ts';
 import { walrusScene } from './street-sketches/walrus.ts';
+import type { Scene } from './scene-engine.ts';
 
-const streetSketches = [];
+const streetSketches: Scene[] = [];
 
 streetSketches.push(taksaScene);
 
@@ -39,7 +40,7 @@ streetSketches.push(paradScene);
 
 export const wrappedStreetSketches = prepareScenes(streetSketches);
 
-export const moreStreetSketches = [];
+export const moreStreetSketches: Scene[] = [];
 
 moreStreetSketches.push(pyshkiScene);
 

@@ -21,8 +21,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { Matrix4 } from 'three';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const dirizhablScene = {
+export const dirizhablScene: Scene = {
   id: 'dirizhabl',
   title: 'Дирижабль доставляет одну шаверму',
   words: 'дирижабль доставка шаверма курьер площадь восстания соус небо',
@@ -201,7 +202,7 @@ export const dirizhablScene = {
         5,
       );
     });
-    const buildShawarma = (builder, size: number) => {
+    const buildShawarma = (builder: PropShape, size: number) => {
       loftRings(
         builder,
         [

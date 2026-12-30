@@ -1,11 +1,14 @@
-// @ts-nocheck
 import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { followRoad } from '../../../shared/driving/road-surface.ts';
 import { hooks } from '../../../../game.ts';
 import { clamp } from '../../../shared/math/scalar.ts';
+import type { CarGame, PlayerCar } from '../car-drive.ts';
+import type { BodyMotion } from './body-contact.ts';
+import type { CarSound } from './car-sound.ts';
+import type { DrivingState } from './state.ts';
 
 /** кузов на подвеске: высота и уклон дороги, стыки и рельсы, качание */
-export function createSuspension({ game, car, driving, motion, sound }) {
+export function createSuspension({ game, car, driving, motion, sound }: { game: CarGame; car: PlayerCar; driving: DrivingState; motion: BodyMotion; sound: CarSound }) {
   const carState = car.carState;
   const followGround = (dt: number) => {
     if (cityEnabled && carState.vehicleProfile) return followRoad(carState, carState.vehicleProfile, game.ground);

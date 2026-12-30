@@ -26,8 +26,9 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { Vector3 } from 'three';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const neptunScene = {
+export const neptunScene: Scene = {
   id: 'neptun',
   win: 0,
   title: 'Нептун и закрытая дамба',
@@ -506,7 +507,7 @@ export const neptunScene = {
           const bodyPoint = new Vector3(localX, localY, localZ).applyMatrix4(bodyMatrix);
           return [bodyPoint.x, bodyPoint.y, bodyPoint.z];
         };
-        const bendArm = (armChain, startPoint: number[], endPoint, elbowPoint: number[], sideHint: number[]) => {
+        const bendArm = (armChain, startPoint: number[], endPoint: number[], elbowPoint: number[], sideHint: number[]) => {
           const spine = [];
           for (let jointIndex = 0; jointIndex <= ARM_BONES; jointIndex++) {
             const share = jointIndex / ARM_BONES;

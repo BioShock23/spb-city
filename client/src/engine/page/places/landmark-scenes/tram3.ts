@@ -5,8 +5,9 @@ import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.
 import { handPoses } from '../scene-kit/hand-poses.ts';
 import { mirrorHandPose, poseWithHands } from '../scene-kit.ts';
 import { clamp01, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const tram3Scene = {
+export const tram3Scene: Scene = {
   id: 'tram3',
   title: 'Все места заняты',
   words: 'трамвай бабушка сумки место петроградка куйбышева',

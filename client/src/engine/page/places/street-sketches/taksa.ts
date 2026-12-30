@@ -17,8 +17,9 @@ import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const taksaScene = {
+export const taksaScene: Scene = {
   id: 'taksa',
   title: 'Писатель и длинная такса',
   words: ['писатель', 'такса', 'довлатов', 'рюмочная', 'рубинштейна', 'собака'],

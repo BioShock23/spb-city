@@ -13,9 +13,10 @@ import { handPoses } from '../scene-kit/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { lerpDegrees } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка: парадная с ротондой, вошедший выходит стариком */
-export const rotondaScene = {
+export const rotondaScene: Scene = {
   id: 'rotonda',
   title: 'Ротонда на Гороховой',
   words: 'ротонда гороховая 57 мистика парадная желания',

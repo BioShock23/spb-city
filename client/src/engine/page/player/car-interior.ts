@@ -1,4 +1,3 @@
-// @ts-nocheck
 export const { sin, cos, abs, min, max, PI, sqrt } = Math;
 
 export const DRIVER_EYE = [-0.36, 1.165, 0.32];
@@ -74,7 +73,7 @@ void main(){vec2 p=vG;float a=uW.x<0.?9.:ag(p),al=0.;vec3 V=normalize(vR);vec3 c
  if(uW.x>=0.&&a<.5){float w=.1*(1.-a*2.)*uW.z;c=mix(c,uAmbT,w);al=max(al,w);}
  if(al<.01)discard;O=vec4(c,al);}`.replace('ss_(age)', 'smoothstep(.02,.7,age)');
 
-export const DASHBOARD_ATLAS = {
+export const DASHBOARD_ATLAS: Record<string, number[]> = {
   speedometer: [0, 0, 256, 256],
   tachometer: [256, 0, 256, 256],
   fuelGauge: [512, 0, 128, 128],
@@ -90,6 +89,13 @@ export const DASHBOARD_ATLAS = {
   gearKnob: [0, 384, 128, 128],
 };
 
+/** готовая картинка приборов */
+export interface DashboardAtlas {
+  data: Uint8Array;
+  w: number;
+  h: number;
+}
+
 /** рисует атлас приборов Жигулей на canvas */
 export function* drawDashboardAtlas() {
   const canvas = document.createElement('canvas');
@@ -97,11 +103,11 @@ export function* drawDashboardAtlas() {
   canvas.height = 512;
   const context = canvas.getContext('2d', {
     willReadFrequently: true,
-  });
+  })!;
   context.fillStyle = '#0b0b0c';
   context.fillRect(0, 0, 1024, 512);
   const fontFamily = '"Arial Narrow",Arial,sans-serif';
-  const drawRegion = (region: string, draw) => {
+  const drawRegion = (region: string, draw: (width: number, height: number) => void) => {
     const [x, y, width, height] = DASHBOARD_ATLAS[region];
     context.save();
     context.beginPath();
@@ -111,14 +117,14 @@ export function* drawDashboardAtlas() {
     draw(width, height);
     context.restore();
   };
-  const drawText = (text: string, x: number, y: number, size: number, color = '#fff', align = 'center', style = '') => {
+  const drawText = (text: string, x: number, y: number, size: number, color = '#fff', align: CanvasTextAlign = 'center', style = '') => {
     context.fillStyle = color;
     context.font = style + ' ' + size + 'px ' + fontFamily;
     context.textAlign = align;
     context.textBaseline = 'middle';
     context.fillText(text, x, y);
   };
-  const drawDial = (tickCount: number, majorEvery: number, labelFor, labelSize: number, redFrom?) => {
+  const drawDial = (tickCount: number, majorEvery: number, labelFor: (tick: number) => number | string, labelSize: number, redFrom?: number) => {
     context.translate(128, 128);
     for (let i = 0; i <= tickCount; i++) {
       const angle = -2.25 + (4.5 * i) / tickCount;
@@ -132,7 +138,7 @@ export function* drawDashboardAtlas() {
       context.lineTo(dirX * (isMajor ? 97 : 106), dirY * (isMajor ? 97 : 106));
       context.stroke();
       if (isMajor) {
-        drawText(labelFor(i), dirX * 77, dirY * 77, labelSize, redFrom && i >= redFrom ? '#ff6a4c' : '#f6f6ee', 'center', '700');
+        drawText(labelFor(i) as string, dirX * 77, dirY * 77, labelSize, redFrom && i >= redFrom ? '#ff6a4c' : '#f6f6ee', 'center', '700');
       }
     }
   };
@@ -150,7 +156,7 @@ export function* drawDashboardAtlas() {
     drawText('об/мин', 0, 44, 17);
     drawText('x1000', 0, 64, 17);
   });
-  const drawSmallGauge = (lowLabel: string, highLabel: string, kind: string) => (_size) => {
+  const drawSmallGauge = (lowLabel: string, highLabel: string, kind: string) => (_size: number) => {
     context.translate(64, 70);
     context.lineWidth = 5;
     context.strokeStyle = '#f4f4ea';
@@ -302,7 +308,7 @@ export function* drawDashboardAtlas() {
         context.moveTo(x - 13, y + 8);
         context.lineTo(x + 9, y - 9);
         context.moveTo(x + 14, y + 8);
-        context.arc(x, y + 10, 15, -0.2, -2.9, 1);
+        context.arc(x, y + 10, 15, -0.2, -2.9, 1 as unknown as boolean);
       } else if (i == 2) {
         for (const offset of [-9, 0, 9]) {
           context.moveTo(x + offset, y + 9);
@@ -350,7 +356,7 @@ export function* drawDashboardAtlas() {
       [-34, '1'],
       [0, '2'],
       [34, '3'],
-    ]) {
+    ] as [number, string][]) {
       context.beginPath();
       context.moveTo(x, -22);
       context.lineTo(x, 22);
@@ -364,7 +370,7 @@ export function* drawDashboardAtlas() {
     for (const [x, label] of [
       [-34, '4'],
       [0, '5'],
-    ]) {
+    ] as [number, string][]) {
       drawText(label, x + 10, 34, 17);
     }
   });

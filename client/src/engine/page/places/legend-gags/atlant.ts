@@ -19,8 +19,9 @@ import { handsUpPose, lyingPose } from './kit.ts';
 import { Vector3 } from 'three';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const atlantScene = {
+export const atlantScene: Scene = {
   id: 'atlant',
   title: 'Атлант на перерыве',
   words: ['атланты', 'эрмитаж', 'палец', 'на удачу', 'миллионная', 'туристы'],
@@ -128,7 +129,7 @@ export const atlantScene = {
         12,
       );
     });
-    const steamPuffs = [];
+    const steamPuffs: Bone[] = [];
     for (let i = 0; i < 5; i++) {
       const bone = stage.bone(HIDDEN_PLACE);
       stage.mesh(

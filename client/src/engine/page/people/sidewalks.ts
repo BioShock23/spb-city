@@ -1,30 +1,31 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { detailTiles } from '../tiles/tile-streaming.ts';
 import { visibilityStateVisibility } from '../tiles/visibility.ts';
 import { isInsideBuilding } from '../player/collision.ts';
 import { isWaterAt, roadDeckHeightAt } from '../city/ground-height.ts';
 import { clamp, lerp } from '../../shared/math/scalar.ts';
+import type { Road } from '../../shared/city/decode/roads-and-water.ts';
+import type { Walker } from './walkers/kit.ts';
 
-export let sidewalkOffsetForDebug;
+export let sidewalkOffsetForDebug: typeof sidewalkOffset;
 
 let yardRoadsVersion = -1;
 
-let yardRoads = [];
+let yardRoads: Road[] = [];
 
 export const collectYardRoads = () => {
   if (yardRoadsVersion !== visibilityStateVisibility.sceneVersion) {
     yardRoadsVersion = visibilityStateVisibility.sceneVersion;
     yardRoads = [];
     for (const tile of detailTiles.values()) {
-      yardRoads.push(...(tile.yardPaths || []));
+      yardRoads.push(...((tile.yardPaths || []) as Road[]));
     }
   }
   return yardRoads;
 };
 
-export const yardRoadsAt = (x: number, y: number, exceptRoad) => {
-  const found = [];
+export const yardRoadsAt = (x: number, y: number, exceptRoad: Road) => {
+  const found: [road: Road, pointIndex: number][] = [];
   for (const road of yardRoads) {
     if (road === exceptRoad) {
       continue;
@@ -41,9 +42,9 @@ export const yardRoadsAt = (x: number, y: number, exceptRoad) => {
 };
 
 /** сколько места для пешехода сбоку дороги */
-export const sidewalkOffset = (road, segmentIndex: number, distance: number, side: number) => {
+export const sidewalkOffset = (road: Road, segmentIndex: number, distance: number, side: number) => {
   if (road.in) {
-    return side > 0 ? 0 : road.isBridge || road.z[segmentIndex] > 0.3 ? 2.6 : 9;
+    return side > 0 ? 0 : road.isBridge || road.z![segmentIndex] > 0.3 ? 2.6 : 9;
   }
   if (road.isBridge) {
     return 9;
@@ -83,8 +84,10 @@ export function startSidewalks() {
   sidewalkOffsetForDebug = sidewalkOffset;
 }
 
+type SidewalkUser = Pick<Walker, 'wallInset' | 'lateralOffset'>;
+
 /** точка тротуара: место, длина отрезка и направление */
-export const sidewalkPoint = (walker, road, segmentIndex: number, distance: number, side: number, target = []) => {
+export const sidewalkPoint = (walker: SidewalkUser, road: Road, segmentIndex: number, distance: number, side: number, target: number[] = []) => {
   const points = road.points;
   const startX = points[segmentIndex * 2];
   const startY = points[segmentIndex * 2 + 1];
@@ -114,7 +117,7 @@ export const sidewalkPoint = (walker, road, segmentIndex: number, distance: numb
 const wallCheckPoint = [0, 0, 0, 0, 0];
 
 /** прижимает пешехода к дороге, если впереди стена */
-export const keepOffWalls = (walker) => {
+export const keepOffWalls = (walker: Walker) => {
   const hitsWall = (inset: number) => {
     walker.wallInset = inset;
     sidewalkPoint(walker, walker.r, walker.segmentIndex, walker.segmentDistance, walker.side, wallCheckPoint);

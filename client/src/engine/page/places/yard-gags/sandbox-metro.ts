@@ -21,9 +21,10 @@ import { handPoses } from '../../people/hand-poses.ts';
 import { namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка «Метро Кудрово из песка»: поезд в песочнице */
-export const sandboxMetroGag = {
+export const sandboxMetroGag: Scene = {
   id: 'pesok',
   title: 'Метро «Кудрово» из песка',
   words: 'песочница метро кудрово дети стройка поезд',
@@ -475,7 +476,7 @@ export const sandboxMetroGag = {
           ...ridePose,
           rightGrip: makeWaveGrip(Math.sin(clock * 9)),
         };
-        const movePassenger = (passenger, carIndex: number, queueX: number, order: number) => {
+        const movePassenger = (passenger: PosedPerson, carIndex: number, queueX: number, order: number) => {
           if (isRiding || (clock > 8.2 - 0.3 * order && clock <= 8.6)) {
             seatRider(passenger, carIndex, order == 2 ? ridePose : clock > 12 && clock % 5 < 2.4 ? wavingPose : ridePose);
           } else if (clock < 9) {

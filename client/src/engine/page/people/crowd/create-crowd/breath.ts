@@ -1,10 +1,13 @@
-// @ts-nocheck
 import { BufferAttribute, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Vector3 } from 'three';
 import { breathFragment, breathVertex } from './shaders.ts';
+import type { AddMesh } from './crowd-meshes.ts';
+import type { EngineMesh } from '../../../render/draw-batching.ts';
+import type { CrowdPerson } from '../../walkers/kit.ts';
+import type { Appearance } from './appearance.ts';
 
 /** пар изо рта у ближних прохожих зимой */
-export function createBreath(addMesh) {
-  let breathMesh = null;
+export function createBreath(addMesh: AddMesh) {
+  let breathMesh: EngineMesh | null = null;
   const getBreathMesh = () => {
     if (breathMesh) {
       return breathMesh;
@@ -43,7 +46,7 @@ export function createBreath(addMesh) {
   };
   return {
     getMesh: () => breathMesh,
-    add(person, look, origin: number[], breathCount) {
+    add(person: CrowdPerson, look: Appearance, origin: number[], breathCount: number) {
       const breath = getBreathMesh().geometry.attributes;
       const headYaw = person.yaw - (person.headYaw || 0);
       const mouthHeight =

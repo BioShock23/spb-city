@@ -15,8 +15,9 @@ import { makeHandPose } from '../scene-kit/kit.ts';
 import { mirrorHandPose, poseWithHands, setBoneToHand } from '../scene-kit.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const wizardScene = {
+export const wizardScene: Scene = {
   id: 'wizard',
   title: 'Колдун на скейтборде',
   words: 'васильевский 7-я линия волшебник скейт',
@@ -289,7 +290,7 @@ export const wizardScene = {
         );
       }
     });
-    const sparks = [];
+    const sparks: Bone[] = [];
     for (let i = 0; i < 12; i++) {
       sparks.push(
         addBoneMesh(

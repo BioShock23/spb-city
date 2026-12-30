@@ -18,8 +18,9 @@ import { handPoses } from '../scene-kit/hand-poses.ts';
 import { makeHandPose } from '../scene-kit/kit.ts';
 import { mirrorHandPose, poseWithHands, setBoneOnActor } from '../scene-kit.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const bridgeScene = {
+export const bridgeScene: Scene = {
   id: 'bridge',
   lit: 0.3,
   title: 'Не успели до развода',
@@ -37,7 +38,7 @@ export const bridgeScene = {
   note: 'До дома четыреста метров. Мост разведён, метро закрыто. Встречаемся в пять утра',
   build(stage) {
     const cue = makeCueTrigger();
-    const addFriend = (look, startPose) =>
+    const addFriend = (look, startPose: Pose) =>
       stage.man({
         ...look,
         pose: startPose,

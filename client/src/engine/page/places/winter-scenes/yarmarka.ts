@@ -16,6 +16,7 @@ import { makeHandPose } from '../scene-kit/kit.ts';
 import { GARLAND_COLORS, addBulb, addBystander, addWinterProp } from './kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { namedPoses } from '../../people/pose-library.ts';
+import type { Scene } from '../scene-engine.ts';
 
 const marketStalls = [
   [-5, 6.2, -90, 'ГЛИНТВЕЙН', '#c4121a'],
@@ -34,7 +35,7 @@ const marketStalls = [
   [0, -7.6, 0, 'СБИТЕНЬ', '#c4121a'],
 ];
 
-export const yarmarkaScene = {
+export const yarmarkaScene: Scene = {
   id: 'yarmarka',
   title: 'Ярмарка на Манежной',
   words: ['ярмарка', 'глинтвейн', 'блины', 'новый год', 'манежная'],

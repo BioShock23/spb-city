@@ -28,8 +28,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { blendPoses } from '../../people/pose-library.ts';
 import { clampUnit, fract, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const korbusScene = {
+export const korbusScene: Scene = {
   id: 'korbus',
   win: 0,
   title: 'Корюшка размером с самолёт',

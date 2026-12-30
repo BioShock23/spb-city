@@ -1,8 +1,10 @@
-// @ts-nocheck
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
+import type { Scene } from '../scene-engine.ts';
+import type { HatKind } from '../../people/body/outfit.ts';
+import type { PoseName } from '../../people/pose-library.ts';
 
-export const testScene = {
+export const testScene: Scene = {
   id: 'test',
   title: 'Проба',
   x: 52,
@@ -13,14 +15,14 @@ export const testScene = {
   hidden: 1,
   note: 'Проба',
   build(kit) {
-    Object.keys(namedPoses).forEach((poseName, poseIndex) => {
+    (Object.keys(namedPoses) as PoseName[]).forEach((poseName, poseIndex) => {
       const dummy = kit.man({
         x: -7 + (poseIndex % 8) * 2,
         z: -4 + (poseIndex >> 3) * 2.6,
         pose: namedPoses[poseName],
         top: ['#33415c', '#7a2f2a', '#4b5a3a', '#c9b48a'][poseIndex % 4],
         isFemale: poseIndex % 3 == 1,
-        hat: [, 'beanie', 'police', 'cap', 'hood'][poseIndex % 5],
+        hat: [, 'beanie', 'police', 'cap', 'hood'][poseIndex % 5] as HatKind,
         hatc: '#1c2030',
         coat: poseIndex % 5 == 2 ? 1 : 0,
       });

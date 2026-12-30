@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createCityEdge } from './city-edge.ts';
 import { createCitySound } from '../audio/city-sound.ts';
 import { HALL, OPEN, describeSpace } from '../audio/space.ts';
@@ -21,14 +20,17 @@ import { measureSoundLevels } from './surroundings/sound-levels.ts';
 import { createSpaceProbe } from './surroundings/space-probe.ts';
 import { updateStreetSound } from './surroundings/street-sound.ts';
 import { stepTrams } from './surroundings/trams.ts';
+import type { CitySound } from '../audio/city-sound.ts';
+import type { EngineMesh } from '../render/draw-batching.ts';
+import type { Gull } from './surroundings/gulls.ts';
 
 export const surroundingsState = {
-  gullMesh: undefined,
+  gullMesh: undefined! as EngineMesh,
 };
 
-export let cityEdge = null;
+export let cityEdge: ReturnType<typeof createCityEdge> | null = null;
 
-export let citySound;
+export let citySound: CitySound;
 
 const soundLevels = {
   water: 0.01,
@@ -40,7 +42,7 @@ const soundLevels = {
 
 let lastStepNumber = 0;
 
-let gulls;
+let gulls: Gull[];
 
 export function startSurroundings() {
   citySound = createCitySound();

@@ -1,8 +1,20 @@
-// @ts-nocheck
 import { groupIndexByKind } from '../kit.ts';
+import type { PhysicsWorld } from '../../../math/rigid-body/create-physics-world.ts';
+import type { RigidBody } from '../../../math/rigid-body/rigid-body.ts';
+import type { WorldContext } from '../../../player/on-foot.ts';
+import type { LooseUnit } from './units.ts';
+
+interface WindParts {
+  context: WorldContext;
+  groupPools: LooseUnit[][];
+  bodies: RigidBody[];
+  physics: PhysicsWorld;
+  isWinter: () => boolean;
+  getRichness: () => number;
+}
 
 /** ветер: толкает лёгкие предметы и носит по улице пакеты */
-export function createWind({ context, groupPools, bodies, physics, isWinter, getRichness }) {
+export function createWind({ context, groupPools, bodies, physics, isWinter, getRichness }: WindParts) {
   const { player, getConditions, mode: getMode, ground: groundAt, isInsideBuilding: isInBuilding, water: isWater } = context;
   const getBagUnits = () => groupPools[groupIndexByKind[14]];
   let bagTimer = 0;

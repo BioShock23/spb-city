@@ -1,8 +1,21 @@
-// @ts-nocheck
+import type { PhysicsWorld } from '../../../math/rigid-body/create-physics-world.ts';
+import type { WorldContext } from '../../../player/on-foot.ts';
+
+/** Машина с сигналом: место, поворот, сколько раз пропищала и когда снова. */
+interface CarAlarm {
+  x: number;
+  y: number;
+  z: number;
+  sinYaw: number;
+  cosYaw: number;
+  signalCount: number;
+  signalTimer: number;
+}
+
 /** сигнализация припаркованных машин, в которые что-то прилетело */
-export function createVehicleAlarms({ context, physics }) {
+export function createVehicleAlarms({ context, physics }: { context: WorldContext; physics: PhysicsWorld }) {
   const { player, citySound: sound, particles, toast } = context;
-  const alarms = [];
+  const alarms: CarAlarm[] = [];
   let alarmCount = 0;
   const findVehicleAt = (x: number, z: number) => {
     for (let i = 0; i < physics.vehicles.count; i++) {

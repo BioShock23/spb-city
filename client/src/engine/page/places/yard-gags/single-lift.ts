@@ -24,9 +24,10 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { namedPoses } from '../../people/pose-library.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка «Один лифт на человейник»: перегруз, толстяк и котёнок */
-export const singleLiftGag = {
+export const singleLiftGag: Scene = {
   id: 'liftm',
   title: 'Один лифт на человейник',
   words: 'лифт перегруз человейник мурино очередь котёнок',

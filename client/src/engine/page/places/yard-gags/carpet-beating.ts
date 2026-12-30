@@ -22,9 +22,10 @@ import { handPoses } from '../../people/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка «Выбивание ковра»: пыль переносит цвет на выбивальщика */
-export const carpetBeatingGag = {
+export const carpetBeatingGag: Scene = {
   id: 'kover',
   title: 'Выбивание ковра',
   words: 'ковёр пыль выбивалка бельё соседка двор',
@@ -38,7 +39,7 @@ export const carpetBeatingGag = {
   note: 'Пыль в ковре старше хозяина. Зато теперь весь двор знает, какого он цвета',
   build(stage) {
     const railGrey = linearColor('#6f7a80', 0.1);
-    const paintCarpet = (ctx, canvasWidth: number, canvasHeight: number) => {
+    const paintCarpet = (ctx: OffscreenCanvasRenderingContext2D, canvasWidth: number, canvasHeight: number) => {
       ctx.fillStyle = '#a5161c';
       ctx.fillRect(0, 0, canvasWidth, canvasHeight);
       const strokeBorder = (inset: number, color: string, lineWidth = 8) => {

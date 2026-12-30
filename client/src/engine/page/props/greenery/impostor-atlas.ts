@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   Camera,
   Color,
@@ -12,6 +11,9 @@ import {
   WebGLRenderTarget,
 } from 'three';
 import { treeFragment, treeVertex } from '../trees.ts';
+import type { GreeneryParts, PlantSpecies, TreeUniforms } from '../greenery.ts';
+import type { Uniform } from '../../render/shared-uniforms.ts';
+import type { BufferGeometry, Texture, WebGLRenderer } from 'three';
 
 /** матрица съёмки дерева с одной из пяти сторон */
 const setFrameMatrix = (matrix: Matrix4, viewIndex: number, sphereCenter: number, sphereRadius: number) => {
@@ -41,10 +43,18 @@ const setFrameMatrix = (matrix: Matrix4, viewIndex: number, sphereCenter: number
   );
 };
 
+/** Внутренности three: буферы сглаженной цели; буфер цвета бывает списком. */
+interface TargetProperties {
+  __webglMultisampledFramebuffer?: WebGLFramebuffer;
+  __webglColorRenderbuffer?: WebGLRenderbuffer | WebGLRenderbuffer[];
+  __webglDepthRenderbuffer?: WebGLRenderbuffer;
+  __webglDepthbuffer?: WebGLRenderbuffer;
+}
+
 /** освобождает буферы сглаживания: после съёмки нужна только текстура */
-const freeMultisampleBuffers = (renderer, atlasTarget) => {
-  const targetProperties = renderer.properties.get(atlasTarget);
-  const gl = renderer.getContext();
+const freeMultisampleBuffers = (renderer: WebGLRenderer, atlasTarget: WebGLRenderTarget) => {
+  const targetProperties = renderer.properties.get(atlasTarget) as TargetProperties;
+  const gl = renderer.getContext() as WebGL2RenderingContext;
   if (targetProperties.__webglMultisampledFramebuffer) {
     gl.deleteFramebuffer(targetProperties.__webglMultisampledFramebuffer);
   }
@@ -59,9 +69,27 @@ const freeMultisampleBuffers = (renderer, atlasTarget) => {
   }
 };
 
+/** Атлас и какая зима на нём: -1 ещё не снят. */
+export interface ImpostorAtlas {
+  target: WebGLRenderTarget | null;
+  textureUniform: Uniform<Texture | null>;
+  bakedWinter: number;
+  bake: () => boolean;
+}
+
+interface AtlasParts {
+  makeMaterial: GreeneryParts['createMaterial'];
+  makeInstanced: GreeneryParts['inst'];
+  renderer: WebGLRenderer;
+  globalUniforms: GreeneryParts['sharedUniforms'];
+  treeUniforms: TreeUniforms;
+  species: PlantSpecies[];
+  isSmallScreen: boolean;
+}
+
 /** атлас плоских деревьев для дали: снимает каждую породу с пяти сторон */
-export function createImpostorAtlas({ makeMaterial, makeInstanced, renderer, globalUniforms, treeUniforms, species, isSmallScreen }) {
-  const atlas = {
+export function createImpostorAtlas({ makeMaterial, makeInstanced, renderer, globalUniforms, treeUniforms, species, isSmallScreen }: AtlasParts) {
+  const atlas: ImpostorAtlas = {
     target: null,
     textureUniform: {
       value: null,
@@ -87,13 +115,13 @@ export function createImpostorAtlas({ makeMaterial, makeInstanced, renderer, glo
   const bakeScene = new Scene();
   const bakeCamera = new Camera();
   bakeScene.matrixWorldAutoUpdate = false;
-  const addBakeMesh = (geometry, speciesIndex: number) => {
+  const addBakeMesh = (geometry: BufferGeometry, speciesIndex: number) => {
     const bakeMesh = new Mesh(makeInstanced(geometry, new Float32Array(4), new Float32Array([10, 0, speciesIndex, 0.31]), 1), bakeMaterial);
     bakeMesh.frustumCulled = false;
     bakeScene.add(bakeMesh);
     return bakeMesh;
   };
-  const bakeMeshes = species.slice(0, 6).map((model, index: number) => addBakeMesh(model.g[0], index));
+  const bakeMeshes = species.slice(0, 6).map((model, index) => addBakeMesh(model.g[0], index));
   /** возвращает true, если атлас снят заново */
   function bake() {
     if (!bakeMaterial.userData.ok.isReady || !treeUniforms.uTa.value) {
@@ -123,11 +151,11 @@ export function createImpostorAtlas({ makeMaterial, makeInstanced, renderer, glo
     const previousLodRange = treeUniforms.uLr.value.x;
     treeUniforms.uLr.value.x = 1000000;
     for (let kind = 0; kind < 6; kind++) {
-      const [sphereCenter, sphereRadius] = species[kind].boundingSphere;
+      const [sphereCenter, sphereRadius] = species[kind].boundingSphere!;
       for (let viewIndex = 0; viewIndex < 5; viewIndex++) {
         const frame = kind * 5 + viewIndex;
         setFrameMatrix(bakeMatrix.value, viewIndex, sphereCenter, sphereRadius);
-        bakeMeshes.forEach((mesh, meshIndex: number) => (mesh.visible = meshIndex == kind));
+        bakeMeshes.forEach((mesh, meshIndex) => (mesh.visible = meshIndex == kind));
         atlasTarget.viewport.set((frame % 8) * frameSize, (frame >> 3) * frameSize, frameSize, frameSize);
         renderer.setRenderTarget(atlasTarget);
         renderer.render(bakeScene, bakeCamera);

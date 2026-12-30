@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { clamp } from '../../../../shared/math/scalar.ts';
 import { accessoryOptionIds } from '../../accessories.ts';
 import { crowdClips } from '../../crowd-animation.ts';
@@ -6,9 +5,29 @@ import { describePerson } from './appearance.ts';
 import { updateGait } from './gait.ts';
 import { createMovers } from './movers.ts';
 import { chooseFrames, chooseStance } from './stance.ts';
+import type { CrowdPerson } from '../../walkers/kit.ts';
+import type { Appearance } from './appearance.ts';
+import type { CrowdOptions, CrowdSettings } from '../create-crowd.ts';
+import type { createBreath } from './breath.ts';
+import type { PersonMesh, createCrowdMeshes } from './crowd-meshes.ts';
+import type { CrowdViewer } from './reactions.ts';
+import type { Stance } from './stance.ts';
 
 const bulkyPropMask =
   (1 << accessoryOptionIds.box) | (1 << accessoryOptionIds.cart) | (1 << accessoryOptionIds.pram) | (1 << accessoryOptionIds.dog);
+
+interface DrawingTools extends Record<'getTime' | 'getRain' | 'getNight' | 'getQuality', () => number> {
+  player: CrowdViewer;
+  isDry: CrowdOptions['dry'];
+  getPush: CrowdOptions['go'];
+  crowd: CrowdSettings;
+  stats: { tris: number };
+  meshes: ReturnType<typeof createCrowdMeshes>;
+  breath: ReturnType<typeof createBreath>;
+  job: (name: string) => unknown;
+  isWinter: () => unknown;
+  updatePerson: (person: CrowdPerson, dt: number) => void;
+}
 
 /** раскладывает прохожих по мешам и пишет их позы. crowd: настройки толпы, их меняют снаружи */
 export function createCrowdDrawing({
@@ -26,11 +45,11 @@ export function createCrowdDrawing({
   isDry,
   getPush,
   updatePerson,
-}) {
+}: DrawingTools) {
   const { lodMeshes, typeMeshes, getLodMesh, getTypeMesh } = meshes;
   const movers = createMovers();
-  const meshByLod = [null, null, null];
-  const stance = {
+  const meshByLod = [null, null, null] as unknown as PersonMesh[];
+  const stance: Stance = {
     walkClip: '',
     standClip: '',
     partMask: 0,
@@ -74,7 +93,7 @@ export function createCrowdDrawing({
       mesh.n = 0;
     }
   };
-  const animateSitting = (person, distanceSq: number) => {
+  const animateSitting = (person: CrowdPerson, distanceSq: number) => {
     if (person.sit && !person.day) {
       if (!person.act) {
         person.act = {
@@ -87,7 +106,7 @@ export function createCrowdDrawing({
       }
     }
   };
-  const pickMesh = (look, partMask: number, distanceSq: number) => {
+  const pickMesh = (look: Appearance, partMask: number, distanceSq: number) => {
     let mesh = crowd.debugLod
       ? meshByLod[crowd.debugLod == 1 ? 2 : 1]
       : distanceSq + frame.heightSq < frame.midSq
@@ -111,7 +130,7 @@ export function createCrowdDrawing({
     }
     return mesh;
   };
-  const writeInstance = (person, look, mesh, offset: number, origin: number[], distanceSq: number) => {
+  const writeInstance = (person: CrowdPerson, look: Appearance, mesh: PersonMesh, offset: number, origin: number[], distanceSq: number) => {
     const instances = mesh.D.array;
     const colorsD = look.outfitColors;
     const colorsE = look.E;
@@ -158,7 +177,7 @@ export function createCrowdDrawing({
       }
     }
   };
-  const drawPerson = (person, look, distanceSq: number, origin: number[]) => {
+  const drawPerson = (person: CrowdPerson, look: Appearance, distanceSq: number, origin: number[]) => {
     const mesh = pickMesh(look, stance.partMask, distanceSq);
     if (!mesh) {
       return;
@@ -170,12 +189,12 @@ export function createCrowdDrawing({
       stance.standWeight = stance.standWeight < 0.5 ? 0 : 1;
     }
     const offset = mesh.n++ * 20;
-    if (distanceSq < 500 && person.walkAmount > 0.1 && person.gaitSpeed > 0.1) {
+    if (distanceSq < 500 && person.walkAmount! > 0.1 && person.gaitSpeed! > 0.1) {
       movers.add(person, mesh, offset, crowdClips[stance.walkClip], isFar ? 0 : look.heightScale);
     }
     writeInstance(person, look, mesh, offset, origin, distanceSq);
   };
-  function drawCrowd(people, origin: number[]) {
+  function drawCrowd(people: CrowdPerson[], origin: number[]) {
     movers.clear();
     let breathCount = 0;
     let hasAnyUmbrella = 0;

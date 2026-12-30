@@ -4,8 +4,9 @@ import { createCorgi } from './create-corgi.ts';
 import { lerpAngle } from './kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const kolesaScene = {
+export const kolesaScene: Scene = {
   id: 'kolesa',
   title: 'Самая быстрая на Автовской',
   words: ['собака', 'тележка', 'колёса', 'автово', 'автовская', 'бег', 'пробежка'],

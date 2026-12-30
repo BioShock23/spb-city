@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { DEGREE } from '../scene-kit.ts';
 
 export const headingDegrees = (dx: number, dz: number) => Math.atan2(dx, dz) / DEGREE;

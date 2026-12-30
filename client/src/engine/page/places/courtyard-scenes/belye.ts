@@ -6,8 +6,9 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const belyeScene = {
+export const belyeScene: Scene = {
   id: 'belye',
   title: 'Бельё уехало вместе с хозяйкой',
   words: ['бельё', 'верёвка', 'прищепки', 'ветер', 'двор', 'капелла', 'простыня'],

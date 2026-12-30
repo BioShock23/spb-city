@@ -1,9 +1,13 @@
-// @ts-nocheck
 import { clamp } from '../../../../shared/math/scalar.ts';
 import { physicsTimeStep } from './constants.ts';
+import type { RigidBody } from '../rigid-body.ts';
+import type { createContacts } from './contacts.ts';
+
+/** Проверяет одну точку тела: место в мире и радиус; other есть, когда тело касается другого. */
+export type CollidePoint<Other> = (body: RigidBody, x: number, y: number, z: number, radius: number, other: Other) => void;
 
 /** обходит точки, которыми тело касается других: углы и нижний край каждого торца цилиндра */
-export const forEachBodyPoint = (body: RigidBody, collide, other?) => {
+export const forEachBodyPoint = <Other = undefined>(body: RigidBody, collide: CollidePoint<Other>, other?: Other) => {
   const points = body.bodyType.contactPoints;
   const rotation = body.rotation;
   for (let i = 0; i < points.length; i += 4) {
@@ -16,7 +20,7 @@ export const forEachBodyPoint = (body: RigidBody, collide, other?) => {
       body.y + rotation[3] * x + rotation[4] * y + rotation[5] * z,
       body.z + rotation[6] * x + rotation[7] * y + rotation[8] * z,
       points[i + 3],
-      other,
+      other as Other,
     );
   }
   const cylinderPoints = body.bodyType.cylinderRings;
@@ -39,7 +43,7 @@ export const forEachBodyPoint = (body: RigidBody, collide, other?) => {
           body.y + axisY * cylinderPoints[i] + downY * cylinderPoints[i + 1],
           body.z + axisZ * cylinderPoints[i] + downZ * cylinderPoints[i + 1],
           0,
-          other,
+          other as Other,
         );
       }
     }
@@ -47,8 +51,8 @@ export const forEachBodyPoint = (body: RigidBody, collide, other?) => {
 };
 
 /** касания тел между собой: точки одного против коробок другого, шар против шара */
-export function createBodyCollider({ contacts, addContact }) {
-  const collidePointWithBody = (body, x: number, y: number, z: number, radius: number, other) => {
+export function createBodyCollider({ contacts, addContact }: ReturnType<typeof createContacts>) {
+  const collidePointWithBody = (body: RigidBody, x: number, y: number, z: number, radius: number, other: RigidBody) => {
     const rotation = other.rotation;
     const boxes = other.bodyType.box;
     const dx = x - other.x;
@@ -120,7 +124,7 @@ export function createBodyCollider({ contacts, addContact }) {
       );
     }
   };
-  const collidePointReversed = (body, x: number, y: number, z: number, radius: number, other) => {
+  const collidePointReversed = (body: RigidBody, x: number, y: number, z: number, radius: number, other: RigidBody) => {
     const firstContact = contacts.count;
     const wasAwake = body.up;
     body.up = true;
@@ -152,7 +156,7 @@ export function createBodyCollider({ contacts, addContact }) {
       );
     }
   };
-  const collideBalls = (bodyA, bodyB, dx: number, dy: number, dz: number, reach: number) => {
+  const collideBalls = (bodyA: RigidBody, bodyB: RigidBody, dx: number, dy: number, dz: number, reach: number) => {
     const distance = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
     const moving = bodyA.up ? bodyA : bodyB;
     const target = bodyA.up ? bodyB : bodyA;
@@ -177,7 +181,7 @@ export function createBodyCollider({ contacts, addContact }) {
       0.3,
     );
   };
-  const collideBodies = (bodyA, bodyB) => {
+  const collideBodies = (bodyA: RigidBody, bodyB: RigidBody) => {
     if (bodyA.up) {
       forEachBodyPoint(bodyA, collidePointWithBody, bodyB);
     } else if (bodyB.up) {
@@ -189,7 +193,7 @@ export function createBodyCollider({ contacts, addContact }) {
       forEachBodyPoint(bodyB, collidePointReversed, bodyA);
     }
   };
-  const findBodyContacts = (bodies) => {
+  const findBodyContacts = (bodies: RigidBody[]) => {
     for (let i = 0; i < bodies.length; i++) {
       const bodyA = bodies[i];
       if (bodyA.on) {

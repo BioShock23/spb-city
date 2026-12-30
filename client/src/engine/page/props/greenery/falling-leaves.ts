@@ -1,9 +1,16 @@
-// @ts-nocheck
 import { BufferAttribute, BufferGeometry, DoubleSide } from 'three';
 import { fallingLeafFragment, fallingLeafVertex } from '../trees.ts';
+import type { GreeneryParts } from '../greenery.ts';
+
+/** Чем заводят сетку с экземплярами. */
+export interface MeshTools {
+  addToScene: GreeneryParts['add'];
+  setBoundingSphere: GreeneryParts['sphere'];
+  makeInstanced: GreeneryParts['inst'];
+}
 
 /** листопад вокруг игрока */
-export const createFallingLeaves = ({ addToScene, setBoundingSphere, makeInstanced }) => {
+export const createFallingLeaves = ({ addToScene, setBoundingSphere, makeInstanced }: MeshTools) => {
   const leafSeeds = new Float32Array(440);
   let randomState = 77;
   for (let leafIndex = 0; leafIndex < 440; leafIndex++) {

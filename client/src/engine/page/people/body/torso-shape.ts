@@ -1,7 +1,7 @@
-// @ts-nocheck
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import { gaussianBump, makeSpline, smoothStep } from '../mesh-builder.ts';
 import { clothDrape } from './cloth.ts';
+import type { BodyOptions } from './outfit.ts';
 
 const maleTorsoProfile = makeSpline([
   [0.8, 0.152, 0.098, 0.114],
@@ -67,14 +67,14 @@ export const collarBones = [1, 1, 0];
 
 const cachedTorsoSection = [0, 0, 0];
 
-let cachedTorsoPerson = 0;
+let cachedTorsoPerson: BodyOptions | 0 = 0;
 
 let cachedTorsoY = 0;
 
 let cachedTorsoDrape = 0;
 
 /** полуширина, перед и спина туловища на высоте */
-export const getTorsoSection = (person: number, y: number, drape = 0) => {
+export const getTorsoSection = (person: BodyOptions, y: number, drape = 0) => {
   if (person === cachedTorsoPerson && y === cachedTorsoY && drape === cachedTorsoDrape) {
     return cachedTorsoSection;
   }
@@ -114,7 +114,7 @@ export const getTorsoSection = (person: number, y: number, drape = 0) => {
   return cachedTorsoSection;
 };
 
-export const getTorsoEllipse = (person: number, y: number) => {
+export const getTorsoEllipse = (person: BodyOptions, y: number) => {
   const [halfWidth, frontDepth, backDepth] = getTorsoSection(person, y, (clothDrape[person.wear || 'zip'] || clothDrape.zip)[0]);
   return [halfWidth, (frontDepth + backDepth) / 2, (frontDepth - backDepth) / 2];
 };
@@ -122,7 +122,7 @@ export const getTorsoEllipse = (person: number, y: number) => {
 export const torsoSquareness = 2 / 2.25;
 
 /** точка поверхности туловища с грудью и складками спины */
-export const getTorsoPoint = (person: number, y: number, angle: number, offset: number, drape) => {
+export const getTorsoPoint = (person: BodyOptions, y: number, angle: number, offset: number, drape: number) => {
   const [halfWidth, frontDepth, backDepth] = getTorsoSection(person, y, drape);
   const sinAngle = Math.sin(angle);
   const cosAngle = Math.cos(angle);

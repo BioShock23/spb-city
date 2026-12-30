@@ -16,8 +16,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { makeWalkPose } from '../../people/pose-library.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { clampUnit } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const tramspeedScene = {
+export const tramspeedScene: Scene = {
   id: 'tramspeed',
   title: 'Обогнал трамвай пешком. Дважды',
   words: ['трамвай', 'светофор', 'пешком', 'обогнал', 'сенная', 'бабушка'],

@@ -17,9 +17,10 @@ import { makeHandPose } from '../scene-kit/kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** анимируемый голубь: тело, голова, крылья */
-export const createPigeon = (stage, scale = 1, bodyColor = '#77808e') => {
+export const createPigeon = (stage: Stage, scale = 1, bodyColor = '#77808e') => {
   const plumage = linearColor(bodyColor);
   const bodyBone = stage.bone(HIDDEN_PLACE);
   const headBone = stage.bone(HIDDEN_PLACE);
@@ -28,7 +29,7 @@ export const createPigeon = (stage, scale = 1, bodyColor = '#77808e') => {
     {
       bone: bodyBone,
     },
-    (body) => {
+    (body: PropShape) => {
       addSphereShape(body, 0, 0.17, 0, 0.12, plumage, 9, 0.85, 0.85, 1.45);
       body.box(0, 0.15, -0.23, 0.1, 0.025, 0.16, linearColor('#3f4654'));
       for (const legSide of [-1, 1]) {
@@ -50,7 +51,7 @@ export const createPigeon = (stage, scale = 1, bodyColor = '#77808e') => {
     {
       bone: headBone,
     },
-    (head) => {
+    (head: PropShape) => {
       addSphereShape(head, 0, 0, 0, 0.065, linearColor('#2f6b5c', 0.1), 8, 1.3);
       addSphereShape(head, 0, 0.08, 0.02, 0.055, plumage, 8);
       head.box(0, 0.07, 0.075, 0.02, 0.018, 0.05, linearColor('#e8b060'));
@@ -122,7 +123,7 @@ export const createPigeon = (stage, scale = 1, bodyColor = '#77808e') => {
   };
 };
 
-export const poetScene = {
+export const poetScene: Scene = {
   id: 'poet',
   title: 'Поэт читает стихи голубям',
   words: ['поэт', 'голуби', 'стихи', 'пушкин', 'площадь искусств', 'вечер поэзии'],

@@ -25,8 +25,9 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { namedPoses } from '../../people/pose-library.ts';
 import { fract } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const luzhaScene = {
+export const luzhaScene: Scene = {
   id: 'luzha',
   title: 'Физики измеряют лужу',
   words: ['университет', 'студенты', 'лужа', 'глубина', 'двенадцать коллегий', 'физики'],

@@ -1,9 +1,19 @@
-// @ts-nocheck
 import { groupIndexByKind } from '../kit.ts';
 import { restHeights } from './placement.ts';
+import type { RigidBody } from '../../../math/rigid-body/rigid-body.ts';
+import type { WorldContext } from '../../../player/on-foot.ts';
+import type { PoseBody } from './body-pose.ts';
+import type { LooseUnit } from './units.ts';
+
+interface BowlingParts {
+  context: WorldContext;
+  groupPools: LooseUnit[][];
+  collectSurroundings: (body: RigidBody) => void;
+  poseBody: PoseBody;
+}
 
 /** кегли: считает сбитые, объявляет страйк и через 8 секунд ставит всё обратно */
-export function createBowling({ context, groupPools, collectSurroundings, poseBody }) {
+export function createBowling({ context, groupPools, collectSurroundings, poseBody }: BowlingParts) {
   const { citySound: sound, toast } = context;
   const bowling = {
     /** сколько лежало при прошлом объявлении; меньше нуля: секунды до расстановки */

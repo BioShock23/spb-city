@@ -9,8 +9,9 @@ import { prepareScenes } from './scene-props.ts';
 import { centerGags } from './center-gags.ts';
 import { cityLifeGags } from './city-life-gags.ts';
 import { runawayGags } from './runaway-gags.ts';
+import type { Scene } from './scene-engine.ts';
 
-const legendGagList = [];
+const legendGagList: Scene[] = [];
 
 legendGagList.push(porebrikScene);
 

@@ -1,9 +1,10 @@
-// @ts-nocheck
 import { bodyColorSlot, bodyMaterial } from '../mesh-builder.ts';
 import { torsoBones, getChestSurfaceZ } from './shared.ts';
+import type { BodyOptions } from '../body/outfit.ts';
+import type { SkinMeshBuilder } from '../mesh-builder.ts';
 
 /** фотоаппарат на шее */
-export function addCamera(builder, person, isLowDetail) {
+export function addCamera(builder: SkinMeshBuilder, person: BodyOptions, isLowDetail: boolean) {
   const cameraZ = getChestSurfaceZ(person, 0, 1.16, 0.026);
   const cameraY = 1.12;
   builder.box(0, cameraY, cameraZ, 0.13, 0.08, 0.05, bodyColorSlot.dark, bodyMaterial.gloss, torsoBones);

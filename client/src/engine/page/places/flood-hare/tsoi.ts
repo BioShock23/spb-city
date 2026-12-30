@@ -19,8 +19,9 @@ import { addGuitar } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const tsoiScene = {
+export const tsoiScene: Scene = {
   id: 'tsoi',
   title: 'Котельная на Блохина',
   words: ['котельная', 'камчатка', 'цой', 'кочегар', 'блохина', 'рок'],
@@ -362,7 +363,7 @@ export const tsoiScene = {
       palmNormal: [0.85, 0.55, 0],
       elbowDirection: [-1, -1, -0.5],
     };
-    const smokePuffs = [];
+    const smokePuffs: Bone[] = [];
     for (let i = 0; i < 7; i++) {
       const puffBone = stage.bone(HIDDEN_PLACE);
       stage.mesh(

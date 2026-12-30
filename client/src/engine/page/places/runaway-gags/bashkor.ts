@@ -6,6 +6,7 @@ import { createPigeon } from '../center-gags/poet.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 const armsForwardPose = {
   leftArm: [74, -4, 0],
@@ -15,7 +16,7 @@ const armsForwardPose = {
   torso: [-6, 0, 0],
 };
 
-export const bashkorScene = {
+export const bashkorScene: Scene = {
   id: 'bashkor',
   title: 'Курьер: всё за один раз',
   words: ['курьер', 'коробки', 'посылки', 'доставка', 'литейный', 'маркетплейс'],
@@ -33,7 +34,7 @@ export const bashkorScene = {
     const bikeBone = stage.bone();
     const wheelBones = [stage.bone(), stage.bone()];
     const cardboardColors = ['#c89a5a', '#b8864a', '#d8ac6c'];
-    const boxes = [];
+    const boxes: Bone[] = [];
     stage.mesh(
       {
         bone: bikeBone,

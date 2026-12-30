@@ -27,11 +27,12 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { namedPoses } from '../../people/pose-library.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, fract, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 const WATER_BLUE = linearColor('#5b8fa6', 0.1);
 
 /** фигурка самоката с колёсами и рулём */
-const addKickScooter = (painter, color = '#2fb457') => {
+const addKickScooter = (painter: PropShape, color = '#2fb457') => {
   const frameColor = linearColor(color, 0.1);
   const addWheel = (x: number) => {
     const tyre = [-0.035, 0.035].map((z) => {
@@ -78,7 +79,7 @@ const addKickScooter = (painter, color = '#2fb457') => {
   painter.box(0.45, 0.3, 0, 0.03, 0.16, 0.13, PAINT_WHITE);
 };
 
-export const ulovScene = {
+export const ulovScene: Scene = {
   id: 'ulov',
   title: 'Клюёт самокат',
   words: ['самокат', 'рыбак', 'рыбалка', 'макарова', 'улов', 'прокат'],

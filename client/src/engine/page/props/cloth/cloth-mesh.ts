@@ -1,10 +1,28 @@
-// @ts-nocheck
 import { BufferAttribute, BufferGeometry, DataTexture, DynamicDrawUsage, FloatType, Matrix4, RGBAFormat, Sphere, Vector3 } from 'three';
 import { personFragment, personVertex } from '../../people/shader.ts';
 import { clothAtlasRects, paintClothAtlas } from './atlas.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { EngineMesh } from '../../render/draw-batching.ts';
+import type { addMesh as addEngineMesh } from '../../render/mesh-registry.ts';
+import type { ClothPart, ClothParts, ClothSheet } from './parts.ts';
+
+/** Вершины ткани и начало их координат. */
+export interface ClothView {
+  positions: Float32Array;
+  normals: Float32Array;
+  originX: number;
+  originZ: number;
+  triangleCount: number;
+  /** какие-то части включились или выключились */
+  needsReindex: boolean;
+  mesh: EngineMesh | null;
+}
+
+/** Рисует на полотне картинку из атласа, при нужде зеркально. */
+export type SetSheetArt = (sheet: ClothSheet, artKey: string, isMirrored?: Flag) => void;
 
 /** меш ткани: в индекс попадают только включённые части, текстура рисуется по кадрам при первом показе */
-export function createClothMesh(parts, addMesh) {
+export function createClothMesh(parts: ClothParts, addMesh: typeof addEngineMesh) {
   const { sheets, rods, umbrellas, colors, uvs, indices, vertexCount } = parts;
   const geometry = new BufferGeometry();
   const positions = new Float32Array(vertexCount * 3);
@@ -28,13 +46,13 @@ export function createClothMesh(parts, addMesh) {
   const boneTexture = new DataTexture(new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), 4, 1, RGBAFormat, FloatType);
   boneTexture.needsUpdate = true;
   const worldMatrix = new Matrix4();
-  const view = { positions, normals, originX: 0, originZ: 0, triangleCount: 0, needsReindex: true, mesh: null };
+  const view: ClothView = { positions, normals, originX: 0, originZ: 0, triangleCount: 0, needsReindex: true, mesh: null };
   let minVertex = 0;
   let maxVertex = 0;
-  let atlasJob = null;
-  const setSheetArt = (sheet, artKey: number, isMirrored) => {
+  let atlasJob: ReturnType<typeof paintClothAtlas> | 0 | null = null;
+  const setSheetArt: SetSheetArt = (sheet, artKey, isMirrored) => {
     const [x, y, w, h] = clothAtlasRects[artKey];
-    const uvAttribute = geometry.attributes.aT;
+    const uvAttribute = geometry.attributes.aT as BufferAttribute;
     for (let j = 0; j < sheet.rows; j++) {
       for (let i = 0; i < sheet.columns; i++) {
         uvAttribute.setXY(
@@ -46,7 +64,7 @@ export function createClothMesh(parts, addMesh) {
     }
     uvAttribute.needsUpdate = true;
   };
-  const moveOriginTo = (player) => {
+  const moveOriginTo = (player: { x: number; y: number }) => {
     if (Math.abs(player.x - view.originX) > 300 || Math.abs(player.y + view.originZ) > 300) {
       view.originX = Math.round(player.x);
       view.originZ = Math.round(-player.y);
@@ -87,7 +105,7 @@ export function createClothMesh(parts, addMesh) {
     let written = 0;
     minVertex = vertexCount;
     maxVertex = 0;
-    const appendRange = (part) => {
+    const appendRange = (part: ClothPart) => {
       if (part.on) {
         minVertex = Math.min(minVertex, part.firstVertex);
         maxVertex = Math.max(

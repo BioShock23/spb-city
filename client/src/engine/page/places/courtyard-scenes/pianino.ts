@@ -17,8 +17,9 @@ import { createCat } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const pianinoScene = {
+export const pianinoScene: Scene = {
   id: 'pianino',
   title: 'Пианино на пятый этаж без лифта',
   words: ['пианино', 'грузчики', 'пятый этаж', 'лифт', 'блок', 'противовес', 'рояль'],

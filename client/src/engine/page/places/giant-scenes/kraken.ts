@@ -26,8 +26,9 @@ import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { Vector3 } from 'three';
 import { clampUnit, fract, lerp } from '../../../shared/math/scalar.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const krakenScene = {
+export const krakenScene: Scene = {
   id: 'kraken',
   win: 0,
   title: 'Кракен и шаверма',

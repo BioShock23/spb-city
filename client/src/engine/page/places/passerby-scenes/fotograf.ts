@@ -17,8 +17,9 @@ import { makeHandPose } from '../scene-kit/kit.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const fotografScene = {
+export const fotografScene: Scene = {
   id: 'fotograf',
   title: 'Петербургский фотограф',
   words: ['памятник', 'фотограф', 'бульдог', 'фотоаппарат', 'малая садовая', 'зонт', 'скульптура'],

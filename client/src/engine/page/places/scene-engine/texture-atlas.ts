@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat } from 'three';
 import { releaseBuffer } from '../../../shared/geometry/mesh-unpack.ts';
 
@@ -8,22 +7,32 @@ export const makeBlankTexture = () => {
   return texture;
 };
 
+/** место на общей картинке: лево, верх, право, низ в долях */
+export type UvRect = number[];
+
+export type PaintContext = OffscreenCanvasRenderingContext2D;
+
+/** рисует надпись или картинку на холсте размером width на height */
+export type PaintTexture = (context: PaintContext, width: number, height: number) => void;
+
+export type TextureAtlas = ReturnType<typeof createTextureAtlas>;
+
 /** общая картинка сценки: надписи раскладываются по строкам, рисуются отложенно */
-export function createTextureAtlas(sceneId: string, buildSteps) {
-  let canvas = null;
-  let context = null;
+export function createTextureAtlas(sceneId: string, buildSteps: (() => void)[]) {
+  let canvas: OffscreenCanvas | null = null;
+  let context = null as unknown as PaintContext;
   let nextX = 0;
   let nextY = 0;
   let rowHeight = 0;
   return {
     isEmpty: () => !canvas,
     height: () => (canvas ? Math.min(1024, Math.ceil((nextY + rowHeight + 2) / 64) * 64) : 1),
-    paintTexture(texWidth: number, texHeight: number, paint) {
+    paintTexture(texWidth: number, texHeight: number, paint: PaintTexture): UvRect {
       if (!canvas) {
         canvas = new OffscreenCanvas(1024, 1024);
         context = canvas.getContext('2d', {
           willReadFrequently: true,
-        });
+        })!;
       }
       if (nextX + texWidth > 1024) {
         nextX = 0;
@@ -49,7 +58,7 @@ export function createTextureAtlas(sceneId: string, buildSteps) {
       rowHeight = Math.max(rowHeight, texHeight);
       return uvRect;
     },
-    makeTexture(height) {
+    makeTexture(height: number) {
       const texture = new DataTexture(new Uint8Array(context.getImageData(0, 0, 1024, height).data.buffer), 1024, height, RGBAFormat);
       texture.onUpdate = () => {
         releaseBuffer(texture.image.data?.buffer);

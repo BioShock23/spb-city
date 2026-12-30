@@ -1,11 +1,14 @@
-// @ts-nocheck
 import { clamp } from '../../../shared/math/scalar.ts';
+import type { CarGame } from '../car-drive.ts';
+import type { BufferGeometry } from 'three';
 
 const LOWEST_CUT = 0.35;
 const HIGHEST_CUT = 1.5;
 
+export type Footprint = [x: number, z: number, halfWidth: number, halfLength: number];
+
 /** прямоугольник [x, z, полуширина, полудлина], который модель занимает на высоте бампера, или null */
-export function measureFootprint(positions: number[], meshIndices) {
+export function measureFootprint(positions: ArrayLike<number>, meshIndices: ArrayLike<number>): Footprint | null {
   const bounds = [1000000000, 1000000000, -1000000000, -1000000000];
   for (let faceStart = 0; faceStart < meshIndices.length; faceStart += 3) {
     for (let edge = 0; edge < 3; edge++) {
@@ -35,16 +38,16 @@ export function measureFootprint(positions: number[], meshIndices) {
     : [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2, (bounds[2] - bounds[0]) / 2, (bounds[3] - bounds[1]) / 2];
 }
 
-export function createPropFootprints(game) {
-  const footprintCache = new Map();
-  return (propKind: number) => {
+export function createPropFootprints(game: CarGame) {
+  const footprintCache = new Map<string, Footprint | null>();
+  return (propKind: string) => {
     let footprint = footprintCache.get(propKind);
     if (footprint !== undefined) {
       return footprint;
     }
-    const prop = game.propGeometries[propKind];
+    const prop = game.propGeometries[propKind] as BufferGeometry & { geometry: BufferGeometry };
     const positionAttribute = prop && (prop.attributes || prop.geometry.attributes).position;
-    footprint = positionAttribute ? measureFootprint(positionAttribute.array, (prop.index || prop.geometry.index).array) : null;
+    footprint = positionAttribute ? measureFootprint(positionAttribute.array, (prop.index || prop.geometry.index!).array) : null;
     footprintCache.set(propKind, footprint);
     return footprint;
   };

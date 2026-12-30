@@ -1,9 +1,9 @@
-// @ts-nocheck
 import { DRIVER_EYE, abs, cos, min, sin } from '../car-interior.ts';
 import { bodyRed, chrome, rubberBlack } from './colors.ts';
 import { setPaint } from './cockpit-mesh.ts';
 import { addBeveledBox, addRevolved, addSurface, addTube } from './shapes.ts';
 import { addScaled, makeTransform, normalize, subtract } from './vectors.ts';
+import type { CockpitMesh } from './cockpit-mesh.ts';
 
 const hoodHeight = (x: number, z: number) => {
   const alongHood = (-0.7 - z) / 1.38;
@@ -20,7 +20,7 @@ const hoodHeight = (x: number, z: number) => {
 };
 
 /** капот, крылья и решётка обдува перед стеклом */
-export function addHood(mesh) {
+export function addHood(mesh: CockpitMesh) {
   setPaint(mesh, bodyRed, 4);
   addSurface(
     mesh,
@@ -60,7 +60,7 @@ export function addHood(mesh) {
 }
 
 /** дворники: детали 5 и 6, их поворачивает шейдер */
-export function addWipers(mesh) {
+export function addWipers(mesh: CockpitMesh) {
   for (const wiperIndex of [0, 1]) {
     mesh.partId = 5 + wiperIndex;
     setPaint(mesh, rubberBlack, 5);
@@ -90,7 +90,7 @@ export function addWipers(mesh) {
 }
 
 /** боковые зеркала, повёрнутые к глазам водителя */
-export function addSideMirrors(mesh) {
+export function addSideMirrors(mesh: CockpitMesh) {
   for (const side of [-1, 1]) {
     const mirrorPosition = [side * 0.8, 0.99, -0.4];
     const sideSign = side < 0 ? -1 : 1;

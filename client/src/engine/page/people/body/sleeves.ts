@@ -1,8 +1,10 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import { bodyColorSlot, bodyMaterial, gaussianBump, smoothStep } from '../mesh-builder.ts';
 import { getQuiltOffset } from './torso-surface.ts';
+import type { BodyOptions, Outfit } from './outfit.ts';
+import type { SkinMeshBuilder } from '../mesh-builder.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
 
 /** рукав по сечениям: x, y, полуширина, полуглубина, плечевое ли */
 const sleeveSections = [
@@ -44,17 +46,17 @@ export const pickSleeveSections = (topY: number, bottomY: number) => {
   return sections;
 };
 
-const getArmScale = (person) => (person.kid ? 0.84 : person.isFemale ? 0.83 : 0.98) * (person.fat < 0 ? 1 + 0.2 * person.fat : 1);
+const getArmScale = (person: BodyOptions) => (person.kid ? 0.84 : person.isFemale ? 0.83 : 0.98) * (person.fat! < 0 ? 1 + 0.2 * person.fat! : 1);
 
-const getShoulderShift = (person) => (person.kid ? -0.02 : person.isFemale ? -0.014 : -0.009);
+const getShoulderShift = (person: BodyOptions) => (person.kid ? -0.02 : person.isFemale ? -0.014 : -0.009);
 
 /** кольца рукава: толщина ткани, складки у локтя и запястья */
-function makeSleeveRings(outfit, side: number, usedSections, bottomY: number, extraRadius: number, cuffFlare: number, isQuilted) {
+function makeSleeveRings(outfit: Outfit, side: number, usedSections: number[][], bottomY: number, extraRadius: number, cuffFlare: number, isQuilted?: Flag) {
   const { person, isLowDetail, fatScale, wrinkliness, seed } = outfit;
   const armSides = isLowDetail ? 5 : 10;
   const armScale = getArmScale(person);
   const shoulderShift = getShoulderShift(person);
-  return usedSections.map((section, i: number) => {
+  return usedSections.map((section, i) => {
     const [x, y, radiusX, radiusZ] = section;
     const sectionIndex = sleeveSections.indexOf(section);
     const previous = sectionIndex > 0 ? sleeveSections[sectionIndex - 1] : usedSections[Math.max(0, i - 1)];
@@ -102,7 +104,14 @@ function makeSleeveRings(outfit, side: number, usedSections, bottomY: number, ex
   });
 }
 
-function addSleeve(builder, outfit, side: number, topY: number, bottomY: number, extraRadius: number, colorSlot: number, material: number, { cuffLift, cuffFlare = 0, isQuilted } = {}) {
+interface SleeveShape {
+  /** подворот края внутрь, 0: края нет */
+  cuffLift?: number;
+  cuffFlare?: number;
+  isQuilted?: Flag;
+}
+
+function addSleeve(builder: SkinMeshBuilder, outfit: Outfit, side: number, topY: number, bottomY: number, extraRadius: number, colorSlot: number, material: number, { cuffLift, cuffFlare = 0, isQuilted }: SleeveShape = {}) {
   const { person, isLowDetail } = outfit;
   const shoulderShift = getShoulderShift(person);
   const upperArmBone = side > 0 ? 3 : 5;
@@ -138,7 +147,7 @@ function addSleeve(builder, outfit, side: number, topY: number, bottomY: number,
 }
 
 /** рукава или голая рука */
-export function addSleeves(builder: SkinMeshBuilder, outfit, side: number) {
+export function addSleeves(builder: SkinMeshBuilder, outfit: Outfit, side: number) {
   const { person, isLowDetail, isFemale, wear, thickness, topMaterial, topSlot, hasRibHem } = outfit;
   const sleeveLength = person.bare ? 0 : (person.sleeveLength ?? 2);
   const sleeveMaterial =

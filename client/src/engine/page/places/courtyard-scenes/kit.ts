@@ -1,10 +1,12 @@
-// @ts-nocheck
 import { DEGREE, HIDDEN_PLACE, addSphereShape, addTubePath, ellipseRing, linearColor } from '../scene-kit.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { clampUnit } from '../../../shared/math/scalar.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { Stage } from '../scene-engine/stage.ts';
+import type { DrawProp } from '../../../shared/geometry/prop-shape.ts';
 
 /** фасадная стенка с карнизами и окнами позади сценки */
-export const addHouseFacade = (stage, wallZ: number, width: number, height: number, wallColor: string, windows: number[][], options = {}) => {
+export const addHouseFacade = (stage: Stage, wallZ: number, width: number, height: number, wallColor: string, windows: number[][], options: { paint?: DrawProp } = {}) => {
   const paintWall = linearColor(wallColor);
   const trimColor = linearColor('#efe7d6');
   const glassColor = [0.03, 0.04, 0.05, 0.3];
@@ -12,7 +14,7 @@ export const addHouseFacade = (stage, wallZ: number, width: number, height: numb
     {
       z: wallZ,
     },
-    (painter) => {
+    (painter: PropShape) => {
       painter.box(0, 0, 0, width, height, 0.16, paintWall);
       painter.box(0, 0, 0.05, width + 0.06, 0.7, 0.2, linearColor('#8d8578'));
       painter.box(0, height, 0.06, width + 0.3, 0.22, 0.5, trimColor);
@@ -34,7 +36,7 @@ export const addHouseFacade = (stage, wallZ: number, width: number, height: numb
 };
 
 /** бюст соседа в окне: причёска, колпак или бигуди */
-export const createWindowNeighbor = (stage, variant: number) => {
+export const createWindowNeighbor = (stage: Stage, variant: number) => {
   const bone = stage.bone(HIDDEN_PLACE);
   const skinColor = linearColor(['#d8a888', '#c89878', '#e0b498'][variant % 3]);
   const hairColor = linearColor(['#e8e4da', '#3a2414', '#c8a050', '#8a8f98'][variant % 4]);
@@ -43,7 +45,7 @@ export const createWindowNeighbor = (stage, variant: number) => {
     {
       bone,
     },
-    (painter) => {
+    (painter: PropShape) => {
       painter.loft(
         [ellipseRing(-0.35, 0, 0, 0.3, 0.14), ellipseRing(-0.1, 0, 0, 0.27, 0.13), ellipseRing(0.02, 0, 0, 0.09, 0.08)],
         clothColor,
@@ -89,7 +91,7 @@ export const createWindowNeighbor = (stage, variant: number) => {
   return bone;
 };
 
-export const polylineLength = (points) => {
+export const polylineLength = (points: number[][]) => {
   let total = 0;
   for (let i = 1; i < points.length; i++) {
     total += vectorLength(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
@@ -97,7 +99,7 @@ export const polylineLength = (points) => {
   return total;
 };
 
-export const pointOnPolyline = (points, distance: number) => {
+export const pointOnPolyline = (points: number[][], distance: number) => {
   let i = 0;
   for (distance = Math.max(0, distance); i < points.length - 2; i++) {
     const segmentLength = vectorLength(points[i + 1][0] - points[i][0], points[i + 1][1] - points[i][1]);

@@ -14,8 +14,9 @@ import { handPoses } from '../scene-kit/hand-poses.ts';
 import { makeHandPose } from '../scene-kit/kit.ts';
 import { addGuitar, createCat } from '../scene-props.ts';
 import { namedPoses } from '../../people/pose-library.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const bardScene = {
+export const bardScene: Scene = {
   id: 'bard',
   title: 'Бард у Карповки',
   words: ['бард', 'гитара', 'песня', 'карповка', 'концерт', 'врач', 'медицинский'],
@@ -163,7 +164,7 @@ export const bardScene = {
       },
       '#8d8a86',
     );
-    const noteBones = [];
+    const noteBones: Bone[] = [];
     for (let i = 0; i < 5; i++) {
       const noteBone = scene.bone(HIDDEN_PLACE);
       scene.mesh(

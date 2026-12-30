@@ -22,9 +22,10 @@ import { handPoses } from '../../people/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { makeWalkPose } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка «Место занято хризантемой»: таз держит парковку */
-export const parkingBasinGag = {
+export const parkingBasinGag: Scene = {
   id: 'taz',
   title: 'Место занято хризантемой',
   words: 'парковка таз хризантема тапки сосед двор место',

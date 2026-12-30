@@ -1,9 +1,13 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
+import type { DrawProp, PropShape } from '../../shared/geometry/prop-shape.ts';
+import type { Vec3 } from '../../shared/math/vec3.ts';
+import type { EngineMesh } from '../render/draw-batching.ts';
+import type { PropGeometries, buildPropGeometry } from './prop-geometries.ts';
+import type { BufferGeometry } from 'three';
 
 /** сетки детской горки и качелей */
-export const playgroundBuilders = {
-  play: (builder) => {
+export const playgroundBuilders: Record<string, DrawProp> = {
+  play: (builder: PropShape) => {
     const red = [0.62, 0.07, 0.05, 0];
     const yellow = [0.75, 0.5, 0.04, 0];
     const blue = [0.04, 0.2, 0.5, 0];
@@ -18,7 +22,7 @@ export const playgroundBuilders = {
       builder.box(0, 1.35, z, 1.4, 0.65, 0.05, z < 0 ? red : yellow);
     }
     const roofVertex = (x: number, y: number, z: number) => builder.addVertex([x, y, z], [x < 0 ? -0.6 : 0.6, 0.8, 0], red);
-    const addQuad = (a, b, c, d) => builder.indices.push(a, b, c, a, c, d);
+    const addQuad = (a: number, b: number, c: number, d: number) => builder.indices.push(a, b, c, a, c, d);
     addQuad(roofVertex(-0.95, 2.6, 0.95), roofVertex(0, 3.4, 0.95), roofVertex(0, 3.4, -0.95), roofVertex(-0.95, 2.6, -0.95));
     addQuad(roofVertex(0, 3.4, 0.95), roofVertex(0.95, 2.6, 0.95), roofVertex(0.95, 2.6, -0.95), roofVertex(0, 3.4, -0.95));
     for (let i = 0; i < 8; i++) {
@@ -33,7 +37,7 @@ export const playgroundBuilders = {
       builder.box(-0.85 - i * 0.16, 1 - i * 0.25, 0, 0.2, 0.07, 0.7, wood);
     }
   },
-  swing: (builder) => {
+  swing: (builder: PropShape) => {
     const blue = [0.04, 0.28, 0.42, 0];
     const red = [0.62, 0.07, 0.05, 0];
     const wood = [0.4, 0.27, 0.15, 0];
@@ -61,9 +65,9 @@ export const playgroundBuilders = {
 };
 
 /** трёхгранный стержень между двумя точками */
-const addStrut = (builder, from: number[], to: number[], radius: number, color: number[]) => {
+const addStrut = (builder: PropShape, from: number[], to: number[], radius: number, color: number[]) => {
   const delta = [0, 1, 2].map((i) => to[i] - from[i]);
-  const strutLength = vectorLength(...delta);
+  const strutLength = vectorLength(...(delta as Vec3));
   const direction = delta.map((c) => c / strutLength);
   const helperAxis = Math.abs(direction[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
   const sideA = [
@@ -71,7 +75,7 @@ const addStrut = (builder, from: number[], to: number[], radius: number, color: 
     direction[2] * helperAxis[0] - direction[0] * helperAxis[2],
     direction[0] * helperAxis[1] - direction[1] * helperAxis[0],
   ];
-  const sideLength = vectorLength(...sideA);
+  const sideLength = vectorLength(...(sideA as Vec3));
   for (let i = 0; i < 3; i++) {
     sideA[i] /= sideLength;
   }
@@ -80,7 +84,7 @@ const addStrut = (builder, from: number[], to: number[], radius: number, color: 
     direction[2] * sideA[0] - direction[0] * sideA[2],
     direction[0] * sideA[1] - direction[1] * sideA[0],
   ];
-  const edges = [];
+  const edges: number[][] = [];
   for (let i = 0; i < 3; i++) {
     const angle = i * 2.0944;
     const normal = [0, 1, 2].map((i) => sideA[i] * Math.cos(angle) + sideB[i] * Math.sin(angle));
@@ -105,7 +109,7 @@ const addStrut = (builder, from: number[], to: number[], radius: number, color: 
 };
 
 /** решётчатая секция башни между двумя квадратами */
-const addLattice = (builder, bottomCorners: number[][], topCorners: number[][], sections: number, radius: number, color: number[], isLowDetail) => {
+const addLattice = (builder: PropShape, bottomCorners: number[][], topCorners: number[][], sections: number, radius: number, color: number[], isLowDetail: boolean) => {
   const cornersAt = (t: number) => bottomCorners.map((corner: number[], i: number) => corner.map((c: number, axis: number) => c + (topCorners[i][axis] - c) * t));
   for (let i = 0; i < 4; i++) {
     addStrut(builder, bottomCorners[i], topCorners[i], isLowDetail ? radius * 2.2 : radius, color);
@@ -130,7 +134,7 @@ const squareCorners = (x: number, y: number, z: number, halfSize: number) => [
 ];
 
 /** строитель опоры ЛЭП с изоляторами */
-export const powerPylonBuilder = (isLowDetail) => (builder) => {
+export const powerPylonBuilder = (isLowDetail: boolean) => (builder: PropShape) => {
   const steel = [0.27, 0.29, 0.3, 0];
   const insulatorGreen = [0.2, 0.26, 0.22, 0];
   addLattice(builder, squareCorners(0, 0, 0, 2.6), squareCorners(0, 19, 0, 0.85), isLowDetail ? 3 : 5, 0.11, steel, isLowDetail);
@@ -170,7 +174,7 @@ export const powerPylonBuilder = (isLowDetail) => (builder) => {
 };
 
 /** строитель башенного крана */
-export const towerCraneBuilder = (isLowDetail) => (builder) => {
+export const towerCraneBuilder = (isLowDetail: boolean) => (builder: PropShape) => {
   const craneYellow = [0.72, 0.47, 0.05, 0];
   const cabGrey = [0.62, 0.63, 0.62, 0];
   const darkSteel = [0.16, 0.17, 0.18, 0];
@@ -198,8 +202,19 @@ export const towerCraneBuilder = (isLowDetail) => (builder) => {
   builder.box(52, 64.4, 0, 0.35, 0.35, 0.35, [1, 0.08, 0.05, 0.95]);
 };
 
+/** Собирает модель и сетку на заданное число экземпляров. */
+export interface TowerTools {
+  proto: typeof buildPropGeometry;
+  mesh: (geometry: BufferGeometry, capacity: number) => EngineMesh;
+}
+
 /** инстансы башен с двумя уровнями детализации */
-export function* createTowerLods(context, spots, makeBuilder, distancesByQuality: number[][]) {
+export function* createTowerLods(
+  context: TowerTools,
+  spots: number[][],
+  makeBuilder: (isLowDetail: boolean) => DrawProp,
+  distancesByQuality: number[][],
+) {
   const capacity = spots.length;
   const makeMesh = (isLowDetail: boolean) => {
     const mesh = context.mesh(context.proto(makeBuilder(isLowDetail)), capacity);
@@ -242,14 +257,14 @@ export function* createTowerLods(context, spots, makeBuilder, distancesByQuality
   };
 }
 
-export const addQuad = (builder, corners, normal: number[], color: number[]) => {
+export const addQuad = (builder: Pick<PropShape, 'addVertex' | 'indices'>, corners: number[][], normal: number[], color: number[]) => {
   const indices = corners.map((corner) => builder.addVertex(corner, normal, color));
   builder.indices.push(indices[0], indices[1], indices[2], indices[0], indices[2], indices[3]);
 };
 
 /** заготовка сидящей кошки */
-export function addCatProto(protos, prepareProto) {
-  protos.cat = prepareProto((builder) => {
+export function addCatProto(protos: PropGeometries, prepareProto: typeof buildPropGeometry) {
+  protos.cat = prepareProto((builder: PropShape) => {
     const black = [0.05, 0.045, 0.042, 0.45];
     const white = [0.62, 0.6, 0.56, 0.45];
     const eyeYellow = [0.7, 0.55, 0.08, 0.45];

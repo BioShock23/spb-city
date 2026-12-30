@@ -16,14 +16,15 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сетка прокатного самоката на кости */
-export const addScooter = (stage, bone, color: number) =>
+export const addScooter = (stage: Stage, bone: Bone, color: number) =>
   stage.mesh(
     {
       bone,
     },
-    (painter) => {
+    (painter: PropShape) => {
       const black = linearColor('#22252a');
       const paint = linearColor(color, 0.1);
       painter.box(0, 0.1, -0.05, 0.17, 0.05, 0.86, paint);
@@ -66,7 +67,7 @@ export const addScooter = (stage, bone, color: number) =>
     },
   );
 
-export const samokScene = {
+export const samokScene: Scene = {
   id: 'samok',
   title: 'Кладбище самокатов',
   words: ['самокат', 'кикшеринг', 'кладбище', 'аренда', 'домино', 'тургенева', 'коломна'],
@@ -78,7 +79,7 @@ export const samokScene = {
   clear: 8,
   note: 'Зимой их увозят на склад, летом они ложатся поперёк тротуара сами. Один ещё мигает.',
   build(stage) {
-    const addScooterTo = (bone, color: string) => addScooter(stage, bone, color);
+    const addScooterTo = (bone: Bone, color: string) => addScooter(stage, bone, color);
     const scooterColors = ['#7ad03a', '#f4f4f0', '#ffd21a'];
     const rowX = (i: number) => -3.6 + i * 0.66;
     const dominoRow = [...Array(11)].map((unused, i) => {
@@ -326,7 +327,7 @@ export const samokScene = {
           }
         });
         const isRaising = clock > 14;
-        const makeRaiseGrips = (time: number, man) => {
+        const makeRaiseGrips = (time: number, man: PosedPerson) => {
           const scooterIndex = clampUnit(Math.round(((time - 0.4 - 14) * 0.8 - 4.4 + 3.6) / 0.66), 0, 10);
           const tilt = dominoRow[scooterIndex].r || 0;
           const reachStart = 14 + (rowX(scooterIndex) + 4.4) / 0.8;

@@ -1,17 +1,21 @@
-// @ts-nocheck
 import { BufferAttribute, BufferGeometry, DataTexture, FloatType, Matrix4, RGBAFormat, Sphere, Vector3 } from 'three';
 import { POSE_BONE_COUNT } from '../../people/arm-reach.ts';
 import { personFragment, personVertex } from '../../people/shader.ts';
+import type { Player } from '../../player/placement.ts';
+import type { Scene, SceneTools } from '../scene-engine.ts';
+import type { MeshBuffers } from './mesh-buffers.ts';
+import type { Stage } from './stage.ts';
+import type { EngineMaterial } from '../../render/materials.ts';
 
-const releaseAfterUpload = (attribute) => {
-  attribute.onUpload(function () {
-    this.array = new this.array.constructor(0);
+const releaseAfterUpload = (attribute: BufferAttribute) => {
+  attribute.onUpload(function (this: BufferAttribute) {
+    this.array = new (this.array.constructor as Float32ArrayConstructor)(0);
   });
   return attribute;
 };
 
 /** картинка обрезана по высоте: растягивает координаты под неё */
-const fitUvsToAtlas = (uvs, atlasHeight: number) => {
+const fitUvsToAtlas = (uvs: number[], atlasHeight: number) => {
   if (atlasHeight < 1024) {
     for (let i = 1; i < uvs.length; i += 2) {
       if (uvs[i] >= 0 && uvs[i - 1] >= 0) {
@@ -22,10 +26,10 @@ const fitUvsToAtlas = (uvs, atlasHeight: number) => {
 };
 
 /** переносит накопленные массивы в геометрию и опустошает их */
-const takeGeometries = (buffers) => {
+const takeGeometries = (buffers: MeshBuffers) => {
   const { positions, normals, colors, boneAttr, uvs, indices, airIndices } = buffers;
   const geometry = new BufferGeometry();
-  const setFloatAttribute = (attributeName: string, source, itemSize: number) =>
+  const setFloatAttribute = (attributeName: string, source: number[], itemSize: number) =>
     geometry.setAttribute(attributeName, releaseAfterUpload(new BufferAttribute(new Float32Array(source), itemSize)));
   setFloatAttribute('position', positions, 3);
   setFloatAttribute('normal', normals, 3);
@@ -47,12 +51,25 @@ const takeGeometries = (buffers) => {
   return { geometry, airGeometry, solidIndexCount };
 };
 
+interface StageBones {
+  stage: Stage;
+  bones: Matrix4[];
+  baseZ: number;
+  player: Player;
+  motionSlot?: SceneTools['motionSlot'];
+}
+
+interface BoneFlushOptions extends StageBones {
+  boneData: Float32Array;
+  boneTexture: DataTexture;
+}
+
 /** пишет кости в текстуру, а движущимся рядом с игроком даёт номер для сглаживания */
-const createBoneFlush = ({ stage, bones, boneData, boneTexture, baseZ, player, motionSlot }) => {
+const createBoneFlush = ({ stage, bones, boneData, boneTexture, baseZ, player, motionSlot }: BoneFlushOptions) => {
   const boneCount = boneData.length / 16;
-  const assignMotion = (target, firstBone: number, boneSpan: number, x, y, z) => {
+  const assignMotion = (target: { motionTrack?: number[] }, firstBone: number, boneSpan: number, x: number, y: number, z: number) => {
     const worldPoint = stage.world(x, z);
-    const slot = motionSlot(target, worldPoint[0], worldPoint[1], baseZ + y);
+    const slot = motionSlot!(target, worldPoint[0], worldPoint[1], baseZ + y);
     if (slot) {
       stage.hasMotionSlots = 1;
       for (let i = 0; i < boneSpan; i++) {
@@ -97,8 +114,17 @@ const createBoneFlush = ({ stage, bones, boneData, boneTexture, baseZ, player, m
   };
 };
 
+interface FinishOptions extends StageBones {
+  def: Scene;
+  yawRad: number;
+  buffers: MeshBuffers;
+  texture: DataTexture;
+  atlasHeight: number;
+  addMesh: SceneTools['addMesh'];
+}
+
 /** собирает меш сценки из накопленных массивов */
-export function finishStage({ stage, def, baseZ, yawRad, bones, buffers, texture, atlasHeight, addMesh, player, motionSlot }) {
+export function finishStage({ stage, def, baseZ, yawRad, bones, buffers, texture, atlasHeight, addMesh, player, motionSlot }: FinishOptions) {
   fitUvsToAtlas(buffers.uvs, atlasHeight);
   const { geometry, airGeometry, solidIndexCount } = takeGeometries(buffers);
   geometry.boundingSphere = new Sphere(new Vector3(def.x, baseZ + 4, -def.y), def.size || 30);
@@ -124,7 +150,7 @@ export function finishStage({ stage, def, baseZ, yawRad, bones, buffers, texture
     refl: !!def.refl,
   });
   mesh.userData.lastShadowCascade = def.lastShadowCascade ?? 1;
-  mesh.material.userData.ok?.want(3);
+  (mesh.material as EngineMaterial).userData.ok?.want(3);
   stage.airMesh = null;
   if (airGeometry) {
     airGeometry.boundingSphere = geometry.boundingSphere;

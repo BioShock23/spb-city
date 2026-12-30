@@ -5,8 +5,9 @@ import { makeHandPose } from '../scene-kit/kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const flagiScene = {
+export const flagiScene: Scene = {
   id: 'flagi',
   title: 'Пробка из экскурсий у Спаса',
   words: ['экскурсия', 'туристы', 'флажок', 'спас на крови', 'экскурсовод', 'толпа'],

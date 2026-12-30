@@ -1,23 +1,28 @@
-// @ts-nocheck
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
+import type { RigidBody } from '../../../math/rigid-body/rigid-body.ts';
+import type { WallSegment } from '../../../player/collision.ts';
+import type { WorldContext } from '../../../player/on-foot.ts';
 
 const WALL_CELL = 8;
 
 const MAX_BODY_WALLS = 14;
 
+/** Клетка 8 на 8 метров: отрезки стен в ней. */
+type WallGrid = Map<number, WallSegment[]>;
+
 /** стены плиток, разложенные по клеткам: сетка строится понемногу, не дольше 1,5 мс за кадр */
-export function createWallGrids({ segs: getWallSegments, segsUp: requestSegments, tileOf, player }) {
-  const wallGrids = new Map();
-  const buildWallGrid = function* (tileKey: number) {
+export function createWallGrids({ segs: getWallSegments, segsUp: requestSegments, tileOf, player }: WorldContext) {
+  const wallGrids = new Map<number, WallGrid>();
+  const buildWallGrid = function* (tileKey: number): Generator<void, void> {
     const segments = getWallSegments(tileKey);
-    const grid = new Map();
+    const grid: WallGrid = new Map();
     for (let i = 0; i < segments.length; i++) {
       if (!(i & 63)) {
         yield;
       }
       const segment = segments[i];
       const steps = Math.ceil(vectorLength(segment[2] - segment[0], segment[3] - segment[1]) / 6) || 1;
-      let lastCell;
+      let lastCell: number | undefined;
       for (let k = 0; k <= steps; k++) {
         const cellKey =
           Math.floor((segment[0] + ((segment[2] - segment[0]) * k) / steps) / WALL_CELL) * 8191 +
@@ -35,11 +40,11 @@ export function createWallGrids({ segs: getWallSegments, segsUp: requestSegments
       }
     }
     if (wallGrids.size > 14) {
-      wallGrids.delete(wallGrids.keys().next().value);
+      wallGrids.delete(wallGrids.keys().next().value!);
     }
     wallGrids.set(tileKey, grid);
   };
-  let gridJob = null;
+  let gridJob: Generator<void, void> | null = null;
   let wantedTile = -1;
   const requestWallGrid = (tileKey: number) => {
     if (requestSegments(tileKey, 1)) {
@@ -79,7 +84,7 @@ export function createWallGrids({ segs: getWallSegments, segsUp: requestSegments
       }
     }
   };
-  const addWall = (body, count: number, segment: number[]) => {
+  const addWall = (body: RigidBody, count: number, segment: WallSegment) => {
     const walls = body.w;
     for (let i = 0; i < count; i++) {
       if (walls[i * 4] == segment[0] && walls[i * 4 + 1] == -segment[1] && walls[i * 4 + 2] == segment[2]) {
@@ -92,7 +97,7 @@ export function createWallGrids({ segs: getWallSegments, segsUp: requestSegments
     walls[count * 4 + 3] = -segment[3];
     return count + 1;
   };
-  const addGridWalls = (body, grid, count: number) => {
+  const addGridWalls = (body: RigidBody, grid: WallGrid, count: number) => {
     const x = body.x;
     const y = -body.z;
     const reach = body.bodyType.boundingRadius + 0.7;
@@ -122,7 +127,7 @@ export function createWallGrids({ segs: getWallSegments, segsUp: requestSegments
     return count;
   };
   /** false, если стены своей плитки ещё не готовы: тело останется без стен и спросит снова на следующем шаге */
-  const collectWalls = (body) => {
+  const collectWalls = (body: RigidBody) => {
     const x = body.x;
     const y = -body.z;
     const ownTile = tileOf(x, y);

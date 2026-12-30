@@ -16,8 +16,9 @@ import { makeHandPose } from '../scene-kit/kit.ts';
 import { mirrorHandPose, poseWithHands, setBoneOnActor, setBoneToHand } from '../scene-kit.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const baklanScene = {
+export const baklanScene: Scene = {
   id: 'baklan',
   title: 'Баклан против крыши',
   words: 'стадион газпром арена птица протечка крестовский',
@@ -128,7 +129,7 @@ export const baklanScene = {
         12,
       ),
     );
-    const waterDrops = [];
+    const waterDrops: Bone[] = [];
     for (let i = 0; i < 12; i++) {
       waterDrops.push(
         addBoneMesh(

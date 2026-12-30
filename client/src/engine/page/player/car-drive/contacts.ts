@@ -1,9 +1,19 @@
-// @ts-nocheck
 import { clamp } from '../../../shared/math/scalar.ts';
 
 const MAX_WALLS = 900;
 const MAX_OBSTACLES = 220;
 export const MAX_SOLID_DOTS = 1500;
+
+/** в кого упёрлись: стоящая или едущая машина, место на стоянке */
+export interface ObstacleOwner {
+  x?: number;
+  speed?: number;
+  isJolted?: number;
+  cell?: unknown;
+  body?: unknown;
+}
+
+export type Contacts = ReturnType<typeof createContacts>;
 
 /** препятствия вокруг машины и итог последнего выталкивания; массивы общие на все кадры */
 export const createContacts = () => ({
@@ -11,7 +21,7 @@ export const createContacts = () => ({
   wallSegments: new Float64Array(4 * MAX_WALLS),
   // препятствие: x, y, sin и cos курса, полудлина, полуширина (0 у круглого), вид
   obstacles: new Float64Array(8 * MAX_OBSTACLES),
-  obstacleOwners: Array(MAX_OBSTACLES).fill(null),
+  obstacleOwners: Array(MAX_OBSTACLES).fill(null) as (ObstacleOwner | null)[],
   solidDots: new Float64Array(2 * MAX_SOLID_DOTS),
   wallCount: 0,
   obstacleCount: 0,
@@ -20,12 +30,12 @@ export const createContacts = () => ({
   pushY: -0,
   // 0 свободно, 1 неподвижное, 2 машина
   hitKind: 0,
-  hitOwner: null,
+  hitOwner: null as ObstacleOwner | null,
 });
 
-export const areWallsFull = (contacts) => contacts.wallCount >= MAX_WALLS;
+export const areWallsFull = (contacts: Contacts) => contacts.wallCount >= MAX_WALLS;
 
-export function addWall(contacts, wall) {
+export function addWall(contacts: Contacts, wall: number[]) {
   const offset = contacts.wallCount++ * 4;
   contacts.wallSegments[offset] = wall[0];
   contacts.wallSegments[offset + 1] = wall[1];
@@ -33,7 +43,7 @@ export function addWall(contacts, wall) {
   contacts.wallSegments[offset + 3] = wall[3];
 }
 
-export function addObstacle(contacts, x: number, y: number, heading: number, halfLength: number, halfWidth: number, obstacleKind: number, owner = null) {
+export function addObstacle(contacts: Contacts, x: number, y: number, heading: number, halfLength: number, halfWidth: number, obstacleKind: number, owner: ObstacleOwner | null = null) {
   if (contacts.obstacleCount >= MAX_OBSTACLES) {
     return;
   }
@@ -49,7 +59,7 @@ export function addObstacle(contacts, x: number, y: number, heading: number, hal
 }
 
 /** выталкивает круг из стен, точек и препятствий в два прохода; сдвиг остаётся в contacts */
-export function pushCircleOut(contacts, x: number, y: number, radius: number) {
+export function pushCircleOut(contacts: Contacts, x: number, y: number, radius: number) {
   const { wallSegments, obstacles, obstacleOwners, solidDots, wallCount, obstacleCount, dotCount } = contacts;
   const startX = x;
   const startY = y;

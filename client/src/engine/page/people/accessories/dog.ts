@@ -1,9 +1,10 @@
-// @ts-nocheck
 import { clampUnit } from '../../../shared/math/scalar.ts';
 import { bodyColorSlot, bodyMaterial } from '../mesh-builder.ts';
+import type { BodyOptions } from '../body/outfit.ts';
+import type { SkinMeshBuilder } from '../mesh-builder.ts';
 
 /** собака на поводке рядом с человеком */
-export function addDog(builder, person, isLowDetail, dogKind: number) {
+export function addDog(builder: SkinMeshBuilder, person: BodyOptions, isLowDetail: boolean, dogKind: number) {
   const x = -0.62;
   const z = 0.42;
   const coatSlot = bodyColorSlot.hat;

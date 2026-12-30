@@ -23,8 +23,9 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { Matrix4, Vector3 } from 'three';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const pyshkaScene = {
+export const pyshkaScene: Scene = {
   id: 'pyshka',
   title: 'Пышка на Ростральной колонне',
   words: 'петропавловская крепость пушка выстрел полдень пышка стрелка колонна чайки',

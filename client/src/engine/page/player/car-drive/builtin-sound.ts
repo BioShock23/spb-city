@@ -1,5 +1,7 @@
-// @ts-nocheck
-const makeNoiseBuffer = (audioContext, seconds: number) => {
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { CarGame, PlayerCar } from '../car-drive.ts';
+
+const makeNoiseBuffer = (audioContext: AudioContext, seconds: number) => {
   const buffer = audioContext.createBuffer(1, audioContext.sampleRate * seconds, audioContext.sampleRate);
   const samples = buffer.getChannelData(0);
   for (let i = 0; i < samples.length; i++) {
@@ -8,7 +10,7 @@ const makeNoiseBuffer = (audioContext, seconds: number) => {
   return buffer;
 };
 
-const createEngineAudio = (game) => {
+const createEngineAudio = (game: CarGame) => {
   const audioContext = game.getAudioContext();
   if (!audioContext) {
     return null;
@@ -41,7 +43,7 @@ const createEngineAudio = (game) => {
   engineOscillator.start();
   firingLfo.start();
   const noiseBuffer = makeNoiseBuffer(audioContext, 2.7);
-  const makeNoiseVoice = (filterType: string, frequency: number, quality: number) => {
+  const makeNoiseVoice = (filterType: BiquadFilterType, frequency: number, quality: number) => {
     const source = audioContext.createBufferSource();
     const filter = audioContext.createBiquadFilter();
     const gain = audioContext.createGain();
@@ -96,12 +98,12 @@ const createEngineAudio = (game) => {
  * Прежний звук машины. updateEngine никто не зовёт: мотор ведёт hooks.car.sound.
  * Без него engineAudio пуст, поэтому щелчок поворотника и стук на рельсах молчат.
  */
-export function createBuiltinSound({ game, car }) {
+export function createBuiltinSound({ game, car }: { game: CarGame; car: PlayerCar }) {
   const { sharedUniforms: uniforms } = game;
   const carState = car.carState;
-  let engineAudio = null;
+  let engineAudio: ReturnType<typeof createEngineAudio> = null;
   let soundTimer = 0;
-  const updateEngine = (dt: number, isHonking) => {
+  const updateEngine = (dt: number, isHonking: Flag) => {
     if (!engineAudio && !car.on) {
       return;
     }
@@ -128,7 +130,7 @@ export function createBuiltinSound({ game, car }) {
     const speed = Math.abs(carState.speed);
     const rpm = carState.rpm;
     const throttle = carState.throttle;
-    const rampParam = (audioParam, target: number, smoothing = 0.05) => audioParam.setTargetAtTime(target, now, smoothing);
+    const rampParam = (audioParam: AudioParam, target: number, smoothing = 0.05) => audioParam.setTargetAtTime(target, now, smoothing);
     rampParam(engineAudio.masterVolume, 1, 0.1);
     rampParam(engineAudio.engineFrequency, rpm / 60, 0.04);
     rampParam(engineAudio.firingFrequency, rpm / 120, 0.05);
@@ -143,7 +145,7 @@ export function createBuiltinSound({ game, car }) {
     rampParam(engineAudio.wet.g, uniforms.uWet.value * Math.min(0.05, speed * 0.003) * (1 - uniforms.uWinter.value));
     rampParam(engineAudio.hornVolume, isHonking ? 0.16 : 0, 0.012);
   };
-  const playNoiseBurst = (frequency: number, quality: number, duration: number, volume: number, filterType = 'bandpass') => {
+  const playNoiseBurst = (frequency: number, quality: number, duration: number, volume: number, filterType: BiquadFilterType = 'bandpass') => {
     if (!engineAudio || !game.isSoundOn()) {
       return;
     }
@@ -165,6 +167,6 @@ export function createBuiltinSound({ game, car }) {
   };
   const playGearClunk = () => playNoiseBurst(210, 1.2, 0.07, 0.2);
   const playBumpThud = (strength: number) => playNoiseBurst(95, 0.8, 0.12, 0.5 * strength, 'lowpass');
-  const playBlinkerClick = (isOn) => playNoiseBurst(isOn ? 1900 : 1300, 5, 0.022, 0.16);
+  const playBlinkerClick = (isOn: boolean) => playNoiseBurst(isOn ? 1900 : 1300, 5, 0.022, 0.16);
   return { updateEngine, playGearClunk, playBumpThud, playBlinkerClick };
 }

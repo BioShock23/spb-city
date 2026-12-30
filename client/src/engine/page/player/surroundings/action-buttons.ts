@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { hooks } from '../../../../game.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { queryElement } from '../../boot/page-context.ts';
@@ -33,7 +32,7 @@ export function showMetroAction() {
 /** вход в метро ближе 34 метров: название станции без номера или null */
 const findStationNearby = () => {
   let nearestDistance = 34;
-  let stationName = null;
+  let stationName: string | null = null;
   if (placementState.playerMode == 'walk' && hooks.allows('metro')) {
     for (const entrance of (tileStreamingState.city.metroEntrances ||= tileStreamingState.city.streetNodes.filter(
       (cityPoint) => cityPoint[0] == 4 && cityPoint[3],
@@ -100,7 +99,7 @@ const showAction = (newActionText: string) => {
   }
 };
 
-const showStation = (stationName) => {
+const showStation = (stationName: string | null) => {
   if (
     mustCompileInSequence &&
     stationName &&

@@ -17,8 +17,9 @@ import { handPoses } from '../scene-kit/hand-poses.ts';
 import { makeHandPose } from '../scene-kit/kit.ts';
 import { mirrorHandPose, poseWithHands } from '../scene-kit.ts';
 import { clamp01, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const cutletScene = {
+export const cutletScene: Scene = {
   id: 'cutlet',
   title: 'Котлета навынос',
   words: 'столовая котлета ворона обед васильевский',

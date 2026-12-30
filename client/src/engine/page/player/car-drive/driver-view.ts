@@ -1,10 +1,20 @@
-// @ts-nocheck
 import { hooks } from '../../../../game.ts';
 import { clamp, wrapAngle } from '../../../shared/math/scalar.ts';
 import { DRIVER_EYE } from '../car-interior.ts';
+import type { CarGame } from '../car-drive.ts';
+import type { CarState } from './state.ts';
+
+/** куда встаёт камера; поворот камеры возвращается отдельно */
+export interface CameraPlace {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export type DriverView = ReturnType<typeof createDriverView>;
 
 /** глаза водителя, матрица кузова и камера в салоне */
-export function createDriverView({ game, carState }) {
+export function createDriverView({ game, carState }: { game: CarGame; carState: CarState }) {
   const { THREE, player } = game;
   const Matrix4 = THREE.Matrix4;
   const bodyMatrix = new Matrix4();
@@ -31,7 +41,7 @@ export function createDriverView({ game, carState }) {
     player.cameraHeight = player.eyeHeight = eyePosition[1];
   };
   const cameraTilt = [-0, -0];
-  const aimCamera = (cameraOut) => {
+  const aimCamera = (cameraOut: CameraPlace): number[] => {
     if (!hooks.car.inside) {
       return hooks.car.camera(carState, cameraOut, player);
     }

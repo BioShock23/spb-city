@@ -6,8 +6,9 @@ import { mirrorHandPose, poseWithHands, setBoneToHand } from '../scene-kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const shashScene = {
+export const shashScene: Scene = {
   id: 'shash',
   title: 'Шашлыки на балконе',
   words: 'мурино спальник балкон мангал дым шашлык',
@@ -28,7 +29,7 @@ export const shashScene = {
     const black = glossColor('#17181b');
     const lowerFloorY = 1.05;
     const upperFloorY = 3.95;
-    const buildBalcony = (painter, floorY: number, railColor: number[], wallColor: number[]) => {
+    const buildBalcony = (painter: PropShape, floorY: number, railColor: number[], wallColor: number[]) => {
       painter.box(0, floorY - 0.18, 0.75, 5, 0.18, 1.5, balconyConcrete);
       for (let i = 0; i < 14; i++) {
         painter.box(-2.34 + i * 0.36, floorY, 1.44, 0.25, 0.5, 0.04, railColor);
@@ -163,7 +164,7 @@ export const shashScene = {
         ctx.stroke();
       }
     });
-    const smokePlumes = [];
+    const smokePlumes: Bone[] = [];
     for (let i = 0; i < 3; i++) {
       const smokeBone = stage.bone();
       stage.panel(

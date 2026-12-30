@@ -1,13 +1,15 @@
-// @ts-nocheck
 import { lerp } from '../../../../shared/math/scalar.ts';
 import { pickAt } from '../../../../shared/people/crowd.ts';
 import { accessoryOptionIds } from '../../accessories.ts';
 import { pedestrianTypeByName } from '../kit.ts';
 import { pedestrianTypes } from '../pedestrian-types.ts';
+import type { BodyOptions, Wear } from '../../body/outfit.ts';
+import type { CrowdPerson } from '../../walkers/kit.ts';
+import type { PersonRandom } from '../pedestrian-types.ts';
 
 const skinColors = ['#e2b795', '#d8a888', '#ecc4a4', '#d3a07c', '#e6bfa2', '#c98f6c'];
 
-const wearCodes = {
+const wearCodes: Partial<Record<Wear, number>> = {
   zip: 1,
   tee: 2,
   coat: 3,
@@ -23,7 +25,7 @@ const totalTypeWeight = pedestrianTypes.reduce((sum, type) => sum + type.w, 0);
 const parseHexColor = (hex: string) => parseInt(hex.slice(1), 16);
 
 /** кто занят делом и не отвлекается на телефон */
-const busyTypes = {
+const busyTypes: Record<string, number> = {
   office: 1,
   dog: 1,
   mom: 1,
@@ -34,12 +36,12 @@ const busyTypes = {
 };
 
 /** случайное число человека: одно и то же при каждом вызове с этой солью */
-const personRandom = (person) => (salt: number) => {
+const personRandom = (person: CrowdPerson) => (salt: number) => {
   const hash = Math.sin(person.seed * 977.1 + salt * 37.7) * 43758.5453;
   return hash - Math.floor(hash);
 };
 
-const pickTypeIndex = (person, random, getNight) => {
+const pickTypeIndex = (person: CrowdPerson, random: PersonRandom, getNight: () => number) => {
   let typeIndex;
   if (person.kid || person.heightScale < 0.8) {
     typeIndex = pedestrianTypeByName.kid;
@@ -68,9 +70,14 @@ const pickTypeIndex = (person, random, getNight) => {
   return typeIndex;
 };
 
-const partBit = (partName: string) => 1 << accessoryOptionIds[partName];
+type PartName = keyof typeof accessoryOptionIds;
 
-const pickPartMask = (person, outfit, random) => {
+/** вещи, которые есть не у всех людей типажа */
+type ChancePart = Exclude<PartName, 'hat' | 'longh' | 'coat'>;
+
+const partBit = (partName: PartName) => 1 << accessoryOptionIds[partName];
+
+const pickPartMask = (person: CrowdPerson, outfit: BodyOptions, random: PersonRandom) => {
   let partMask = 0;
   for (const [partName, chance] of [
     ['glasses', 0.45],
@@ -85,7 +92,7 @@ const pickPartMask = (person, outfit, random) => {
     ['dog', 1],
     ['stick', 1],
     ['rod', 1],
-  ]) {
+  ] as [ChancePart, number][]) {
     if (outfit[partName] && random(20 + accessoryOptionIds[partName]) < chance) {
       partMask |= partBit(partName);
     }
@@ -109,9 +116,9 @@ const pickPartMask = (person, outfit, random) => {
 };
 
 /** одежда вдали: ткани, длина рукава, штанин и подола в битах для шейдера */
-const packClothing = (outfit) =>
+const packClothing = (outfit: BodyOptions) =>
   64 *
-    (wearCodes[outfit.wear] +
+    (wearCodes[outfit.wear as Wear]! +
       16 * (outfit.pantsMaterial == 10 ? 1 : outfit.pantsMaterial == 18 ? 2 : 0) +
       64 * (outfit.shoe == 'high' && !outfit.skirt ? 1 : 0) +
       128 * (outfit.vest ? 1 : 0) +
@@ -122,8 +129,33 @@ const packClothing = (outfit) =>
       2 * (outfit.shorts ? 1 : outfit.skirt && outfit.coat != 2 ? (outfit.legsc ? 3 : 2) : 0) +
       (outfit.skirtc && !outfit.coat ? 8 : 0));
 
+/** внешность прохожего, посчитанная для одного сезона */
+export interface Appearance {
+  /** 1: одет по-зимнему */
+  w: number;
+  typeIndex: number;
+  heightScale: number;
+  widthScale: number;
+  /** какие вещи видны, по биту на вещь */
+  partMask: number;
+  walkClip: string;
+  standClip: string;
+  speedFactor: number;
+  lookSeed: number;
+  buildScale: number;
+  /** ткань и покрой одежды в битах для шейдера */
+  cut: number;
+  /** верх, низ, волосы, сумка */
+  outfitColors: number[];
+  /** вещь, обувь, кожа, запас */
+  E: number[];
+  busy: boolean;
+  hasJacket: boolean;
+  bagBit: number;
+}
+
 /** внешность прохожего: тип, рост, вещи, цвета, походка. Зависит только от его seed и сезона */
-export function describePerson(person, winterFlag: number, getNight) {
+export function describePerson(person: CrowdPerson, winterFlag: number, getNight: () => number): Appearance {
   const random = personRandom(person);
   if (person.typeIndex === undefined) {
     person.typeIndex = person.ice ? pedestrianTypeByName.fisher : pickTypeIndex(person, random, getNight);
@@ -158,7 +190,7 @@ export function describePerson(person, winterFlag: number, getNight) {
       0,
     ],
     busy: !!busyTypes[type.typeName],
-    hasJacket: /zip|puff|coat/.test(outfit.wear),
+    hasJacket: /zip|puff|coat/.test(outfit.wear as Wear),
     bagBit: outfit.bag == 3 ? 1 << accessoryOptionIds.bag : 0,
   };
   return person.appearance;

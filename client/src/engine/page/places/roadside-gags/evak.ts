@@ -5,8 +5,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const evakScene = {
+export const evakScene: Scene = {
   id: 'evak',
   title: 'Эвакуатор увозит эвакуатор',
   words: ['эвакуатор', 'парковка', 'штраф', 'кран', 'варшавский вокзал', 'матрёшка'],
@@ -20,7 +21,7 @@ export const evakScene = {
   r: 34,
   note: 'Встал под знак — уехал. Правила для всех, даже для тех, кто приехал увозить.',
   build(stage) {
-    const addTowTruck = (bone, color: string) =>
+    const addTowTruck = (bone: Bone, color: string) =>
       stage.mesh(
         {
           bone,

@@ -1,10 +1,10 @@
-// @ts-nocheck
 import { BufferAttribute, DynamicDrawUsage, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute } from 'three';
+import type { SkinMeshBuilder } from '../../mesh-builder.ts';
 
 const instanceAttributeNames = ['iA', 'iB', 'iC', 'iD', 'iE'];
 
 /** упаковывает модель человека: место под capacity людей, по 20 чисел на каждого */
-export const makePersonGeometry = (model, capacity: number) => {
+export const makePersonGeometry = (model: SkinMeshBuilder, capacity: number) => {
   const geometry = new InstancedBufferGeometry();
   const vertexCount = model.positions.length / 3;
   const partData = new Uint8Array(vertexCount * 4);

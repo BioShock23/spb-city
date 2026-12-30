@@ -1,9 +1,21 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { clamp } from '../../../shared/math/scalar.ts';
+import type { PlayerCar } from '../car-drive.ts';
+import type { BodyFit } from './body-fit.ts';
+import type { Cockpit } from './cockpit-build.ts';
+import type { Contacts } from './contacts.ts';
+import type { GatherCollision } from './gather-collision.ts';
+import type { DrivingState } from './state.ts';
 
 /** отладка: что мешает машине и чем занята езда */
-export function createCarReport({ car, driving, contacts, gatherCollision, isWheelOverEdge, cockpit }) {
+export function createCarReport({ car, driving, contacts, gatherCollision, isWheelOverEdge, cockpit }: {
+  car: PlayerCar;
+  driving: DrivingState;
+  contacts: Contacts;
+  gatherCollision: GatherCollision;
+  isWheelOverEdge: BodyFit['isWheelOverEdge'];
+  cockpit: Cockpit;
+}) {
   const carState = car.carState;
   const explainStuck = () => {
     gatherCollision(carState.x, carState.y, carState.g, 4);
@@ -57,7 +69,7 @@ export function createCarReport({ car, driving, contacts, gatherCollision, isWhe
     speed: carState.speed,
     hit: car.hits,
     dist: car.dist,
-    tris: cockpit.geometry ? cockpit.geometry.index.count / 3 : 0,
+    tris: cockpit.geometry ? cockpit.geometry.index!.count / 3 : 0,
     vert: cockpit.geometry ? cockpit.geometry.attributes.position.count : 0,
   });
   return { explainStuck, collectStats };

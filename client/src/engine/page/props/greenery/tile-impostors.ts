@@ -1,13 +1,23 @@
-// @ts-nocheck
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
 import { pickTreeSpecies, treeImpostorFragment, treeImpostorVertex } from '../trees.ts';
+import type { Uniform } from '../../render/shared-uniforms.ts';
+import type { Tile } from '../../tiles/tile-assembly/kit.ts';
+import type { TreeUniforms } from '../greenery.ts';
+import type { MeshTools } from './falling-leaves.ts';
+import type { Texture, Vector2 } from 'three';
+
+interface ImpostorParts extends MeshTools {
+  treeUniforms: TreeUniforms;
+  speciesSpheres: Uniform<Vector2[]>;
+  atlasUniform: Uniform<Texture | null>;
+}
 
 /** плоские деревья плитки, видные издали */
-export function createTileImpostors({ addToScene, setBoundingSphere, makeInstanced, treeUniforms, speciesSpheres, atlasUniform }) {
+export function createTileImpostors({ addToScene, setBoundingSphere, makeInstanced, treeUniforms, speciesSpheres, atlasUniform }: ImpostorParts) {
   const impostorQuad = new BufferGeometry();
   impostorQuad.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
   impostorQuad.setIndex([0, 1, 2, 0, 2, 3]);
-  function addTileTrees(tile, tileData) {
+  function addTileTrees(tile: Tile, tileData: { trees: Float32Array }) {
     const treeCount = tileData.trees.length / 4;
     if (!treeCount) {
       return;

@@ -28,8 +28,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, fract, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const vannaScene = {
+export const vannaScene: Scene = {
   id: 'vanna',
   title: 'Спустили на воду ледокол',
   words: ['ледокол', 'ванна', 'корабелы', 'верфь', 'спуск на воду', 'красин'],

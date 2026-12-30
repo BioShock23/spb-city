@@ -1,10 +1,17 @@
-// @ts-nocheck
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { createThoughtSign, mirrorHandPose, setBoneToHand, shiftHandPose } from '../scene-kit.ts';
 import { handPoses } from '../scene-kit/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { lerp, wrapDegrees } from '../../../shared/math/scalar.ts';
+import type { Placement } from '../scene-engine/mesh-buffers.ts';
+import type { Pose } from '../../people/pose-library.ts';
+import type { PosedPerson } from '../../people/figure.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { Stage } from '../scene-engine/stage.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { PoseName } from '../../people/pose-library.ts';
+import type { PersonSpec } from '../scene-engine/stage.ts';
 
 const RADIANS_PER_DEGREE = Math.PI / 180;
 
@@ -19,12 +26,12 @@ export const hiddenPlacement = {
   y: -3,
 };
 
-export const posedWith = (base: string, overrides) => ({
+export const posedWith = (base: PoseName | Pose, overrides: Pose): Pose => ({
   ...(typeof base == 'string' ? namedPoses[base] : base),
   ...overrides,
 });
 
-const resolvePose = (pose: number) => (typeof pose == 'string' ? namedPoses[pose] : pose);
+const resolvePose = (pose: PoseName | Pose) => (typeof pose == 'string' ? namedPoses[pose] : pose);
 
 export const runPose = (phase: number) => {
   const sine = Math.sin(phase * 6.2832);
@@ -151,8 +158,21 @@ export const yawnStretchPose = (time: number) => {
   );
 };
 
+type StepPose = PoseName | Pose | ((time: number) => Pose);
+
+/** точка расписания: когда, где, курс, поза на месте, как идти к следующей и сколько секунд менять позу */
+export type RouteStep = [
+  time: number,
+  x: number,
+  z: number,
+  heading?: number | null,
+  pose?: StepPose,
+  walk?: 'run' | 'walk' | PoseName | Pose | 0 | null,
+  blend?: number,
+];
+
 /** ведёт человека по расписанию точек с позами и плавными переходами */
-export function playRouteActor(person, route, time: number) {
+export function playRouteActor(person: PosedPerson, route: RouteStep[], time: number) {
   let index = 0;
   for (; index < route.length - 1 && time >= route[index + 1][0];) {
     index++;
@@ -162,11 +182,11 @@ export function playRouteActor(person, route, time: number) {
     return route[i][3] ?? (isMoving(i) ? headingDegrees(route[i + 1][1] - route[i][1], route[i + 1][2] - route[i][2]) : 0);
   };
   const isMoving = (i: number) => i < route.length - 1 && vectorLength(route[i + 1][1] - route[i][1], route[i + 1][2] - route[i][2]) > 0.4;
-  const poseAt = (i: number, at: number) => {
+  const poseAt = (i: number, at: number): Pose => {
     const key = route[i];
     const nextKey = route[i + 1];
     if (!isMoving(i)) {
-      return typeof key[4] == 'function' ? key[4](at - key[0]) : resolvePose(key[4]);
+      return typeof key[4] == 'function' ? key[4](at - key[0]) : resolvePose(key[4]!);
     }
     const walked = vectorLength(nextKey[1] - key[1], nextKey[2] - key[2]) * Math.min(1, (at - key[0]) / (nextKey[0] - key[0]));
     return key[5] == 'run'
@@ -194,7 +214,7 @@ export function playRouteActor(person, route, time: number) {
   return person;
 }
 
-export function poseFacingPlayer(stage, man, pose: number, amount = 1, maxTurn = 72) {
+export function poseFacingPlayer(stage: Stage, man: PosedPerson, pose: PoseName | Pose, amount = 1, maxTurn = 72) {
   const [x, z] = stage.at(stage.player.x, stage.player.y);
   const bearing = wrapDegrees(headingDegrees(x - man.x, z - man.z) - man.a);
   pose = resolvePose(pose);
@@ -233,7 +253,7 @@ const officerBodies = [
 ];
 
 /** создаёт полицейского в жилете с надписью и поясом */
-export function buildOfficer(stage, look, variant = 0) {
+export function buildOfficer(stage: Stage, look?: PersonSpec, variant = 0) {
   const officer = stage.man({
     top: POLICE_JACKET_COLOR,
     pants: POLICE_PANTS_COLOR,
@@ -248,7 +268,7 @@ export function buildOfficer(stage, look, variant = 0) {
   });
   const labelTexture =
     stage.policeLabel ||
-    (stage.policeLabel = stage.paintTexture(256, 64, (painter, width: number, height) => {
+    (stage.policeLabel = stage.paintTexture(256, 64, (painter, width, height) => {
       painter.fillStyle = '#e9edf2';
       painter.font = '800 46px Arial';
       painter.textAlign = 'center';
@@ -292,9 +312,9 @@ export function buildOfficer(stage, look, variant = 0) {
 
 const isHeavyOfficer = (variant: number) => (officerBodies[variant % 5].fat ? 1 : 0);
 
-const phonePoses = new Set([phoneScrollPose, photographPose]);
+const phonePoses = new Set<unknown>([phoneScrollPose, photographPose]);
 
-export const buildCourier = (stage, look = {}) =>
+export const buildCourier = (stage: Stage, look: PersonSpec = {}) =>
   stage.man({
     height: 1.75,
     top: '#2a2b2f',
@@ -306,18 +326,18 @@ export const buildCourier = (stage, look = {}) =>
     ...look,
   });
 
-export const buildHandPhone = (stage, man) => {
+export const buildHandPhone = (stage: Stage, man: PosedPerson) => {
   const phone = stage.bone(hiddenPlacement);
   stage.mesh(
     {
       bone: phone,
     },
-    (phoneMesh) => {
+    (phoneMesh: PropShape) => {
       phoneMesh.box(0, -0.065, 0, 0.008, 0.145, 0.07, [0.01, 0.01, 0.012, 0.1]);
       phoneMesh.box(0.0045, -0.058, 0, 0.002, 0.13, 0.062, [0.45, 0.6, 0.8, 0.8]);
     },
   );
-  return (isShown) => {
+  return (isShown?: Flag) => {
     if (isShown ?? man.isOnPhone) {
       setBoneToHand(phone, man, 'R', {
         x: 0.004,
@@ -333,7 +353,7 @@ export const LEAF_DARK = [0.035, 0.1, 0.04, 0];
 
 export const LEAF_LIGHT = [0.05, 0.135, 0.05, 0];
 
-const addFirTier = (mesh, x: number, y: number, z: number, radius: number, treeHeight: number, color: number[], segments = 9) => {
+const addFirTier = (mesh: PropShape, x: number, y: number, z: number, radius: number, treeHeight: number, color: number[], segments = 9) => {
   mesh.cylinder(
     x,
     y,
@@ -349,7 +369,7 @@ const addFirTier = (mesh, x: number, y: number, z: number, radius: number, treeH
   );
 };
 
-export const addFirTree = (mesh, treeHeight: number, radius = 1) => {
+export const addFirTree = (mesh: PropShape, treeHeight: number, radius = 1) => {
   mesh.cylinder(
     0,
     0,
@@ -377,13 +397,13 @@ export const addFirTree = (mesh, treeHeight: number, radius = 1) => {
   }
 };
 
-export const addStashPacket = (stage, placement) =>
-  stage.mesh(placement, (mesh) => {
+export const addStashPacket = (stage: Stage, placement: Placement) =>
+  stage.mesh(placement, (mesh: PropShape) => {
     mesh.box(0, 0, 0, 0.13, 0.055, 0.075, [0.02, 0.11, 0.5, 0.1]);
     mesh.box(0.02, -0.002, 0, 0.03, 0.06, 0.08, [0.03, 0.17, 0.62, 0.1]);
   });
 
-export const addTorusRing = (mesh, x: number, y: number, z: number, color: number[], radius = 0.36) => {
+export const addTorusRing = (mesh: PropShape, x: number, y: number, z: number, color: number[], radius = 0.36) => {
   const profile = [];
   for (let i = 0; i <= 12; i++) {
     const angle = (i / 12) * 6.2832;
@@ -401,7 +421,7 @@ export const VAN_GLASS_COLOR = [0, 0, 0, 0.3];
 export const TYRE_COLOR = [0.02, 0.02, 0.022, 0];
 
 /** колёса с дисками по осям машины */
-export const addVanWheels = (mesh, halfTrack: number, axles: number[], radius: number) => {
+export const addVanWheels = (mesh: PropShape, halfTrack: number, axles: number[], radius: number) => {
   for (const side of [1, -1]) {
     for (const z of axles) {
       const tyreIds = [];
@@ -433,7 +453,7 @@ export const addVanWheels = (mesh, halfTrack: number, axles: number[], radius: n
 };
 
 /** модель полицейского уазика буханки */
-const addBobikVan = (mesh) => {
+const addBobikVan = (mesh: PropShape) => {
   const section = (z: number, halfWidth: number, bottomY: number, topY: number, rounding = 0.2) => [
     [halfWidth - 0.05, bottomY, z],
     [halfWidth, bottomY + 0.12, z],
@@ -509,7 +529,7 @@ const addBobikVan = (mesh) => {
 };
 
 /** полицейская машина с мигалками, возвращает управление ими */
-export function addPoliceCar(stage, kind: string, placement) {
+export function addPoliceCar(stage: Stage, kind: string, placement: Placement) {
   try {
     stage.put(kind, placement);
   } catch {
@@ -521,7 +541,7 @@ export function addPoliceCar(stage, kind: string, placement) {
         variant: 0,
         tint: '#d3d6da',
       });
-      stage.mesh(placement, (stripeMesh) => {
+      stage.mesh(placement, (stripeMesh: PropShape) => {
         for (const side of [1, -1]) {
           stripeMesh.box(side * 0.9, 0.66, 0, 0.012, 0.16, 3.4, VAN_STRIPE_COLOR);
         }
@@ -538,7 +558,7 @@ export function addPoliceCar(stage, kind: string, placement) {
       {
         bone: beacon,
       },
-      (lampMesh) =>
+      (lampMesh: PropShape) =>
         lampMesh.box(
           i ? -0.26 : 0.26,
           barHeight + 0.02,
@@ -552,7 +572,7 @@ export function addPoliceCar(stage, kind: string, placement) {
         ),
     ),
   );
-  stage.mesh(placement, (lensMesh) => {
+  stage.mesh(placement, (lensMesh: PropShape) => {
     for (const side of [1, -1]) {
       lensMesh.box(
         side * 0.26,
@@ -567,11 +587,11 @@ export function addPoliceCar(stage, kind: string, placement) {
       );
     }
   });
-  return (flashTime) =>
+  return (flashTime: number | false) =>
     beacons.forEach((beacon, i) => beacon.set(flashTime === false || Math.floor((flashTime * 5) % 4) % 2 != i ? hiddenPlacement : parked));
 }
 
-export const buildPatrolChat = (stage, lines: string[]) => {
+export const buildPatrolChat = (stage: Stage, lines?: string[] | 0 | null) => {
   if (!lines) {
     return () => {};
   }
@@ -592,12 +612,14 @@ export const buildPatrolChat = (stage, lines: string[]) => {
     ),
   );
   const windowAmount = (time: number, from: number, to: number) => smoothStepPose(time, from, from + 0.25) * (1 - smoothStepPose(time, to - 0.25, to));
-  return (time: number, first, second) => {
+  return (time: number, first: PosedPerson, second: PosedPerson) => {
     const cycle = time < 1 ? -1 : (time - 1) % 17;
-    [
-      [first, 2.2, 5.6],
-      [second, 6, 10],
-    ].forEach(([speaker, from, to], i) => {
+    (
+      [
+        [first, 2.2, 5.6],
+        [second, 6, 10],
+      ] as [PosedPerson, number, number][]
+    ).forEach(([speaker, from, to], i) => {
       const head = speaker.head();
       bubbles[i].show(head.x + (i ? 0.15 : -0.15), head.y + 0.22, head.z + 0.1, windowAmount(cycle, from, to));
     });
@@ -606,13 +628,13 @@ export const buildPatrolChat = (stage, lines: string[]) => {
 
 /** тайники: диван, дерево, покрышка с клумбой */
 export const hideoutProps = {
-  sofa(stage) {
+  sofa(stage: Stage) {
     stage.mesh(
       {
         x: 0,
         z: -1.1,
       },
-      (sofaMesh) => {
+      (sofaMesh: PropShape) => {
         const darkBrown = [0.16, 0.05, 0.035, 0];
         const cushionColor = [0.22, 0.075, 0.05, 0];
         sofaMesh.box(0, 0.12, 0, 2, 0.3, 0.85, darkBrown);
@@ -630,7 +652,7 @@ export const hideoutProps = {
         z: -1.25,
         a: 12,
       },
-      (stoveMesh) => {
+      (stoveMesh: PropShape) => {
         stoveMesh.box(0, 0, 0, 0.62, 0.85, 0.6, [0.5, 0.5, 0.47, 0.1]);
         stoveMesh.box(0, 0.5, 0.31, 0.5, 0.24, 0.02, [0.03, 0.03, 0.03, 0.3]);
         for (let i = 0; i < 4; i++) {
@@ -654,24 +676,24 @@ export const hideoutProps = {
         z: -1.2,
         roll: 0,
       },
-      (tyresMesh) => {
+      (tyresMesh: PropShape) => {
         addTorusRing(tyresMesh, 0, 0, 0, TYRE_COLOR);
         addTorusRing(tyresMesh, 0.06, 0.2, 0.03, TYRE_COLOR);
       },
     );
     return [0.1, -0.55];
   },
-  tree(stage) {
+  tree(stage: Stage) {
     stage.mesh(
       {
         x: 0,
         z: -1.1,
       },
-      (treeMesh) => addFirTree(treeMesh, 3.4, 1.15),
+      (treeMesh: PropShape) => addFirTree(treeMesh, 3.4, 1.15),
     );
     return [0.1, -0.35];
   },
-  tyre(stage) {
+  tyre(stage: Stage) {
     stage.mesh(
       {
         x: 0,
@@ -738,7 +760,7 @@ export const hideoutProps = {
         x: -1.4,
         z: -1.3,
       },
-      (redTyreMesh) => addTorusRing(redTyreMesh, 0, 0, 0, [0.5, 0.08, 0.05, 0], 0.42),
+      (redTyreMesh: PropShape) => addTorusRing(redTyreMesh, 0, 0, 0, [0.5, 0.08, 0.05, 0], 0.42),
     );
     return [0.05, -0.42];
   },

@@ -25,9 +25,10 @@ import { namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка «Гаражный рок с бабушкой»: соседка стала гитаристкой */
-export const garageRockGag = {
+export const garageRockGag: Scene = {
   id: 'garrok',
   title: 'Гаражный рок с бабушкой',
   words: 'гараж рок концерт группа бабушка гитара барабаны',
@@ -70,7 +71,7 @@ export const garageRockGag = {
         for (const side of [-1, 1]) {
           for (let level = 0; level < 2; level++) {
             painter.box(side * 1.95, 0.03 + level * 0.92, -1.2, 0.86, 0.9, 0.6, black);
-            const paintSpeaker = (radius: number, z: number, color) =>
+            const paintSpeaker = (radius: number, z: number, color: number[]) =>
               painter.loft(
                 [0, 1].map((ring) =>
                   Array.from(
@@ -571,7 +572,7 @@ export const garageRockGag = {
         } else {
           placeBone(rollingPin, 1.95, 0.95, garageZ - 0.6 + 3.1, 0, 90);
         }
-        const attachGuitar = (guitar, player) => attachToHead(player, guitar, -0.02, 1.075, 0.2, 0, 20);
+        const attachGuitar = (guitar: PosedPerson, player: Bone) => attachToHead(player, guitar, -0.02, 1.075, 0.2, 0, 20);
         attachGuitar(guitarHandover < 0.5 ? guitarist : granny, blueGuitar);
         attachGuitar(bassist, whiteGuitar);
         stageLamps.forEach((lamp, i) => (isPlaying && Math.floor(elapsed * 4 + i) % 3 == 0 ? placeBone(lamp, 0, 0, 0) : hideBone(lamp)));

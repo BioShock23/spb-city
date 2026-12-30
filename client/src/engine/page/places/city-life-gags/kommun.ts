@@ -20,8 +20,9 @@ import { cityLifePhase } from './kit.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const kommunScene = {
+export const kommunScene: Scene = {
   id: 'kommun',
   title: 'Коммуналка: восемь звонков',
   words: ['коммуналка', 'звонок', 'курьер', 'соседи', 'рубинштейна', 'пицца'],

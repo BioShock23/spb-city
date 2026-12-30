@@ -12,8 +12,9 @@ import {
 import { toLinearRgb } from '../../people/pose.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { namedPoses } from '../../people/pose-library.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const raveScene = {
+export const raveScene: Scene = {
   id: 'rave',
   title: 'Рейв в промзоне',
   words: 'севкабель рейв танцы цех бабушка диджей',

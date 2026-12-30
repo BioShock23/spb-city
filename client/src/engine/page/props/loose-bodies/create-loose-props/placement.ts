@@ -1,8 +1,12 @@
-// @ts-nocheck
 import { looseGroups, mannequinParts } from '../kit.ts';
+import type { RigidBody } from '../../../math/rigid-body/rigid-body.ts';
+import type { WorldContext } from '../../../player/on-foot.ts';
+import type { PoseBody } from './body-pose.ts';
+import type { HideSlot } from './slot-mesh.ts';
+import type { LooseUnit } from './units.ts';
 
 /** высота центра стоящего предмета над опорой по виду */
-export const restHeights = {
+export const restHeights: Record<number, number> = {
   0: 0.385,
   1: 0.42,
   2: 0.21,
@@ -17,10 +21,21 @@ export const restHeights = {
   17: 0.302,
 };
 
+interface PlacementParts {
+  context: WorldContext;
+  groupPools: LooseUnit[][];
+  hideSlot: HideSlot;
+  poseBody: PoseBody;
+  collectSurroundings: (body: RigidBody) => void;
+  isOnRoad: (x: number, y: number) => boolean;
+  /** 1: предметов полный набор, 0: только для слабых устройств */
+  getRichness: () => number;
+}
+
 /** ставит предметы на места, убирает их и выдаёт свободные */
-export function createPlacement({ context, groupPools, hideSlot, poseBody, collectSurroundings, isOnRoad, getRichness }) {
+export function createPlacement({ context, groupPools, hideSlot, poseBody, collectSurroundings, isOnRoad, getRichness }: PlacementParts) {
   const { ground: groundAt } = context;
-  const releaseUnit = (unit) => {
+  const releaseUnit = (unit: LooseUnit) => {
     if (unit.on) {
       unit.on = false;
       for (const body of unit.b) {
@@ -36,7 +51,7 @@ export function createPlacement({ context, groupPools, hideSlot, poseBody, colle
       unit.tile = null;
     }
   };
-  const placeUnit = (unit, x: number, y: number, angle: number, unusedExtra, lift) => {
+  const placeUnit = (unit: LooseUnit, x: number, y: number, angle: number, unusedExtra?: number, lift?: number) => {
     const ground = groundAt(x, y, 1);
     if (ground === null) {
       return false;
@@ -79,7 +94,7 @@ export function createPlacement({ context, groupPools, hideSlot, poseBody, colle
   };
   const borrowUnit = (groupIndex: number) => {
     const pool = groupPools[groupIndex];
-    let oldest = null;
+    let oldest: LooseUnit | null = null;
     let oldestAge = -1;
     for (const unit of pool) {
       if (!(!getRichness() && !unit.lite)) {
@@ -92,11 +107,11 @@ export function createPlacement({ context, groupPools, hideSlot, poseBody, colle
         }
       }
     }
-    releaseUnit(oldest);
-    return oldest;
+    releaseUnit(oldest!);
+    return oldest!;
   };
   const groupIndexOf = (kind: number) => looseGroups.findIndex((groupDef) => groupDef.kind == kind);
-  const spawnBody = (kind: number, x, y, z, vx, vy, vz) => {
+  const spawnBody = (kind: number, x: number, y: number, z: number, vx: number, vy: number, vz: number) => {
     const unit = borrowUnit(groupIndexOf(kind));
     const body = unit.b[0];
     unit.on = true;

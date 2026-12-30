@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { clamp } from '../../../shared/math/scalar.ts';
 import { player } from '../placement.ts';
 

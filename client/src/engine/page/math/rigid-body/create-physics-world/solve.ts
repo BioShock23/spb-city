@@ -1,10 +1,11 @@
-// @ts-nocheck
 import { clamp } from '../../../../shared/math/scalar.ts';
 import { solverIterations } from './constants.ts';
 import { applyImpulse, applyPushImpulse, getRelativeSpeed } from './impulses.ts';
 import { solveJoint } from './solve-joint.ts';
+import type { Joint } from '../create-physics-world.ts';
+import type { Contact, createContacts } from './contacts.ts';
 
-const solveNormal = (contact) => {
+const solveNormal = (contact: Contact) => {
   const { a: bodyA, b: bodyB } = contact;
   let lambda = (contact.tv - getRelativeSpeed(contact, contact.normalX, contact.normalY, contact.normalZ)) * contact.normalMass;
   const previous = contact.normalImpulse;
@@ -16,7 +17,7 @@ const solveNormal = (contact) => {
   }
 };
 
-const solveFriction = (contact) => {
+const solveFriction = (contact: Contact) => {
   const { a: bodyA, b: bodyB } = contact;
   const maxFriction = contact.friction * contact.normalImpulse;
   {
@@ -77,7 +78,7 @@ const solveFriction = (contact) => {
   }
 };
 
-const solvePush = (contact) => {
+const solvePush = (contact: Contact) => {
   const { a: bodyA, b: bodyB } = contact;
   let pushSpeed =
     (bodyA.pushVx + bodyA.pushSpinY * contact.offsetAz - bodyA.pushSpinZ * contact.offsetAy) * contact.normalX +
@@ -109,7 +110,7 @@ const solvePush = (contact) => {
 };
 
 /** гасит скорости сближения: несколько проходов по соединениям и касаниям в порядке их появления */
-export const solveContacts = (contacts, joints) => {
+export const solveContacts = (contacts: ReturnType<typeof createContacts>['contacts'], joints: Joint[]) => {
   for (let iteration = 0; iteration < solverIterations; iteration++) {
     for (const joint of joints) {
       if (joint.on) {

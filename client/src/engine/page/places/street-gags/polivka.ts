@@ -28,8 +28,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { fract, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const polivkaScene = {
+export const polivkaScene: Scene = {
   id: 'polivka',
   title: 'Поливалка в ливень',
   words: ['поливалка', 'поливальная машина', 'ливень', 'дождь', 'шампунь', 'душ', 'график'],

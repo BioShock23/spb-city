@@ -18,8 +18,9 @@ import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const furaScene = {
+export const furaScene: Scene = {
   id: 'fura',
   title: 'Низкий мост: дней без фуры — ноль',
   words: ['фура', 'низкий мост', 'мост глупости', 'счётчик', 'арбузы', 'обводный', 'габарит'],

@@ -24,8 +24,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { fract, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const kinoScene = {
+export const kinoScene: Scene = {
   id: 'kino',
   title: 'Кино ждёт солнца с сентября',
   words: ['ленфильм', 'кино', 'съёмки', 'режиссёр', 'солнце', 'киностудия', 'актриса'],

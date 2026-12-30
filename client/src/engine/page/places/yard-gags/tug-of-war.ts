@@ -25,9 +25,10 @@ import { handPoses } from '../../people/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка «Парнас против Купчино»: бабушка растаскивает канат */
-export const tugOfWarGag = {
+export const tugOfWarGag: Scene = {
   id: 'kanat',
   title: 'Парнас против Купчино',
   words: 'канат перетягивание купчино парнас бабушка грязь',
@@ -46,7 +47,7 @@ export const tugOfWarGag = {
     const wetMud = linearColor('#5a4028', 0.056);
     const mudEdge = linearColor('#6b4c30');
     stage.mesh({}, (painter) => {
-      const paintPuddle = (radius: number, y: number, color) => {
+      const paintPuddle = (radius: number, y: number, color: number[]) => {
         const outline = [];
         for (let i = 0; i < 36; i++) {
           const angle = (i / 36) * 2 * Math.PI;
@@ -218,7 +219,7 @@ export const tugOfWarGag = {
       2.3,
     );
     const fireCue = createCueTrigger();
-    const ropeGrips = (man, direction: number, firstOffset: number, secondOffset: number) => ({
+    const ropeGrips = (man: PosedPerson, direction: number, firstOffset: number, secondOffset: number) => ({
       rightGrip: handPoses.hold(man, 0, [man.x + direction * firstOffset, 1.03, 0], [direction, 0, 0], [0.85, 0.5, 0]),
       leftGrip: handPoses.hold(man, 1, [man.x + direction * secondOffset, 1.03, 0], [direction, 0, 0], [-0.85, 0.5, 0]),
     });
@@ -226,7 +227,7 @@ export const tugOfWarGag = {
       ...handPoses.handOnBelly,
       handPoint: [-0.09, 1.1, 0.175],
     };
-    const pullPose = (man, direction: number, strain: number, order: number, time: number) => ({
+    const pullPose = (man: PosedPerson, direction: number, strain: number, order: number, time: number) => ({
       ...relaxPose,
       ...ropeGrips(man, direction, -0.42, -0.18),
       tilt: -24 - 6 * strain,

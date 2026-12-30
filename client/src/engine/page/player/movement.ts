@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { hooks } from '../../../game.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from '../../shared/city/grid.ts';
 import { isCarried } from './air-modes.ts';
@@ -14,11 +13,15 @@ import { steerBoat } from './movement/boat-steering.ts';
 import { flyPlayer } from './movement/fly.ts';
 import { walkOnColonnade, walkOnRoof } from './movement/roof-walk.ts';
 import { walkInTram } from './movement/tram-walk.ts';
+import type { Particles } from '../render/particles.ts';
+import type { createLooseProps } from '../props/loose-bodies/create-loose-props.ts';
+import type { createPlayerMovement } from './on-foot.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
 
 export const movementState = {
-  looseProps: null,
-  effects: null,
-  locomotion: null,
+  looseProps: null! as ReturnType<typeof createLooseProps>,
+  effects: null! as Particles,
+  locomotion: null! as ReturnType<typeof createPlayerMovement>,
 };
 
 /** двигает игрока по клавишам в текущем режиме */
@@ -31,7 +34,7 @@ export function movePlayer(dt: number) {
     (placementState.pressedKeys.KeyD || placementState.pressedKeys.ArrowRight ? 1 : 0) -
     (placementState.pressedKeys.KeyA || placementState.pressedKeys.ArrowLeft ? 1 : 0) +
     (joystick.x || 0);
-  const isFast = placementState.pressedKeys.ShiftLeft || placementState.pressedKeys.ShiftRight || joystick.run;
+  const isFast = (placementState.pressedKeys.ShiftLeft || placementState.pressedKeys.ShiftRight || joystick.run) as Flag;
   const yawCos = Math.cos(player.yaw);
   const yawSin = Math.sin(player.yaw);
   if (cityEdge && placementState.playerMode != 'sub' && !isCarried(placementState.playerMode)) {

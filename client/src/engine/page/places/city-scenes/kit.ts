@@ -1,9 +1,16 @@
-// @ts-nocheck
 import { DEGREE, HIDDEN_PLACE, addSphereShape, addTubePath, linearColor } from '../scene-kit.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, fract, lerp, lerpDegrees } from '../../../shared/math/scalar.ts';
+import type { DrawProp, PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { Pose } from '../../people/pose-library.ts';
+import type { PosedPerson } from '../../people/figure.ts';
+import type { Stage } from '../scene-engine/stage.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { PoseName } from '../../people/pose-library.ts';
+import type { Placement } from '../scene-engine/mesh-buffers.ts';
+import type { Bone } from '../scene-engine/stage.ts';
 
 export const cityScenesState = {
   sceneFrameDt: 0.016,
@@ -11,7 +18,7 @@ export const cityScenesState = {
 
 export const hashNoise = (seed: number, salt = 1) => fract(Math.sin(seed * 127.1 + salt * 311.7) * 43758.5);
 
-export const addSceneProp = (scene, buildMesh, initialPose = HIDDEN_PLACE) => {
+export const addSceneProp = (scene: Stage, buildMesh: DrawProp, initialPose: Placement = HIDDEN_PLACE) => {
   const bone = scene.bone(initialPose);
   scene.mesh(
     {
@@ -24,8 +31,19 @@ export const addSceneProp = (scene, buildMesh, initialPose = HIDDEN_PLACE) => {
 
 export const headingFromDelta = (dx: number, dz: number) => Math.atan2(dx, dz) / DEGREE;
 
+interface WalkOptions {
+  /** идёт спиной вперёд */
+  back?: Flag;
+  /** false: на неровной земле высоту не трогать */
+  y?: boolean;
+  strideLength?: number;
+  strideAmount?: number;
+  /** поза рук и корпуса на ходу */
+  carry?: PoseName | Pose | 0;
+}
+
 /** ведёт человека по маршруту с шагом, возвращает идёт ли */
-export const walkRoute = (man, time: number, route, idlePose = 'relax', options = {}) => {
+export const walkRoute = (man: PosedPerson, time: number, route: number[][], idlePose: PoseName | Pose = 'relax', options: WalkOptions = {}) => {
   let travelled = 0;
   let isMoving = false;
   let heading = man.smoothHeading ?? route[0][3] ?? 0;
@@ -81,8 +99,8 @@ export const walkRoute = (man, time: number, route, idlePose = 'relax', options 
   return isMoving;
 };
 
-export const addStretchRod = (scene, color, radius = 0.02, sides = 6) => {
-  const bone = addSceneProp(scene, (painter) =>
+export const addStretchRod = (scene: Stage, color: number[], radius = 0.02, sides = 6) => {
+  const bone = addSceneProp(scene, (painter: PropShape) =>
     painter.cylinder(
       0,
       0,
@@ -97,13 +115,13 @@ export const addStretchRod = (scene, color, radius = 0.02, sides = 6) => {
   );
   return {
     b: bone,
-    set(from, to?) {
+    set(from?: number[] | 0 | null, to?: number[]) {
       if (!from) {
         return bone.set(HIDDEN_PLACE);
       }
-      const dx = to[0] - from[0];
-      const dy = to[1] - from[1];
-      const dz = to[2] - from[2];
+      const dx = to![0] - from[0];
+      const dy = to![1] - from[1];
+      const dz = to![2] - from[2];
       const span = vectorLength(dx, dy, dz) || 0.001;
       bone.set({
         x: from[0],
@@ -150,7 +168,7 @@ export const cameraPose = (tilt = 0) =>
     },
   );
 
-export const clapPose = (phase: number, overrides?) => {
+export const clapPose = (phase: number, overrides?: Pose) => {
   const gap = 0.05 * (1 + Math.sin(phase));
   return composePose(
     'relax',
@@ -160,7 +178,7 @@ export const clapPose = (phase: number, overrides?) => {
   );
 };
 
-export const rightGripAt = (x: number, y: number, z: number, extra?) => handPoses.grip(0, [x, y, z], [0, 1, 0], [1, 0, -0.25], extra);
+export const rightGripAt = (x: number, y: number, z: number, extra?: number[]) => handPoses.grip(0, [x, y, z], [0, 1, 0], [1, 0, -0.25], extra);
 
 export const newspaperGrip = {
   hip: 1,
@@ -170,7 +188,7 @@ export const newspaperGrip = {
   elbowDirection: [-0.5, -1, -0.1],
 };
 
-export const manLocalToWorld = (man, x: number, y: number, z: number) => {
+export const manLocalToWorld = (man: PosedPerson, x: number, y: number, z: number) => {
   const yaw = man.a * man.yawSign * DEGREE;
   const cos = Math.cos(yaw);
   const sin = Math.sin(yaw);
@@ -182,7 +200,7 @@ export const manLocalToWorld = (man, x: number, y: number, z: number) => {
   };
 };
 
-export const holdBetweenHands = (man, prop, tilt = 0) => {
+export const holdBetweenHands = (man: PosedPerson, prop: Bone, tilt = 0) => {
   const leftHand = man.hand('L');
   const rightHand = man.hand('R');
   prop.set({
@@ -200,15 +218,15 @@ export const IRON_BLACK = linearColor('#17181a');
 
 export const STEEL_GREY = linearColor('#aeb4b9', 0.1);
 
-export const addPropSet = (scene, count: number, buildMesh) =>
+export const addPropSet = (scene: Stage, count: number, buildMesh: (shape: PropShape, index: number) => void) =>
   Array.from(
     {
       length: count,
     },
-    (unused, i) => addSceneProp(scene, (painter) => buildMesh(painter, i)),
+    (unused, i) => addSceneProp(scene, (painter: PropShape) => buildMesh(painter, i)),
   );
 
-export const addPuddle = (painter, radiusX: number, radiusZ: number, color = linearColor('#3c5a68', 0.1)) => {
+export const addPuddle = (painter: PropShape, radiusX: number, radiusZ: number, color = linearColor('#3c5a68', 0.1)) => {
   const rings = [];
   for (const [ringScale, y] of [
     [1.06, 0],
@@ -226,7 +244,7 @@ export const addPuddle = (painter, radiusX: number, radiusZ: number, color = lin
   painter.loft(rings, color);
 };
 
-export const addOpenUmbrella = (painter, color = '#c8281e', altColor = color) => {
+export const addOpenUmbrella = (painter: PropShape, color = '#c8281e', altColor = color) => {
   painter.cylinder(
     0,
     -0.1,
@@ -266,7 +284,7 @@ export const addOpenUmbrella = (painter, color = '#c8281e', altColor = color) =>
 };
 
 /** фигурка утки с головой и клювом */
-export const addDuck = (painter, bodyColor = '#7a5a3a', headColor = '#1f6b3a', sizeScale = 1) => {
+export const addDuck = (painter: PropShape, bodyColor = '#7a5a3a', headColor = '#1f6b3a', sizeScale = 1) => {
   const plumage = linearColor(bodyColor);
   painter.loft(
     [

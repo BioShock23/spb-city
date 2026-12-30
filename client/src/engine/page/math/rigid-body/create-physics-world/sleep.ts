@@ -1,4 +1,5 @@
-// @ts-nocheck
+import type { RigidBody } from '../rigid-body.ts';
+
 /** запоминает положение начала шага: между ним и концом шага кадр рисует тело плавно */
 export const rememberPose = (body: RigidBody) => {
   body.previousX = body.x;

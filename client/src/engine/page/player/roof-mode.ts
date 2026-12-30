@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { TILE_SIZE, tileIndexAt } from '../../shared/city/grid.ts';
 import { createRoofWalker } from './roof-walk.ts';
@@ -12,17 +11,18 @@ import { showToast, updateHud } from '../ui/hud.ts';
 import { landmarkLabelsState } from '../ui/landmark-labels.ts';
 import { isMapOpen, toggleCityMap } from '../ui/city-map.ts';
 import { clamp } from '../../shared/math/scalar.ts';
+import type { Vec2 } from '../../shared/math/vec3.ts';
 
 export const roofModeState = {
   isNearColonnade: false,
 };
 
-export let roofWalker;
+export let roofWalker: ReturnType<typeof createRoofWalker>;
 
-export let roofCatSpot = null;
+export let roofCatSpot: number[] | null = null;
 
 /** выводит игрока на ближайшую крышу */
-export function climbRoof(x = player.x, y = player.y, exactSpot?) {
+export function climbRoof(x = player.x, y = player.y, exactSpot?: number[]) {
   if (placementState.playerMode == 'roof') {
     return;
   }
@@ -136,7 +136,7 @@ export function climbColonnade(yaw = 322) {
     toggleCityMap(false);
   }
   placementState.pressedKeys = {};
-  jumpWhenReady(...isaacCenter, () => {
+  jumpWhenReady(...(isaacCenter as Vec2), () => {
     if (placementState.playerMode == 'car' || placementState.playerMode == 'tram') {
       setPlayerMode('walk');
     }

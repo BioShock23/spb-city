@@ -14,8 +14,9 @@ import {
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const evgenyScene = {
+export const evgenyScene: Scene = {
   id: 'evgeny',
   title: 'Евгений убегает от Медного всадника',
   words: ['евгений', 'пушкин', 'ужо тебе', 'сенатская'],

@@ -1,9 +1,10 @@
-// @ts-nocheck
 import { bodyColorSlot, bodyMaterial, makeSuperellipseRing } from '../mesh-builder.ts';
 import { rollingBones } from './shared.ts';
+import type { BodyOptions } from '../body/outfit.ts';
+import type { SkinMeshBuilder } from '../mesh-builder.ts';
 
 /** сумка на колёсах */
-export function addCart(builder, person, isLowDetail) {
+export function addCart(builder: SkinMeshBuilder, person: BodyOptions, isLowDetail: boolean) {
   builder.skin(
     [
       [0.16, 0.15, 0.1],
@@ -59,7 +60,7 @@ export function addCart(builder, person, isLowDetail) {
 }
 
 /** коляска */
-export function addPram(builder, person, isLowDetail) {
+export function addPram(builder: SkinMeshBuilder, person: BodyOptions, isLowDetail: boolean) {
   const sides = isLowDetail ? 6 : 12;
   builder.skin(
     [

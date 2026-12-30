@@ -1,12 +1,44 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { Vec3 } from '../../shared/math/vec3.ts';
+import type { RoofGeometry, Tile } from '../tiles/tile-assembly/kit.ts';
+import type { Player, PressedKeys } from './placement.ts';
+
+/** Плитка с разложенными по клеткам треугольниками крыш и преградами на них. */
+type RoofTile = Tile & {
+  roofTriangleGrid?: Map<number, number[]>;
+  roofSolidGrid?: Map<number, number[][]>;
+};
+
+/** Кто ходит по крышам: в воздухе ли, у края ли, с какой силой приземлился. */
+interface RoofWalkState {
+  surfaceHeight: (x: number, y: number, withSolids?: Flag) => number;
+  air: boolean;
+  verticalSpeed: number;
+  isJumping?: boolean;
+  edge?: boolean;
+  hit?: number;
+  smoothedEyeHeight?: number;
+}
+
+interface RoofWalkerParts {
+  isBlocked: (x: number, y: number) => unknown;
+  tiles: Map<number, Tile>;
+  tileOf: (x: number, y: number) => number;
+  tileSize: number;
+  player: Player;
+  keys: () => PressedKeys;
+  ground: unknown;
+  /** крыши плитки: из памяти или обратно из видеокарты */
+  rdOf: (tile: Tile) => RoofGeometry | undefined;
+}
 
 /** ходьба и прыжки по крышам: сетка поверхности, выбор места */
-export function createRoofWalker({ isBlocked, tiles, tileOf: tileKeyAt, tileSize, player, keys: getKeys, ground, rdOf: roadMeshOf }) {
+export function createRoofWalker({ isBlocked, tiles, tileOf: tileKeyAt, tileSize, player, keys: getKeys, ground, rdOf: roadMeshOf }: RoofWalkerParts) {
   const cellsPerRow = ((tileSize + 60) / 5) | 0;
-  function buildSurfaceGrid(tile) {
-    const surface = roadMeshOf(tile);
-    const triangleGrid = (tile.roofTriangleGrid = new Map());
+  function buildSurfaceGrid(tile: RoofTile) {
+    const surface = roadMeshOf(tile)!;
+    const triangleGrid = (tile.roofTriangleGrid = new Map<number, number[]>());
     const positions = surface.positions;
     const normals = surface.normals;
     const indices = surface.indices;
@@ -34,7 +66,7 @@ export function createRoofWalker({ isBlocked, tiles, tileOf: tileKeyAt, tileSize
         }
       }
     }
-    const solidGrid = (tile.roofSolidGrid = new Map());
+    const solidGrid = (tile.roofSolidGrid = new Map<number, number[][]>());
     for (const solid of tile.solid || []) {
       const solidCell = Math.floor((-solid[1] + 30) / 5) * cellsPerRow + Math.floor((solid[0] + 30) / 5);
       for (const neighbor of [0, 1, -1, cellsPerRow, -cellsPerRow, cellsPerRow + 1, cellsPerRow - 1, 1 - cellsPerRow, -1 - cellsPerRow]) {
@@ -45,10 +77,10 @@ export function createRoofWalker({ isBlocked, tiles, tileOf: tileKeyAt, tileSize
         solidBucket.push(solid);
       }
     }
-    surface.normals = null;
+    surface.normals = null as unknown as Int8Array;
     return triangleGrid;
   }
-  const forTilesAround = (x: number, y: number, visit) => {
+  const forTilesAround = (x: number, y: number, visit: (tileKey: number) => void) => {
     const homeKey = tileKeyAt(x, y);
     visit(homeKey);
     for (const [stepX, stepY] of [
@@ -63,10 +95,10 @@ export function createRoofWalker({ isBlocked, tiles, tileOf: tileKeyAt, tileSize
       }
     }
   };
-  function surfaceHeight(x: number, y: number, withSolids?) {
+  function surfaceHeight(x: number, y: number, withSolids?: Flag) {
     let best = -1;
     forTilesAround(x, y, (tileKey) => {
-      const foundTile = tiles.get(tileKey);
+      const foundTile = tiles.get(tileKey) as RoofTile | undefined;
       if (!foundTile || !roadMeshOf(foundTile)) {
         return;
       }
@@ -74,8 +106,8 @@ export function createRoofWalker({ isBlocked, tiles, tileOf: tileKeyAt, tileSize
       const localX = x - foundTile.originX;
       const localY = foundTile.originY - y;
       const cellKey = Math.floor((-localY + 30) / 5) * cellsPerRow + Math.floor((localX + 30) / 5);
-      const meshPositions = foundTile.roofGeometry.positions;
-      const meshIndices = foundTile.roofGeometry.indices;
+      const meshPositions = foundTile.roofGeometry!.positions;
+      const meshIndices = foundTile.roofGeometry!.indices;
       for (const triangleStart of grid.get(cellKey) || []) {
         const a = meshIndices[triangleStart] * 4;
         const b = meshIndices[triangleStart + 1] * 4;
@@ -103,7 +135,7 @@ export function createRoofWalker({ isBlocked, tiles, tileOf: tileKeyAt, tileSize
         }
       }
       if (withSolids) {
-        for (const box of foundTile.roofSolidGrid.get(cellKey) || []) {
+        for (const box of foundTile.roofSolidGrid!.get(cellKey) || []) {
           const dx = localX - box[0];
           const dy = localY - box[1];
           const cos = Math.cos(box[2]);
@@ -116,13 +148,13 @@ export function createRoofWalker({ isBlocked, tiles, tileOf: tileKeyAt, tileSize
     });
     return best;
   }
-  const walker = {
+  const walker: RoofWalkState = {
     surfaceHeight,
     air: false,
     verticalSpeed: 0,
   };
   function findRoofSpot(centerX: number, centerY: number, searchRadius = 60) {
-    let bestSpot = null;
+    let bestSpot: number[] | null = null;
     let bestScore = -1000000000;
     for (let radius = 0; radius <= searchRadius; radius += 3) {
       const sampleCount = radius ? Math.ceil(radius * 2.1) : 1;
@@ -155,7 +187,7 @@ export function createRoofWalker({ isBlocked, tiles, tileOf: tileKeyAt, tileSize
     }
     return bestSpot;
   }
-  function bestViewYaw(x: number, y, eyeBase) {
+  function bestViewYaw(x: number, y: number, eyeBase: number) {
     let bestYaw = 0;
     let bestOpenness = -1;
     for (let direction = 0; direction < 24; direction++) {
@@ -182,10 +214,10 @@ export function createRoofWalker({ isBlocked, tiles, tileOf: tileKeyAt, tileSize
     player.eyeHeight = player.cameraHeight = spot[2] + 1.72;
     player.verticalSpeed = 0;
     walker.air = walker.isJumping = false;
-    player.yaw = bestViewYaw(...spot);
+    player.yaw = bestViewYaw(...(spot as Vec3));
     player.pitch = -0.05;
   }
-  function moveOnRoof(dt: number, forward: number, strafe: number, isRunning) {
+  function moveOnRoof(dt: number, forward: number, strafe: number, isRunning: Flag) {
     const cosYaw = Math.cos(player.yaw);
     const sinYaw = Math.sin(player.yaw);
     const inputLength = Math.max(1, vectorLength(forward, strafe));

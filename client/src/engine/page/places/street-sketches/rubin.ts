@@ -17,8 +17,9 @@ import { makeHandPose } from '../scene-kit/kit.ts';
 import { addChair } from '../scene-props.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const rubinScene = {
+export const rubinScene: Scene = {
   id: 'rubin',
   title: 'Рубинштейна, вечер',
   words: ['рубинштейна', 'бар', 'пьяная улица', 'пить'],

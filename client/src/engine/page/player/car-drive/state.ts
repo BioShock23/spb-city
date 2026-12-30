@@ -1,7 +1,29 @@
+import type { DrivenCar } from '../../../shared/driving/drive.ts';
+
 export const CAR_TOP_SPEED = 50;
 
+/** машина глазами расчёта езды плюс место, качание кузова и уклон */
+export interface CarState extends DrivenCar {
+  x: number;
+  y: number;
+  /** высота земли под машиной */
+  g: number;
+  look: number;
+  pitch: number;
+  pitchSpeed: number;
+  /** крен */
+  r: number;
+  rollSpeed: number;
+  heave: number;
+  heaveSpeed: number;
+  slopePitch: number;
+  slopeRoll: number;
+  /** сколько раз машину переставили */
+  placement?: number;
+}
+
 /** положение и движение машины; короткие имена читают hooks.car, hooks.crash и сценарии, менять их нельзя */
-export const createCarState = () => ({
+export const createCarState = (): CarState => ({
   x: 0,
   y: 0,
   // курс
@@ -35,6 +57,8 @@ export const createCarState = () => ({
   slopePitch: -0,
   slopeRoll: -0,
 });
+
+export type DrivingState = ReturnType<typeof createDrivingState>;
 
 /** память езды между кадрами: взгляд, застревание, последнее свободное место, ограничение скорости */
 export const createDrivingState = () => ({

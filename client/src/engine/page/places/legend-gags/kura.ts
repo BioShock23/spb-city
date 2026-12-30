@@ -17,8 +17,9 @@ import { legendNoise } from './kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const kuraScene = {
+export const kuraScene: Scene = {
   id: 'kura',
   title: 'Курица с гречкой',
   words: ['кура', 'греча', 'курица', 'гречка', 'апраксин двор', 'садовая', 'ларёк'],
@@ -69,7 +70,7 @@ export const kuraScene = {
         edge: '#fff6dc',
       },
     );
-    const buildChicken = (mesh) => {
+    const buildChicken = (mesh: PropShape) => {
       const roastSkin = linearColor('#b8641c', 0.1);
       addSphereShape(mesh, 0, 0, 0, 0.15, roastSkin, 10, 0.85, 1.25, 1);
       for (const side of [-1, 1]) {
@@ -87,7 +88,7 @@ export const kuraScene = {
         addSphereShape(mesh, -0.02, 0.03, side * 0.13, 0.05, roastSkin, 6);
       }
     };
-    const skewers = [];
+    const skewers: Bone[] = [];
     for (let i = 0; i < 3; i++) {
       const skewerBone = stage.bone();
       stage.mesh(
@@ -218,7 +219,7 @@ export const kuraScene = {
         long: 1,
       }),
     ];
-    const questionMarks = [];
+    const questionMarks: Bone[] = [];
     for (let i = 0; i < 7; i++) {
       const bone = stage.bone(HIDDEN_PLACE);
       addSignPanel(
@@ -239,7 +240,7 @@ export const kuraScene = {
       );
       questionMarks.push(bone);
     }
-    const steamPuffs = [];
+    const steamPuffs: Bone[] = [];
     for (let i = 0; i < 14; i++) {
       const bone = stage.bone(HIDDEN_PLACE);
       stage.mesh(

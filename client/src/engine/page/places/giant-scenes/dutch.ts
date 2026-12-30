@@ -23,8 +23,9 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { Vector3 } from 'three';
 import { clampUnit, fract, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const dutchScene = {
+export const dutchScene: Scene = {
   id: 'dutch',
   title: 'Летучий голландец у Троицкого моста',
   words: 'летучий голландец корабль призрак троицкий мост развод ночь мачты',

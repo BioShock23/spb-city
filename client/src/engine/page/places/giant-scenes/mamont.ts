@@ -27,8 +27,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { Vector3 } from 'three';
 import { fract, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const mamontScene = {
+export const mamontScene: Scene = {
   id: 'mamont',
   win: 0,
   title: 'Мамонт из Зоомузея моется в Неве',
@@ -52,7 +53,7 @@ export const mamontScene = {
     const furLight = [0.32, 0.17, 0.08];
     const tuskColor = linearColor('#efe3c4', 0.12);
     const MAMMOTH_SCALE = 1.55;
-    const addHairStrand = (builder, x: number, y: number, z: number, strandLength: number, thickness: number, seed: number) => {
+    const addHairStrand = (builder: PropShape, x: number, y: number, z: number, strandLength: number, thickness: number, seed: number) => {
       const strandColor = lerpColor(furDark, furLight, hashBySeed(seed, 7));
       addTubePath(
         builder,

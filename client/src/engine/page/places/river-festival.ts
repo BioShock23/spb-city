@@ -15,14 +15,29 @@ import { citySound } from '../player/surroundings.ts';
 import { streetLightsState } from '../render/street-lights.ts';
 import { isMapOpen, toggleCityMap } from '../ui/city-map.ts';
 
+/** бриг «Россия» на маршруте; место на карте появляется с первым кадром */
+export interface FestivalShip extends MotionOwner {
+  routePosition: number;
+  speed: number;
+  x: number;
+  y: number;
+  heading?: number;
+}
+
+export interface FireworkUniforms {
+  uBig: Uniform<number>;
+  uA: Uniform<Vector4[]>;
+  uB: Uniform<Vector4[]>;
+}
+
 export const riverFestivalState = {
-  shipMesh: undefined,
-  shipMatrix: undefined,
-  shipState: null,
-  fireworkPoints: undefined,
-  fireworkUniforms: undefined,
+  shipMesh: undefined! as EngineMesh,
+  shipMatrix: undefined! as Matrix4,
+  shipState: null as FestivalShip | null,
+  fireworkPoints: undefined! as Points,
+  fireworkUniforms: undefined! as FireworkUniforms,
   burstDelay: 0,
-  fillFireworkGeometry: null,
+  fillFireworkGeometry: null as (() => void) | null,
 };
 
 const shipRoute = [

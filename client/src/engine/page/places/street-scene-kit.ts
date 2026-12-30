@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { toLinearRgb } from '../people/pose.ts';
@@ -6,10 +5,21 @@ import { makeWalkPose, namedPoses, walkCycleLength } from '../people/pose-librar
 import { handPoses } from './scene-kit/hand-poses.ts';
 import { mirrorHandPose, poseWithHands } from './scene-kit.ts';
 import { lerp } from '../../shared/math/scalar.ts';
+import type { CitySound } from '../audio/city-sound.ts';
+import type { DrawProp, PropShape } from '../../shared/geometry/prop-shape.ts';
+import type { PaintContext, UvRect } from './scene-engine/texture-atlas.ts';
+import type { Placement } from './scene-engine/mesh-buffers.ts';
+import type { PosedPerson } from '../people/figure.ts';
+import type { Bone, Stage } from './scene-engine/stage.ts';
+import type { Vec3 } from '../../shared/math/vec3.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { Pose, PoseName } from '../people/pose-library.ts';
+import type { PanelSpec } from './scene-engine/stage.ts';
+import type { PaintTexture } from './scene-engine/texture-atlas.ts';
 
 export const DEG_TO_RAD = Math.PI / 180;
 
-export const glossColor = (hexColor, gloss = 0) => [...toLinearRgb(hexColor), gloss];
+export const glossColor = (hexColor: string, gloss = 0) => [...toLinearRgb(hexColor), gloss];
 
 export const HIDDEN_PLACEMENT = {
   scale: 0.0001,
@@ -20,7 +30,7 @@ export const PAPER_WHITE = '#e9e7e0';
 
 export const INK_BLACK = '#17181b';
 
-export const placementMatrix = (placement = {}) =>
+export const placementMatrix = (placement: Placement = {}) =>
   new Matrix4().compose(
     new Vector3(placement.x || 0, placement.y || 0, placement.z || 0),
     new Quaternion().setFromEuler(
@@ -29,7 +39,7 @@ export const placementMatrix = (placement = {}) =>
     new Vector3(...(Array.isArray(placement.scale) ? placement.scale : [placement.scale || 1, placement.scale || 1, placement.scale || 1])),
   );
 
-export const addBoneMesh = (stage, build, placement = {}) => {
+export const addBoneMesh = (stage: Stage, build: DrawProp, placement = {}) => {
   const bone = stage.bone(placement);
   stage.mesh(
     {
@@ -51,8 +61,18 @@ export const localSpot = (originX: number, originZ: number, originYaw: number, l
   return [spot[0], spot[1], Math.atan2(lookPoint[0] - spot[0], lookPoint[1] - spot[1]) / DEG_TO_RAD, extraValue];
 };
 
+export interface Gait {
+  /** идёт спиной вперёд */
+  back?: Flag;
+  stepLength?: number;
+  strideAmount?: number;
+  /** поза рук и корпуса на ходу */
+  carry?: PoseName | Pose;
+  adjustPose?: (pose: Pose) => Pose;
+}
+
 /** ведёт человечка по маршруту с расписанием, иначе стоит */
-export const walkRoute = (actor, time: number, route, restPose = 'relax', gait = {}) => {
+export const walkRoute = (actor: PosedPerson, time: number, route: number[][], restPose: PoseName | Pose = 'relax', gait: Gait = {}) => {
   let walkedDistance = 0;
   for (let i = 0; i < route.length - 1; i++) {
     const [fromTime, fromX, fromZ] = route[i];
@@ -87,9 +107,22 @@ export const walkRoute = (actor, time: number, route, restPose = 'relax', gait =
   return false;
 };
 
+/** строка таблички: текст, размер букв, цвет */
+export type SignLine = [text: string, size: number, color?: string];
+
+interface SignStyle {
+  borderColor?: string;
+  borderWidth?: number;
+  /** рисует под текстом */
+  prepare?: PaintTexture;
+  /** толщина букв */
+  w?: number;
+  font?: string;
+}
+
 /** текстура таблички с центрированными строками текста */
-export const signTexture = (stage, texWidth: number, texHeight: number, background: string, lines, style = {}) =>
-  stage.paintTexture(texWidth, texHeight, (ctx, canvasWidth: number, canvasHeight: number) => {
+export const signTexture = (stage: Stage, texWidth: number, texHeight: number, background: string | 0 | null, lines: SignLine[], style: SignStyle = {}) =>
+  stage.paintTexture(texWidth, texHeight, (ctx: PaintContext, canvasWidth: number, canvasHeight: number) => {
     if (background) {
       ctx.fillStyle = background;
       ctx.fillRect(0, 0, canvasWidth, canvasHeight);
@@ -102,7 +135,7 @@ export const signTexture = (stage, texWidth: number, texHeight: number, backgrou
     style.prepare?.(ctx, canvasWidth, canvasHeight);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const textHeight = lines.reduce((sum: number, line: number[]) => sum + line[1] * 1.12, 0);
+    const textHeight = lines.reduce((sum, line) => sum + line[1] * 1.12, 0);
     let lineTop = (canvasHeight - textHeight) / 2;
     for (const [text, fontSize, textColor] of lines) {
       ctx.fillStyle = textColor || '#fff';
@@ -118,7 +151,7 @@ export const signTexture = (stage, texWidth: number, texHeight: number, backgrou
     }
   });
 
-export const addPolygon = (painter, corners, color) => {
+export const addPolygon = (painter: PropShape, corners: number[][], color: number[]) => {
   const edgeA = [0, 1, 2].map((axis) => corners[1][axis] - corners[0][axis]);
   const edgeB = [0, 1, 2].map((axis) => corners[2][axis] - corners[0][axis]);
   const normal = [
@@ -126,8 +159,8 @@ export const addPolygon = (painter, corners, color) => {
     edgeA[2] * edgeB[0] - edgeA[0] * edgeB[2],
     edgeA[0] * edgeB[1] - edgeA[1] * edgeB[0],
   ];
-  const normalLength = vectorLength(...normal);
-  const indices = corners.map((corner) =>
+  const normalLength = vectorLength(...(normal as Vec3));
+  const indices = corners.map((corner: number[]) =>
     painter.addVertex(
       corner,
       normal.map((component) => component / normalLength),
@@ -139,10 +172,10 @@ export const addPolygon = (painter, corners, color) => {
   }
 };
 
-const isPlayerNear = (scene, radius = 70) =>
+const isPlayerNear = (scene: Stage, radius = 70) =>
   vectorLength(scene.player.x - scene.description.x, scene.player.y - scene.description.y) < radius;
 
-export const playSceneSound = (scene, play, radius?) => {
+export const playSceneSound = (scene: Stage, play: (sound: CitySound) => void, radius?: number) => {
   try {
     const sound = globalThis.__spb?.citySound;
     if (sound?.on && isPlayerNear(scene, radius)) {
@@ -151,14 +184,14 @@ export const playSceneSound = (scene, play, radius?) => {
   } catch {}
 };
 
-export const addGradientPolygon = (painter, corners, cornerColors: number[][]) => {
-  const indices = corners.map((corner, i: number) => painter.addVertex(corner, [0, 0, 1], cornerColors[i]));
+export const addGradientPolygon = (painter: PropShape, corners: number[][], cornerColors: number[][]) => {
+  const indices = corners.map((corner: number[], i: number) => painter.addVertex(corner, [0, 0, 1], cornerColors[i]));
   for (let i = 2; i < corners.length; i++) {
     painter.indices.push(indices[0], indices[i - 1], indices[i]);
   }
 };
 
-export const addTwoSidedPanel = (stage, placement, panelWidth: number, panelHeight: number, frontTexture, backTexture?) => {
+export const addTwoSidedPanel = (stage: Stage, placement: PanelSpec & { gap?: number }, panelWidth: number, panelHeight: number, frontTexture: UvRect, backTexture?: UvRect) => {
   stage.panel(placement, panelWidth, panelHeight, frontTexture);
   const yawRad = (placement.a || 0) * DEG_TO_RAD;
   stage.panel(
@@ -175,13 +208,13 @@ export const addTwoSidedPanel = (stage, placement, panelWidth: number, panelHeig
 };
 
 /** прорубь: тёмная вода, ледяной бортик и обломки */
-export const addIceHole = (stage, x: number, z: number, radius: number) =>
+export const addIceHole = (stage: Stage, x: number, z: number, radius: number) =>
   stage.mesh(
     {
       x,
       z,
     },
-    (painter) => {
+    (painter: PropShape) => {
       const rimPoint = (step: number, ringRadius: number, y: number) => {
         const angle = (step / 16) * 6.2832;
         return [Math.cos(angle) * ringRadius, y, Math.sin(angle) * ringRadius];
@@ -224,14 +257,14 @@ export const addIceHole = (stage, x: number, z: number, radius: number) =>
     },
   );
 
-export const isWinterTime = (stage) => {
+export const isWinterTime = (stage: Stage) => {
   const timeMode = stage.time();
   return timeMode == 'frost' || timeMode == 'winter';
 };
 
 export const makeCueTrigger = () => {
-  let fired = {};
-  return (sceneTime: number, cueKey: number, cueAt: number, fire) => {
+  let fired: Record<string, number> = {};
+  return (sceneTime: number, cueKey: number | string, cueAt: number, fire: () => void) => {
     if (sceneTime < 0) {
       fired = {};
     } else if (sceneTime >= cueAt && !fired[cueKey]) {
@@ -278,8 +311,29 @@ export const shrugPose = poseWithHands(
   mirrorHandPose(handPoses.shrugHand),
 );
 
+/** птица: цвета и сложение */
+interface BirdLook {
+  body?: string;
+  wing?: string;
+  head?: string;
+  beak?: string;
+  leg?: string;
+  eye?: string;
+  /** пятно на горле */
+  patch?: string;
+  /** длина шеи */
+  neck?: number;
+  slim?: number;
+  /** наклон тела в градусах */
+  up?: number;
+  tail?: Flag;
+  beakLength?: number;
+}
+
+export type Bird = ReturnType<typeof buildBird>;
+
 /** птица из лофтов с костями тела, головы и крыльев */
-export function buildBird(stage, look = {}) {
+export function buildBird(stage: Stage, look: BirdLook = {}) {
   const bodyColor = glossColor(look.body || '#111316', 0.06);
   const wingColor = glossColor(look.wing || '#0d0e11', 0.06);
   const headColor = glossColor(look.head || '#0d0e11', 0.06);
@@ -288,7 +342,7 @@ export function buildBird(stage, look = {}) {
   const neckLength = look.neck || 0.12;
   const slimness = look.slim || 1;
   const bodyBone = stage.bone();
-  const headBone = stage.bone();
+  const headBone = stage.bone() as Bone & { poseMatrix: Matrix4 };
   const wingBones = [stage.bone(), stage.bone()];
   const uprightDegrees = look.up || 35;
   const uprightCos = Math.cos(uprightDegrees * DEG_TO_RAD);
@@ -297,7 +351,7 @@ export function buildBird(stage, look = {}) {
     {
       bone: bodyBone,
     },
-    (painter) => {
+    (painter: PropShape) => {
       for (const side of [-1, 1]) {
         painter.cylinder(
           side * 0.07,
@@ -351,7 +405,7 @@ export function buildBird(stage, look = {}) {
     {
       bone: headBone,
     },
-    (painter) => {
+    (painter: PropShape) => {
       painter.loft(
         [
           horizontalRing(-0.03, 0, -0.02, 0.08, 0.085),
@@ -403,7 +457,7 @@ export function buildBird(stage, look = {}) {
       {
         bone: wingBones[wingIndex],
       },
-      (painter) =>
+      (painter: PropShape) =>
         painter.loft(
           [
             [
@@ -434,7 +488,7 @@ export function buildBird(stage, look = {}) {
     b: bodyBone,
     headBone,
     neckLength,
-    set(placement, { bow = 0, nod = 0, flap = 0, turn: headTurn = 0, fold: foldDegrees = uprightDegrees + 38 } = {}) {
+    set(placement: Placement, { bow = 0, nod = 0, flap = 0, turn: headTurn = 0, fold: foldDegrees = uprightDegrees + 38 } = {}) {
       const bodyMatrix = placementMatrix({
         ...placement,
       })

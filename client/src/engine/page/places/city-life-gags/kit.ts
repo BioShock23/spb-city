@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { clampUnit } from '../../../shared/math/scalar.ts';
 
 export const cityLifeNoise = (seed: number) => {

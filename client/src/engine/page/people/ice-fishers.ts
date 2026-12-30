@@ -1,6 +1,7 @@
-// @ts-nocheck
 import { iceCoverAt, seaOpenness, sinHash } from '../water/waves.ts';
 import { fract } from '../../shared/math/scalar.ts';
+import type { PropShape } from '../../shared/geometry/prop-shape.ts';
+import type { Sitter } from './sitters.ts';
 
 const hash2 = (x: number, y: number) => {
   let a = fract(x * 0.1031);
@@ -37,9 +38,15 @@ const iceCrackEdge = (x: number, y: number) => {
   return Math.sqrt(second) - Math.sqrt(nearest);
 };
 
+interface IceTests {
+  water: (x: number, y: number) => boolean;
+  deck: (x: number, y: number) => number;
+  busy: (x: number, y: number, radius: number) => unknown;
+}
+
 /** расставляет рыбаков на крепком льду рядом */
-export function iceFishersNear(x: number, y: number, iceZ: number, { water: isWater, deck: deckHeight, busy: isBusy }) {
-  const fishers = [];
+export function iceFishersNear(x: number, y: number, iceZ: number, { water: isWater, deck: deckHeight, busy: isBusy }: IceTests) {
+  const fishers: Sitter[] = [];
   const cellX = Math.floor(x / 30);
   const cellY = Math.floor(y / 30);
   const isGoodIce = (x: number, y: number) =>
@@ -100,7 +107,7 @@ export function iceFishersNear(x: number, y: number, iceZ: number, { water: isWa
 }
 
 /** снасти рыбака: ящик, лунка, ледобур, удочки, термос */
-export const buildIceFisherGear = (mesh) => {
+export const buildIceFisherGear = (mesh: PropShape) => {
   const steelColor = [0.8, 0.84, 0.9, 0.5];
   const waterColor = [0.012, 0.03, 0.045, 0.55];
   const boxColor = [0.62, 0.2, 0.05, 0.55];

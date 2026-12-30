@@ -22,8 +22,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { Vector3 } from 'three';
 import { clampUnit, fract, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const ledokolScene = {
+export const ledokolScene: Scene = {
   id: 'ledokol',
   win: 1,
   title: 'Ледокол Деда Мороза и утки',
@@ -355,7 +356,7 @@ export const ledokolScene = {
         ),
       ),
     );
-    const buildDuck = (builder, bodyColor, headColor, size: number) => {
+    const buildDuck = (builder: PropShape, bodyColor: number[], headColor: number[], size: number) => {
       const beakColor = linearColor('#e8801a', 0.1);
       loftRings(
         builder,

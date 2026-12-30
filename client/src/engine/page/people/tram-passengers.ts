@@ -1,11 +1,13 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
+import type { DrawProp } from '../../shared/geometry/prop-shape.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { CrowdPerson } from './walkers/kit.ts';
 
 export const TRAM_DOOR_Z = [-3.3, 1.9];
 
 export const TRAM_DOOR_WIDTH = 1.2;
 
-export function makeTramDoorLeaf(makeMesh) {
+export function makeTramDoorLeaf<Model>(makeMesh: (draw: DrawProp) => Model) {
   const red = [0.25, 0.018, 0.016, 0.451];
   const cream = [0.58, 0.52, 0.39, 0.451];
   const dark = [0.05, 0.05, 0.055, 0.5];
@@ -21,9 +23,72 @@ export function makeTramDoorLeaf(makeMesh) {
   });
 }
 
+/** трамвай, каким его видят пассажиры */
+export interface PassengerTram {
+  x: number;
+  y: number;
+  z: number;
+  speed: number;
+  /** сколько ещё стоять на остановке, с */
+  wait: number;
+  /** до игрока, м */
+  distance: number;
+  /** середины вагонов: x, y, курс; нет, пока трамвай далеко */
+  sections?: number[][] | null;
+  pathDistance: number;
+  stopDistance: number;
+  stopSideDistance?: number;
+  /** 1: на этой остановке не сажает */
+  no?: Flag;
+  colorSeed: number;
+  isChizhik?: Flag;
+  doorOpenness?: number;
+  holdTime?: number;
+  /** остановки, где люди уже расставлены ждать и выходить */
+  boardingStop?: number;
+  alightingStop?: number;
+}
+
+type PassengerState = 'wait' | 'go' | 'ride' | 'in' | 'off' | 'walk';
+
+export interface TramPassenger extends CrowdPerson {
+  z: number;
+  tram: PassengerTram;
+  tripState: PassengerState;
+  /** сколько секунд в этом состоянии */
+  elapsed: number;
+  carIndex: number;
+  doorZ: number;
+  checkTimer: number;
+  exitOffset?: number;
+  exitPoint?: number[];
+  doorYaw?: number;
+  seatIndex?: number;
+  /** пауза перед посадкой, с */
+  w?: number;
+  /** 1: дошёл до двери */
+  g?: number;
+  walkTime?: number;
+  dir?: number;
+  groundZ?: number;
+  turnCount?: number;
+}
+
+interface TramEnvironment {
+  trams: PassengerTram[] & { at: (tram: PassengerTram, distance: number) => number[] };
+  /** трамвай, в котором едет игрок */
+  ride: () => PassengerTram | null | undefined;
+  isInsideBuilding: (x: number, y: number) => boolean;
+  ground: (x: number, y: number, z: number) => number | null;
+  player: { x: number; y: number; yaw: number };
+  putDoor: (leaves: number[][]) => void;
+}
+
+export type TramPassengers = ReturnType<typeof createTramPassengers>;
+
 /** пассажиры: ждут, садятся, едут, выходят; двери */
-export function createTramPassengers(env) {
-  const people = [];
+export function createTramPassengers(env: TramEnvironment) {
+  const people: TramPassenger[] = [];
   const seats = [
     [0.34, -4.7],
     [-0.32, -2.2],
@@ -33,15 +98,15 @@ export function createTramPassengers(env) {
     [-0.3, -5.3],
   ];
   const random = Math.random;
-  const isNear = (tram) => tram.distance < 150 && tram.sections;
-  const carPoint = (tram, carIndex: number, along: number, side: number) => {
-    const [x, y, yaw] = tram.sections[carIndex];
+  const isNear = (tram: PassengerTram) => tram.distance < 150 && tram.sections;
+  const carPoint = (tram: PassengerTram, carIndex: number, along: number, side: number) => {
+    const [x, y, yaw] = tram.sections![carIndex];
     const sin = Math.sin(yaw);
     const cos = Math.cos(yaw);
     return [x + sin * along + cos * side, y + cos * along - sin * side, yaw];
   };
-  const addPerson = (tram, state: string, x: number, y: number, extra) => {
-    const person = {
+  const addPerson = (tram: PassengerTram, state: PassengerState, x: number, y: number, extra: Partial<TramPassenger>) => {
+    const person: TramPassenger = {
       tram,
       tripState: state,
       x,
@@ -60,7 +125,7 @@ export function createTramPassengers(env) {
     people.push(person);
     return person;
   };
-  function stepPassengers(dt: number, shouldReset) {
+  function stepPassengers(dt: number, shouldReset?: Flag) {
     if (shouldReset) {
       people.length = 0;
       return;
@@ -89,8 +154,8 @@ export function createTramPassengers(env) {
             const nx = (ahead[1] - point[1]) / span;
             const ny = -(ahead[0] - point[0]) / span;
             let offset = Math.max(3.2, Math.min(6.5, tram.stopSideDistance || 4)) + random() * 1.1;
-            let px;
-            let py;
+            let px!: number;
+            let py!: number;
             for (
               ;
               offset > 2.6 &&
@@ -148,11 +213,11 @@ export function createTramPassengers(env) {
       const tram = person.tram;
       const isTramAlive = env.trams.includes(tram) && tram.sections;
       person.elapsed += dt;
-      let target = null;
+      let target: number[] | undefined | null = null;
       if (person.tripState == 'wait') {
         person.speed = 0;
         if (isTramAlive) {
-          if (tram.doorOpenness > 0.9 && tram.boardingStop !== undefined && tram.wait > 0) {
+          if (tram.doorOpenness! > 0.9 && tram.boardingStop !== undefined && tram.wait > 0) {
             if (person.w === undefined) {
               person.w = 0.9 + random() * 1.6;
             }
@@ -167,7 +232,7 @@ export function createTramPassengers(env) {
           person.tripState = 'walk';
         }
       } else if (person.tripState == 'go') {
-        if (!isTramAlive || (tram.doorOpenness < 0.3 && tram.wait <= 0)) {
+        if (!isTramAlive || (tram.doorOpenness! < 0.3 && tram.wait <= 0)) {
           person.tripState = 'walk';
           continue;
         }
@@ -198,7 +263,7 @@ export function createTramPassengers(env) {
           people.splice(i, 1);
           continue;
         }
-        const [seatSide, seatAlong] = seats[person.seatIndex];
+        const [seatSide, seatAlong] = seats[person.seatIndex!];
         const point = carPoint(tram, 0, seatAlong, seatSide);
         person.x = point[0];
         person.y = point[1];
@@ -213,12 +278,12 @@ export function createTramPassengers(env) {
           continue;
         }
         const doorway = carPoint(tram, (person.carIndex = tram === env.ride() ? 0 : person.carIndex), person.doorZ, 0.7);
-        if (person.elapsed < 0 || tram.doorOpenness < 0.8) {
+        if (person.elapsed < 0 || tram.doorOpenness! < 0.8) {
           person.isHidden = person.seatIndex === undefined;
           if (!tram.wait || tram.wait <= 0) {
             people.splice(i, 1);
           } else if (!person.isHidden) {
-            const [seatSide, seatAlong] = seats[person.seatIndex];
+            const [seatSide, seatAlong] = seats[person.seatIndex!];
             const point = carPoint(tram, 0, seatAlong, seatSide);
             person.x = point[0];
             person.y = point[1];
@@ -232,12 +297,12 @@ export function createTramPassengers(env) {
         person.tripState = 'off';
         person.z = tram.z + 0.31;
         person.seatIndex = undefined;
-        person.exitPoint = carPoint(tram, person.carIndex, person.doorZ, person.exitOffset);
+        person.exitPoint = carPoint(tram, person.carIndex, person.doorZ, person.exitOffset!);
         person.doorYaw = doorway[2];
         continue;
       } else if (person.tripState == 'off') {
         target = person.exitPoint;
-        if (vectorLength(target[0] - person.x, target[1] - person.y) < 0.4) {
+        if (vectorLength(target![0] - person.x, target![1] - person.y) < 0.4) {
           person.tripState = 'walk';
         }
       } else {
@@ -246,7 +311,7 @@ export function createTramPassengers(env) {
           person.dir = (person.doorYaw ?? person.yaw + Math.PI / 2) + (random() < 0.5 ? Math.PI : 0);
         }
         person.walkTime += dt;
-        target = [person.x + Math.sin(person.dir) * 3, person.y + Math.cos(person.dir) * 3];
+        target = [person.x + Math.sin(person.dir!) * 3, person.y + Math.cos(person.dir!) * 3];
         const distance = vectorLength(person.x - env.player.x, person.y - env.player.y);
         const isInFront = (person.x - env.player.x) * Math.sin(env.player.yaw) + (person.y - env.player.y) * Math.cos(env.player.yaw) > 0;
         if (distance > 90 || (person.walkTime > 12 && !isInFront) || person.walkTime > 70) {
@@ -277,7 +342,7 @@ export function createTramPassengers(env) {
             people.splice(i, 1);
             continue;
           }
-          person.dir += Math.PI * (person.turnCount & 1 ? 1 : 0.5);
+          person.dir! += Math.PI * (person.turnCount & 1 ? 1 : 0.5);
         }
       }
       let groundZ = person.groundZ || 0;
@@ -288,7 +353,7 @@ export function createTramPassengers(env) {
       }
       person.z += (groundZ - person.z) * Math.min(1, dt * 10);
     }
-    const doorLeaves = [];
+    const doorLeaves: number[][] = [];
     for (const tram of env.trams) {
       if (!tram.sections || tram.distance > 260 || (tram.isChizhik && !tram.doorOpenness)) {
         continue;
@@ -299,7 +364,7 @@ export function createTramPassengers(env) {
         for (const doorZ of TRAM_DOOR_Z) {
           for (const leafSide of [-1, 1]) {
             const point = carPoint(tram, carIndex, doorZ + leafSide * (TRAM_DOOR_WIDTH / 4 + slide), 1.295 + (slide > 0.01 ? 0.02 : 0));
-            doorLeaves.push([point[0], point[1], tram.z + 0.06, (leafSide > 0, point[2]), tram.colorSeed]);
+            doorLeaves.push([point[0], point[1], tram.z + 0.06, (leafSide > 0 as unknown as undefined, point[2]), tram.colorSeed]);
           }
         }
       }

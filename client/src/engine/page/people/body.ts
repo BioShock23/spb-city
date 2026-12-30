@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addAccessories } from './accessories.ts';
 import { addFoldedCollars, addRoundNeck, addSimpleCollar, addStandCollar } from './body/collars.ts';
 import { addHairAndHat } from './body/hair-and-hat.ts';
@@ -15,13 +14,16 @@ import { createTorsoSurface } from './body/torso-surface.ts';
 import { addTorso } from './body/torso.ts';
 import { addVest } from './body/vest.ts';
 import { SkinMeshBuilder } from './mesh-builder.ts';
+import type { BodyOptions, Outfit } from './body/outfit.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { TorsoSurface } from './body/torso-surface.ts';
 
 export { clothThickness } from './body/cloth.ts';
 export { handOptionIds } from './body/hand.ts';
 export { getTorsoBones, getTorsoEllipse } from './body/torso-shape.ts';
 
 /** ворот, лацканы, карманы, капюшон: всё, что лежит поверх ткани вблизи */
-function addClothingDetails(builder: SkinMeshBuilder, outfit, surface) {
+function addClothingDetails(builder: SkinMeshBuilder, outfit: Outfit, surface: TorsoSurface) {
   const { person, wear, coatKind, hasRoundNeck } = outfit;
   if (hasRoundNeck) {
     addRoundNeck(builder, outfit, surface);
@@ -48,7 +50,7 @@ function addClothingDetails(builder: SkinMeshBuilder, outfit, surface) {
 }
 
 /** вся сетка человека: голова, одежда, руки, ноги, вещи */
-export function buildPersonMesh(person = {}, isDetailed = 1) {
+export function buildPersonMesh(person: BodyOptions = {}, isDetailed: Flag = 1) {
   const builder = new SkinMeshBuilder();
   const isLowDetail = !isDetailed;
   const outfit = createOutfit(person, isLowDetail);

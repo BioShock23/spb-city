@@ -14,6 +14,7 @@ import {
 } from './kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 const binocularHandTarget = {
   handPoint: [-0.082, 1.665, 0.215],
@@ -42,7 +43,7 @@ const binocularScanPose = (time: number) => ({
 });
 
 /** описание сценки патруля у парка */
-export const parkPatrolScene = (slug: string, x: number, y: number, yaw: number, variant, note: string, options = {}) => ({
+export const parkPatrolScene = (slug: string, x: number, y: number, yaw: number, variant: number, note: string, options = {}): Scene => ({
   id: 'duty_' + slug,
   title: options.title || 'Патруль у парка',
   words: 'полиция менты патруль парк',

@@ -1138,7 +1138,7 @@ export function createParkAnimals({
       return activeAnimals;
     },
     w: surroundings,
-    step(dt: number, onlyFixed) {
+    step(dt: number, onlyFixed?: unknown) {
       if ((habitatTimer -= dt) < 0) {
         habitatTimer = 0.5;
         const isHidden = getMode() == 'sub' || getMode() == 'intro' || player.eyeHeight > 45;

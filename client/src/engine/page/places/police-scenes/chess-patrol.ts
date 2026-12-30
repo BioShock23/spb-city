@@ -5,7 +5,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses } from '../../people/pose-library.ts';
 
 /** двое полицейских играют в шахматы у машины */
-export const chessPatrolScene = (stage, variant, chatLines: string[]) => {
+export const chessPatrolScene = (stage: Stage, variant, chatLines: string[]) => {
   const chat = buildPatrolChat(stage, chatLines);
   const flashCar = addPoliceCar(stage, 'police', {
     x: -2.7,

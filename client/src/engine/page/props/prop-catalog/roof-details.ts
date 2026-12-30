@@ -1,6 +1,7 @@
-// @ts-nocheck
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+
 /** слуховое окно на крыше */
-export const drawDormer = (shape) => {
+export const drawDormer = (shape: PropShape) => {
   const roofColor = [0.13, 0.125, 0.12, 0];
   const wallColor = [0.42, 0.38, 0.3, 0];
   shape.box(0, -0.35, -0.75, 1.1, 1.07, 1.5, wallColor);
@@ -35,7 +36,7 @@ export const drawDormer = (shape) => {
 };
 
 /** телевизионная антенна */
-export const drawAntenna = (shape) => {
+export const drawAntenna = (shape: PropShape) => {
   const metalColor = [0.16, 0.165, 0.17, 0];
   shape.cylinder(
     0,
@@ -60,7 +61,7 @@ export const drawAntenna = (shape) => {
 };
 
 /** кирпичная труба */
-export const drawChimney = (shape) => {
+export const drawChimney = (shape: PropShape) => {
   const brickColor = [0.33, 0.22, 0.17, 0.4];
   shape.box(0, 0, 0, 1, 1, 1, brickColor);
   shape.box(0, 1, 0, 1.12, 0.08, 1.12, [0.45, 0.43, 0.4, 0]);

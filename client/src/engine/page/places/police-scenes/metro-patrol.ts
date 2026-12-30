@@ -5,11 +5,12 @@ import { makeHandPose } from '../scene-kit/kit.ts';
 import { buildOfficer, phoneScrollPose, poseFacingPlayer } from './kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
+import type { Scene } from '../scene-engine.ts';
 
 const passportHandTarget = makeHandPose('R', [-0.1, 1.24, 0.3], [0.1, 1, 0.1], [0.3, 0.15, -1]);
 
 /** описание сценки наряда у метро */
-export const metroPatrolScene = (slug, x: number, y: number, yaw: number, isDocumentCheck = 0, note = '', viewFrom?) => ({
+export const metroPatrolScene = (slug, x: number, y: number, yaw: number, isDocumentCheck = 0, note = '', viewFrom?): Scene => ({
   id: 'nar_' + slug,
   title: 'Наряд у метро',
   words: 'полиция менты',
@@ -24,7 +25,7 @@ export const metroPatrolScene = (slug, x: number, y: number, yaw: number, isDocu
   clear: 5,
   note,
   from: viewFrom,
-  build(stage) {
+  build(stage: Stage) {
     const variant = slug.length + Math.abs(x | 0);
     const officer = buildOfficer(
       stage,

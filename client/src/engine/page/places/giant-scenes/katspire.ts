@@ -18,8 +18,9 @@ import {
 } from '../giant-scene-kit.ts';
 import { DEGREE, HIDDEN_PLACE, addSphereShape, addTubePath, linearColor, rampUpDown, yawToPlayer } from '../scene-kit.ts';
 import { clampUnit, fract, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const katspireScene = {
+export const katspireScene: Scene = {
   id: 'katspire',
   title: 'Кот поймал кораблик',
   words: 'адмиралтейство шпиль гигантский огромный рыжий кот золотой кораблик',
@@ -111,7 +112,7 @@ export const katspireScene = {
         }
       },
     );
-    const buildForeleg = () => (legBuilder) => {
+    const buildForeleg = () => (legBuilder: PropShape) => {
       addTaperedTube(
         legBuilder,
         [

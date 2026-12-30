@@ -1,9 +1,10 @@
-// @ts-nocheck
 import { clamp } from '../../../shared/math/scalar.ts';
 import { CAR_TOP_SPEED } from './state.ts';
+import type { CarGame, PlayerCar } from '../car-drive.ts';
+import type { DrivingState } from './state.ts';
 
 /** предел скорости у края загруженного города и пешеход перед машиной */
-export function createSpeedLimit({ game, car, driving }) {
+export function createSpeedLimit({ game, car, driving }: { game: CarGame; car: PlayerCar; driving: DrivingState }) {
   const carState = car.carState;
   const limitSpeed = (dt: number) => {
     if ((driving.speedCapTimer -= dt) < 0) {

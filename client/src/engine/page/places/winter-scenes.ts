@@ -5,8 +5,9 @@ import { yarmarkaScene } from './winter-scenes/yarmarka.ts';
 import { postovoyScene } from './winter-scenes/postovoy.ts';
 import { tuchaScene } from './winter-scenes/tucha.ts';
 import { kashaScene } from './winter-scenes/kasha.ts';
+import type { Scene } from './scene-engine.ts';
 
-const winterScenes = [];
+const winterScenes: Scene[] = [];
 
 winterScenes.push(ploshadScene);
 

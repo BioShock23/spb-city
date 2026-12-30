@@ -1,16 +1,22 @@
-// @ts-nocheck
 import { Euler, Matrix4 } from 'three';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { makeWalkPose, namedPoses, walkCycleLength } from '../people/pose-library.ts';
 import { HIDDEN_PLACE, addSphereShape, linearColor, rampUpDown } from './scene-kit.ts';
 import { handPoses } from '../people/hand-poses.ts';
 import { lerp } from '../../shared/math/scalar.ts';
+import type { Bone, Stage } from './scene-engine/stage.ts';
+import type { CitySound } from '../audio/city-sound.ts';
+import type { DrawProp, PropShape } from '../../shared/geometry/prop-shape.ts';
+import type { Grip } from '../people/pose-library.ts';
+import type { PosedPerson } from '../people/figure.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { Pose } from '../people/pose-library.ts';
 
 export const relaxPose = namedPoses.relax;
 
 export const getShowWindow = (time: number, from: number, until: number) => rampUpDown(time, from, from + 0.25, until - 0.25, until);
 
-export const placeBone = (bone, x: number, y: number, z: number, heading = 0, pitch = 0, roll = 0, scale = 1) =>
+export const placeBone = (bone: Bone, x: number, y: number, z: number, heading = 0, pitch = 0, roll = 0, scale = 1) =>
   bone.set({
     x,
     y,
@@ -21,9 +27,9 @@ export const placeBone = (bone, x: number, y: number, z: number, heading = 0, pi
     scale,
   });
 
-export const hideBone = (bone) => bone.set(HIDDEN_PLACE);
+export const hideBone = (bone: Bone) => bone.set(HIDDEN_PLACE);
 
-export const createPropBone = (stage, buildMesh) => {
+export const createPropBone = (stage: Stage, buildMesh: DrawProp) => {
   const bone = stage.bone(HIDDEN_PLACE);
   stage.mesh(
     {
@@ -34,19 +40,28 @@ export const createPropBone = (stage, buildMesh) => {
   return bone;
 };
 
-export const hideMan = (man) => man.at(0, -60, 0, -30).pose(relaxPose);
+export const hideMan = (man: PosedPerson) => man.at(0, -60, 0, -30).pose(relaxPose);
 
-export const placeMan = (man, x: number, z: number, heading: number, y = 0) => man.at(x, z, heading, y);
+export const placeMan = (man: PosedPerson, x: number, z: number, heading: number, y = 0) => man.at(x, z, heading, y);
 
 export const lerpHeading = (from: number, to: number, t: number) => from + (((to - from + 540) % 360) - 180) * t;
 
+interface RouteGait {
+  /** поза рук и корпуса на ходу */
+  carry?: Pose;
+  strideAmount?: number;
+  y?: number;
+  /** идёт спиной вперёд */
+  back?: Flag;
+}
+
 /** ведёт человечка по точкам маршрута с расписанием */
 export const walkRoute = (
-  man,
+  man: PosedPerson,
   time: number,
-  route,
-  standPose = relaxPose,
-  { carry: carryPose, strideAmount: stride = 1, y: height = 0, back: isBackward } = {},
+  route: number[][],
+  standPose: Pose = relaxPose,
+  { carry: carryPose, strideAmount: stride = 1, y: height = 0, back: isBackward }: RouteGait = {},
 ) => {
   let walked = 0;
   for (let i = 0; i < route.length - 1; i++) {
@@ -80,7 +95,7 @@ export const walkRoute = (
   return false;
 };
 
-export const withNearbyAudio = (scene, play) => {
+export const withNearbyAudio = (scene: Stage, play: (sound: CitySound) => void) => {
   try {
     const audio = globalThis.__spb?.citySound;
     if (audio?.on && vectorLength(scene.player.x - scene.description.x, scene.player.y - scene.description.y) < 45) {
@@ -90,9 +105,9 @@ export const withNearbyAudio = (scene, play) => {
 };
 
 export const createCueTrigger = () => {
-  let fired = {};
+  let fired: Record<string, number> = {};
   let lastTime = -1;
-  return (time: number, cueId: number, cueTime: number, play) => {
+  return (time: number, cueId: number | string, cueTime: number, play: () => void) => {
     if (time < lastTime) {
       fired = {};
     }
@@ -116,7 +131,7 @@ export const warpLoopTime = (time: number, startPhase: number, introSpeed: numbe
   return phase < period ? phase : phase - period;
 };
 
-export const createPuffCloud = (stage, count: number, color = '#b9b3a6', gloss = 0.34, segments = 8) =>
+export const createPuffCloud = (stage: Stage, count: number, color = '#b9b3a6', gloss = 0.34, segments = 8) =>
   Array.from(
     {
       length: count,
@@ -128,7 +143,7 @@ export const createPuffCloud = (stage, count: number, color = '#b9b3a6', gloss =
           bone,
           air: 1,
         },
-        (mesh) => {
+        (mesh: PropShape) => {
           for (const [x, y, z, radius] of count < 20
             ? [
                 [0, 0.1, 0, 0.8],
@@ -149,16 +164,16 @@ export const createPuffCloud = (stage, count: number, color = '#b9b3a6', gloss =
     },
   );
 
-export const addGroundSlab = (stage, width: number, depth: number, color = '#55565a', x = 0, z = 0) =>
+export const addGroundSlab = (stage: Stage, width: number, depth: number, color = '#55565a', x = 0, z = 0) =>
   stage.mesh(
     {
       x,
       z,
     },
-    (mesh) => mesh.box(0, -0.2, 0, width, 0.23, depth, linearColor(color)),
+    (mesh: PropShape) => mesh.box(0, -0.2, 0, width, 0.23, depth, linearColor(color)),
   );
 
-export const addDisc = (mesh, x: number, y: number, z: number, radius: number, color, scaleX = 1, scaleZ = 1, segments = 28) =>
+export const addDisc = (mesh: PropShape, x: number, y: number, z: number, radius: number, color: number[], scaleX = 1, scaleZ = 1, segments = 28) =>
   mesh.cylinder(
     x,
     y,
@@ -173,7 +188,7 @@ export const addDisc = (mesh, x: number, y: number, z: number, radius: number, c
     scaleZ,
   );
 
-export const throwBone = (bone, origin, velocity: number[], time: number, scale = 1, gravity = 9.8) => {
+export const throwBone = (bone: Bone, origin: number[], velocity: number[], time: number, scale = 1, gravity = 9.8) => {
   const y = origin[1] + velocity[1] * time - (gravity * time * time) / 2;
   if (time < 0 || y < 0) {
     hideBone(bone);
@@ -189,7 +204,7 @@ export const throwBone = (bone, origin, velocity: number[], time: number, scale 
 
 export const mirrorGrip = handPoses.toLeftHand;
 
-export const bothHands = (rightGrip) => ({
+export const bothHands = (rightGrip: Grip) => ({
   rightGrip,
   leftGrip: mirrorGrip(rightGrip),
 });
@@ -243,7 +258,7 @@ export const makeHoldTrayPose = (gripY = 1.1, gripZ = 0.4) =>
 
 const attachMatrix = new Matrix4();
 
-export const attachToHand = (bone, man, isLeft: number, pitch = 90, offsetX = 0, offsetY = 0, offsetZ = 0, yaw = 0) =>
+export const attachToHand = (bone: Bone, man: PosedPerson, isLeft: number, pitch = 90, offsetX = 0, offsetY = 0, offsetZ = 0, yaw = 0) =>
   bone.set(
     man.boneMatrices[isLeft ? 13 : 14]
       .clone()
@@ -251,7 +266,7 @@ export const attachToHand = (bone, man, isLeft: number, pitch = 90, offsetX = 0,
       .multiply(attachMatrix.makeRotationFromEuler(new Euler((pitch * Math.PI) / 180, (yaw * Math.PI) / 180, 0, 'YXZ'))),
   );
 
-export const attachToHead = (bone, man, offsetX: number, offsetY: number, offsetZ: number, pitch = 0, roll = 0, scale = 1) =>
+export const attachToHead = (bone: Bone, man: PosedPerson, offsetX: number, offsetY: number, offsetZ: number, pitch = 0, roll = 0, scale = 1) =>
   bone.set(
     man.boneMatrices[1]
       .clone()
@@ -260,7 +275,7 @@ export const attachToHead = (bone, man, offsetX: number, offsetY: number, offset
       .multiply(attachMatrix.makeScale(scale, scale, scale)),
   );
 
-const manToWorld = (man, localX: number, localY: number, localZ: number) => {
+const manToWorld = (man: PosedPerson, localX: number, localY: number, localZ: number) => {
   const headingRad = (man.a * man.yawSign * Math.PI) / 180;
   const cos = Math.cos(headingRad);
   const sin = Math.sin(headingRad);
@@ -270,7 +285,7 @@ const manToWorld = (man, localX: number, localY: number, localZ: number) => {
 
 const trailingOffset = [0.27, 0.52];
 
-export const makeTrailingHandleGrip = (man, isLeft: number, handleY: number, handleZ: number, propScale = 0.88) => {
+export const makeTrailingHandleGrip = (man: PosedPerson, isLeft: number, handleY: number, handleZ: number, propScale = 0.88) => {
   const grip = {
     root: 1,
     handPoint: [-trailingOffset[0], (handleY * propScale) / man.heightScale, -(trailingOffset[1] - handleZ * propScale) / man.heightScale],
@@ -281,7 +296,7 @@ export const makeTrailingHandleGrip = (man, isLeft: number, handleY: number, han
   return isLeft ? mirrorGrip(grip) : grip;
 };
 
-export const placeTrailingProp = (bone, man, isLeft: number, scale = 0.88, lift = 0) => {
+export const placeTrailingProp = (bone: Bone, man: PosedPerson, isLeft: number, scale = 0.88, lift = 0) => {
   const position = manToWorld(man, (isLeft ? 1 : -1) * trailingOffset[0], 0, -trailingOffset[1] / man.heightScale);
   bone.set({
     x: position[0],
@@ -293,18 +308,18 @@ export const placeTrailingProp = (bone, man, isLeft: number, scale = 0.88, lift 
   });
 };
 
-export const lerpGrip = (from, to, t: number) => {
+export const lerpGrip = (from: Grip, to: Grip, t: number): Grip => {
   const grip = {
     ...from,
     a: undefined,
   };
-  for (const key of ['handPoint', 'fingerDirection', 'palmNormal', 'elbowDirection']) {
-    grip[key] = from[key].map((coordinate, i: number) => lerp(coordinate, to[key][i], t));
+  for (const key of ['handPoint', 'fingerDirection', 'palmNormal', 'elbowDirection'] as const) {
+    grip[key] = from[key]!.map((coordinate, i) => lerp(coordinate, to[key]![i], t));
   }
   return grip;
 };
 
-export const getHandsMidpoint = (man, lift = 0) => {
+export const getHandsMidpoint = (man: PosedPerson, lift = 0) => {
   const leftHand = man.hand('L');
   const rightHand = man.hand('R');
   return [(leftHand.x + rightHand.x) / 2, (leftHand.y + rightHand.y) / 2 + lift, (leftHand.z + rightHand.z) / 2];

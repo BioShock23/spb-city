@@ -24,8 +24,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, lerp, lerpDegrees } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const korgiScene = {
+export const korgiScene: Scene = {
   id: 'korgi',
   title: 'Двенадцать корги и один ноутбук',
   words: ['корги', 'собаки', 'новая голландия', 'ноутбук', 'удалёнка', 'выгул'],

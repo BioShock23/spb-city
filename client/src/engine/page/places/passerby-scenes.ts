@@ -4,8 +4,9 @@ import { kolesaScene } from './passerby-scenes/kolesa.ts';
 import { bar1703Scene } from './passerby-scenes/bar1703.ts';
 import { bardScene } from './passerby-scenes/bard.ts';
 import { prepareScenes } from './scene-props.ts';
+import type { Scene } from './scene-engine.ts';
 
-const streetScenes = [];
+const streetScenes: Scene[] = [];
 
 streetScenes.push(korgi2Scene);
 

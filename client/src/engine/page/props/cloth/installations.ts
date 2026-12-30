@@ -1,11 +1,16 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { DetailTile } from '../../tiles/tile-assembly/kit.ts';
+import type { ClothContext } from '../cloth.ts';
+import type { ClothView, SetSheetArt } from './cloth-mesh.ts';
+import type { createMountSearch } from './mounts.ts';
+import type { ClothInstallation, ClothSheet } from './parts.ts';
 
 const BANNER_SCAN_RADIUS = 72;
 
 const laundryKinds = ['shirt', 'jeans', 'towel', 'sock'];
 
-const layoutSheet = (sheet, x: number, y: number, z: number, ux: number, uy: number, uz: number, width: number, vx: number, vy: number, vz: number, height: number) => {
+const layoutSheet = (sheet: ClothSheet, x: number, y: number, z: number, ux: number, uy: number, uz: number, width: number, vx: number, vy: number, vz: number, height: number) => {
   sheet.columnSpacing = width / (sheet.columns - 1);
   sheet.rowSpacing = height / (sheet.rows - 1);
   for (let j = 0; j < sheet.rows; j++) {
@@ -21,15 +26,23 @@ const layoutSheet = (sheet, x: number, y: number, z: number, ux: number, uy: num
   sheet.pin.fill(0);
 };
 
+interface InstallationParts {
+  context: ClothContext;
+  installations: ClothInstallation[];
+  view: ClothView;
+  setSheetArt: SetSheetArt;
+  findMount: ReturnType<typeof createMountSearch>;
+}
+
 /** бельевые верёвки и растяжки: занимают места на загруженных тайлах рядом с игроком и освобождают дальние */
-export function createInstallationRefresh({ context, installations, view, setSheetArt, findMount }) {
+export function createInstallationRefresh({ context, installations, view, setSheetArt, findMount }: InstallationParts) {
   const { player, detailTiles, getConditions } = context;
-  const hangLaundry = (clothSheets, mount) => {
+  const hangLaundry = (clothSheets: ClothSheet[], mount: number[]) => {
     const [x, y, heading] = mount;
     const sinH = Math.sin(heading);
     const cosH = Math.cos(heading);
     let offset = -2.15;
-    clothSheets.forEach((sheet, i: number) => {
+    clothSheets.forEach((sheet, i) => {
       const width = [1.25, 0.72, 0.5, 0.5, 0.44][i];
       const height = [1.2, 0.72, 0.95, 0.8, 0.42][i];
       layoutSheet(sheet, x + sinH * offset, 1.95, -(y + cosH * offset), sinH, 0, -cosH, width, 0, -1, 0, height);
@@ -40,7 +53,7 @@ export function createInstallationRefresh({ context, installations, view, setShe
       setSheetArt(sheet, i ? laundryKinds[i - 1] : 'sheet');
     });
   };
-  const hangBanner = (installation, mount, seed: number) => {
+  const hangBanner = (installation: ClothInstallation, mount: number[], seed: number) => {
     const sheet = installation.sheets[0];
     const [x0, y0, x1, y1, hangHeight] = mount;
     const span = vectorLength(x1 - x0, y1 - y0);
@@ -58,7 +71,7 @@ export function createInstallationRefresh({ context, installations, view, setShe
     installation.bannerArt = getConditions().win > 0.5 ? 'newYearBanner' : (seed * 53) % 1 < 0.5 ? 'whiteNightsBanner' : 'windBanner';
     installation.facingSide = 2;
   };
-  function activateInstallation(installation, mount, seed: number) {
+  function activateInstallation(installation: ClothInstallation, mount: number[], seed: number) {
     const clothSheets = installation.sheets;
     installation.mount = mount;
     for (const sheet of clothSheets) {
@@ -75,7 +88,7 @@ export function createInstallationRefresh({ context, installations, view, setShe
       hangBanner(installation, mount, seed);
     }
   }
-  const releaseInstallation = (installation) => {
+  const releaseInstallation = (installation: ClothInstallation) => {
     installation.tile = null;
     for (const sheet of installation.sheets) {
       sheet.on = false;
@@ -85,11 +98,11 @@ export function createInstallationRefresh({ context, installations, view, setShe
     }
     view.needsReindex = true;
   };
-  const releaseDistant = (isRich, isWinter, wasWinter) => {
+  const releaseDistant = (isRich: Flag, isWinter: number, wasWinter: number) => {
     for (const installation of installations) {
       if (installation.tile) {
-        const dx = installation.x - player.x;
-        const dy = installation.y - player.y;
+        const dx = installation.x! - player.x;
+        const dy = installation.y! - player.y;
         if (
           dx * dx + dy * dy > (installation.kind == 12 ? 12000 : 7200) ||
           detailTiles.get(installation.tile.tileIndex) !== installation.tile ||
@@ -102,7 +115,7 @@ export function createInstallationRefresh({ context, installations, view, setShe
       }
     }
   };
-  const occupySpot = (tile, i: number, isRich) => {
+  const occupySpot = (tile: DetailTile, i: number, isRich: Flag) => {
     const spots = tile.loose;
     const kind = spots[i];
     const x = spots[i + 1];
@@ -125,7 +138,7 @@ export function createInstallationRefresh({ context, installations, view, setShe
       activateInstallation(slot, mount, spots[i + 4]);
     }
   };
-  const refreshInstallations = (isRich, isWinter, wasWinter) => {
+  const refreshInstallations = (isRich: Flag, isWinter: number, wasWinter: number) => {
     releaseDistant(isRich, isWinter, wasWinter);
     for (const scanRadius of [38, BANNER_SCAN_RADIUS]) {
       for (const tile of detailTiles.values()) {

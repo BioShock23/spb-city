@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { queryElement } from '../boot/page-context.ts';
 import { currentSky } from '../weather/day-state.ts';
@@ -13,15 +12,20 @@ import { citySound } from './surroundings.ts';
 import { gradeSettings, renderFrameState, waterProbe } from '../render/render-frame.ts';
 import { neutralExposure, postPipeline } from '../render/post-processing.ts';
 import { isMapOpen, toggleCityMap } from '../ui/city-map.ts';
+import type { createMetro } from '../traffic/metro-ride.ts';
+import type { PlayerMode } from './placement.ts';
+
+export type MetroStation = [name: string, x: number, y: number];
 
 export const metroModeState = {
-  metroStations: [],
-  metroNearby: null,
-  metro: undefined,
+  metroStations: [] as MetroStation[],
+  /** название станции, у входа которой стоит игрок */
+  metroNearby: null as string | null,
+  metro: undefined! as ReturnType<typeof createMetro>,
   preparedStation: '',
 };
 
-export const fadeThrough = (action) => {
+export const fadeThrough = (action: () => void) => {
   const fadeClasses = queryElement('#fade').classList;
   const jumpNumber2 = ++placementState.jumpNumber;
   fadeClasses.add('on');
@@ -37,10 +41,10 @@ export const fadeThrough = (action) => {
   }, 600);
 };
 
-let pendingDescent = null;
+let pendingDescent: object | null = null;
 
 /** спускает игрока на станцию */
-export function enterMetro(stationName: number) {
+export function enterMetro(stationName: string): void {
   enterCity();
 
   if (isMapOpen) {
@@ -86,7 +90,7 @@ export function enterMetro(stationName: number) {
 }
 
 /** выводит игрока на улицу у станции */
-export function leaveMetro(nextMode?) {
+export function leaveMetro(nextMode?: PlayerMode) {
   if (placementState.playerMode == 'sub') {
     fadeThrough(() => {
       if (placementState.playerMode != 'sub') {
@@ -97,7 +101,7 @@ export function leaveMetro(nextMode?) {
       if (mustCompileInSequence) {
         shaderQueueState.fullShadersNotBefore = performance.now() + 12000;
       }
-      placePlayer(station[1], station[2], 0);
+      placePlayer(station![1], station![2], 0);
       player.yaw = [...Array(16)]
         .map((unusedValue, directionIndex) => directionIndex * 0.3927)
         .sort((yawA, yawB) => openDistance(yawB) - openDistance(yawA))[0];
@@ -105,7 +109,7 @@ export function leaveMetro(nextMode?) {
       stepAwayFromWalls();
       metroModeState.metroNearby = null;
       updateHud();
-      showToast('«' + station[0] + '»');
+      showToast('«' + station![0] + '»');
       if (nextMode && nextMode != 'walk') {
         setPlayerMode(nextMode);
       }
@@ -113,7 +117,7 @@ export function leaveMetro(nextMode?) {
   }
 }
 
-export function rideToStation(station: string[]) {
+export function rideToStation(station: MetroStation) {
   citySound.metro();
   jumpWhenReady(station[1], station[2], () => {
     placementState.playerMode = 'walk';

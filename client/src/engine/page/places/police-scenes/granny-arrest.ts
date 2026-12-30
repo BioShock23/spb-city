@@ -24,6 +24,7 @@ import { makeHandPose } from '../scene-kit/kit.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 const knitSittingPose = (time: number) =>
   posedWith('sit', {
@@ -36,7 +37,7 @@ const knitHandTarget = (unusedSide: number, shake: number) =>
   makeHandPose('R', [-0.085, 1.16 + 0.012 * shake, 0.3 + 0.015 * shake], [0.6, 0.3, 0.7], [0.5, -0.6, -0.4]);
 
 /** сценка: бабушка во дворе задерживает закладчика */
-export const grannyArrestScene = (slug: string, x: number, y: number, yaw: number, note: string, options = {}) => ({
+export const grannyArrestScene = (slug: string, x: number, y: number, yaw: number, note: string, options = {}): Scene => ({
   id: 'zader_' + slug,
   title: options.title || 'Бабушка у подъезда',
   words: 'полиция менты задержание закладчик бабушка двор',
@@ -62,7 +63,7 @@ export const grannyArrestScene = (slug: string, x: number, y: number, yaw: numbe
         x: -1.9,
         z: -1.5,
       },
-      (flowerbedMesh) => {
+      (flowerbedMesh: PropShape) => {
         addTorusRing(flowerbedMesh, 0, 0, 0, [0.7, 0.7, 0.66, 0], 0.5);
         flowerbedMesh.cylinder(
           0,

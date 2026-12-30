@@ -24,8 +24,9 @@ import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, fract, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const greblyaScene = {
+export const greblyaScene: Scene = {
   id: 'greblya',
   title: 'Гребут изо всех сил',
   words: ['гребля', 'гребной канал', 'лодка', 'верёвка', 'рулевой', 'мегафон', 'весло'],

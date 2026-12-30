@@ -6,8 +6,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { fract, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const vlezlaScene = {
+export const vlezlaScene: Scene = {
   id: 'vlezla',
   title: 'Башня не влезает в кадр',
   words: ['лахта', 'лахта центр', 'фото', 'турист', 'башня', 'яма', 'селфи'],

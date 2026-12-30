@@ -1,5 +1,6 @@
-// @ts-nocheck
 import { bodyColorSlot, bodyMaterial, gaussianBump, makeSuperellipseRing, smoothStep } from '../mesh-builder.ts';
+import type { BodyOptions } from './outfit.ts';
+import type { SkinMeshBuilder } from '../mesh-builder.ts';
 
 const shoeProfiles = {
   sneak: [
@@ -29,7 +30,7 @@ const shoeProfiles = {
 };
 
 /** обувь: кроссовки, туфли, каблуки, сапоги */
-export function addShoe(builder: SkinMeshBuilder, side: number, person, isLowDetail: boolean) {
+export function addShoe(builder: SkinMeshBuilder, side: number, person: BodyOptions, isLowDetail: boolean) {
   const shoeKind = person.shoe || 'sneak';
   const bones = [side > 0 ? 11 : 12, side > 0 ? 11 : 12, 0];
   const footX = side * 0.098;

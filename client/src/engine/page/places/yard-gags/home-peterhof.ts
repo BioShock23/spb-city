@@ -15,9 +15,10 @@ import {
 import { namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { handPoses } from '../../people/hand-poses.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка «Петергоф дома»: прорыв трубы, Самсон во дворе */
-export const homePeterhofGag = {
+export const homePeterhofGag: Scene = {
   id: 'petergof',
   title: 'Петергоф дома',
   words: 'фонтан прорвало трубу самсон двор шезлонг авария',
@@ -36,7 +37,7 @@ export const homePeterhofGag = {
     const puddleDark = linearColor('#3d5a66', 0.14);
     const gold = linearColor('#e0a92c', 0.14);
     stage.mesh({}, (painter) => {
-      const paintPuddle = (radius: number, y: number, color) => {
+      const paintPuddle = (radius: number, y: number, color: number[]) => {
         const outline = [];
         for (let i = 0; i < 36; i++) {
           const angle = (i / 36) * 2 * Math.PI;

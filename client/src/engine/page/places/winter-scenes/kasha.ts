@@ -17,8 +17,9 @@ import { addCapWithHair } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const kashaScene = {
+export const kashaScene: Scene = {
   id: 'kasha',
   title: 'Каша из снега и соли',
   words: ['соль', 'лужа', 'каша', 'реагент', 'сапоги', 'слякоть'],
@@ -97,7 +98,7 @@ export const kashaScene = {
       solid: false,
       beard: 1,
     };
-    const addHeadwear = (painter) => addCapWithHair(painter, '#8a5a30');
+    const addHeadwear = (painter: PropShape) => addCapWithHair(painter, '#8a5a30');
     const bootedWalker = scene.man({
       ...walkerOutfit,
       shoes: '#17181a',

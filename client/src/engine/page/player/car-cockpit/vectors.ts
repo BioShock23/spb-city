@@ -1,6 +1,6 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { cos, sin } from '../car-interior.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
 
 export const normalize = (vector: number[]) => {
   const magnitude = vectorLength(vector[0], vector[1], vector[2]) || 1;
@@ -19,8 +19,8 @@ export const addScaled = (base: number[], offset: number[], scale = 1) => [
 
 /** поворот на крен, наклон и разворот, затем сдвиг в origin; направления не сдвигаются */
 export const makeTransform =
-  (origin, pitchAngle = 0, yawAngle = 0, rollAngle = 0) =>
-  (point, isDirection) => {
+  (origin: number[], pitchAngle = 0, yawAngle = 0, rollAngle = 0) =>
+  (point: number[], isDirection?: Flag): number[] => {
     let [x, y, z] = point;
     let rotated;
     rotated = x * cos(rollAngle) - y * sin(rollAngle);

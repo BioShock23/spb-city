@@ -16,10 +16,11 @@ import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { fract, lerp, lerpDegrees } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 const translationMatrix = (x: number, y: number, z: number) => new Matrix4().makeTranslation(x, y, z);
 
-export const pritolokaScene = {
+export const pritolokaScene: Scene = {
   id: 'pritoloka',
   title: 'Пётр и притолока',
   words: ['домик петра', 'пётр первый', 'дверь', 'петровская набережная', 'лоб', 'топор'],
@@ -112,7 +113,7 @@ export const pritolokaScene = {
       );
       addSignPlate(painter);
     });
-    function addSignPlate(painter) {
+    function addSignPlate(painter: PropShape) {
       painter.box(0, 2.85, 0.53, 0.5, 0.4, 0.03, linearColor('#f4f2ea'));
     }
     const liftedBoard = addSceneProp(scene, (painter) => {

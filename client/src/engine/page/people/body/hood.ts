@@ -1,10 +1,12 @@
-// @ts-nocheck
 import { lerp } from '../../../shared/math/scalar.ts';
 import { bodyColorSlot, bodyMaterial, makeSuperellipseRing } from '../mesh-builder.ts';
 import { collarBones, getTorsoBones } from './torso-shape.ts';
+import type { Outfit } from './outfit.ts';
+import type { SkinMeshBuilder } from '../mesh-builder.ts';
+import type { TorsoSurface } from './torso-surface.ts';
 
 /** валик капюшона вокруг шеи */
-function addHoodRoll(builder, outfit, isPuffer: boolean) {
+function addHoodRoll(builder: SkinMeshBuilder, outfit: Outfit, isPuffer: boolean) {
   const { seed, topSlot } = outfit;
   const nodeCount = 13;
   builder.skin(
@@ -46,7 +48,7 @@ function addHoodRoll(builder, outfit, isPuffer: boolean) {
 }
 
 /** капюшон на спине */
-function addHoodBag(builder, outfit, isPuffer: boolean) {
+function addHoodBag(builder: SkinMeshBuilder, outfit: Outfit, isPuffer: boolean) {
   const { thickness, topSlot } = outfit;
   builder.skin(
     [
@@ -67,7 +69,7 @@ function addHoodBag(builder, outfit, isPuffer: boolean) {
   );
 }
 
-function addHoodFur(builder) {
+function addHoodFur(builder: SkinMeshBuilder) {
   builder.tube(
     Array.from(
       {
@@ -85,7 +87,7 @@ function addHoodFur(builder) {
   );
 }
 
-function addHoodCords(builder, surface) {
+function addHoodCords(builder: SkinMeshBuilder, surface: TorsoSurface) {
   const { getFrontPoint } = surface;
   for (const side of [-1, 1]) {
     const cordPath = [1.462, 1.43, 1.39, 1.345 - 0.01 * side].map((y, i) => {
@@ -97,7 +99,7 @@ function addHoodCords(builder, surface) {
 }
 
 /** откинутый капюшон */
-export function addHood(builder: SkinMeshBuilder, outfit, surface) {
+export function addHood(builder: SkinMeshBuilder, outfit: Outfit, surface: TorsoSurface) {
   const { person, wear } = outfit;
   const isPuffer = wear == 'puff';
   addHoodRoll(builder, outfit, isPuffer);
@@ -111,7 +113,7 @@ export function addHood(builder: SkinMeshBuilder, outfit, surface) {
 }
 
 /** карман-кенгуру */
-export function addHoodiePocket(builder: SkinMeshBuilder, outfit, surface) {
+export function addHoodiePocket(builder: SkinMeshBuilder, outfit: Outfit, surface: TorsoSurface) {
   const { topSlot } = outfit;
   const { getFrontPoint } = surface;
   for (const side of [-1, 1]) {

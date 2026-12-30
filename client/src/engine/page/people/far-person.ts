@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { humanColorGlsl } from '../shaders/human.ts';
 import { SkinMeshBuilder, bodyColorSlot, bodyMaterial, makeSuperellipseRing, smoothStep } from './mesh-builder.ts';
 import { headBone } from './head.ts';
@@ -225,7 +224,7 @@ export function buildFarPersonMesh() {
       opts: 1,
       umbrella: 1,
     },
-    1,
+    1 as unknown as boolean,
   );
   return builder;
 }

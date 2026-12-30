@@ -20,8 +20,9 @@ import {
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { clamp01, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const sealScene = {
+export const sealScene: Scene = {
   id: 'seal',
   win: 2,
   title: 'Тюлень Крошик',
@@ -296,7 +297,7 @@ export const sealScene = {
         z: -1.15,
       },
     );
-    const splashDrops = [];
+    const splashDrops: Bone[] = [];
     for (let i = 0; i < 12; i++) {
       splashDrops.push(
         addBoneMesh(

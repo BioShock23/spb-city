@@ -1,10 +1,31 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { getSpotViewpoint } from '../sightlines.ts';
+import type { Player } from '../../player/placement.ts';
+import type { Scene, SceneEntry, SceneView } from '../scene-engine.ts';
+import type { FoundScenes } from './found-scenes.ts';
+
+interface FocusOptions {
+  entries: SceneEntry[];
+  player: Player;
+  found: FoundScenes;
+  getSceneCount: () => number;
+}
+
+/** номер, текст, счёт найденных, только что найдена, найдены все */
+export type SceneNote = [id: string, text: string, count: string, isNew: boolean | 0 | undefined, isAllFound: boolean];
+
+export interface SceneFocus {
+  current: SceneEntry | null;
+  pinned: SceneEntry | null;
+  follow(entry: SceneEntry, view: SceneView): void;
+  keepPinned(): void;
+  pin(def: Scene): void;
+  note(): SceneNote | null;
+}
 
 /** какую сценку игрок сейчас смотрит: ближайшая или та, к которой его перенесли */
-export function createSceneFocus({ entries, player, found, getSceneCount }) {
-  const focus = {
+export function createSceneFocus({ entries, player, found, getSceneCount }: FocusOptions) {
+  const focus: SceneFocus = {
     current: null,
     pinned: null,
     follow(entry, { distance, isFacing, isShaderReady }) {
@@ -16,7 +37,7 @@ export function createSceneFocus({ entries, player, found, getSceneCount }) {
         distance < noteRadius * (focus.current == entry ? 1.5 : 1) &&
         (isFacing || focus.current == entry)
       ) {
-        if (focus.current != entry && (!focus.current || distance < focus.current.playerDistance)) {
+        if (focus.current != entry && (!focus.current || distance < focus.current.playerDistance!)) {
           focus.current = entry;
         }
         entry.playerDistance = distance;
@@ -34,7 +55,7 @@ export function createSceneFocus({ entries, player, found, getSceneCount }) {
       }
       const def = pinned.description;
       const distance = vectorLength(def.x - player.x, def.y - player.y);
-      if ((player.eyeHeight > 30 && !def.z) || distance > pinned.unpinDistance) {
+      if ((player.eyeHeight > 30 && !def.z) || distance > pinned.unpinDistance!) {
         focus.pinned = null;
       } else if (pinned.stage && !pinned.stage.hasFailed && (def.note || !def.hidden)) {
         if (focus.current != pinned) {
@@ -63,7 +84,7 @@ export function createSceneFocus({ entries, player, found, getSceneCount }) {
       const foundCount = entries.filter((entry) => !entry.description.hidden && found.ids[entry.description.id]).length;
       return [
         def.id,
-        /[.!?…]$/.test(def.note) ? def.note : def.note + '.',
+        /[.!?…]$/.test(def.note!) ? def.note! : def.note + '.',
         `${foundCount} из ${getSceneCount()}`,
         current.foundAt && performance.now() - current.foundAt < 9000,
         foundCount == getSceneCount(),

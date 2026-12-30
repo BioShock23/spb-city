@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { clamp } from '../../shared/math/scalar.ts';
 
 export const smoothStepPose = (x: number, edge0: number, edge1: number) => {

@@ -1,11 +1,16 @@
-// @ts-nocheck
 import { buildCarCockpitGeometry } from '../car-cockpit.ts';
 import { cabinFragment, cabinVertex, drawDashboardAtlas } from '../car-interior.ts';
+import type { BufferGeometry, DataTexture, Mesh, Texture } from 'three';
+import type { EngineMaterial } from '../../render/materials.ts';
+import type { ThreeLibrary } from '../car-cockpit/cockpit-mesh.ts';
+import type { CarGame, PlayerCar } from '../car-drive.ts';
+import type { DashboardAtlas } from '../car-interior.ts';
+import type { WallsOffRoads } from './wall-gaps.ts';
 
-const createCockpitInputs = (THREE) => ({
+const createCockpitInputs = (THREE: ThreeLibrary) => ({
   parts: { value: Array.from({ length: 10 }, () => new THREE.Matrix4()) },
   viewProjection: { value: new THREE.Matrix4() },
-  atlas: { value: null },
+  atlas: { value: null as Texture | null },
   dashLights: { value: new THREE.Vector4() },
   mirrorCars: { value: [0, 1, 2].map(() => new THREE.Vector4()) },
   wiper: { value: new THREE.Vector4(-1, 1, 0, 0) },
@@ -13,17 +18,27 @@ const createCockpitInputs = (THREE) => ({
   speed: { value: 0 },
 });
 
+/** салон: что видит шейдер, сетка и подготовка по частям */
+export interface Cockpit {
+  inputs: ReturnType<typeof createCockpitInputs>;
+  geometry: BufferGeometry | null;
+  rainGlassMesh: Mesh | null;
+  setVisible: (isVisible: boolean) => void;
+  prepare: (budgetMs?: number) => boolean;
+  buildTime: () => number;
+}
+
 /** готовит салон по частям, чтобы не задержать кадр: геометрия, приборы, меш, стены вокруг, шейдер */
-export function createCockpit({ game, car, getWallsOffRoads }) {
+export function createCockpit({ game, car, getWallsOffRoads }: { game: CarGame; car: PlayerCar; getWallsOffRoads: WallsOffRoads }) {
   const { THREE, player } = game;
   const inputs = createCockpitInputs(THREE);
-  const cockpit = { inputs, geometry: null, rainGlassMesh: null };
+  const cockpit = { inputs, geometry: null, rainGlassMesh: null } as unknown as Cockpit;
   let warmupStep = 0;
-  let buildSteps = null;
-  let atlasTexture = null;
-  let cockpitMaterial = null;
+  let buildSteps: Generator<undefined, BufferGeometry | DashboardAtlas | undefined> | null = null;
+  let atlasTexture: DataTexture | null = null;
+  let cockpitMaterial: EngineMaterial | null = null;
   let prepareStartedAt = 0;
-  cockpit.setVisible = (isVisible) => {
+  cockpit.setVisible = (isVisible: boolean) => {
     if (car.mesh) {
       car.mesh.userData.on = isVisible;
     }
@@ -41,20 +56,20 @@ export function createCockpit({ game, car, getWallsOffRoads }) {
   const buildGeometry = (startedAt: number, budgetMs: number) => {
     buildSteps ||= buildCarCockpitGeometry(THREE);
     do {
-      const buildStep = buildSteps.next();
+      const buildStep = buildSteps!.next();
       if (buildStep.done) {
-        cockpit.geometry = buildStep.value;
+        cockpit.geometry = buildStep.value as BufferGeometry;
         buildSteps = null;
       }
     } while (!cockpit.geometry && performance.now() - startedAt < budgetMs);
   };
   const drawAtlas = (startedAt: number, budgetMs: number) => {
     buildSteps ||= drawDashboardAtlas();
-    let atlas;
+    let atlas: DashboardAtlas | undefined;
     do {
-      const atlasStep = buildSteps.next();
+      const atlasStep = buildSteps!.next();
       if (atlasStep.done) {
-        atlas = atlasStep.value;
+        atlas = atlasStep.value as DashboardAtlas;
       }
     } while (!atlas && performance.now() - startedAt < budgetMs * 0.6);
     if (atlas) {
@@ -71,7 +86,7 @@ export function createCockpit({ game, car, getWallsOffRoads }) {
     }
   };
   const addMesh = () => {
-    const mesh = (car.mesh = game.add(cockpit.geometry, cabinVertex, cabinFragment, cabinInputs(), '', {
+    const mesh = (car.mesh = game.add(cockpit.geometry!, cabinVertex, cabinFragment, cabinInputs(), '', {
       noShadow: true,
       refl: false,
     }));

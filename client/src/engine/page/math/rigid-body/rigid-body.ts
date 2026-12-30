@@ -1,7 +1,76 @@
-// @ts-nocheck
+import type { BodyType } from '../rigid-body.ts';
+import type { LooseUnit } from '../../props/loose-bodies/create-loose-props/units.ts';
+
 /** твёрдое тело: положение, кватернион, скорости, сон, импульс */
 export class RigidBody {
-  constructor(bodyType) {
+  declare bodyType: BodyType;
+  declare x: number;
+  declare y: number;
+  declare z: number;
+  declare qx: number;
+  declare qy: number;
+  declare qz: number;
+  declare qw: number;
+  declare vx: number;
+  declare vy: number;
+  declare vz: number;
+  declare spinX: number;
+  declare spinY: number;
+  declare spinZ: number;
+  declare pushVx: number;
+  declare pushVy: number;
+  declare pushVz: number;
+  declare pushSpinX: number;
+  declare pushSpinY: number;
+  declare pushSpinZ: number;
+  declare previousX: number;
+  declare previousY: number;
+  declare previousZ: number;
+  declare previousQx: number;
+  declare previousQy: number;
+  declare previousQz: number;
+  declare previousQw: number;
+  declare rotation: Float64Array;
+  declare worldInverseInertia: Float64Array;
+  declare inverseMass: number;
+  /** есть в мире */
+  declare on: boolean;
+  /** не спит */
+  declare up: boolean;
+  declare stillTime: number;
+  declare scale: number;
+  declare isShattered: boolean;
+  declare wet: number;
+  declare age: number;
+  /** место в общей сетке предметов */
+  declare slot: number;
+  declare collisionGroup: number;
+  /** стены вокруг: по четыре числа на отрезок */
+  declare w: Float64Array;
+  declare wallCount: number;
+  declare parapets: Float64Array;
+  declare parapetCount: number;
+  declare surveyedX: number;
+  declare surveyedZ: number;
+  declare groundHeight: number;
+  declare isOverWater: boolean;
+  declare wasAwake: boolean;
+  declare hitT: number;
+  declare home: null;
+  /** предмет, частью которого тело стало, и место, где его поставили */
+  declare unit: LooseUnit | null;
+  declare homeX: number;
+  declare homeZ: number;
+  declare lastTouchTime: number | undefined;
+  declare isVisible: boolean | undefined;
+  declare ice: number | undefined;
+  declare curbNormalX: number;
+  declare curbNormalZ: number;
+  declare curbDistance: number;
+  declare curbOffset: number;
+  declare sidewalkHeight: number;
+
+  constructor(bodyType: BodyType) {
     this.bodyType = bodyType;
     this.x = this.y = this.z = -0;
     this.qx = this.qy = this.qz = 0;
@@ -78,7 +147,7 @@ export class RigidBody {
     this.updateRotation();
     return this;
   }
-  put(x, y, z) {
+  put(x: number, y: number, z: number) {
     this.x = this.previousX = x;
     this.y = this.previousY = y;
     this.z = this.previousZ = z;

@@ -17,8 +17,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const raskopScene = {
+export const raskopScene: Scene = {
   id: 'raskop',
   title: 'Археологи нашли прошлый ремонт',
   words: ['археологи', 'раскопки', 'ремонт', 'теплотрасса', 'трубы', 'коломна', 'репина'],

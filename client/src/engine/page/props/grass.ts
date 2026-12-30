@@ -1,5 +1,10 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
+import type { PropShape } from '../../shared/geometry/prop-shape.ts';
+import type { roadsNear as findRoadsNear } from '../city/ground-height.ts';
+import type { Player } from '../player/placement.ts';
+import type { EngineMesh } from '../render/draw-batching.ts';
+import type { DetailTile } from '../tiles/tile-assembly/kit.ts';
+import type { BufferAttribute } from 'three';
 
 export const grassVertex = `
 in vec3 position,normal;in vec4 color;in vec4 iA;in vec4 iB;uniform mat4 modelMatrix,uVP;uniform float uR;
@@ -20,7 +25,7 @@ void main(){if((vP.y-uClip)<0.)discard;vec3 V=normalize(uCam-vP),N=normalize(vec
  c=mix(c,vec3(.13,.125,.035)*(.5+.8*y),uAut*(.12+.2*y));vec3 q=lit(c,N,vP,.55+.45*y,1.);q*=1.+.45*max(vG,0.)*y;q+=c*uSunC*pow(max(dot(-V,uSun),0.),4.)*.7*y;O=vec4(fog(q,vP),1);}`;
 
 /** пучок из листьев травы и цветок на стебле */
-export function buildGrassTuft(mesh, isLite: boolean) {
+export function buildGrassTuft(mesh: PropShape, isLite: boolean) {
   let seed = 5;
   const bladeCount = 11;
   const widthScale = 1;
@@ -50,7 +55,7 @@ export function buildGrassTuft(mesh, isLite: boolean) {
   }
   const flowerColor = [1, 1, 1, 1];
   const flowerCenter = mesh.addVertex([0, 1.3, 0], [0, 1, 0], flowerColor);
-  const petals = [];
+  const petals: number[] = [];
   for (let petal = 0; petal < 6; petal++) {
     petals.push(mesh.addVertex([Math.cos(petal * 1.047) * 0.024, 1.2, Math.sin(petal * 1.047) * 0.024], [0, 1, 0], flowerColor));
   }
@@ -59,21 +64,31 @@ export function buildGrassTuft(mesh, isLite: boolean) {
   }
 }
 
+interface GrassParts {
+  detailTiles: Map<number, DetailTile>;
+  tileOf: (x: number, y: number) => number;
+  tileSize: number;
+  roadsNear: typeof findRoadsNear;
+  player: Player;
+}
+
 /** окно ячеек травы вокруг игрока только на газонах */
-export function createGrassField({ detailTiles, tileOf: tileKeyAt, tileSize, roadsNear, player }) {
-  let pendingCells = [];
+export function createGrassField({ detailTiles, tileOf: tileKeyAt, tileSize, roadsNear, player }: GrassParts) {
+  /** ячейка x, y, её номер в окне и расстояние до игрока */
+  let pendingCells: number[][] = [];
   let gridSize = 0;
-  let slotByCell = null;
-  let cellBySlot = [];
+  let slotByCell: Int32Array = null!;
+  let cellBySlot: number[] = [];
   let usedSlots = 0;
-  let instanceA;
-  let instanceB;
-  let cellKeys;
+  let instanceA: Float32Array;
+  let instanceB: Float32Array;
+  let cellKeys: Float64Array;
   let originX = 1000000000;
   let originY = 1000000000;
   let windowX = 1000000000;
   let windowY = 1000000000;
-  let roadSegments = [];
+  /** начало, направление, квадрат длины и квадрат полуширины дороги */
+  let roadSegments: number[][] = [];
   let roadsAtX = 1000000000;
   let roadsAtY = 1000000000;
   let tilesSignature = '';
@@ -96,7 +111,7 @@ export function createGrassField({ detailTiles, tileOf: tileKeyAt, tileSize, roa
     const bit = pixelY * 1024 + pixelX;
     return (tile.grassMask[bit >> 3] >> (bit & 7)) & 1;
   }
-  function isOnRoad(x: number, y: number, segments) {
+  function isOnRoad(x: number, y: number, segments: number[][]) {
     for (const segment of segments) {
       const along = Math.max(0, Math.min(1, ((x - segment[0]) * segment[2] + (y - segment[1]) * segment[3]) / segment[4]));
       const dx = segment[0] + segment[2] * along - x;
@@ -160,10 +175,10 @@ export function createGrassField({ detailTiles, tileOf: tileKeyAt, tileSize, roa
     }
     return placed;
   }
-  function updateGrass(grassMesh, wantedSize: number) {
+  function updateGrass(grassMesh: EngineMesh, wantedSize: number) {
     const geometry = grassMesh.geometry;
-    const attributeA = geometry.attributes.iA;
-    const attributeB = geometry.attributes.iB;
+    const attributeA = geometry.attributes.iA as BufferAttribute;
+    const attributeB = geometry.attributes.iB as BufferAttribute;
     let needsFullUpload = false;
     if (wantedSize != gridSize) {
       gridSize = wantedSize;
@@ -171,8 +186,8 @@ export function createGrassField({ detailTiles, tileOf: tileKeyAt, tileSize, roa
       slotByCell = new Int32Array(gridSize * gridSize).fill(-1);
       cellBySlot = [];
       usedSlots = 0;
-      instanceA = attributeA.array;
-      instanceB = attributeB.array;
+      instanceA = attributeA.array as Float32Array;
+      instanceB = attributeB.array as Float32Array;
       for (let i = 0; i < instanceA.length; i += 4) {
         instanceA[i + 1] = -50;
         instanceB[i] = instanceB[i + 1] = 0;
@@ -262,7 +277,7 @@ export function createGrassField({ detailTiles, tileOf: tileKeyAt, tileSize, roa
         }
       }
       for (let budget = 0; budget < 4 && pendingCells.length; budget++) {
-        const [nextX, nextY, nextCell] = pendingCells.pop();
+        const [nextX, nextY, nextCell] = pendingCells.pop()!;
         const slotSize = tuftsPerSide * tuftsPerSide * 4;
         cellKeys[nextCell] = nextX * 1000000 + nextY;
         let slot = slotByCell[nextCell];

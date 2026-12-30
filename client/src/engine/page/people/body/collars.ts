@@ -1,13 +1,28 @@
-// @ts-nocheck
 import { lerp } from '../../../shared/math/scalar.ts';
 import { bodyColorSlot, bodyMaterial } from '../mesh-builder.ts';
 import { collarBones } from './torso-shape.ts';
+import type { Outfit } from './outfit.ts';
+import type { SkinMeshBuilder } from '../mesh-builder.ts';
+import type { TorsoSurface } from './torso-surface.ts';
+
+interface CollarShape {
+  baseY?: number;
+  height?: number;
+  /** ширина сзади */
+  w?: number;
+  frontWidth?: number;
+  tipDrop?: number;
+  gap?: number;
+  standOff?: number;
+  downDrop?: number;
+  tipSweep?: number;
+}
 
 /** отложной воротник полосой вокруг шеи */
 function addCollar(
-  builder,
-  outfit,
-  surface,
+  builder: SkinMeshBuilder,
+  outfit: Outfit,
+  surface: TorsoSurface,
   colorSlot: number,
   material: number,
   {
@@ -20,7 +35,7 @@ function addCollar(
     standOff = 0.004,
     downDrop = 0.01,
     tipSweep = 0.42,
-  },
+  }: CollarShape,
 ) {
   const { person } = outfit;
   const { getSurfacePoint } = surface;
@@ -65,7 +80,7 @@ function addCollar(
 }
 
 /** ворот издалека */
-export function addSimpleCollar(builder: SkinMeshBuilder, outfit, surface) {
+export function addSimpleCollar(builder: SkinMeshBuilder, outfit: Outfit, surface: TorsoSurface) {
   const { wear, topSlot } = outfit;
   const { makeTorsoRing } = surface;
   if (wear != 'tee' && wear != 'skin') {
@@ -79,7 +94,7 @@ export function addSimpleCollar(builder: SkinMeshBuilder, outfit, surface) {
 }
 
 /** круглый вырез футболки и свитера */
-export function addRoundNeck(builder: SkinMeshBuilder, outfit, surface) {
+export function addRoundNeck(builder: SkinMeshBuilder, outfit: Outfit, surface: TorsoSurface) {
   const { sides, wear, thickness, topMaterial, topSlot } = outfit;
   const { getRingAngle, getCollarY, getSurfacePoint } = surface;
   const isKnit = wear == 'knit';
@@ -106,7 +121,7 @@ export function addRoundNeck(builder: SkinMeshBuilder, outfit, surface) {
 }
 
 /** воротник рубашки, поверх него воротник пиджака и узел у горла */
-function addShirtAndJacketCollars(builder, outfit, surface) {
+function addShirtAndJacketCollars(builder: SkinMeshBuilder, outfit: Outfit, surface: TorsoSurface) {
   const { wear, thickness, topSlot } = outfit;
   const { getFrontPoint } = surface;
   addCollar(builder, outfit, surface, bodyColorSlot.light, bodyMaterial.plain, {
@@ -150,7 +165,7 @@ function addShirtAndJacketCollars(builder, outfit, surface) {
 }
 
 /** отложные воротники рубашки, пиджака и пальто */
-export function addFoldedCollars(builder: SkinMeshBuilder, outfit, surface) {
+export function addFoldedCollars(builder: SkinMeshBuilder, outfit: Outfit, surface: TorsoSurface) {
   const { person, wear, thickness, topSlot, coatKind } = outfit;
   if (wear == 'plaid') {
     addCollar(builder, outfit, surface, topSlot, bodyMaterial.plaid, {
@@ -179,7 +194,7 @@ export function addFoldedCollars(builder: SkinMeshBuilder, outfit, surface) {
 }
 
 /** воротник-стойка куртки и пуховика */
-export function addStandCollar(builder: SkinMeshBuilder, outfit, surface) {
+export function addStandCollar(builder: SkinMeshBuilder, outfit: Outfit, surface: TorsoSurface) {
   const { person, sides, wear, thickness, topSlot } = outfit;
   const { getRingAngle, getSurfacePoint } = surface;
   const isPuffer = wear == 'puff';

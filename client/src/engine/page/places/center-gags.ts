@@ -4,8 +4,9 @@ import { flagiScene } from './center-gags/flagi.ts';
 import { zontScene } from './center-gags/zont.ts';
 import { vedroScene } from './center-gags/vedro.ts';
 import { belnochScene } from './center-gags/belnoch.ts';
+import type { Scene } from './scene-engine.ts';
 
-const centerGagList = [];
+const centerGagList: Scene[] = [];
 
 centerGagList.push(poetScene);
 

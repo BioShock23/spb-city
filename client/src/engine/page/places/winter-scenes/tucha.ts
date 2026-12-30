@@ -4,8 +4,9 @@ import { addBulb, addWinterProp } from './kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const tuchaScene = {
+export const tuchaScene: Scene = {
   id: 'tucha',
   title: 'Дворник против снегопада',
   words: ['дворник', 'снегопад', 'туча', 'лопата', 'снег'],
@@ -31,7 +32,7 @@ export const tuchaScene = {
       },
       (painter) => painter.box(0, -0.05, 0, 8.4, 0.075, 1.7, linearColor('#2c2e33')),
     );
-    const snowStrips = [];
+    const snowStrips: Bone[] = [];
     for (let i = 0; i < 10; i++) {
       snowStrips.push(
         addWinterProp(scene, (painter) => {
@@ -65,7 +66,7 @@ export const tuchaScene = {
         painter.box(0.18, -0.12, 0.98, 0.3, 0.06, 0.05, linearColor('#17181b'));
       },
     );
-    const flakes = [];
+    const flakes: Bone[] = [];
     for (let i = 0; i < 26; i++) {
       flakes.push(addWinterProp(scene, (painter) => addBulb(painter, 0, 0, 0, 0.075, snow, 4)));
     }

@@ -1,17 +1,25 @@
-// @ts-nocheck
 import { lerp } from '../../../shared/math/scalar.ts';
 import { cameraBehind, clearShare } from './camera.ts';
+import type { BodySpot, IsSolid } from './camera.ts';
 
 const HEAD = 1.5;
 const DRAW_BACK = 2.5;
 
+/** Куда смотрит игрок и как далеко отходит камера. */
+export interface ChaseView {
+  yaw: number;
+  pitch: number;
+  distance: number;
+  up: number;
+}
+
 /** камера за спиной: перед стеной сразу подходит ближе, потом плавно отходит обратно */
-export function createChase(isSolid) {
+export function createChase(isSolid: IsSolid) {
   let share = 1;
   return {
     reset: () => (share = 1),
     /** place: { x, y, height }; возвращает точку камеры и её расстояние до головы */
-    step(dt: number, place, { yaw, pitch, distance, up }) {
+    step(dt: number, place: BodySpot, { yaw, pitch, distance, up }: ChaseView) {
       const head = { ...place, height: place.height + HEAD };
       const wanted = cameraBehind(place, yaw, pitch, distance, up);
       const free = clearShare(head, wanted, isSolid);

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { HEARING } from '../../audio/space.ts';
 
 const RAYS = 16;
@@ -6,8 +5,8 @@ const STEP = 2.5;
 const PER_CALL = 4;
 
 /** расстояния до стен вокруг, по нескольку лучей за вызов; isWall(x, y) отвечает, внутри ли здания точка */
-export const createSpaceProbe = (isWall) => {
-  const distances = new Array(RAYS).fill(HEARING);
+export const createSpaceProbe = (isWall: (x: number, y: number) => unknown) => {
+  const distances = new Array<number>(RAYS).fill(HEARING);
   let next = 0;
   const measure = (x: number, y: number, ray: number) => {
     const angle = (ray / RAYS) * Math.PI * 2;

@@ -1,18 +1,20 @@
-// @ts-nocheck
 import { DEGREE, HIDDEN_PLACE, addTubePath, linearColor } from '../scene-kit.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { clampUnit } from '../../../shared/math/scalar.ts';
+import type { PosedPerson } from '../../people/figure.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+import type { Stage } from '../scene-engine/stage.ts';
 
 export const TAU = Math.PI * 2;
 
-export const createStretchRod = (stage, radius: number, color, sides = 6) => {
+export const createStretchRod = (stage: Stage, radius: number, color: number[], sides = 6) => {
   const bone = stage.bone(HIDDEN_PLACE);
   stage.mesh(
     {
       bone,
     },
-    (painter) =>
+    (painter: PropShape) =>
       painter.cylinder(
         0,
         0,
@@ -25,13 +27,13 @@ export const createStretchRod = (stage, radius: number, color, sides = 6) => {
         sides,
       ),
   );
-  return (from, to: number[]) => {
+  return (from?: number[] | 0 | null, to?: number[]) => {
     if (!from) {
       return bone.set(HIDDEN_PLACE);
     }
-    const dx = to[0] - from[0];
-    const dy = to[1] - from[1];
-    const dz = to[2] - from[2];
+    const dx = to![0] - from[0];
+    const dy = to![1] - from[1];
+    const dz = to![2] - from[2];
     const span = vectorLength(dx, dy, dz) || 0.001;
     bone.set({
       x: from[0],
@@ -44,7 +46,7 @@ export const createStretchRod = (stage, radius: number, color, sides = 6) => {
   };
 };
 
-export const addWheel = (painter, x: number, y: number, z: number, radius: number, width = 0.2) => {
+export const addWheel = (painter: PropShape, x: number, y: number, z: number, radius: number, width = 0.2) => {
   addTubePath(
     painter,
     [
@@ -67,13 +69,13 @@ export const addWheel = (painter, x: number, y: number, z: number, radius: numbe
   );
 };
 
-export const addHardHat = (stage, man, color: string) =>
+export const addHardHat = (stage: Stage, man: PosedPerson, color: string) =>
   stage.mesh(
     {
       man,
       hold: 'head',
     },
-    (painter) => {
+    (painter: PropShape) => {
       painter.cylinder(
         0,
         0.005,
@@ -94,13 +96,13 @@ export const addHardHat = (stage, man, color: string) =>
     },
   );
 
-export const addTrafficCone = (stage, x: number, z: number) =>
+export const addTrafficCone = (stage: Stage, x: number, z: number) =>
   stage.mesh(
     {
       x,
       z,
     },
-    (painter) => {
+    (painter: PropShape) => {
       painter.box(0, 0, 0, 0.4, 0.04, 0.4, linearColor('#22252a'));
       painter.cylinder(
         0,
@@ -141,7 +143,7 @@ export const addTrafficCone = (stage, x: number, z: number) =>
 
 export const clampNonNegative = (seconds: number) => Math.max(0, seconds);
 
-export const normalizeVector = (vector) => {
+export const normalizeVector = (vector: number[]) => {
   const magnitude = vectorLength(vector[0], vector[1], vector[2]) || 1;
   return vector.map((component: number) => component / magnitude);
 };
@@ -151,7 +153,16 @@ export const rejectFromAxis = (vector: number[], axis: number[]) => {
   return vector.map((component: number, i: number) => component - axis[i] * projection);
 };
 
-export const twoHandShaftGrip = (rightPoint, leftPoint, options = {}) => {
+interface ShaftGripOptions {
+  /** вдоль чего держат, без него от левой руки к правой */
+  up?: number[];
+  rightPalmNormal?: number[];
+  rightElbow?: number[];
+  leftPalmNormal?: number[];
+  leftElbow?: number[];
+}
+
+export const twoHandShaftGrip = (rightPoint: number[], leftPoint: number[], options: ShaftGripOptions = {}) => {
   const shaftDirection = normalizeVector(
     options.up || [rightPoint[0] - leftPoint[0], rightPoint[1] - leftPoint[1], rightPoint[2] - leftPoint[2]],
   );

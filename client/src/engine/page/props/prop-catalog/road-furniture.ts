@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { cityEnabled } from '../../../shared/driving/enabled.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
 
 /** светофор */
-export const drawTrafficLight = (shape) => {
+export const drawTrafficLight = (shape: PropShape) => {
   const housingColor = [0.03, 0.035, 0.035, 0];
   shape.cylinder(
     0,
@@ -21,7 +21,7 @@ export const drawTrafficLight = (shape) => {
     [3.12, [1, 0.06, 0.03, 0.95]],
     [2.8, [1, 0.62, 0.05, 0.95]],
     [2.48, [0.06, 1, 0.4, 0.95]],
-  ]) {
+  ] as [number, number[]][]) {
     shape.cylinder(
       0,
       height + 0.12,
@@ -43,7 +43,7 @@ export const drawTrafficLight = (shape) => {
 };
 
 /** знак пешеходного перехода */
-export const drawCrossingSign = (shape) => {
+export const drawCrossingSign = (shape: PropShape) => {
   const signBlue = [0.03, 0.14, 0.5, 0];
   const signWhite = [0.85, 0.86, 0.86, 0];
   const signBlack = [0.02, 0.02, 0.025, 0];
@@ -61,7 +61,7 @@ export const drawCrossingSign = (shape) => {
   shape.box(0, 2.3, 0, 0.68, 0.68, 0.025, signBlue);
   if (cityEnabled) shape.box(0, 2.3, -0.016, 0.68, 0.68, 0.004, [0.31, 0.33, 0.34, 0]);
   for (const side of cityEnabled ? [1] : [1, -1]) {
-    const addSignPolygon = (outline, color: number[], offsetZ: number) => {
+    const addSignPolygon = (outline: number[][], color: number[], offsetZ: number) => {
       const vertices = outline.map(([x, y]) => shape.addVertex([x * side, y, side * offsetZ], [0, 0, side], color));
       for (let i = 1; i < vertices.length - 1; i++) {
         shape.indices.push(vertices[0], vertices[i], vertices[i + 1]);
@@ -120,7 +120,7 @@ export const drawCrossingSign = (shape) => {
 };
 
 /** остановка с рекламным щитом */
-export const drawBusStop = (shape) => {
+export const drawBusStop = (shape: PropShape) => {
   const frameColor = [0.13, 0.15, 0.16, 0];
   const glassColor = [0.02, 0.03, 0.035, 0.3];
   for (const x of [-1.9, 0, 1.9]) {

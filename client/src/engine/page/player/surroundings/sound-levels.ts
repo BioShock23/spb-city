@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { tileIndexAt } from '../../../shared/city/grid.ts';
 import { isWaterAt, roadsNear } from '../../city/ground-height.ts';
@@ -54,8 +53,18 @@ const distanceToRoad = () => {
   return roadDistance;
 };
 
+/** Что слышно вокруг: вода, деревья и дорога от 0 до 1, расстояние до пушки крепости. */
+export interface SoundLevels {
+  water: number;
+  green: number;
+  road: number;
+  /** секунд до следующего замера */
+  measureDelay: number;
+  fort: number;
+}
+
 /** что слышно вокруг игрока: вода, деревья, дорога от 0 до 1 и расстояние до пушки крепости */
-export function measureSoundLevels(soundLevels) {
+export function measureSoundLevels(soundLevels: SoundLevels) {
   soundLevels.water = floodState.waterLevel > 0 ? 1 : Math.min(1, waterAround());
   soundLevels.green = Math.min(1, treesAround() / 22);
   soundLevels.road = 1 - distanceToRoad() / 60;

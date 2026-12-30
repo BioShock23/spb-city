@@ -19,14 +19,15 @@ import { createUmbrella, seededNoise } from './kit.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-const createMusicNote = (stage, color: string) => {
+const createMusicNote = (stage: Stage, color: string) => {
   const bone = stage.bone(HIDDEN_PLACE);
   stage.mesh(
     {
       bone,
     },
-    (note) => {
+    (note: PropShape) => {
       const noteColor = linearColor(color, 2);
       addSphereShape(note, 0, 0, 0, 0.08, noteColor, 7, 0.8);
       note.box(0.07, 0, 0, 0.022, 0.34, 0.022, noteColor);
@@ -36,7 +37,7 @@ const createMusicNote = (stage, color: string) => {
   return bone;
 };
 
-export const vedroScene = {
+export const vedroScene: Scene = {
   id: 'vedro',
   title: 'Скрипач и соседка с ведром',
   words: ['рубинштейна', 'соседка', 'ведро воды', 'скрипач', 'шумит', 'уличный музыкант'],
@@ -180,7 +181,7 @@ export const vedroScene = {
       },
     );
     const umbrella = createUmbrella(stage, '#1f6a4a', 0);
-    const waterDrops = [];
+    const waterDrops: Bone[] = [];
     for (let i = 0; i < 44; i++) {
       const bone = stage.bone(HIDDEN_PLACE);
       stage.mesh(

@@ -1,4 +1,6 @@
-// @ts-nocheck
+import type { RigidBody } from '../../../math/rigid-body/rigid-body.ts';
+import type { HideSlot, SetSlotTransform } from './slot-mesh.ts';
+
 const rotationScratch = new Float64Array(9);
 
 const quaternionToMatrix = (qx: number, qy: number, qz: number, qw: number) => {
@@ -15,9 +17,11 @@ const quaternionToMatrix = (qx: number, qy: number, qz: number, qw: number) => {
   return matrix;
 };
 
+export type PoseBody = ReturnType<typeof createBodyPoser>;
+
 /** ставит слот тела между двумя шагами физики: alpha 1 означает точное положение */
-export const createBodyPoser = ({ setSlotTransform, hideSlot }) => {
-  const poseBody = (body, alpha: number) => {
+export const createBodyPoser = ({ setSlotTransform, hideSlot }: { setSlotTransform: SetSlotTransform; hideSlot: HideSlot }) => {
+  const poseBody = (body: RigidBody, alpha: number): void => {
     if (!body.on) {
       return hideSlot(body.slot);
     }

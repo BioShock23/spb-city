@@ -5,8 +5,9 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const siyanieScene = {
+export const siyanieScene: Scene = {
   id: 'siyanie',
   title: 'Северное сияние не снимается',
   words: 'северное сияние небо телефоны набережная дворцовая ночь толпа аврора',

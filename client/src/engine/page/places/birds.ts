@@ -6,10 +6,27 @@ import { createBirds, createFlocks } from './birds/create-birds.ts';
 import { createFlockAlarm, startleBird } from './birds/flock-alarm.ts';
 import { createLandingSpots } from './birds/landing-spots.ts';
 import { createSeating } from './birds/seating.ts';
+import type { PhysicsWorld } from '../math/rigid-body/create-physics-world.ts';
+import type { RigidBody } from '../math/rigid-body/rigid-body.ts';
+import type { WorldContext } from '../player/on-foot.ts';
+import type { PlayImpact } from '../props/loose-bodies/create-loose-props/physics-environment.ts';
+import type { HideSlot, SetSlotTransform } from '../props/loose-bodies/create-loose-props/slot-mesh.ts';
 
 export { buildBirdProtos } from './birds/bird-protos.ts';
 
 const flockSize = (flock, isRich: boolean) => (flock.g ? (isRich ? 10 : 4) : isRich ? 24 : 10);
+
+/** Что птицам нужно сверх общего окружения: слоты общей сетки, предметы и дороги. */
+export interface BirdContext extends WorldContext {
+  bone: SetSlotTransform;
+  hide: HideSlot;
+  physics: PhysicsWorld;
+  bods: RigidBody[];
+  onRoad: (x: number, y: number) => boolean;
+  /** первые слоты птиц: полный набор и упрощённый */
+  at: (number | undefined)[];
+  playImpact: PlayImpact;
+}
 
 /** стаи голубей и чаек: посадка, испуг, полёт, крылья */
 export function createBirdFlocks({
@@ -35,7 +52,7 @@ export function createBirdFlocks({
   at: firstSlots,
   mode: getMode,
   pan: panAt,
-}) {
+}: BirdContext) {
   const birds = createBirds(firstSlots);
   const flocks = createFlocks();
   let clock = 0;

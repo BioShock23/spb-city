@@ -15,8 +15,9 @@ import { createUmbrella, getPhase, seededNoise } from './kit.ts';
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const zontScene = {
+export const zontScene: Scene = {
   id: 'zont',
   title: 'Кладбище зонтов',
   words: ['зонт', 'ветер', 'фонтанка', 'урна', 'погода', 'сломанный зонт'],
@@ -160,7 +161,7 @@ export const zontScene = {
     });
     const wholeUmbrella = createUmbrella(stage, '#e0303a', 0);
     const brokenUmbrella = createUmbrella(stage, '#e0303a', 1);
-    const debris = [];
+    const debris: Bone[] = [];
     for (let i = 0; i < 16; i++) {
       const debrisBone = stage.bone(HIDDEN_PLACE);
       stage.mesh(

@@ -5,8 +5,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const divanScene = {
+export const divanScene: Scene = {
   id: 'divan',
   title: 'Грузчики потеряли диван',
   words: ['диван', 'грузчики', 'проходной двор', 'переезд', 'техноложка'],

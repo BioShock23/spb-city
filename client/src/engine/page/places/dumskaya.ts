@@ -4,6 +4,7 @@ import { gripLibrary, makeWalkPose, namedPoses, walkCycleLength } from '../peopl
 import { DEGREE, addSignPanel, addSphereShape, addTubePath, createThoughtSign, linearColor, rampUpDown } from './scene-kit.ts';
 import { runPose } from './police-scenes/kit.ts';
 import { clampUnit, lerp, wrapDegrees } from '../../shared/math/scalar.ts';
+import type { Scene } from './scene-engine.ts';
 
 const DUMSKAYA_ANGLE = 31.6 * DEGREE;
 
@@ -16,9 +17,9 @@ export const DUMSKAYA_YAW = 121.6;
 
 export const DUMSKAYA_OPPOSITE_YAW = 301.6;
 
-export const dumskayaScenes = [];
+export const dumskayaScenes: Scene[] = [];
 
-export const dodgePlayerZ = (walker, x: number, z: number, playerX: number, playerZ: number, dt: number) => {
+export const dodgePlayerZ = (walker: PosedPerson[], x: number, z: number, playerX: number, playerZ: number, dt: number) => {
   const proximity = 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, Math.abs(x - playerX) / 4.5));
   const dodgedZ = playerZ > 2.3 ? Math.max(0.8, Math.min(z, playerZ - 1.9 * proximity)) : Math.max(z, playerZ + 1.9 * proximity);
   const offset = playerZ > -1 && playerZ < 6 && proximity > 0 ? dodgedZ - z : 0;
@@ -32,7 +33,7 @@ const hashNoise = (seed: number) => {
 
 export const headingTo = (fromX: number, fromZ: number, toX: number, toZ: number) => Math.atan2(toX - fromX, toZ - fromZ) / DEGREE;
 
-export const isPlayerWithin = (scene, radius: number) =>
+export const isPlayerWithin = (scene: Stage, radius: number) =>
   vectorLength(scene.description.x - scene.player.x, scene.description.y - scene.player.y) < radius;
 
 const maleLooks = [
@@ -174,7 +175,7 @@ const barGiftPainters = {
     painter.box(0, CRATE_HEIGHT + 0.08, 0.087, 0.2, 0.17, 0.004, linearColor('#f4f6fa'));
     painter.box(0, CRATE_HEIGHT + 0.14, 0.09, 0.16, 0.05, 0.004, linearColor('#d8202c'));
   },
-  food(painter) {
+  food(painter: PropShape) {
     drawCrate(painter);
     painter.cylinder(
       0,
@@ -297,7 +298,7 @@ const barGiftPainters = {
       12,
     );
   },
-  sock(painter) {
+  sock(painter: PropShape) {
     painter.cylinder(
       0,
       0,
@@ -339,7 +340,7 @@ const barGiftPainters = {
       );
     }
   },
-  pills(painter) {
+  pills(painter: PropShape) {
     drawCrate(painter);
     painter.cylinder(
       -0.08,
@@ -444,7 +445,7 @@ const barGiftPainters = {
       );
     }
   },
-  pail(painter) {
+  pail(painter: PropShape) {
     drawCrate(painter);
     const zinc = linearColor('#8f98a2', 0.1);
     painter.cylinder(
@@ -651,7 +652,7 @@ const dumskayaBars = [
 ];
 
 /** рисует витрину бара с полками и посетителями */
-const barWindowTexture = (scene, seed: number, tintColor: number) =>
+const barWindowTexture = (scene: Stage, seed: number, tintColor: number) =>
   scene.paintTexture(250, 190, (ctx, width: number, height) => {
     const glow = ctx.createLinearGradient(0, 0, 0, height);
     glow.addColorStop(0, '#5a2c12');
@@ -1368,7 +1369,7 @@ dumskayaScenes.push({
             roll: 2 * sway,
           });
         });
-        const sayPhrase = (speech, speaker, from: number, to: number, period: number, shift = 0) => {
+        const sayPhrase = (speech, speaker: PosedPerson, from: number, to: number, period: number, shift = 0) => {
           const headPos = speaker.head();
           const distance = vectorLength(headPos.x - playerX, headPos.z - playerZ);
           speech.show(

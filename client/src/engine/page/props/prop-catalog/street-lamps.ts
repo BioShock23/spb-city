@@ -1,10 +1,11 @@
-// @ts-nocheck
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+
 const lampPostColor = [0.035, 0.045, 0.042, 0];
 
 const lampGlowColor = [1, 0.78, 0.42, 0.7];
 
 /** двухрожковый фонарь Невского */
-export const drawNevskyLamp = (shape) => {
+export const drawNevskyLamp = (shape: PropShape) => {
   shape.cylinder(
     0,
     0.1,
@@ -87,7 +88,7 @@ export const drawNevskyLamp = (shape) => {
 };
 
 /** фонарь Невского издали */
-export const drawNevskyLampFar = (shape) => {
+export const drawNevskyLampFar = (shape: PropShape) => {
   shape.cylinder(
     0,
     0.1,
@@ -119,7 +120,7 @@ export const drawNevskyLampFar = (shape) => {
 };
 
 /** старинный фонарь издали */
-export const drawOldLampFar = (shape) => {
+export const drawOldLampFar = (shape: PropShape) => {
   shape.cylinder(
     0,
     0.1,
@@ -147,7 +148,7 @@ export const drawOldLampFar = (shape) => {
 };
 
 /** старинный фонарь с гранёной колбой */
-export const drawOldLamp = (shape) => {
+export const drawOldLamp = (shape: PropShape) => {
   shape.cylinder(
     0,
     0.1,
@@ -191,7 +192,7 @@ export const drawOldLamp = (shape) => {
 };
 
 /** современный уличный фонарь */
-export const drawModernLamp = (shape) => {
+export const drawModernLamp = (shape: PropShape) => {
   shape.cylinder(
     0,
     0,

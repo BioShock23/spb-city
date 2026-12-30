@@ -1,12 +1,12 @@
-// @ts-nocheck
 import { physicsTimeStep } from './constants.ts';
 import { Contact } from './contacts.ts';
 import { applyImpulse, getEffectiveMass, getRelativeSpeed } from './impulses.ts';
+import type { Joint } from '../create-physics-world.ts';
 
 const jointScratch = new Contact();
 
 /** держит две точки двух тел вместе; breakForce рвёт соединение, lim ограничивает угол между телами */
-export const solveJoint = (joint) => {
+export const solveJoint = (joint: Joint) => {
   const { a: bodyA, b: bodyB } = joint;
   if (!bodyA.up && !bodyB.up) {
     return;

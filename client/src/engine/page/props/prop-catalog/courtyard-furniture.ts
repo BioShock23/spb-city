@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { ironColor } from './colors.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
 
 /** подъезд с козырьком и лавкой */
-export const drawPorch = (shape) => {
+export const drawPorch = (shape: PropShape) => {
   const concreteColor = [0.36, 0.35, 0.34, 0];
   shape.box(0, 0, 0.9, 2.6, 0.18, 1.8, concreteColor);
   shape.box(0, 0, 2, 2.6, 0.09, 0.5, concreteColor);
@@ -16,7 +16,7 @@ export const drawPorch = (shape) => {
 };
 
 /** скамейка с урной */
-export const drawBench = (shape) => {
+export const drawBench = (shape: PropShape) => {
   const woodColor = [0.24, 0.15, 0.08, 0];
   for (const x of [-0.75, 0.75]) {
     shape.box(x, 0, 0, 0.07, 0.42, 0.42, ironColor);

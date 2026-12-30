@@ -22,8 +22,9 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { Vector3 } from 'three';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const ladogaScene = {
+export const ladogaScene: Scene = {
   id: 'ladoga',
   title: 'Ладожский лёд с мебелью',
   words: 'лёд ледоход ладога апрель льдина диван телевизор рыбаки пианино остановка',
@@ -215,7 +216,7 @@ export const ladogaScene = {
       ),
       createFishingLine(scene),
     ]);
-    onFloe(1, (fridgeBuilder) => {
+    onFloe(1, (fridgeBuilder: PropShape) => {
       fridgeBuilder.box(-1.2, 0, -0.5, 2.3, 4.6, 2, linearColor('#f1f2f0', 0.12));
       fridgeBuilder.box(-1.2, 3.1, 0.52, 2.2, 0.06, 0.06, linearColor('#555a60'));
       fridgeBuilder.box(-0.3, 3.4, 0.55, 0.12, 0.7, 0.12, linearColor('#8a9096', 0.15));
@@ -245,7 +246,7 @@ export const ladogaScene = {
         6,
       );
     });
-    onFloe(2, (tableBuilder) => {
+    onFloe(2, (tableBuilder: PropShape) => {
       tableBuilder.box(0, 1.45, 0, 4.4, 0.16, 2.4, woodColor);
       for (const tableLegX of [-1, 1]) {
         for (const tableLegZ of [-1, 1]) {
@@ -307,7 +308,7 @@ export const ladogaScene = {
         tableBuilder.box(chairX + Math.sign(chairX) * 0.45, 0.8, 0, 0.1, 1.3, 1, woodColor);
       }
     });
-    const giveCup = (figure) =>
+    const giveCup = (figure: PosedPerson) =>
       handPoses.attachToHand(
         scene,
         figure,
@@ -453,7 +454,7 @@ export const ladogaScene = {
         bagBuilder.box(0, -0.18, 0, 0.03, 0.24, 0.03, linearColor('#888888'));
       },
     );
-    onFloe(5, (busBuilder) => {
+    onFloe(5, (busBuilder: PropShape) => {
       busBuilder.loft(
         [
           [-5.2, 0.9, 3.9],
@@ -564,7 +565,7 @@ export const ladogaScene = {
       },
       1,
     );
-    onFloe(6, (firBuilder) => {
+    onFloe(6, (firBuilder: PropShape) => {
       for (let tierIndex = 0; tierIndex < 4; tierIndex++) {
         firBuilder.cylinder(
           0,
@@ -688,7 +689,7 @@ export const ladogaScene = {
       ),
       [0, 0, 0],
     ]);
-    onFloe(8, (carBuilder) => {
+    onFloe(8, (carBuilder: PropShape) => {
       const carColor = linearColor('#7a1f1f', 0.13);
       carBuilder.loft(
         [

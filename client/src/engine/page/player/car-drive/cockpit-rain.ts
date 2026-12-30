@@ -1,9 +1,15 @@
-// @ts-nocheck
 import { buildWindshieldGlassGeometry } from '../car-cockpit.ts';
 import { WINDSHIELD_TILT, WIPER_PIVOTS, windshieldFragment, windshieldVertex } from '../car-interior.ts';
+import type { Matrix4 } from 'three';
+import type { CarGame } from '../car-drive.ts';
+import type { Cockpit } from './cockpit-build.ts';
 
 /** дворники и капли на лобовом стекле; после дождя стекло сохнет 25 секунд */
-export function createCockpitRain({ game, cockpit, setPartMatrix }) {
+export function createCockpitRain({ game, cockpit, setPartMatrix }: {
+  game: CarGame;
+  cockpit: Cockpit;
+  setPartMatrix: (target: Matrix4, pivotX: number, pivotY: number, pivotZ: number, tiltAngle: number, spinAngle: number) => Matrix4;
+}) {
   const { THREE, sharedUniforms: uniforms } = game;
   const { inputs } = cockpit;
   let rainAmount = 0;
@@ -70,7 +76,7 @@ export function createCockpitRain({ game, cockpit, setPartMatrix }) {
         addRainGlass();
       }
       dryingTimer = rainAmount > 0.03 ? 25 : dryingTimer - dt;
-      cockpit.rainGlassMesh.visible = true;
+      cockpit.rainGlassMesh!.visible = true;
       inputs.wiper.value.set(
         wiperTime > 0 ? wiperTime : -1,
         wiperPeriod,

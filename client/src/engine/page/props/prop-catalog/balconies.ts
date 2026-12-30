@@ -1,5 +1,5 @@
-// @ts-nocheck
 import { ironColor, stoneColor } from './colors.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
 
 const slabColor = [0.5, 0.49, 0.46, 0];
 
@@ -10,7 +10,7 @@ const frameColor = [0.62, 0.62, 0.6, 0];
 const glassColor = [0, 0, 0, 0.3];
 
 /** балкон с кованой решёткой издали */
-export const drawIronBalconyFar = (shape) => {
+export const drawIronBalconyFar = (shape: PropShape) => {
   shape.box(0, -0.16, 0.45, 1, 0.16, 0.95, stoneColor);
   for (const x of [-0.485, -0.24, 0, 0.24, 0.485]) {
     shape.box(x, 0, 0.88, 0.03, 0.92, 0.02, ironColor);
@@ -22,7 +22,7 @@ export const drawIronBalconyFar = (shape) => {
 };
 
 /** балкон с кованой решёткой */
-export const drawIronBalcony = (shape) => {
+export const drawIronBalcony = (shape: PropShape) => {
   shape.box(0, -0.16, 0.45, 1, 0.16, 0.95, stoneColor);
   for (const x of [-0.4, 0.4]) {
     shape.box(x, -0.5, 0.3, 0.09, 0.36, 0.5, stoneColor, 0.3);
@@ -44,7 +44,7 @@ export const drawIronBalcony = (shape) => {
 };
 
 /** открытый балкон панельного дома */
-export const drawPanelBalcony = (shape) => {
+export const drawPanelBalcony = (shape: PropShape) => {
   shape.box(0, -0.12, 0.47, 1, 0.12, 0.96, slabColor);
   shape.box(0, 0.06, 0.92, 1, 0.9, 0.03, panelColor);
   for (const x of [-0.487, 0.487]) {
@@ -54,7 +54,7 @@ export const drawPanelBalcony = (shape) => {
 };
 
 /** застеклённый балкон панельного дома */
-export const drawGlazedBalcony = (shape) => {
+export const drawGlazedBalcony = (shape: PropShape) => {
   drawPanelBalcony(shape);
   shape.box(0, 1, 0.9, 0.98, 1.35, 0.02, glassColor);
   for (const x of [-0.48, 0.48]) {
@@ -68,13 +68,13 @@ export const drawGlazedBalcony = (shape) => {
 };
 
 /** открытый балкон издали */
-export const drawPanelBalconyFar = (shape) => {
+export const drawPanelBalconyFar = (shape: PropShape) => {
   shape.box(0, -0.12, 0.47, 1, 0.12, 0.96, slabColor);
   shape.box(0, 0, 0.5, 1, 0.98, 0.88, panelColor);
 };
 
 /** застеклённый балкон издали */
-export const drawGlazedBalconyFar = (shape) => {
+export const drawGlazedBalconyFar = (shape: PropShape) => {
   shape.box(0, -0.12, 0.47, 1, 0.12, 0.96, slabColor);
   shape.box(0, 0, 0.5, 1, 1, 0.88, panelColor);
   shape.box(0, 1, 0.49, 0.98, 1.36, 0.86, glassColor);

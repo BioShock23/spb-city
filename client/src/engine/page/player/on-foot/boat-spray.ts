@@ -1,8 +1,19 @@
-// @ts-nocheck
 import { clamp } from '../../../shared/math/scalar.ts';
+import type { WorldContext } from '../on-foot.ts';
+import type { BoatState, HullMotion } from './boat-hull.ts';
 
 /** брызги катера: прыжок с волны, удар днищем, столкновение, вода из-под бортов */
-export function createBoatSpray({ context, boatState, hull, probeWasWet }) {
+export function createBoatSpray({
+  context,
+  boatState,
+  hull,
+  probeWasWet,
+}: {
+  context: WorldContext;
+  boatState: BoatState;
+  hull: HullMotion;
+  probeWasWet: number[];
+}) {
   const { player, citySound: sound, particles, waterLevel: getWaterLevel } = context;
   const splashJump = (jumpVelocity: number) => {
     const { sinH, cosH } = hull;

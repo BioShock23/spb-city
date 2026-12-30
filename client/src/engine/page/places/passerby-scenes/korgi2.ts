@@ -18,8 +18,9 @@ import { headingDegrees, lerpAngle } from './kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { clampUnit } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-const createLeash = (scene, radius: number, color, sides = 5) => {
+const createLeash = (scene: Stage, radius: number, color: number[], sides = 5) => {
   const leashBone = scene.bone(HIDDEN_PLACE);
   scene.mesh(
     {
@@ -57,7 +58,7 @@ const createLeash = (scene, radius: number, color, sides = 5) => {
   };
 };
 
-export const korgi2Scene = {
+export const korgi2Scene: Scene = {
   id: 'korgi2',
   title: 'Корги не идёт домой',
   words: ['корги', 'собака', 'мурино', 'ручьёвский проспект', 'парадная', 'прогулка', 'сырники'],

@@ -1,12 +1,15 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { getWakeHeight } from '../../water/wake.ts';
 import { flowAt, waveHeight } from '../../water/waves.ts';
 import { pushOutOfHulls } from './barriers.ts';
 import { jumpKeyName } from './jump-key.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { BodyState, WorldContext } from '../on-foot.ts';
+import type { Climbing } from './climb.ts';
+import type { IceCover } from './ice-cover.ts';
 
 /** падение в воду и плавание: течение, волна, гребки, выход на лёд, спуск или стенку */
-export function createSwimming({ context, body, ice, climbing }) {
+export function createSwimming({ context, body, ice, climbing }: { context: WorldContext; body: BodyState; ice: IceCover; climbing: Climbing }) {
   const { player, water: isWater, toast, citySound: sound, particles, waterLevel: getWaterLevel } = context;
   const { isFrozen, isOnIceAt } = ice;
   const { findStairs, findClimbSpot, startClimb } = climbing;
@@ -41,7 +44,7 @@ export function createSwimming({ context, body, ice, climbing }) {
           : 'Вода холодная. Плыви к стенке. ' + jumpKeyName + ' — вылезти',
     );
   };
-  const floatOnWave = (dt: number, surfaceZ: number, dirX: number, dirY: number, isFast) => {
+  const floatOnWave = (dt: number, surfaceZ: number, dirX: number, dirY: number, isFast: Flag) => {
     flowAt(player.x, player.y, flow);
     const speed = isFast ? 2.5 : 1.5;
     const blend = 1 - Math.exp(-dt * 1.5);
@@ -126,7 +129,7 @@ export function createSwimming({ context, body, ice, climbing }) {
       }
     }
   };
-  const swim = (dt: number, dirX: number, dirY: number, isFast) => {
+  const swim = (dt: number, dirX: number, dirY: number, isFast: Flag) => {
     if (isOnIceAt(player.x, player.y)) {
       toast('Вода замёрзла. Можно вставать');
       startClimb([player.x, player.y], 0.8, getWaterLevel() + 0.05);

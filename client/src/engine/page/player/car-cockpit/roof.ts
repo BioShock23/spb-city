@@ -1,16 +1,16 @@
-// @ts-nocheck
 import { DRIVER_EYE, PI, REAR_MIRROR_POSITION, abs, max, min, sin } from '../car-interior.ts';
 import { blackPlastic, chrome, rubberBlack, trimBeige } from './colors.ts';
 import { setPaint } from './cockpit-mesh.ts';
 import { addBeveledBox, addSurface, addTube } from './shapes.ts';
 import { addScaled, makeTransform, normalize, subtract } from './vectors.ts';
+import type { CockpitMesh } from './cockpit-mesh.ts';
 
 const pillarX = (y: number, side: number) => side * (0.655 - (y - 0.92) * 0.27);
 const pillarZ = (y: number) => -0.67 + (y - 0.92) * 1.2;
 const roofHeight = (x: number, z: number) => 1.345 - 0.05 * (abs(x) / 0.6) ** 3 - 0.03 * max(0, -(z + 0) / 0.2) ** 2 * 0;
 
 /** стойки лобового стекла */
-export function addWindshieldPillars(mesh) {
+export function addWindshieldPillars(mesh: CockpitMesh) {
   setPaint(mesh, [0.16, 0.155, 0.145], 2);
   for (const side of [-1, 1]) {
     addSurface(
@@ -37,7 +37,7 @@ export function addWindshieldPillars(mesh) {
 }
 
 /** потолок с закруглениями над дверями */
-export function addHeadliner(mesh) {
+export function addHeadliner(mesh: CockpitMesh) {
   setPaint(mesh, trimBeige, 2);
   addSurface(
     mesh,
@@ -64,7 +64,7 @@ export function addHeadliner(mesh) {
 }
 
 /** солнцезащитные козырьки */
-export function addSunVisors(mesh) {
+export function addSunVisors(mesh: CockpitMesh) {
   for (const side of [-1, 1]) {
     mesh.partTransform = makeTransform([side * 0.3, 1.316, -0.165], -0 + 1.18);
     setPaint(mesh, [0.3, 0.29, 0.265], 1);
@@ -84,7 +84,7 @@ export function addSunVisors(mesh) {
 }
 
 /** зеркало заднего вида и плафон */
-export function addRearMirror(mesh) {
+export function addRearMirror(mesh: CockpitMesh) {
   const mirrorNormal = normalize(addScaled(normalize(subtract(DRIVER_EYE, REAR_MIRROR_POSITION)), normalize([0, -0.075, 1])));
   const mirrorYaw = Math.atan2(mirrorNormal[0], mirrorNormal[2]);
   const mirrorPitch = -Math.asin(mirrorNormal[1]);

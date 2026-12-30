@@ -1,13 +1,15 @@
-// @ts-nocheck
 import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { profile, hull } from '../../driving/garage.ts';
 import { pushCircleOut } from './contacts.ts';
+import type { CarGame } from '../car-drive.ts';
+import type { Contacts } from './contacts.ts';
+import type { GatherCollision } from './gather-collision.ts';
 
 const sideProbeOffsets = [1.24, 0.84, 0.42, 0, -0.42, -0.84, -1.24];
 const halfBodyWidth = 0.81;
 
 /** круги, которыми покрыт кузов: вдоль, поперёк, радиус */
-export const bodyProbes = cityEnabled ? hull : [
+export const bodyProbes: (readonly number[])[] = cityEnabled ? hull : [
   ...sideProbeOffsets.map((along) => [along, 0, halfBodyWidth]),
   ...[
     [1, 1],
@@ -17,8 +19,10 @@ export const bodyProbes = cityEnabled ? hull : [
   ].map(([signAlong, signAcross]) => [signAlong * 1.77, signAcross * 0.52, 0.29]),
 ];
 
+export type BodyFit = ReturnType<typeof createBodyFit>;
+
 /** помещается ли кузов: касания препятствий и колёса над обрывом */
-export function createBodyFit({ game, contacts, gatherCollision }) {
+export function createBodyFit({ game, contacts, gatherCollision }: { game: CarGame; contacts: Contacts; gatherCollision: GatherCollision }) {
   const isDropOrStep = (x: number, y: number, ground: number) => {
     const height = game.ground(x, y, ground + 0.35);
     return height === null || height < ground - 0.8 || height > ground + 0.78;

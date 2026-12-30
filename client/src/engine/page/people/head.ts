@@ -1,8 +1,10 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { bodyColorSlot, bodyMaterial, gaussianBump, makeSpline, smoothStep } from './mesh-builder.ts';
 import { clothThickness } from './body.ts';
 import { clampUnit, lerp } from '../../shared/math/scalar.ts';
+import type { BodyOptions } from './body/outfit.ts';
+import type { BoneSource, SkinMeshBuilder, SkinOptions, SkinPoint } from './mesh-builder.ts';
+import type { Vec3 } from '../../shared/math/vec3.ts';
 
 export const hashNoise = (seed: number) => {
   const hashed = Math.sin(seed * 127.1 + 31.7) * 43758.5453;
@@ -40,7 +42,23 @@ const noseProfile = makeSpline([
   [1.72, 0],
 ]);
 
-const faceTraitKeys = [
+export type FaceTrait =
+  | 'w'
+  | 'jawWidth'
+  | 'chin'
+  | 'noseProtrusion'
+  | 'noseWidth'
+  | 'noseHump'
+  | 'cheekbones'
+  | 'browRidge'
+  | 'lips'
+  | 'fullness'
+  | 'age';
+
+/** черты лица и зерно sd, из которого они выбраны */
+export type FaceTraits = Record<FaceTrait | 'sd', number>;
+
+const faceTraitKeys: FaceTrait[] = [
   'w',
   'jawWidth',
   'chin',
@@ -72,7 +90,7 @@ const femaleFacePresets = [
 ];
 
 /** черты лица человека из заготовки с разбросом */
-export const makeFaceTraits = (person) => {
+export const makeFaceTraits = (person: BodyOptions) => {
   const presets = person.kid
     ? [[1.07, 0.93, -0.1, 0.42, 0.75, -0.9, 0.4, 0, 1.2, 1.7, 0]]
     : person.isFemale
@@ -84,7 +102,7 @@ export const makeFaceTraits = (person) => {
     presets[person.facePreset !== undefined ? person.facePreset % presets.length : Math.floor(hashNoise(seed * 91) * presets.length)];
   const face = {
     sd: seed,
-  };
+  } as FaceTraits;
   faceTraitKeys.forEach((trait, i) => (face[trait] = preset[i] + (i < 2 ? 0.02 : 0.12) * (hashNoise(seed * 37 + i) - 0.5)));
   if (person.old) {
     face.age = 1;
@@ -107,7 +125,7 @@ export const getHeadAngle = (index: number, count: number) => {
 };
 
 /** точка поверхности головы по высоте и углу */
-export const getHeadSurfacePoint = (y: number, angle: number, face, hasFeatures = 1) => {
+export const getHeadSurfacePoint = (y: number, angle: number, face: FaceTraits, hasFeatures = 1) => {
   const sinAngle = Math.sin(angle);
   const cosAngle = Math.cos(angle);
   const jawWeight = smoothStep(1.665, 1.59, y);
@@ -161,7 +179,7 @@ export const headBone = [2, 2, 0];
 
 export const longHairBone = (point: number[]) => [1, 2, smoothStep(1.47, 1.57, point[1])];
 
-const offsetHeadPoint = (face, y: number, angle: number, offset: number) => {
+const offsetHeadPoint = (face: FaceTraits, y: number, angle: number, offset: number): Vec3 => {
   y = Math.min(y, 1.822);
   const surface = getHeadSurfacePoint(clampUnit(y, 1.6, 1.822), angle, face, 0);
   const normal = [surface[0], (Math.max(y, 1.62) - 1.7) * 0.9, surface[2]];
@@ -173,13 +191,28 @@ const offsetHeadPoint = (face, y: number, angle: number, offset: number) => {
   ];
 };
 
+export interface HairShellOptions {
+  /** высота линии роста по углу в градусах от лица */
+  hairlineAt: (degrees: number, angle: number) => number;
+  /** толщина оболочки, t от макушки 0 до линии роста 1 */
+  thicknessAt: (degrees: number, t: number, angle: number, y: number) => number;
+  sides?: number;
+  /** число рядов */
+  r?: number;
+  ao?: SkinOptions['ao'];
+  top?: number;
+  reshape?: (point: SkinPoint, y: number, angle: number, degrees: number) => SkinPoint;
+  shadeAt?: ((degrees: number, t: number, angle: number) => number) | 0;
+  bone?: BoneSource;
+}
+
 /** оболочка волос на черепе от макушки до линии роста */
 export function addHairShell(
-  builder,
-  face,
+  builder: SkinMeshBuilder,
+  face: FaceTraits,
   colorSlot: number,
   material: number,
-  { hairlineAt, thicknessAt, sides = 22, r: rows = 7, ao: occlusion = 1, top: crownY = 1.823, reshape, shadeAt, bone = headBone },
+  { hairlineAt, thicknessAt, sides = 22, r: rows = 7, ao: occlusion = 1, top: crownY = 1.823, reshape, shadeAt, bone = headBone }: HairShellOptions,
 ) {
   const rings = [];
   for (let j = 0; j <= rows; j++) {
@@ -197,7 +230,7 @@ export function addHairShell(
             t < 0.35
               ? crownY - (crownY - hairlineY) * 0.3 * (t / 0.35) ** 1.9
               : crownY - (crownY - hairlineY) * (0.3 + (0.7 * (t - 0.35)) / 0.65);
-          let point = offsetHeadPoint(
+          let point: SkinPoint = offsetHeadPoint(
             face,
             y,
             angle,
@@ -242,21 +275,21 @@ export const shortHairlineHeight = makeProfile([
 ]);
 
 /** одна прядь волос полоской по пути */
-function addHairStrand(builder, path, bone = headBone, occlusion = 1) {
+function addHairStrand(builder: SkinMeshBuilder, path: number[][], bone: BoneSource = headBone, occlusion = 1) {
   const nodeCount = path.length;
   const sections = path.map((node: number[], i: number) => {
     const previous = path[Math.max(0, i - 1)];
     const next = path[Math.min(nodeCount - 1, i + 1)];
     const tangent = [next[0] - previous[0], next[1] - previous[1], next[2] - previous[2]];
     let outward = [node[0], (node[1] - 1.7) * 0.7, node[2]];
-    let magnitude = vectorLength(...outward) || 1;
+    let magnitude = vectorLength(...(outward as Vec3)) || 1;
     outward = outward.map((component) => component / magnitude);
     let side = [
       tangent[1] * outward[2] - tangent[2] * outward[1],
       tangent[2] * outward[0] - tangent[0] * outward[2],
       tangent[0] * outward[1] - tangent[1] * outward[0],
     ];
-    magnitude = vectorLength(...side) || 1;
+    magnitude = vectorLength(...(side as Vec3)) || 1;
     side = side.map((component) => (component / magnitude) * node[3]);
     const thickness = node[4] ?? node[3] * 0.5;
     return [
@@ -271,9 +304,9 @@ function addHairStrand(builder, path, bone = headBone, occlusion = 1) {
   });
 }
 
-const makeStrandPath = (face, nodes, strandWidth: number, thicknessRatio = 0.4) => {
+const makeStrandPath = (face: FaceTraits, nodes: number[][], strandWidth: number, thicknessRatio = 0.4) => {
   const nodeCount = nodes.length;
-  return nodes.map(([degrees, y, offset], i: number) => {
+  return nodes.map(([degrees, y, offset], i) => {
     const t = i / (nodeCount - 1);
     return [
       ...offsetHeadPoint(face, y, (degrees * Math.PI) / 180, offset),
@@ -284,7 +317,7 @@ const makeStrandPath = (face, nodes, strandWidth: number, thicknessRatio = 0.4) 
 };
 
 /** причёска человека по стилю */
-export function addHair(builder, person, isLowDetail, face) {
+export function addHair(builder: SkinMeshBuilder, person: BodyOptions, isLowDetail: boolean, face: FaceTraits) {
   const style = person.style || (person.isFemale ? (person.long ? 'long' : 'bob') : 'short');
   const sides = isLowDetail ? 10 : 30;
   const colorSlot = bodyColorSlot.hair;
@@ -293,8 +326,8 @@ export function addHair(builder, person, isLowDetail, face) {
   const randomAt = (salt: number) => hashNoise(seed + salt);
   const clumpNoise = (angle: number, t: number) => Math.abs(Math.sin(angle * 4.5 + seed + t * 2));
   const waveNoise = (angle: number, t: number) => 0.0035 * Math.sin(angle * 7 + t * 5 + seed) + 0.003 * Math.sin(angle * 12 - t * 8);
-  const hairlineJag = isLowDetail ? (angle) => 0 : (angle: number) => 0.0045 * Math.sin(angle * 19 + seed) + 0.003 * Math.sin(angle * 31);
-  const strandShade = isLowDetail ? 0 : (degrees, t: number, angle: number) => 0.72 + 0.28 * clumpNoise(angle, t);
+  const hairlineJag = isLowDetail ? (angle: number) => 0 : (angle: number) => 0.0045 * Math.sin(angle * 19 + seed) + 0.003 * Math.sin(angle * 31);
+  const strandShade = isLowDetail ? 0 : (degrees: number, t: number, angle: number) => 0.72 + 0.28 * clumpNoise(angle, t);
   if (style == 'bald') {
     addHairShell(builder, face, colorSlot, material, {
       sides: isLowDetail ? 10 : 24,
@@ -313,7 +346,7 @@ export function addHair(builder, person, isLowDetail, face) {
     curly: 0.028,
     crop: 0.006,
     part: 0.022,
-  }[style];
+  }[style as string as 'short'];
   if (volume) {
     const foreheadLift = 0.012 * (face.age > 0.45 ? 1 : 0.3);
     addHairShell(builder, face, colorSlot, material, {
@@ -586,13 +619,23 @@ export function addHair(builder, person, isLowDetail, face) {
   });
 }
 
+interface FallingHairOptions {
+  sides: number;
+  clumpNoise: (angle: number, t: number) => number;
+  shadeAt: HairShellOptions['shadeAt'];
+  randomAt: (salt: number) => number;
+  top: number;
+  thickness: number;
+  hairlineJag?: (angle: number) => number;
+}
+
 /** каре или длинные волосы с чёлкой и прядями */
 export function addFallingHair(
-  builder,
-  person,
-  isLowDetail,
-  face,
-  { sides, clumpNoise, shadeAt: strandShade, randomAt, top: crownY, thickness },
+  builder: SkinMeshBuilder,
+  person: BodyOptions,
+  isLowDetail: boolean,
+  face: FaceTraits,
+  { sides, clumpNoise, shadeAt: strandShade, randomAt, top: crownY, thickness }: FallingHairOptions,
 ) {
   const isLong = (person.style || (person.long ? 'long' : 'bob')) == 'long';
   const backBottomY = isLong ? (person.goth ? 1.27 : 1.355) : 1.562;
@@ -709,7 +752,7 @@ export function addFallingHair(
 }
 
 /** борода или щетина на подбородке */
-export function addBeard(builder, person, isLowDetail, face) {
+export function addBeard(builder: SkinMeshBuilder, person: BodyOptions, isLowDetail: boolean, face: FaceTraits) {
   const beardKind = person.beard;
   if (isLowDetail) {
     return builder.blob(0, 1.6, 0.05, 0.05, 0.045, 0.05, bodyColorSlot.hair, bodyMaterial.hair, headBone, 7, 3);
@@ -774,7 +817,7 @@ export function addBeard(builder, person, isLowDetail, face) {
   addMustache(builder);
 }
 
-export const addMustache = (builder) => {
+export const addMustache = (builder: SkinMeshBuilder) => {
   for (const side of [-1, 1]) {
     builder.tube(
       [

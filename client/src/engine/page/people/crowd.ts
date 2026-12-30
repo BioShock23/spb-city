@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { pedestrianTypes } from './crowd/pedestrian-types.ts';
 import { pedestrianTypeByName } from './crowd/kit.ts';
 
@@ -6,8 +5,8 @@ pedestrianTypes.forEach((type) => {
   const pickColors = type.pickColors;
   const saturation = type.typeName == 'courier' ? 0.95 : 0.66;
   const brightness = type.typeName == 'courier' ? 1 : 0.88;
-  const cache = new Map();
-  const mute = (color) => {
+  const cache = new Map<string, string>();
+  const mute = (color: string) => {
     if (typeof color != 'string' || color[0] != '#') {
       return color;
     }

@@ -1,7 +1,9 @@
-// @ts-nocheck
+import type { PhysicsWorld } from '../../../math/rigid-body/create-physics-world.ts';
+import type { RigidBody } from '../../../math/rigid-body/rigid-body.ts';
+
 /** спящие предметы просыпаются, когда их задевает идущий человек или едущая машина */
-export const createWaking = ({ physics, bodies }) => {
-  const isTouchedByPerson = (body) => {
+export const createWaking = ({ physics, bodies }: { physics: PhysicsWorld; bodies: RigidBody[] }) => {
+  const isTouchedByPerson = (body: RigidBody) => {
     const radius = body.bodyType.boundingRadius;
     for (let i = 0; i < physics.people.count; i++) {
       const person = physics.people[i];
@@ -19,7 +21,7 @@ export const createWaking = ({ physics, bodies }) => {
     }
     return false;
   };
-  const isTouchedByVehicle = (body) => {
+  const isTouchedByVehicle = (body: RigidBody) => {
     const radius = body.bodyType.boundingRadius;
     for (let i = 0; i < physics.vehicles.count; i++) {
       const vehicle = physics.vehicles[i];
@@ -47,7 +49,7 @@ export const createWaking = ({ physics, bodies }) => {
 };
 
 /** тяжёлые предметы не пускают игрока сквозь себя: возвращает поправленное место */
-export const createPushOut = (bodies) => {
+export const createPushOut = (bodies: RigidBody[]) => {
   const pushResult = [0, 0];
   const pushOut = (x: number, y: number, feetY: number) => {
     for (const body of bodies) {

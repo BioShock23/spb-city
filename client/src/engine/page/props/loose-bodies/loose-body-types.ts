@@ -1,6 +1,6 @@
-// @ts-nocheck
 import { makeBoxBodyType, makeCylinderBodyType, prepareBodyType } from '../../math/rigid-body.ts';
 import { addEllipsoid, mirroredCorners } from './kit.ts';
+import type { LooseBodyType } from './kit.ts';
 
 const coneOrange = [0.86, 0.2, 0.03, 0.08];
 
@@ -13,7 +13,7 @@ const metalGrey = [0.42, 0.43, 0.44, 0.14];
 const chairWood = [0.33, 0.17, 0.07, 0.04];
 
 /** физика и сетки всех свободных предметов по видам */
-export const looseBodyTypes = {
+export const looseBodyTypes: Record<string, LooseBodyType> = {
   urn: [
     makeCylinderBodyType(11, 0.18, 0.25, 0.77, {
       restitution: 0.22,
@@ -185,7 +185,7 @@ export const looseBodyTypes = {
         [0.36, 0.48, coneOrange],
         [0.48, 0.56, ceramicWhite],
         [0.56, 0.7, coneOrange],
-      ]) {
+      ] as [number, number, number[]][]) {
         builder.cylinder(
           0,
           -0.21,
@@ -626,7 +626,7 @@ export const looseBodyTypes = {
       }
       for (const side of [-1, 1]) {
         for (const face of [1, -1]) {
-          let previousPair = 0;
+          let previousPair = 0 as unknown as number[];
           for (let i = 0; i <= 8; i++) {
             const angle = (i / 8) * Math.PI;
             const cosA = Math.cos(angle);

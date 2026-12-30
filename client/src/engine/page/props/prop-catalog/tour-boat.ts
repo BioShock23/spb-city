@@ -1,4 +1,7 @@
-// @ts-nocheck
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
+
+type Quad = [number[], number[], number[], number[]];
+
 const hullColor = [0.75, 0.74, 0.7, 0];
 
 const bottomColor = [0.12, 0.05, 0.035, 0];
@@ -24,14 +27,14 @@ const gunwaleAt = (z: number) => {
 
 const upNormal = [0, 1, 0];
 
-const addQuad = (shape, corner1: number[], corner2: number[], corner3, corner4, color, normal = upNormal) => {
+const addQuad = (shape: PropShape, corner1: number[], corner2: number[], corner3: number[], corner4: number[], color: number[], normal = upNormal) => {
   const vertices = [corner1, corner2, corner3, corner4].map((position) => shape.addVertex(position, normal, color));
   shape.indices.push(vertices[0], vertices[1], vertices[2], vertices[0], vertices[2], vertices[3]);
 };
 
 /** корпус по пяти шпангоутам */
-const addHull = (shape) => {
-  let previousSection;
+const addHull = (shape: PropShape) => {
+  let previousSection: number[] | undefined;
   for (const [z, halfWidth, keelY] of [
     [-3.6, 1.1, -0.35],
     [-2, 1.25, -0.45],
@@ -63,7 +66,7 @@ const addHull = (shape) => {
 };
 
 /** дощатая палуба на носу */
-const addForedeck = (shape) => {
+const addForedeck = (shape: PropShape) => {
   const deckStations = [1.15, 1.8, 2.4, 2.9, 3.3, 3.72];
   for (let stationIndex = 0; stationIndex < 5; stationIndex++) {
     const [halfWidth, deckY] = gunwaleAt(deckStations[stationIndex]);
@@ -86,7 +89,7 @@ const addForedeck = (shape) => {
 };
 
 /** деревянный планширь вдоль бортов */
-const addGunwales = (shape) => {
+const addGunwales = (shape: PropShape) => {
   const railStations = [-3.6, -2, -0.7, 0.6, 1.5, 2.4, 3.1, 3.7];
   for (let stationIndex = 0; stationIndex < 7; stationIndex++) {
     const [halfWidth, railY] = gunwaleAt(railStations[stationIndex]);
@@ -99,20 +102,20 @@ const addGunwales = (shape) => {
         [side * Math.max(0, halfWidth - 0.1), railY + 0.035, railStations[stationIndex]],
       ];
       const railColor = [0.24, 0.12, 0.055, 0];
-      addQuad(shape, ...(side > 0 ? [railCorners[0], railCorners[3], railCorners[2], railCorners[1]] : railCorners), railColor);
+      addQuad(shape, ...((side > 0 ? [railCorners[0], railCorners[3], railCorners[2], railCorners[1]] : railCorners) as Quad), railColor);
       const railSideCorners = [
         [side * (halfWidth + 0.05), railY - 0.05, railStations[stationIndex]],
         [side * (nextHalfWidth + 0.05), nextRailY - 0.05, railStations[stationIndex + 1]],
         railCorners[1],
         railCorners[0],
       ];
-      addQuad(shape, ...(side > 0 ? railSideCorners.reverse() : railSideCorners), railColor, [side, 0, 0]);
+      addQuad(shape, ...((side > 0 ? railSideCorners.reverse() : railSideCorners) as Quad), railColor, [side, 0, 0]);
     }
   }
 };
 
 /** штурвал из шестнадцати отрезков */
-const addSteeringWheel = (shape) => {
+const addSteeringWheel = (shape: PropShape) => {
   const wheelX = 0;
   const wheelY = 1.02;
   const wheelZ = 0.63;
@@ -148,7 +151,7 @@ const addSteeringWheel = (shape) => {
 };
 
 /** прогулочный катер */
-export const drawTourBoat = (shape) => {
+export const drawTourBoat = (shape: PropShape) => {
   addHull(shape);
   shape.box(0, 0.1, -0.6, 2.1, 0.06, 6, woodColor);
   addForedeck(shape);

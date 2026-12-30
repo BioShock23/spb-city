@@ -18,8 +18,9 @@ import { createCat } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const paradScene = {
+export const paradScene: Scene = {
   id: 'parad',
   title: 'Это не подъезд',
   words: ['парадная', 'подъезд', 'бабушка', 'жуковского', 'двор'],

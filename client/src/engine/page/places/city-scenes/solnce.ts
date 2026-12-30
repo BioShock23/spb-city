@@ -13,8 +13,9 @@ import { IRON_BLACK, PAINT_WHITE, addPropSet, addSceneProp, cityScenesState, has
 import { namedPoses } from '../../people/pose-library.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { fract } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const solnceScene = {
+export const solnceScene: Scene = {
   id: 'solnce',
   title: 'Сеанс солнца в планетарии',
   words: ['планетарий', 'солнце', 'загар', 'очередь', 'александровский парк', 'петроградка'],

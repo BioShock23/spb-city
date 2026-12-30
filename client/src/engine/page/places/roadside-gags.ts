@@ -7,8 +7,9 @@ import { sixScene } from './roadside-gags/six.ts';
 import { lukScene } from './roadside-gags/luk.ts';
 import { evakScene } from './roadside-gags/evak.ts';
 import { samokScene } from './roadside-gags/samok.ts';
+import type { Scene } from './scene-engine.ts';
 
-export const streetGagList = [];
+export const streetGagList: Scene[] = [];
 
 export const bouncingFallHeight = (time: number, startHeight: number) => {
   if (time <= 0) {
@@ -50,7 +51,7 @@ export const lowReachGrip = {
   elbowDirection: [-1, -0.2, -0.5],
 };
 
-export const palmDownGrip = (man, handIndex: number, x: number, y: number, z: number) =>
+export const palmDownGrip = (man: PosedPerson, handIndex: number, x: number, y: number, z: number) =>
   handPoses.grip(
     handIndex,
     [x / man.heightScale, y / man.heightScale, z / man.heightScale],
@@ -62,7 +63,7 @@ export const palmDownGrip = (man, handIndex: number, x: number, y: number, z: nu
     },
   );
 
-export const stowMan = (man) => {
+export const stowMan = (man: PosedPerson) => {
   man.at(0, 0, 0);
   man.y = -5;
   man.pose(namedPoses.relax);

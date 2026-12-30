@@ -20,9 +20,10 @@ import { addSphereShape, addTubePath, createThoughtSign, ellipseRing, linearColo
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** лебедь из автомобильной покрышки на кости */
-const createTireSwan = (stage, color = '#f3f2ec') =>
+const createTireSwan = (stage: Stage, color = '#f3f2ec') =>
   createPropBone(stage, (mesh) => {
     const paint = linearColor(color, 0.08);
     const rubber = linearColor('#1e1f22');
@@ -113,7 +114,7 @@ const createTireSwan = (stage, color = '#f3f2ec') =>
   });
 
 /** сценка «Лебедь из шины уплыл» по весенней луже */
-export const swanGag = {
+export const swanGag: Scene = {
   id: 'lebed',
   title: 'Лебедь из шины уплыл',
   words: 'лебедь шина покрышка лужа весна двор дворник',
@@ -131,7 +132,7 @@ export const swanGag = {
     const mud = linearColor('#4a3b2c');
     const stemGreen = linearColor('#4f6b35');
     stage.mesh({}, (ground) => {
-      const addPuddleBlob = (scale: number, y: number, color) => {
+      const addPuddleBlob = (scale: number, y: number, color: number[]) => {
         const rim = [];
         for (let i = 0; i < 40; i++) {
           const angle = (i / 40) * 2 * Math.PI;
@@ -325,7 +326,7 @@ export const swanGag = {
         return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
       });
     };
-    const placeSwan = (bone, progress: number, scale, time: number) => {
+    const placeSwan = (bone: Bone, progress: number, scale, time: number) => {
       const point = getSwimPoint(progress);
       const ahead = getSwimPoint(progress + 0.004);
       const isAfloat = point[2] < -0.05;

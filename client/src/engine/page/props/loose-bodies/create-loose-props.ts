@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { groupIndexByKind } from './kit.ts';
 import { createPhysicsWorld } from '../../math/rigid-body/create-physics-world.ts';
 import { createBirdFlocks } from '../../places/birds.ts';
@@ -20,15 +19,22 @@ import { createUrnSpill } from './create-loose-props/urns.ts';
 import { createVehicleAlarms } from './create-loose-props/vehicle-alarms.ts';
 import { createWallGrids } from './create-loose-props/wall-grids.ts';
 import { createWind } from './create-loose-props/wind.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { RigidBody } from '../../math/rigid-body/rigid-body.ts';
+import type { WorldContext } from '../../player/on-foot.ts';
+import type { DetailTile } from '../../tiles/tile-assembly/kit.ts';
+import type { ImpactQueue } from './create-loose-props/physics-environment.ts';
 
 const PHYSICS_STEP = 1 / 60;
 
+export type LooseProps = ReturnType<typeof createLooseProps>;
+
 /** свободные предметы: расстановка, физика, кегли, ворота */
-export function createLooseProps(context) {
+export function createLooseProps(context: WorldContext) {
   const { player, segs: getWallSegments, tileOf, getConditions, mode: getMode } = context;
   const isWinter = () => getConditions().win > 0.5;
   const getRichness = () => (context.qualityLevel() ? 1 : 0);
-  const impacts = [];
+  const impacts: ImpactQueue = [];
   const activity = { hasActiveBodies: 0 };
 
   const { collectWalls, pumpWallGrids } = createWallGrids(context);
@@ -82,7 +88,7 @@ export function createLooseProps(context) {
     bods: bodies,
     units: groupPools[4],
     windSample: context.windSample,
-    flap: (body, strength: number) => playImpact('flap', strength * 9, body.x, body.z),
+    flap: (body: RigidBody, strength: number) => playImpact('flap', strength * 9, body.x, body.z),
   });
   const isMeshReady = () => {
     const userData = mesh.userData;
@@ -116,7 +122,7 @@ export function createLooseProps(context) {
   const looseProps = {
     physics,
     seen: isMeshReady,
-    home: (tile, spotIndex: number) => {
+    home: (tile: DetailTile, spotIndex: number) => {
       if (!isMeshReady() || (tile.spotUnits ? tile.spotUnits[spotIndex] : -1) < 0) {
         return false;
       }
@@ -135,13 +141,13 @@ export function createLooseProps(context) {
     off: releaseUnit,
     place: placeUnit,
     spawn: spawnBody,
-    boat: context.boatAt,
+    boat: context.boatAt!,
     get up() {
       return physics.awakeCount;
     },
-    walls: (x, y) => getWallSegments(tileOf(x, y)),
+    walls: (x: number, y: number) => getWallSegments(tileOf(x, y)),
     push: createPushOut(bodies),
-    step(dt: number, isIntroAllowed) {
+    step(dt: number, isIntroAllowed?: Flag) {
       if (!(getMode() != 'sub' && (isIntroAllowed || getMode() != 'intro') && player.eyeHeight < 90)) {
         mesh.userData.on = false;
         return;
@@ -149,9 +155,9 @@ export function createLooseProps(context) {
       mesh.userData.on = view.triangleCount > 0;
       moveOriginTo(player);
       if (getMode() != 'boat') {
-        hideSlot(context.boatAt);
+        hideSlot(context.boatAt!);
       }
-      geometry.boundingSphere.center.set(player.x, 4, -player.y);
+      geometry.boundingSphere!.center.set(player.x, 4, -player.y);
       const isRich = getRichness();
       mesh.userData.lastShadowCascade = isRich ? 1 : 0;
       environment.frictionScale = (isWinter() ? 0.55 : 1) * (1 - 0.3 * getConditions().wet);

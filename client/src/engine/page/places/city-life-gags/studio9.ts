@@ -17,8 +17,9 @@ import { cityLifeNoise, cityLifePhase } from './kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const studio9Scene = {
+export const studio9Scene: Scene = {
   id: 'studio9',
   title: 'Студия 9 м² с видом на стену',
   words: ['студия', 'риэлтор', 'аренда', '9 метров', 'квартира', 'рубинштейна'],

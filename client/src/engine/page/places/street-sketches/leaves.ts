@@ -20,8 +20,9 @@ import { addBroom, createCat } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const leavesScene = {
+export const leavesScene: Scene = {
   id: 'leaves',
   title: 'Дворник против листьев',
   words: ['дворник', 'листья', 'осень', 'михайловский сад', 'метла'],
@@ -33,7 +34,7 @@ export const leavesScene = {
   note: 'Михайловский сад. Счёт в этом сезоне: листья — 40 000, дворник — 0.',
   build(stage) {
     const leafColors = ['#e8a01e', '#d8641a', '#c8321e', '#f2c832', '#b5781e'].map((color) => linearColor(color));
-    const addLeaf = (mesh, x: number, y: number, z: number, colorIndex: number, scale = 1) =>
+    const addLeaf = (mesh: PropShape, x: number, y: number, z: number, colorIndex: number, scale = 1) =>
       mesh.box(x, y, z, 0.13 * scale, 0.016, 0.1 * scale, leafColors[colorIndex % 5], 0.5, 0.5);
     const clusterCount = 16;
     const clusters = [];
@@ -93,7 +94,7 @@ export const leavesScene = {
       },
       (leafMesh) => addLeaf(leafMesh, 0, 0, 0, 3, 1.8),
     );
-    const gusts = [];
+    const gusts: Bone[] = [];
     for (let i = 0; i < 14; i++) {
       const gust = stage.bone(HIDDEN_PLACE);
       stage.mesh(

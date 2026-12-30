@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { TILE_SIZE, tileIndexAt } from '../../shared/city/grid.ts';
@@ -14,15 +13,34 @@ import { instancedGeometry, leanMode } from '../tiles/visibility.ts';
 import { placementState, player } from '../player/placement.ts';
 import { roadsNear } from '../city/ground-height.ts';
 import { floodState } from '../water/flood.ts';
+import type { DrawProp, PropShape } from '../../shared/geometry/prop-shape.ts';
+import type { Vec3 } from '../../shared/math/vec3.ts';
+import type { EngineMesh } from '../render/draw-batching.ts';
 
 export const propGeometriesState = {
-  grassMesh: undefined,
-  instanceOrigin: undefined,
+  grassMesh: undefined as unknown as EngineMesh,
+  instanceOrigin: undefined as unknown as number[],
 };
 
-export const propGeometries = {};
+/** готовые модели предметов по именам; у машин по списку: кузов за кузовом */
+export type PropGeometries = { [name: string]: BufferGeometry } & {
+  cars: BufferGeometry[];
+  carsLo: BufferGeometry[];
+  kinds: BufferGeometry[];
+  kindsLo: BufferGeometry[];
+};
 
-export function propGeometry(meshData) {
+export const propGeometries = {} as PropGeometries;
+
+/** сетка, пришедшая из воркера плоскими массивами */
+interface PackedMesh {
+  positions: Float32Array;
+  normals: Int8Array | Float32Array;
+  colors: Uint8Array | Float32Array;
+  indices: Uint16Array | Uint32Array;
+}
+
+export function propGeometry(meshData: PackedMesh) {
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(meshData.positions, 3));
   geometry.setAttribute('normal', new BufferAttribute(meshData.normals, 3));
@@ -32,23 +50,23 @@ export function propGeometry(meshData) {
 }
 
 /** собирает сетку предмета из брусков, тел вращения и оболочек */
-export function buildPropGeometry(describeShape) {
-  const positions = [];
-  const normals = [];
-  const colors = [];
-  const indices = [];
+export function buildPropGeometry(describeShape: DrawProp) {
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const colors: number[] = [];
+  const indices: number[] = [];
   const shape = {
-    addVertex(position, normal: number[], color) {
+    addVertex(position: number[], normal: number[], color: number[]) {
       positions.push(...position);
       normals.push(...normal);
       colors.push(...color);
       return positions.length / 3 - 1;
     },
     indices,
-    box(centerX: number, baseY: number, centerZ: number, width: number, height: number, depth: number, color, topDepthScale = 1, topWidthScale = 1) {
+    box(centerX: number, baseY: number, centerZ: number, width: number, height: number, depth: number, color: number[], topDepthScale = 1, topWidthScale = 1) {
       const halfWidth = width / 2;
       const halfDepth = depth / 2;
-      const cornerAt = (cornerX: number, cornerY, cornerZ) => [
+      const cornerAt = (cornerX: number, cornerY: number, cornerZ: number) => [
         centerX + cornerX * halfWidth * (cornerY ? topWidthScale : 1),
         baseY + cornerY * height,
         centerZ + cornerZ * halfDepth * (cornerY ? topDepthScale : 1),
@@ -91,13 +109,13 @@ export function buildPropGeometry(describeShape) {
         ],
       ];
       for (const face of faces) {
-        const vertices = face.slice(0, 4).map((corner) => shape.addVertex(cornerAt(...corner), face[4], color));
+        const vertices = face.slice(0, 4).map((corner) => shape.addVertex(cornerAt(...(corner as Vec3)), face[4], color));
         indices.push(vertices[0], vertices[1], vertices[2], vertices[0], vertices[2], vertices[3]);
       }
     },
-    cylinder(centerX: number, baseY, centerZ: number, profile, color, segmentCount = 8, scaleX = 1, scaleZ = 1) {
-      let previousRing;
-      profile.forEach(([radius, height], profileIndex: number) => {
+    cylinder(centerX: number, baseY: number, centerZ: number, profile: number[][], color: number[], segmentCount = 8, scaleX = 1, scaleZ = 1) {
+      let previousRing: number[] | undefined;
+      profile.forEach(([radius, height], profileIndex) => {
         const before = profile[Math.max(0, profileIndex - 1)];
         const after = profile[Math.min(profile.length - 1, profileIndex + 1)];
         const rise = after[1] - before[1];
@@ -131,7 +149,7 @@ export function buildPropGeometry(describeShape) {
         previousRing = ring;
       });
     },
-  };
+  } as PropShape;
   shape.loft = (rings, color, withCaps) => {
     const firstVertex = positions.length / 3;
     const ringSize = rings[0].length;
@@ -215,7 +233,7 @@ export function buildPropGeometry(describeShape) {
   return geometry;
 }
 
-export let grassField;
+export let grassField: ReturnType<typeof createGrassField>;
 
 export function startGrass() {
   grassField = createGrassField({
@@ -242,7 +260,7 @@ export function updateGrass() {
     grassField.update(propGeometriesState.grassMesh, (isMobile ? [5, 6, 6] : isLightDesktop() ? [4, 4] : [5, 9, 12])[qualityLevel]);
 }
 
-export const createPropInstances = (describeShape, capacity: number) => {
+export const createPropInstances = (describeShape: DrawProp, capacity: number) => {
   const originUniform = makeUniform(new Vector3());
   const geometry = instancedGeometry(
     buildPropGeometry(describeShape),
@@ -268,7 +286,7 @@ export const createPropInstances = (describeShape, capacity: number) => {
 
 propGeometriesState.instanceOrigin = [0, 0];
 
-export const placeInstances = (mesh, instances) => {
+export const placeInstances = (mesh: EngineMesh, instances: number[][]) => {
   const attributes = mesh.geometry.attributes;
   instances.forEach(([x, y, height, yaw, colorSeed, scaleY], instanceIndex) => {
     attributes.iA.setXYZW(

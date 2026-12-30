@@ -41,5 +41,5 @@ export const LANDMARK_SCENES = [
   tram3Scene,
 ].map((scene) => ({
   ...scene,
-  words: scene.words.split(' '),
+  words: (scene.words as string).split(' '),
 }));

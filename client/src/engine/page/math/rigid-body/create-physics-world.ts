@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { RigidBody } from './rigid-body.ts';
 import { createBodyCollider, forEachBodyPoint } from './create-physics-world/body-contacts.ts';
 import { createBuoyancy } from './create-physics-world/buoyancy.ts';
@@ -9,13 +8,102 @@ import { createManCollider } from './create-physics-world/man-contacts.ts';
 import { rememberPose, settleBody } from './create-physics-world/sleep.ts';
 import { solveContacts } from './create-physics-world/solve.ts';
 import { createWorldCollider } from './create-physics-world/world-contacts.ts';
+import type { BodyType } from '../rigid-body.ts';
+
+/** Список, где занято только начало: места используются заново каждый кадр. */
+export type CountedList<Item> = Item[] & { count: number };
+
+/** Машина или трамвай: толкает предметы, сама не сдвигается. */
+export interface KinematicVehicle {
+  x: number;
+  y: number;
+  z: number;
+  sinYaw: number;
+  cosYaw: number;
+  halfLength: number;
+  halfWidth: number;
+  bodyHeight: number;
+  cabinHeight: number;
+  cabinRear: number;
+  cabinFront: number;
+  reachSq: number;
+  vx: number;
+  vz: number;
+  /** половина длины автобуса или вагона, 0 у легковой */
+  big: number;
+  owner: VehicleOwner | null;
+}
+
+/** Чья это машина: у автобуса есть маршрут, у спецмашины мигалка. */
+export interface VehicleOwner {
+  route?: unknown;
+  bus?: number;
+  lit?: unknown;
+}
+
+/** Игрок или прохожий для физики предметов. */
+export interface KinematicPerson {
+  x: number;
+  y: number;
+  z: number;
+  height: number;
+  r: number;
+  vx: number;
+  vz: number;
+  isPlayer: number;
+  who: object | null;
+  touch: ((body: RigidBody, speed: number) => void) | null;
+}
+
+/** Соединение двух тел: точка крепления в осях каждого и предел сгиба. */
+export interface Joint {
+  a: RigidBody;
+  b: RigidBody;
+  anchorAx: number;
+  anchorAy: number;
+  anchorAz: number;
+  anchorBx: number;
+  anchorBy: number;
+  anchorBz: number;
+  minAlignment: number;
+  /** дальше этого расстояния соединение рвётся */
+  breakDistance?: number;
+  on: boolean;
+}
+
+/** Что мир физики спрашивает у города. */
+export interface PhysicsEnvironment {
+  frictionScale: number;
+  flowX: number;
+  flowZ: number;
+  ground: (body: RigidBody) => void;
+  /** собирает стены и опору вокруг тела */
+  stat: (body: RigidBody) => void;
+  water: (x: number, z: number) => number;
+  flow: (x: number, z: number) => void;
+  isWater: (x: number, z: number) => boolean;
+  splash?: (body: RigidBody, surfaceY: number, speed: number) => void;
+  hit?: (
+    body: RigidBody,
+    other: RigidBody | null,
+    x: number,
+    y: number,
+    z: number,
+    nx: number,
+    ny: number,
+    nz: number,
+    impactSpeed: number,
+  ) => void;
+}
+
+export type PhysicsWorld = ReturnType<typeof createPhysicsWorld>;
 
 /** мир физики: контакты, соединения, сон тел, плавучесть */
-export function createPhysicsWorld(environment) {
+export function createPhysicsWorld(environment: PhysicsEnvironment) {
   const bodies: RigidBody[] = [];
-  const joints = [];
-  const kinematicBoxes = [];
-  const kinematicMen = [];
+  const joints: Joint[] = [];
+  const kinematicBoxes = [] as unknown as CountedList<KinematicVehicle>;
+  const kinematicMen = [] as unknown as CountedList<KinematicPerson>;
   let awakeCount = 0;
   let simulationTime = 0;
   const { contacts, addContact } = createContacts(environment);
@@ -86,7 +174,7 @@ export function createPhysicsWorld(environment) {
     get time() {
       return simulationTime;
     },
-    add(bodyType) {
+    add(bodyType: BodyType) {
       const body = new RigidBody(bodyType);
       bodies.push(body);
       return body;

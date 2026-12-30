@@ -1,9 +1,11 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { pointScratch } from './figure.ts';
 import { cross, dot } from '../../shared/math/vec3.ts';
 import { Matrix4 } from 'three';
 import { clamp, lerp } from '../../shared/math/scalar.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { Grip } from './pose-library.ts';
+import type { Vec3 } from '../../shared/math/vec3.ts';
 
 export const POSE_BONE_COUNT = 15;
 
@@ -31,7 +33,7 @@ const UPPER_ARM_LENGTH = vectorLength(0.025, 0.29);
 
 const FOREARM_LENGTH = vectorLength(0.006, 0.235, 0.005);
 
-const normalizeArm = (vector: number[]) => {
+const normalizeArm = (vector: number[]): Vec3 => {
   const magnitude = vectorLength(vector[0], vector[1], vector[2]) || 1;
   return [vector[0] / magnitude, vector[1] / magnitude, vector[2] / magnitude];
 };
@@ -82,12 +84,12 @@ const armScratchMatrix = new Matrix4();
 const forearmTwistMatrix = new Matrix4();
 
 /** обратная кинематика: довести руку до точки хвата */
-export function solveArmReach(bones, upperArmIndex: number, grip, side: number, bodySpace: Matrix4, weight = 1) {
+export function solveArmReach(bones: Matrix4[], upperArmIndex: number, grip: Grip, side: number, bodySpace: Matrix4, weight = 1) {
   const shoulder = jointPositions[side > 0 ? 'leftShoulder' : 'rightShoulder'];
   const restElbow = jointPositions[side > 0 ? 'leftElbow' : 'rightElbow'];
   const restWrist = [wristPoint[0] * side, wristPoint[1], wristPoint[2]];
   const restPalm = [palmPoint[0] * side, palmPoint[1], palmPoint[2]];
-  const toBodySpace = (vector: number[], isPoint?) => {
+  const toBodySpace = (vector: number[], isPoint?: Flag) => {
     if (!grip.root && !grip.hip) {
       return vector;
     }
@@ -105,7 +107,7 @@ export function solveArmReach(bones, upperArmIndex: number, grip, side: number, 
     (i) => handElements[i] * restWrist[0] + handElements[i + 4] * restWrist[1] + handElements[i + 8] * restWrist[2] + handElements[i + 12],
   );
   const toWrist = [wristTarget[0] - shoulder[0], wristTarget[1] - shoulder[1], wristTarget[2] - shoulder[2]];
-  const distance = vectorLength(...toWrist);
+  const distance = vectorLength(...(toWrist as Vec3));
   const reachDistance = clamp(distance, 0.09, UPPER_ARM_LENGTH + FOREARM_LENGTH - 0.003);
   const reachDirection = normalizeArm(toWrist);
   const missDistance = Math.abs(distance - reachDistance);
@@ -123,7 +125,7 @@ export function solveArmReach(bones, upperArmIndex: number, grip, side: number, 
   const upperDirection = normalizeArm([elbow[0] - shoulder[0], elbow[1] - shoulder[1], elbow[2] - shoulder[2]]);
   const forearmDirection = normalizeArm([wrist[0] - elbow[0], wrist[1] - elbow[1], wrist[2] - elbow[2]]);
   let bendAxis = cross(upperDirection, forearmDirection);
-  bendAxis = vectorLength(...bendAxis) < 0.02 ? rejectFromAxis([-1, 0, 0], upperDirection) : normalizeArm(bendAxis);
+  bendAxis = vectorLength(...(bendAxis as Vec3)) < 0.02 ? rejectFromAxis([-1, 0, 0], upperDirection) : normalizeArm(bendAxis);
   const restUpperDirection = normalizeArm([restElbow[0] - shoulder[0], restElbow[1] - shoulder[1], 0]);
   const restForearmDirection = normalizeArm([restWrist[0] - restElbow[0], restWrist[1] - restElbow[1], restWrist[2]]);
   setFrameTransform(upperArmMatrix, restUpperDirection, [-1, 0, 0], upperDirection, bendAxis, shoulder, shoulder);
@@ -139,13 +141,15 @@ export function solveArmReach(bones, upperArmIndex: number, grip, side: number, 
   forearmMatrix
     .premultiply(armScratchMatrix.makeTranslation(-elbow[0], -elbow[1], -elbow[2]))
     .premultiply(forearmTwistMatrix)
-    .premultiply(armScratchMatrix.makeTranslation(...elbow));
+    .premultiply(armScratchMatrix.makeTranslation(...(elbow as Vec3)));
   const chestMatrix = bones[1];
-  [
+  (
+    [
     [upperArmIndex, upperArmMatrix],
     [upperArmIndex + 1, forearmMatrix],
     [side > 0 ? 13 : 14, handMatrix],
-  ].forEach(([boneIndex, solved]) => {
+  ] as [number, Matrix4][]
+  ).forEach(([boneIndex, solved]) => {
     if (weight >= 0.999) {
       bones[boneIndex].multiplyMatrices(chestMatrix, solved);
     } else {

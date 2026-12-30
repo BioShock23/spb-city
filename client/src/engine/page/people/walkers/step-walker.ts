@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { keepOffWalls, sidewalkOffset, sidewalkPoint, yardRoadsAt } from '../sidewalks.ts';
 import { isOnTramRails, isRoadShut, movingCars, roadDirectionAt, signalToCross, streetTrafficState } from '../../traffic/street-traffic.ts';
 import { nodeKey } from '../../traffic/cars.ts';
@@ -14,15 +13,18 @@ import { carState } from '../../player/vehicle-modes.ts';
 import { sharedUniforms } from '../../render/shared-uniforms.ts';
 import { TRAFFIC_LIGHT_PERIOD } from '../../traffic/signals.ts';
 import { clamp, lerp } from '../../../shared/math/scalar.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { Walker } from './kit.ts';
+import type { StreetCar } from '../../traffic/cars/car-record.ts';
 
 /** переводит пешехода на другую дорогу в узле */
-const turnToNextRoad = (walker) => {
+const turnToNextRoad = (walker: Walker) => {
   const points = walker.r.points;
   const endOffset = walker.dir > 0 ? points.length - 2 : 0;
   const options =
     walker.r.roadClass == 4
       ? yardRoadsAt(points[endOffset], points[endOffset + 1], walker.r)
-      : (streetTrafficState.roadsByNode.get(nodeKey(points[endOffset], points[endOffset + 1])) || []).filter(
+      : (streetTrafficState.roadsByNode!.get(nodeKey(points[endOffset], points[endOffset + 1])) || []).filter(
           ([road]) => road !== walker.r && road.roadClass > 0 && road.roadClass <= 3,
         );
   if (!options.length) {
@@ -56,7 +58,7 @@ const turnToNextRoad = (walker) => {
 
 const walkerPoint = [0, 0, 0, 0, 0];
 
-let companionObstacles = null;
+let companionObstacles: number[] | null | undefined = null;
 
 const canCompanionStand = (x: number, y: number) => {
   const obstacles = companionObstacles;
@@ -74,7 +76,7 @@ const canCompanionStand = (x: number, y: number) => {
 };
 
 /** обводит пешехода вокруг машины */
-function pushWalkerOffCar(walker, car, dx: number, dy: number, isWalking, dt: number) {
+function pushWalkerOffCar(walker: Walker, car: StreetCar, dx: number, dy: number, isWalking: Flag, dt: number) {
   const carSin = Math.sin(car.yaw);
   const carCos = Math.cos(car.yaw);
   const along = dx * carSin + dy * carCos;
@@ -122,7 +124,7 @@ const isDetourFree = (x: number, y: number, directionX: number, directionY: numb
   );
 };
 
-function pushWalkerOffCars(walker, isWalking, dt: number) {
+function pushWalkerOffCars(walker: Walker, isWalking: Flag, dt: number) {
   for (let i = 0; i < movingCars.length; i++) {
     const car = movingCars[i];
     const dx = walker.x - car.x;
@@ -134,7 +136,7 @@ function pushWalkerOffCars(walker, isWalking, dt: number) {
 }
 
 /** пешеход обходит игрока и не толкает его */
-export const makeWayForPlayer = (walker, isWalking: number, dt: number, previousX?, previousY?) => {
+export const makeWayForPlayer = (walker: Walker, isWalking: number, dt: number, previousX?: number, previousY?: number) => {
   if (placementState.playerMode != 'walk') {
     return;
   }
@@ -168,7 +170,7 @@ export const makeWayForPlayer = (walker, isWalking: number, dt: number, previous
     }
     if (isStuck && ahead > 0 && ahead < 1.1 && previousX !== undefined) {
       walker.x = previousX;
-      walker.y = previousY;
+      walker.y = previousY!;
       walker.speed = 0;
     }
   }
@@ -194,7 +196,7 @@ export const makeWayForPlayer = (walker, isWalking: number, dt: number, previous
 };
 
 /** шаг пешехода: тротуар, обход людей, машин и стен, переходы */
-export function stepWalker(walkers, index: number, frameDt: number) {
+export function stepWalker(walkers: Walker[], index: number, frameDt: number) {
   let dt = frameDt;
   const walker = walkers[index];
   const leader = walker.leader || walker;
@@ -221,7 +223,7 @@ export function stepWalker(walkers, index: number, frameDt: number) {
     return;
   }
   walkersState.crowd.live(walker, dt);
-  const walkSpeed = walker.act || (walker.waitTime > 0 && !walker.isOnRoad) ? 0 : walker.walkSpeed;
+  const walkSpeed = walker.act || (walker.waitTime! > 0 && !walker.isOnRoad) ? 0 : walker.walkSpeed;
   const isNearPlayer =
     frameDt <= dt &&
     walker.x !== undefined &&
@@ -341,11 +343,11 @@ export function stepWalker(walkers, index: number, frameDt: number) {
             walker.carDetourSide = (isParallel ? acrossCar : alongCar) < 0 ? -1 : 1;
           }
           if (isParallel) {
-            const pushDistance = walker.carDetourSide * widthClearance - acrossCar;
+            const pushDistance = walker.carDetourSide! * widthClearance - acrossCar;
             goalShiftX = carCos * pushDistance;
             goalShiftY = -carSin * pushDistance;
           } else {
-            const pushDistance = walker.carDetourSide * lengthClearance - alongCar;
+            const pushDistance = walker.carDetourSide! * lengthClearance - alongCar;
             goalShiftX = carSin * pushDistance;
             goalShiftY = carCos * pushDistance;
           }
@@ -428,17 +430,17 @@ export function stepWalker(walkers, index: number, frameDt: number) {
     }
     const moveYaw = targetDistance > 0.5 ? Math.atan2(stepX, stepY) : Math.atan2(directionX * walker.dir, directionY * walker.dir);
     if (walkSpeed || (walker.act && walker.act.yaw !== undefined)) {
-      const goalYaw = walkSpeed ? moveYaw : walker.act.yaw;
-      const yawGap = Math.atan2(Math.sin(goalYaw - walker.yaw), Math.cos(goalYaw - walker.yaw));
+      const goalYaw = walkSpeed ? moveYaw : walker.act!.yaw;
+      const yawGap = Math.atan2(Math.sin(goalYaw! - walker.yaw), Math.cos(goalYaw! - walker.yaw));
       walker.yaw += yawGap * Math.min(1, dt * 4);
     }
     if (
       walker.shoveX &&
-      !isInsideBuilding(walker.x + walker.shoveStepX, walker.y + walker.shoveStepY) &&
-      !isWaterAt(walker.x + walker.shoveStepX, walker.y + walker.shoveStepY)
+      !isInsideBuilding(walker.x + walker.shoveStepX!, walker.y + walker.shoveStepY!) &&
+      !isWaterAt(walker.x + walker.shoveStepX!, walker.y + walker.shoveStepY!)
     ) {
-      walker.x += walker.shoveStepX;
-      walker.y += walker.shoveStepY;
+      walker.x += walker.shoveStepX!;
+      walker.y += walker.shoveStepY!;
     }
   }
   pushWalkerOffCars(walker, walkSpeed, dt);
@@ -489,7 +491,7 @@ export function stepWalker(walkers, index: number, frameDt: number) {
       } else {
         walker.flippedRoad = walker.r;
         walker.side *= -1;
-        walker.yaw = null;
+        walker.yaw = null as unknown as number;
         walker.checkTimer = 0;
         return;
       }

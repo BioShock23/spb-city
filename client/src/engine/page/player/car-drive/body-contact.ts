@@ -1,13 +1,33 @@
-// @ts-nocheck
 import { hooks } from '../../../../game.ts';
 import { clamp } from '../../../shared/math/scalar.ts';
 import { bodyProbes } from './body-fit.ts';
 import { pushCircleOut } from './contacts.ts';
+import type { CarGame, PlayerCar } from '../car-drive.ts';
+import type { Contacts } from './contacts.ts';
+import type { GatherCollision } from './gather-collision.ts';
+
+/** движение кузова за кадр: направление, скорость по осям, удар и где кадр начался */
+export interface BodyMotion {
+  sinHeading: number;
+  cosHeading: number;
+  velocityX: number;
+  velocityY: number;
+  contactKind: number;
+  impact: number;
+  startX: number;
+  startY: number;
+}
 
 /** движение кузова за кадр с ударами о стены и машины; скорость и удар кадра лежат в motion */
-export function createBodyContact({ game, car, contacts, motion, gatherCollision }) {
+export function createBodyContact({ game, car, contacts, motion, gatherCollision }: {
+  game: CarGame;
+  car: PlayerCar;
+  contacts: Contacts;
+  motion: BodyMotion;
+  gatherCollision: GatherCollision;
+}) {
   const carState = car.carState;
-  const pressProbe = (probe: number[]) => {
+  const pressProbe = (probe: readonly number[]) => {
     const probeAlong = probe[0];
     const contact = pushCircleOut(
       contacts,
@@ -55,7 +75,7 @@ export function createBodyContact({ game, car, contacts, motion, gatherCollision
       const damping = 1 - Math.min(0.5, -normalSpeed * 0.03);
       motion.velocityX *= damping;
       motion.velocityY *= damping;
-      if (contact == 2 && contacts.hitOwner && contacts.hitOwner.speed < 3) {
+      if (contact == 2 && contacts.hitOwner && contacts.hitOwner.speed! < 3) {
         contacts.hitOwner.isJolted = 1;
       }
     }

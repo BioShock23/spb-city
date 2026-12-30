@@ -1,7 +1,7 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
+import type { PropShape } from '../../shared/geometry/prop-shape.ts';
 
-export const buildParapetPost = (mesh) => {
+export const buildParapetPost = (mesh: PropShape) => {
   const granite = [0.225, 0.18, 0.16, 0];
   mesh.box(0, 0.34, 0, 0.48, 0.14, 0.56, granite);
   mesh.box(0, 0.48, 0, 0.35, 0.68, 0.42, granite);
@@ -9,12 +9,12 @@ export const buildParapetPost = (mesh) => {
   mesh.box(0, 1.25, 0, 0.3, 0.07, 0.36, granite);
 };
 
-export const buildParapetPostFar = (mesh) => mesh.box(0, 0.35, 0, 0.36, 0.88, 0.42, [0.225, 0.18, 0.16, 0]);
+export const buildParapetPostFar = (mesh: PropShape) => mesh.box(0, 0.35, 0, 0.36, 0.88, 0.42, [0.225, 0.18, 0.16, 0]);
 
 /** расставляет тумбы по парапетам через 2,4 метра */
-export const placeParapetPosts = (tile, walls) => {
-  const positions = [];
-  const scales = [];
+export const placeParapetPosts = (tile: { originX: number; originY: number }, walls: ArrayLike<number>) => {
+  const positions: number[] = [];
+  const scales: number[] = [];
   for (let i = 0; i < walls.length; i += 8) {
     if (Math.abs(walls[i + 5] - 1.2) > 0.01) {
       continue;

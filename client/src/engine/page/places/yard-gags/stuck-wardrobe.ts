@@ -23,9 +23,10 @@ import { handPoses } from '../../people/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка «Шкаф застрял в парадной»: шкаф стал тамбуром */
-export const stuckWardrobeGag = {
+export const stuckWardrobeGag: Scene = {
   id: 'shkaf',
   title: 'Шкаф застрял в парадной',
   words: 'шкаф грузчики парадная дверь переезд лифт',

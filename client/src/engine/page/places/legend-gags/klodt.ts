@@ -18,6 +18,7 @@ import { legendNoise, lyingPose } from './kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 const linkUpAxis = new Vector3(0, 1, 0);
 
@@ -31,7 +32,7 @@ const linkScale = new Vector3();
 
 const linkMatrix = new Matrix4();
 
-const stretchLink = (bone, fromPoint, toPoint, thickness = 1) => {
+const stretchLink = (bone: Bone, fromPoint: number[], toPoint: number[], thickness = 1) => {
   linkStart.set(...fromPoint);
   linkDirection.set(...toPoint).sub(linkStart);
   const span = linkDirection.length() || 0.001;
@@ -48,7 +49,7 @@ const stretchLink = (bone, fromPoint, toPoint, thickness = 1) => {
 
 const bronzeColor = '#2c2723';
 
-export const klodtScene = {
+export const klodtScene: Scene = {
   id: 'klodt',
   title: 'Конь Клодта отошёл попить',
   words: ['клодт', 'аничков мост', 'конь', 'фонтанка', 'водопой', 'бронзовый конь'],
@@ -204,7 +205,7 @@ export const klodtScene = {
         }
       },
     );
-    const waterDrops = [];
+    const waterDrops: Bone[] = [];
     for (let i = 0; i < 34; i++) {
       const bone = stage.bone(HIDDEN_PLACE);
       stage.mesh(
@@ -236,7 +237,7 @@ export const klodtScene = {
           0.8,
         ),
     );
-    const hoofSparks = [];
+    const hoofSparks: Bone[] = [];
     for (let i = 0; i < 8; i++) {
       const bone = stage.bone(HIDDEN_PLACE);
       stage.mesh(

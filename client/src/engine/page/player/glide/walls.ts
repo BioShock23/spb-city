@@ -1,6 +1,7 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { clamp } from '../../../shared/math/scalar.ts';
+import type { BodySpot } from '../ride/camera.ts';
+import type { FlightState, FlightWorld } from './flight.ts';
 
 /** на такой край крыши купол ещё вытягивает */
 const STEP_UP = 1.2;
@@ -11,10 +12,10 @@ const PROBE = 3;
 const SIDES = [0.4, 0.8, 1.3];
 
 /** дом, собор или шпиль на пути: их верх выше ног */
-const isWall = (world, x: number, y: number, height: number) => world.surfaceAt(x, y, height).height > height + STEP_UP;
+const isWall = (world: FlightWorld, x: number, y: number, height: number) => world.surfaceAt(x, y, height).height > height + STEP_UP;
 
 /** сколько метров вперёд свободно по этому курсу */
-function freeDistance(world, { x, y, height, speed, sink }, course: number, reach: number) {
+function freeDistance(world: FlightWorld, { x, y, height, speed, sink }: FlightState, course: number, reach: number) {
   for (let distance = PROBE; distance <= reach; distance += PROBE) {
     const heightThere = height - (sink * distance) / Math.max(speed, 1);
     if (isWall(world, x + Math.sin(course) * distance, y + Math.cos(course) * distance, heightThere)) {
@@ -25,7 +26,7 @@ function freeDistance(world, { x, y, height, speed, sink }, course: number, reac
 }
 
 /** куда и насколько сильно отвернуть от стены впереди: от -1 до 1, 0 если путь свободен */
-export function turnFromWalls(world, flight, previous: number) {
+export function turnFromWalls(world: FlightWorld, flight: FlightState, previous: number) {
   const reach = Math.max(10, flight.speed * LOOK_AHEAD);
   const ahead = freeDistance(world, flight, flight.course, reach);
   if (ahead >= reach || isGroundAhead(world, flight, flight.course, ahead)) {
@@ -38,14 +39,14 @@ export function turnFromWalls(world, flight, previous: number) {
 }
 
 /** впереди просто земля, на которую снижаемся: отворачивать не от чего */
-function isGroundAhead(world, { x, y, height, speed, sink }, course: number, distance: number) {
+function isGroundAhead(world: FlightWorld, { x, y, height, speed, sink }: FlightState, course: number, distance: number) {
   const there = distance + PROBE;
   const { kind } = world.surfaceAt(x + Math.sin(course) * there, y + Math.cos(course) * there, height - (sink * there) / Math.max(speed, 1));
   return kind == 'ground' || kind == 'water';
 }
 
 /** направление от стен вокруг точки или null, если они её не касаются */
-function awayFromWalls(world, x: number, y: number, height: number) {
+function awayFromWalls(world: FlightWorld, x: number, y: number, height: number) {
   let awayX = 0;
   let awayY = 0;
   for (let i = 0; i < AROUND; i++) {
@@ -60,7 +61,7 @@ function awayFromWalls(world, x: number, y: number, height: number) {
 }
 
 /** сдвиг, который не заводит в стену: вдоль неё или никуда; touched: стена задета */
-export function slideAlongWalls(world, { x, y, height }, moveX: number, moveY: number) {
+export function slideAlongWalls(world: FlightWorld, { x, y, height }: BodySpot, moveX: number, moveY: number) {
   const away = awayFromWalls(world, x + moveX, y + moveY, height);
   if (!away) {
     const isStuck = isWall(world, x + moveX, y + moveY, height);
@@ -79,7 +80,7 @@ const FARTHEST_EDGE = 160;
 const CLIMB_COST = 3;
 
 /** курс, которым с памятника ближе всего и ниже всего уйти, если купол над ним застрял */
-export function wayOffSight(world, { x, y, height }) {
+export function wayOffSight(world: FlightWorld, { x, y, height }: BodySpot) {
   let best = { cost: Infinity, course: 0 };
   for (let way = 0; way < WAYS; way++) {
     const course = (way / WAYS) * Math.PI * 2;

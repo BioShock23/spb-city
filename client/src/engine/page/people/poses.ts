@@ -1,5 +1,6 @@
-// @ts-nocheck
 import { gripLibrary, makeWalkPose, namedPoses } from './pose-library.ts';
+import type { Vec3 } from '../../shared/math/vec3.ts';
+import type { Grip, Pose } from './pose-library.ts';
 
 export const {
   mirrorGrip,
@@ -27,7 +28,34 @@ export const TAU = Math.PI * 2;
 
 export const sinTurns = (t: number) => Math.sin(t * TAU);
 
-export const setArmSwing = (pose, left, right, swing: number, leftSwing = 1, rightSwing = 1) => {
+/** рука в шаге: подъём, отвод, поворот, сгиб локтя */
+type ArmSwing = number[] | undefined;
+
+/** движение: поза в доле круга от 0 до 1 */
+export type PoseAnimation = (t: number) => Pose;
+
+/** как человек идёт: размах и наклоны поверх обычного шага */
+export interface WalkStyle {
+  /** размах шага */
+  a?: number;
+  lean?: number;
+  torsoTwist?: number;
+  head?: number;
+  hip?: number;
+  kneeBend?: number;
+  leftArm?: number[];
+  rightArm?: number[];
+  /** размах рук */
+  leftKnee?: number;
+  rightKnee?: number;
+}
+
+type GripSource = Grip | 0 | ((t: number) => Grip);
+
+/** движения собаки: кость, наклон, подъём, пусто, поворот */
+export type DogSway = (t: number) => number[][];
+
+export const setArmSwing = <P extends Pose>(pose: P, left: ArmSwing, right: ArmSwing, swing: number, leftSwing = 1, rightSwing = 1) => {
   const swingDegrees = 20 * swing;
   if (left) {
     pose.leftArm = [left[0] - swingDegrees * leftSwing, left[1], left[2] || 0];
@@ -41,7 +69,7 @@ export const setArmSwing = (pose, left, right, swing: number, leftSwing = 1, rig
 };
 
 export const walkPose =
-  (style = {}) =>
+  (style: WalkStyle = {}) =>
   (t: number) => {
     const swing = sinTurns(t);
     const pose = makeWalkPose(t, style.a ?? 1);
@@ -72,7 +100,7 @@ export const walkPose =
     return pose;
   };
 
-export const swayBonesStrong = (t: number) => [
+export const swayBonesStrong: DogSway = (t: number) => [
   [14, 0, 0.012 * sinTurns(t * 2), 0, 2 * sinTurns(t * 2)],
   [15, 4 * sinTurns(t * 2 + 0.2), 0, 0, 0],
   [16, 34 * sinTurns(t)],
@@ -81,7 +109,7 @@ export const swayBonesStrong = (t: number) => [
   [19, 34 * sinTurns(t + 0.05)],
 ];
 
-export const swayBonesLight = (t: number) => [
+export const swayBonesLight: DogSway = (t: number) => [
   [14, 0, 0.003 * sinTurns(t), 0, 0],
   [15, 14 * sinTurns(t), 0, 0, 24 * sinTurns(t * 2)],
   [16, 0],
@@ -91,10 +119,10 @@ export const swayBonesLight = (t: number) => [
 ];
 
 export const idleStandPose =
-  (overrides, amount = 1) =>
-  (t: number) => {
+  (overrides: Pose, amount = 1) =>
+  (t: number): Pose => {
     const sway = sinTurns(t) * amount;
-    const base = {
+    const base: Pose = {
       ...namedPoses.stand,
       ...overrides,
     };
@@ -132,15 +160,15 @@ export const sitRelaxedPose = {
 };
 
 export const withHandGrips =
-  (animation, rightGrip, leftGrip?, jitter = 0.004) =>
+  (animation: PoseAnimation, rightGrip: GripSource, leftGrip?: GripSource, jitter = 0.004) =>
   (t: number) => {
     const pose = animation(t);
     const offset = [jitter * 0.6 * sinTurns(t), jitter * sinTurns(t * 2 + 0.15), jitter * 0.6 * sinTurns(t * 2 + 0.4)];
     if (rightGrip) {
-      pose.rightGrip = offsetGrip(typeof rightGrip == 'function' ? rightGrip(t) : rightGrip, ...offset);
+      pose.rightGrip = offsetGrip(typeof rightGrip == 'function' ? rightGrip(t) : rightGrip, ...(offset as Vec3));
     }
     if (leftGrip) {
-      pose.leftGrip = offsetGrip(typeof leftGrip == 'function' ? leftGrip(t) : leftGrip, ...offset);
+      pose.leftGrip = offsetGrip(typeof leftGrip == 'function' ? leftGrip(t) : leftGrip, ...(offset as Vec3));
     }
     return pose;
   };

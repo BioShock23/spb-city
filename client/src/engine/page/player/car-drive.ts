@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { hooks } from '../../../game.ts';
 import { createBodyFit } from './car-drive/body-fit.ts';
 import { createCarPlacement } from './car-drive/car-placement.ts';
@@ -13,9 +12,111 @@ import { createSpawnSpotFinder } from './car-drive/spawn-spot.ts';
 import { CAR_TOP_SPEED, createCarState, createDrivingState } from './car-drive/state.ts';
 import { createCarStep } from './car-drive/step-car.ts';
 import { createWallsOffRoads } from './car-drive/wall-gaps.ts';
+import type { Camera, Matrix4, Scene, Texture } from 'three';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { Road } from '../../shared/city/decode/roads-and-water.ts';
+import type { Walker } from '../people/walkers/kit.ts';
+import type { PropGeometries } from '../props/prop-geometries.ts';
+import type { EngineMesh } from '../render/draw-batching.ts';
+import type { CreateMaterial } from '../render/materials.ts';
+import type { addMesh } from '../render/mesh-registry.ts';
+import type { SharedUniforms } from '../render/shared-uniforms.ts';
+import type { DetailTile, Tile } from '../tiles/tile-assembly/kit.ts';
+import type { StandingCar, StreetCar } from '../traffic/cars/car-record.ts';
+import type { StreetTrams } from '../traffic/trams.ts';
+import type { showToast } from '../ui/hud.ts';
+import type { ThreeLibrary } from './car-cockpit/cockpit-mesh.ts';
+import type { CameraPlace } from './car-drive/driver-view.ts';
+import type { CarState } from './car-drive/state.ts';
+import type { CarKeys } from './car-drive/step-car.ts';
+import type { WallSegment } from './collision.ts';
+import type { Player } from './placement.ts';
+
+/** что машине нужно от остальной игры */
+export interface CarGame {
+  THREE: ThreeLibrary;
+  sharedUniforms: SharedUniforms;
+  player: Player;
+  /** отправляет картинку в видеокарту */
+  up: (texture: Texture) => void;
+  createMaterial: CreateMaterial;
+  add: typeof addMesh;
+  readonly scene: Scene;
+  roadsNear: (x: number, y: number, tileRadius: number) => Iterable<Road>;
+  ground: (x: number, y: number, maxHeight: number) => number | null;
+  isInsideBuilding: (x: number, y: number) => unknown;
+  tileOf: (x: number, y: number) => number;
+  /** стены плитки */
+  segs: (tileIndex: number) => WallSegment[];
+  detailTiles: Map<number, DetailTile>;
+  tiles: Map<number, Tile>;
+  readonly cars: StreetCar[];
+  readonly still: StandingCar[];
+  readonly people: Walker[];
+  trams: () => StreetTrams;
+  /** построен ли город вокруг точки */
+  near: (x: number, y: number, farRadius: number, nearRadius: number) => boolean;
+  roadDirectionAt: (x: number, y: number) => unknown;
+  isOnTramRails: (x: number, y: number) => unknown;
+  /** сообщает сглаживанию кадра своё движение */
+  own: (boxX: number, boxY: number, boxZ: number, boxRadius: number, matrix: Matrix4, extraMatrix?: Matrix4) => void;
+  propGeometries: PropGeometries;
+  gatherSceneryPosts: (x: number, y: number, radius: number, addPost: (x: number, y: number, radius: number) => void) => void;
+  isMobile: unknown;
+  toast: typeof showToast;
+  updateHud: () => void;
+  /** удар и гудок чужой машины */
+  bump: (strength: number) => void;
+  honk: (pan: number) => void;
+  getAudioContext: () => AudioContext | null | undefined;
+  out: () => AudioNode | null | undefined;
+  isSoundOn: () => unknown;
+}
+
+/** машина игрока глазами остальной игры */
+export interface PlayerCar {
+  carState: CarState;
+  /** игрок за рулём */
+  on: boolean;
+  isReady: boolean;
+  turnSignal: number;
+  stuck: boolean;
+  cap: number;
+  mesh: EngineMesh | null;
+  dist: number;
+  hits: number;
+  parkedCar: StandingCar | null;
+  colorSeed: number;
+  phase: number;
+  park: (x: number, y: number, heading: number, ground: number) => boolean;
+  board: () => void;
+  changeVehicle: () => void;
+  back: () => boolean;
+  leave: () => void;
+  /** место рядом с машиной, куда выходит водитель */
+  stand: () => number[];
+  drop: () => void;
+  /** 0 свободно, 1 стена или обрыв, 2 машина */
+  hit: (x: number, y: number, heading: number, ground?: number) => number;
+  step: (dt: number, gasInput: number, steerInput: number, keys: CarKeys) => void;
+  aimCamera: (cameraOut: CameraPlace) => number[];
+  own: () => void;
+  look: () => void;
+  /** готовит салон по частям, true: готов */
+  prep: (budgetMs?: number) => boolean;
+  build: () => number;
+  hide: () => void;
+  draw: (dt: number, camera: Camera) => void;
+  updateViewProjection: () => void;
+  horn: (isLongPress: Flag) => void;
+  stepSound: (dt: number) => void;
+  sigSet: (signalMode: number) => void;
+  explainStuck: () => string;
+  stats: ReturnType<typeof createCarReport>['collectStats'];
+}
 
 /** машина игрока: появление, столкновения, езда, камера, салон, звук */
-export function createPlayerCar(game) {
+export function createPlayerCar(game: CarGame): PlayerCar {
   const carState = createCarState();
   const car = {
     carState,
@@ -34,7 +135,7 @@ export function createPlayerCar(game) {
     parkedCar: null,
     colorSeed: 0.65,
     phase: 0,
-  };
+  } as unknown as PlayerCar;
   const driving = createDrivingState();
   const contacts = createContacts();
   const getWallsOffRoads = createWallsOffRoads(game);

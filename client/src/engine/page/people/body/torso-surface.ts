@@ -1,14 +1,17 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import { gaussianBump, smoothStep } from '../mesh-builder.ts';
 import { getTorsoSection, getTorsoPoint, torsoSquareness } from './torso-shape.ts';
+import type { Outfit } from './outfit.ts';
+import type { SkinPoint } from '../mesh-builder.ts';
 
 /** стёжка пуховика */
 export const getQuiltOffset = (y: number) => 0.0105 * (Math.abs(Math.sin((y * Math.PI) / 0.085)) ** 0.6 - 0.75);
 
+export type TorsoSurface = ReturnType<typeof createTorsoSurface>;
+
 /** поверхность одежды на туловище: складки, расклешение подола, точки для деталей */
-export function createTorsoSurface(outfit) {
+export function createTorsoSurface(outfit: Outfit) {
   const {
     person,
     isLowDetail,
@@ -26,7 +29,7 @@ export function createTorsoSurface(outfit) {
     hasRoundNeck,
   } = outfit;
   const getRingAngle = (i: number) => (i / sides) * 2 * Math.PI;
-  const makeTorsoRing = (y, offset: number, ringDrape = drape) =>
+  const makeTorsoRing = (y: number | ((angle: number) => number), offset: number, ringDrape = drape) =>
     Array.from(
       {
         length: sides,
@@ -90,7 +93,7 @@ export function createTorsoSurface(outfit) {
   };
   const fitSkinRing =
     person.pskin && wear == 'skin'
-      ? (ring: number[][]) =>
+      ? (ring: SkinPoint[]) =>
           ring.map((point: number[]) => {
             const hipBand = smoothStep(0.64, 0.72, point[1]) * smoothStep(1.14, 1, point[1]);
             if (hipBand > 0) {
@@ -104,8 +107,8 @@ export function createTorsoSurface(outfit) {
             }
             return point;
           })
-      : (keepRing) => keepRing;
-  const getFrontPoint = (x: number, y: number, offset, occlusion = 1) => {
+      : (keepRing: SkinPoint[]) => keepRing;
+  const getFrontPoint = (x: number, y: number, offset?: number, occlusion = 1) => {
     const halfWidth = getTorsoSection(person, y, drape)[0] + thickness;
     const sinAngle = Math.min(0.999, (Math.abs(x) / halfWidth) ** (1 / torsoSquareness));
     const point = getTopPoint(y, Math.sign(x) * Math.asin(sinAngle), offset);

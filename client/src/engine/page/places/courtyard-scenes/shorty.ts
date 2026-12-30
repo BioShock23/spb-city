@@ -18,8 +18,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const shortyScene = {
+export const shortyScene: Scene = {
   id: 'shorty',
   title: 'Приехал из Москвы в шортах',
   words: ['москвич', 'шорты', 'туча', 'дождь', 'московский вокзал', 'сапсан', 'лето', 'зонт'],

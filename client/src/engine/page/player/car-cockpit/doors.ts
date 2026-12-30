@@ -1,14 +1,14 @@
-// @ts-nocheck
 import { PI, abs, sin, sqrt } from '../car-interior.ts';
 import { blackPlastic, chrome, trimBeige } from './colors.ts';
 import { setPaint } from './cockpit-mesh.ts';
 import { addBeveledBox, addRevolved, addSurface, addTube } from './shapes.ts';
 import { makeTransform } from './vectors.ts';
+import type { CockpitMesh } from './cockpit-mesh.ts';
 
 /** x рамы двери на высоте y: борт заваливается внутрь к крыше */
 const pillarFrameX = (y: number, side: number) => side * (0.672 - (y - 0.93) * 0.24);
 
-function addFrontDoorCard(mesh, side: number) {
+function addFrontDoorCard(mesh: CockpitMesh, side: number) {
   setPaint(mesh, [0.07, 0.046, 0.034], 1);
   addSurface(
     mesh,
@@ -36,7 +36,7 @@ function addFrontDoorCard(mesh, side: number) {
   addBeveledBox(mesh, [side * 0.655, 0.725, 0.02], [0.035, 0.018, 0.15], 0.014);
 }
 
-function addDoorHandles(mesh, side: number) {
+function addDoorHandles(mesh: CockpitMesh, side: number) {
   setPaint(mesh, chrome, 3);
   mesh.partTransform = makeTransform([side * 0.678, 0.8, -0.27], 0, (-side * PI) / 2);
   addBeveledBox(mesh, [0, 0, 0.004], [0.045, 0.017, 0.004], 0.004);
@@ -85,7 +85,7 @@ function addDoorHandles(mesh, side: number) {
   );
 }
 
-function addFrontWindowFrame(mesh, side: number) {
+function addFrontWindowFrame(mesh: CockpitMesh, side: number) {
   setPaint(mesh, [0.03, 0.03, 0.032], 0);
   addTube(
     mesh,
@@ -109,7 +109,7 @@ function addFrontWindowFrame(mesh, side: number) {
   );
 }
 
-function addMiddlePillar(mesh, side: number) {
+function addMiddlePillar(mesh: CockpitMesh, side: number) {
   setPaint(mesh, trimBeige, 2);
   addSurface(
     mesh,
@@ -141,7 +141,7 @@ function addMiddlePillar(mesh, side: number) {
   addBeveledBox(mesh, [side * 0.655, 0.5, 0.41], [0.012, 0.05, 0.022], 0.005);
 }
 
-function addRearSidePanel(mesh, side: number) {
+function addRearSidePanel(mesh: CockpitMesh, side: number) {
   setPaint(mesh, [0.07, 0.046, 0.034], 1);
   addSurface(
     mesh,
@@ -161,7 +161,7 @@ function addRearSidePanel(mesh, side: number) {
   addBeveledBox(mesh, [side * 0.665, 0.915, 0.77], [0.035, 0.014, 0.33], 0.01);
 }
 
-function addSillAndDoorPocket(mesh, side: number) {
+function addSillAndDoorPocket(mesh: CockpitMesh, side: number) {
   setPaint(mesh, [0.034, 0.034, 0.037], 0);
   addBeveledBox(mesh, [side * 0.69, 0.3, 0.02], [0.045, 0.022, 0.66], 0.012);
   addBeveledBox(mesh, [side * 0.69, 0.3, 0.78], [0.045, 0.022, 0.34], 0.012);
@@ -190,7 +190,7 @@ function addSillAndDoorPocket(mesh, side: number) {
   mesh.partTransform = null;
 }
 
-function addRearWindowFrame(mesh, side: number) {
+function addRearWindowFrame(mesh: CockpitMesh, side: number) {
   setPaint(mesh, [0.036, 0.036, 0.039], 0);
   addBeveledBox(mesh, [side * 0.705, 0.6, -0.71], [0.025, 0.34, 0.12], 0.012);
   setPaint(mesh, [0.07, 0.046, 0.034], 1);
@@ -218,7 +218,7 @@ function addRearWindowFrame(mesh, side: number) {
 }
 
 /** двери и борта: обивка, ручки, рамы окон, стойки, пороги */
-export function addDoors(mesh) {
+export function addDoors(mesh: CockpitMesh) {
   for (const side of [-1, 1]) {
     addFrontDoorCard(mesh, side);
     addDoorHandles(mesh, side);

@@ -14,8 +14,9 @@ import {
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clamp01, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const morzhScene = {
+export const morzhScene: Scene = {
   id: 'morzh',
   title: 'Прорубь круглый год',
   words: 'петропавловская крепость пляж морж купание зима лёд',
@@ -290,7 +291,7 @@ export const morzhScene = {
         9,
       );
     });
-    const splashDrops = [];
+    const splashDrops: Bone[] = [];
     for (let i = 0; i < 10; i++) {
       splashDrops.push(
         addBoneMesh(stage, (painter) => painter.box(0, -0.08, 0, 0.16, 0.16, 0.16, glossColor('#d8f2fd', 0.1)), HIDDEN_PLACEMENT),

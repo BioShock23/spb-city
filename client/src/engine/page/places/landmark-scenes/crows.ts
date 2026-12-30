@@ -17,8 +17,9 @@ import { makeHandPose } from '../scene-kit/kit.ts';
 import { mirrorHandPose, poseWithHands, setBoneToHand } from '../scene-kit.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const crowsScene = {
+export const crowsScene: Scene = {
   id: 'crows',
   title: 'Вороны-рэкетиры',
   words: 'ворона шаверма александровский парк',

@@ -1,10 +1,16 @@
-// @ts-nocheck
 import { BufferAttribute, BufferGeometry, DataTexture, DynamicDrawUsage, FloatType, Matrix4, RGBAFormat, Sphere, Vector3 } from 'three';
 import { personFragment, personVertex } from '../../../people/shader.ts';
+import type { addMesh as AddMeshFunction } from '../../../render/mesh-registry.ts';
+import type { MergedVertices, createSlotGeometry } from './slot-geometry.ts';
 
-const createVertexGeometry = (merged) => {
+/** Ставит слот: поворот девятью числами, место и масштаб. */
+export type SetSlotTransform = (slot: number, rotation: ArrayLike<number>, x: number, y: number, z: number, scale?: number) => void;
+
+export type HideSlot = (slot: number) => void;
+
+const createVertexGeometry = (merged: MergedVertices) => {
   const geometry = new BufferGeometry();
-  const setFloatAttribute = (attributeName: string, source, itemSize: number) =>
+  const setFloatAttribute = (attributeName: string, source: number[], itemSize: number) =>
     geometry.setAttribute(attributeName, new BufferAttribute(new Float32Array(source), itemSize));
   const vertexCount = merged.pos.length / 3;
   setFloatAttribute('position', merged.pos, 3);
@@ -20,7 +26,7 @@ const createVertexGeometry = (merged) => {
 };
 
 /** рисует все слоты одной сеткой: матрицы лежат в текстуре, спрятанные слоты выпадают из индексов */
-export function createSlotMesh({ merged, indexStart, indexEnd, slotCount }, addMesh) {
+export function createSlotMesh({ merged, indexStart, indexEnd, slotCount }: ReturnType<typeof createSlotGeometry>, addMesh: typeof AddMeshFunction) {
   const boneData = new Float32Array(slotCount * 16);
   const boneTexture = new DataTexture(boneData, 4, slotCount, RGBAFormat, FloatType);
   boneTexture.needsUpdate = true;
@@ -59,7 +65,7 @@ export function createSlotMesh({ merged, indexStart, indexEnd, slotCount }, addM
     mesh.userData.on = written > 0;
   };
   for (const key in merged) {
-    merged[key] = null;
+    merged[key as keyof MergedVertices] = null as unknown as number[];
   }
   const worldMatrix = new Matrix4();
   const mesh = addMesh(
@@ -82,7 +88,7 @@ export function createSlotMesh({ merged, indexStart, indexEnd, slotCount }, addM
       refl: false,
     },
   );
-  const setSlotTransform = (slot: number, rotation: number[], x: number, y: number, z: number, scale = 1) => {
+  const setSlotTransform: SetSlotTransform = (slot, rotation, x, y, z, scale = 1) => {
     const offset = slot * 16;
     boneData[offset] = rotation[0] * scale;
     boneData[offset + 1] = rotation[3] * scale;
@@ -106,14 +112,14 @@ export function createSlotMesh({ merged, indexStart, indexEnd, slotCount }, addM
       view.needsReindex = true;
     }
   };
-  const hideSlot = (slot: number) => {
+  const hideSlot: HideSlot = (slot) => {
     if (isSlotVisible[slot]) {
       isSlotVisible[slot] = 0;
       view.needsReindex = true;
       boneData[slot * 16 + 15] = 0;
     }
   };
-  const moveOriginTo = (player) => {
+  const moveOriginTo = (player: { x: number; y: number }) => {
     if (Math.abs(player.x - view.originX) > 300 || Math.abs(-player.y - view.originZ) > 300) {
       const originX = Math.round(player.x);
       const originZ = Math.round(-player.y);

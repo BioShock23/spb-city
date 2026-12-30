@@ -16,8 +16,9 @@ import { handPoses } from '../scene-kit/hand-poses.ts';
 import { makeHandPose } from '../scene-kit/kit.ts';
 import { mirrorHandPose, poseWithHands, setBoneOnActor } from '../scene-kit.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const floeScene = {
+export const floeScene: Scene = {
   id: 'floe',
   title: 'Рыбаки на льдине',
   words: 'залив лёд рыбалка корюшка мчс зима',

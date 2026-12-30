@@ -1,19 +1,34 @@
-// @ts-nocheck
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { lerp } from '../../../../shared/math/scalar.ts';
 import { pedestrianTypeByName } from '../kit.ts';
 import { followLeader, makeCompanions } from './companions.ts';
 import { wrapAngle } from './reactions.ts';
+import type { Flag } from '../../../../shared/math/scalar.ts';
+import type { CrowdPerson, IsWalkable, Walker } from '../../walkers/kit.ts';
+import type { CrowdViewer, Dodge } from './reactions.ts';
+
+/** площадь: углы, число людей и сами гуляющие */
+type PlazaArea = number[] & { residents: Residents };
+
+type Residents = Walker[] & { warm?: Flag };
+
+interface PlazaTools {
+  player: CrowdViewer;
+  getTime: () => number;
+  dodge?: Dodge;
+  updatePerson: (person: CrowdPerson, dt: number) => void;
+  random: () => number;
+}
 
 /** гуляющие по площадям: Дворцовая и ещё две */
-export function createPlazas({ player, getTime, dodge, updatePerson, random }) {
+export function createPlazas({ player, getTime, dodge, updatePerson, random }: PlazaTools) {
   /** углы площади и сколько на ней людей */
   const plazaAreas = [
     [-75, -100, 125, 80, 40],
     [490, -520, 560, -478, 9],
     [-478, 488, -418, 560, 12],
-  ];
-  const pickSpot = (area: number[], isWalkable) => {
+  ] as unknown[] as PlazaArea[];
+  const pickSpot = (area: PlazaArea, isWalkable: IsWalkable) => {
     const isNearPlayer = random() < 0.6;
     for (let i = 0; i < 9; i++) {
       let x = lerp(area[0], area[2], random());
@@ -37,7 +52,7 @@ export function createPlazas({ player, getTime, dodge, updatePerson, random }) {
     }
   };
   /** приводит новых людей, чаще туда, где игрок их увидит, но не прямо перед ним */
-  const fillPlaza = (area: number[], density: number, isWalkable) => {
+  const fillPlaza = (area: PlazaArea, density: number, isWalkable: IsWalkable) => {
     const { residents } = area;
     const wanted = Math.round(area[4] * Math.min(2, density));
     for (let attempts = residents.warm ? 1 : 2; residents.length < wanted && attempts--;) {
@@ -52,7 +67,7 @@ export function createPlazas({ player, getTime, dodge, updatePerson, random }) {
       ) {
         continue;
       }
-      const walker = {
+      const walker = ({
         x: spot[0],
         y: spot[1],
         z: 0,
@@ -61,7 +76,7 @@ export function createPlazas({ player, getTime, dodge, updatePerson, random }) {
         speed: 0,
         yaw: random() * 6.28,
         r: 0,
-      };
+      } as unknown) as Walker;
       walker.walkSpeed = 0.8 + random() * 0.5;
       if (random() < 0.3) {
         walker.typeIndex = pedestrianTypeByName.tourist;
@@ -76,7 +91,7 @@ export function createPlazas({ player, getTime, dodge, updatePerson, random }) {
       residents.shift();
     }
   };
-  const chooseTarget = (walker, area: number[], cx: number, cy: number, isWalkable) => {
+  const chooseTarget = (walker: Walker, area: PlazaArea, cx: number, cy: number, isWalkable: IsWalkable) => {
     const spot = pickSpot(area, isWalkable);
     if (spot) {
       walker.targetX = spot[0];
@@ -91,8 +106,8 @@ export function createPlazas({ player, getTime, dodge, updatePerson, random }) {
       }
     }
   };
-  const walkToTarget = (walker, dt: number, isWalkable) => {
-    let heading = Math.atan2(walker.targetX - walker.x, walker.targetY - walker.y);
+  const walkToTarget = (walker: Walker, dt: number, isWalkable: IsWalkable) => {
+    let heading = Math.atan2(walker.targetX! - walker.x, walker.targetY! - walker.y);
     if (walker.act) {
       if (walker.act.yaw !== undefined) {
         walker.yaw += wrapAngle(walker.act.yaw - walker.yaw) * Math.min(1, dt * 4);
@@ -116,18 +131,18 @@ export function createPlazas({ player, getTime, dodge, updatePerson, random }) {
         walker.yaw += dt * 1.6;
       }
     }
-    if (walker.shoveX && isWalkable(walker.x + walker.shoveStepX, walker.y + walker.shoveStepY)) {
-      walker.x += walker.shoveStepX;
-      walker.y += walker.shoveStepY;
+    if (walker.shoveX && isWalkable(walker.x + walker.shoveStepX!, walker.y + walker.shoveStepY!)) {
+      walker.x += walker.shoveStepX!;
+      walker.y += walker.shoveStepY!;
     }
   };
-  const reactAndDodge = (walker, dt: number) => {
+  const reactAndDodge = (walker: Walker, dt: number) => {
     updatePerson(walker, dt);
     if (dodge) {
       dodge(walker, 0, dt);
     }
   };
-  const moveResidents = (area: number[], cx: number, cy: number, dt: number, isWalkable) => {
+  const moveResidents = (area: PlazaArea, cx: number, cy: number, dt: number, isWalkable: IsWalkable) => {
     const { residents } = area;
     for (let i = residents.length - 1; i >= 0; i--) {
       const walker = residents[i];
@@ -141,14 +156,14 @@ export function createPlazas({ player, getTime, dodge, updatePerson, random }) {
         continue;
       }
       reactAndDodge(walker, dt);
-      if (!walker.targetX || vectorLength(walker.targetX - walker.x, walker.targetY - walker.y) < 1.5 || walker.no > 1.2) {
+      if (!walker.targetX || vectorLength(walker.targetX - walker.x, walker.targetY! - walker.y) < 1.5 || walker.no! > 1.2) {
         chooseTarget(walker, area, cx, cy, isWalkable);
       } else {
         walkToTarget(walker, dt, isWalkable);
       }
     }
   };
-  return function populatePlazas(dt: number, density: number, isWalkable) {
+  return function populatePlazas(dt: number, density: number, isWalkable: IsWalkable) {
     const visible = [];
     for (const area of plazaAreas) {
       const cx = (area[0] + area[2]) / 2;

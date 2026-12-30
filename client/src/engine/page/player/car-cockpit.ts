@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { sqrt } from './car-interior.ts';
 import { addAirVents, addGearLever, addGlovebox, addHandbrake, addRadioPanel, addTunnel } from './car-cockpit/center-console.ts';
 import { createCockpitGeometry, createCockpitMesh } from './car-cockpit/cockpit-mesh.ts';
@@ -12,9 +11,10 @@ import { addHeadrests, addRearSeat, addRearShelf } from './car-cockpit/rear-cabi
 import { addHeadliner, addRearMirror, addSunVisors, addWindshieldPillars } from './car-cockpit/roof.ts';
 import { addAirFreshener, addDashboardClutter, addSeatBelt } from './car-cockpit/small-things.ts';
 import { addSteeringColumn, addSteeringWheel } from './car-cockpit/steering-wheel.ts';
+import type { ThreeLibrary } from './car-cockpit/cockpit-mesh.ts';
 
 /** генератор геометрии салона и капота машины игрока по частям */
-export function* buildCarCockpitGeometry(THREE) {
+export function* buildCarCockpitGeometry(THREE: ThreeLibrary) {
   const mesh = createCockpitMesh();
   addHood(mesh);
   yield;
@@ -55,10 +55,10 @@ export function* buildCarCockpitGeometry(THREE) {
   return createCockpitGeometry(THREE, mesh);
 }
 
-export function buildWindshieldGlassGeometry(THREE) {
-  const positions = [];
-  const glassCoords = [];
-  const unusedList = [];
+export function buildWindshieldGlassGeometry(THREE: ThreeLibrary) {
+  const positions: number[] = [];
+  const glassCoords: number[] = [];
+  const unusedList: number[] = [];
   for (const [y, side] of [
     [0.915, -1],
     [0.915, 1],

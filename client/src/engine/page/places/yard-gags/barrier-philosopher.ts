@@ -24,9 +24,10 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка «Шлагбаум-философ»: впускает кота, бабушку, а жильца пытает */
-export const barrierPhilosopherGag = {
+export const barrierPhilosopherGag: Scene = {
   id: 'shlag',
   title: 'Шлагбаум-философ',
   words: 'шлагбаум двор кот хозяин машина въезд мяу',

@@ -1,9 +1,10 @@
-// @ts-nocheck
 import { bodyColorSlot, bodyMaterial, makeSuperellipseRing } from '../mesh-builder.ts';
 import { clothThickness } from '../body/cloth.ts';
 import { torsoBones, getChestSurfaceZ } from './shared.ts';
+import type { BodyOptions } from '../body/outfit.ts';
+import type { SkinMeshBuilder } from '../mesh-builder.ts';
 
-function addBackpackStrap(builder, person, x: number, thickness: number, colorSlot: number, material: number) {
+function addBackpackStrap(builder: SkinMeshBuilder, person: BodyOptions, x: number, thickness: number, colorSlot: number, material: number) {
   const strapNode = (spread: number, y: number, radius: number) => [x * spread, y, getChestSurfaceZ(person, x * spread, y), radius];
   builder.tube(
     [
@@ -22,7 +23,7 @@ function addBackpackStrap(builder, person, x: number, thickness: number, colorSl
   );
 }
 /** рюкзак */
-export function addBackpack(builder, person, isLowDetail) {
+export function addBackpack(builder: SkinMeshBuilder, person: BodyOptions, isLowDetail: boolean) {
   const thickness = clothThickness[person.wear || 'zip'];
   const backZ = -0.205 - thickness;
   const sides = isLowDetail ? 6 : 14;
@@ -78,7 +79,7 @@ export function addBackpack(builder, person, isLowDetail) {
 }
 
 /** короб курьера */
-export function addDeliveryBox(builder, person, isLowDetail) {
+export function addDeliveryBox(builder: SkinMeshBuilder, person: BodyOptions, isLowDetail: boolean) {
   const thickness = clothThickness[person.wear || 'zip'];
   const boxZ = -0.36 - thickness;
   builder.box(0, 1, boxZ, 0.44, 0.46, 0.4, bodyColorSlot.accessory, bodyMaterial.gloss, torsoBones);

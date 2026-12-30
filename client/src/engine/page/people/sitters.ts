@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { TILE_SIZE, hash01, tileIndexAt } from '../../shared/city/grid.ts';
 import { stairSittersNear } from './stair-sitters.ts';
 import { buildIceFisherGear, iceFishersNear } from './ice-fishers.ts';
@@ -13,9 +12,39 @@ import { isWaterAt, roadDeckHeightAt } from '../city/ground-height.ts';
 import { NORMAL_WATER_LEVEL, floodState } from '../water/flood.ts';
 import { movementState } from '../player/movement.ts';
 import { hudState } from '../ui/hud.ts';
+import type { CrowdPerson } from './walkers/kit.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { EngineMesh } from '../render/draw-batching.ts';
+import type { DetailTile } from '../tiles/tile-assembly/kit.ts';
+
+/** сидящий, рыбак на льду или ребёнок на площадке */
+export interface Sitter extends CrowdPerson {
+  /** показывать, когда доля людей на улице выше: от 0 до 1 */
+  showThreshold: number;
+  cafe?: Flag;
+  stair?: Flag;
+  /** стул, который можно опрокинуть: плитка и номер в ней */
+  looseTile?: DetailTile;
+  looseIndex?: number;
+  /** ребёнок бегает вокруг этой точки */
+  centerX?: number;
+  centerY?: number;
+  childIndex?: number;
+  targetY?: number;
+}
+
+/** сидящие плитки и предметы, по которым их расставили */
+export interface TileSitters {
+  isWinter: boolean;
+  instances: unknown;
+  seats: unknown;
+  looseProps: unknown;
+  sitters: Sitter[];
+  obstacles: number[];
+}
 
 /** люди на скамейках, площадках и в кафе одной плитки */
-function collectSitters(tile, isWinter: boolean, sitters, obstacles) {
+function collectSitters(tile: DetailTile, isWinter: boolean, sitters: Sitter[], obstacles: number[]) {
   const [originX, originY] = tile.origin;
   const benches = (tile.inst && tile.inst.bench) || [];
   const playgrounds = (tile.inst && tile.inst.play) || [];
@@ -50,7 +79,7 @@ function collectSitters(tile, isWinter: boolean, sitters, obstacles) {
     const y = originY - playgrounds[i + 2];
     const roll = hash01(Math.round(x), Math.round(y));
     if (!(roll > 0.88)) {
-      for (let child = 0; child < 2 + ((roll * 9) % 1 > 0.5); child++) {
+      for (let child = 0; child < 2 + (((roll * 9) % 1 > 0.5) as unknown as number); child++) {
         sitters.push({
           centerX: x,
           centerY: y,
@@ -63,7 +92,7 @@ function collectSitters(tile, isWinter: boolean, sitters, obstacles) {
           childIndex: child,
           showThreshold: 0.4 + roll * 0.5,
           day: 1,
-        });
+        } as Sitter);
       }
     }
   }
@@ -91,7 +120,7 @@ function collectSitters(tile, isWinter: boolean, sitters, obstacles) {
       });
     }
   }
-  for (let i = 0, looseFurniture = tile.loose || []; i < looseFurniture.length; i += 5) {
+  for (let i = 0, looseFurniture = (tile.loose || []) as ArrayLike<number>; i < looseFurniture.length; i += 5) {
     const furnitureKind = looseFurniture[i];
     const x = looseFurniture[i + 1];
     const y = looseFurniture[i + 2];
@@ -128,23 +157,23 @@ let stairSittersY = 0;
 
 let stairSittersVersion: number;
 
-let stairSitters = [];
+let stairSitters: Sitter[] = [];
 
-let iceFishers = [];
+let iceFishers: Sitter[] = [];
 
-let iceFisherGear = null;
+let iceFisherGear: EngineMesh | null = null;
 
 let sittersVersion = -1;
 
 let areSittersForWinter: boolean;
 
-let allSitters = [];
+let allSitters: Sitter[] = [];
 
-export let shownSitters = [];
+export let shownSitters: Sitter[] = [];
 
 let sittersPickedAt = 0;
 
-export let sitterObstacles = [];
+export let sitterObstacles: number[] = [];
 
 let sittersCollectedAt = 0;
 
@@ -215,8 +244,8 @@ export function updateSitters() {
         currentSky.win > 0.4
           ? iceFishersNear(player.x, player.y, NORMAL_WATER_LEVEL, {
               water: isWaterAt,
-              deck: roadDeckHeightAt,
-              busy: (x, y, radius) => hudState.placeScenes && hudState.placeScenes.busy(x, y, radius),
+              deck: roadDeckHeightAt as (x: number, y: number) => number,
+              busy: (x: number, y: number, radius: number) => hudState.placeScenes && hudState.placeScenes.busy(x, y, radius),
             })
           : [];
     }
@@ -225,7 +254,7 @@ export function updateSitters() {
       .filter(
         (sitter) =>
           sitter.showThreshold < (sitter.ice ? 1 : weatherShare) * nightShare &&
-          !(sitter.looseTile && movementState.looseProps.home && !movementState.looseProps.home(sitter.looseTile, sitter.looseIndex)) &&
+          !(sitter.looseTile && movementState.looseProps!.home && !movementState.looseProps!.home(sitter.looseTile, sitter.looseIndex!)) &&
           !(sitter.cafe && weatherShare < 1) &&
           (sitter.x - player.x) ** 2 + (sitter.y - player.y) ** 2 < (sitter.ice ? 30000 : 12000),
       )
@@ -247,7 +276,7 @@ export function updateSitters() {
           attributes.iA.setXYZW(
             gearCount,
             sitter.x - propGeometriesState.instanceOrigin[0],
-            sitter.z + 0.31,
+            sitter.z! + 0.31,
             -(sitter.y - propGeometriesState.instanceOrigin[1]),
             Math.PI - sitter.yaw,
           );
@@ -264,18 +293,18 @@ export function updateSitters() {
   }
   for (const sitter of shownSitters) {
     if (sitter.day) {
-      const angularSpeed = (sitter.childIndex & 1 ? -1 : 1) * 0.34;
-      const runAngle = seconds * angularSpeed + sitter.childIndex * 2.1 + sitter.seed * 6;
-      const runRadius = 5.4 + sitter.childIndex * 0.7 + 0.5 * Math.sin(seconds * 0.7 + sitter.childIndex * 3);
-      sitter.x = sitter.centerX + Math.sin(runAngle) * runRadius;
-      sitter.y = sitter.centerY + Math.cos(runAngle) * runRadius;
+      const angularSpeed = (sitter.childIndex! & 1 ? -1 : 1) * 0.34;
+      const runAngle = seconds * angularSpeed + sitter.childIndex! * 2.1 + sitter.seed * 6;
+      const runRadius = 5.4 + sitter.childIndex! * 0.7 + 0.5 * Math.sin(seconds * 0.7 + sitter.childIndex! * 3);
+      sitter.x = sitter.centerX! + Math.sin(runAngle) * runRadius;
+      sitter.y = sitter.centerY! + Math.cos(runAngle) * runRadius;
       sitter.yaw = runAngle + ((angularSpeed > 0 ? 1 : -1) * Math.PI) / 2;
     }
   }
   return shownSitters;
 }
 
-const obstaclesByCell = new Map();
+const obstaclesByCell = new Map<number, number[]>();
 
 let obstacleCellsVersion = -2;
 

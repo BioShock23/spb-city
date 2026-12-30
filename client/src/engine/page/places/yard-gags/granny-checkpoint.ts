@@ -29,9 +29,10 @@ import { handPoses } from '../../people/hand-poses.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка «Бабушки: рамка досмотра»: без шапки не пройти */
-export const grannyCheckpointGag = {
+export const grannyCheckpointGag: Scene = {
   id: 'babki',
   title: 'Бабушки: рамка досмотра',
   words: 'бабушки лавочка подъезд парадная рамка контроль шапка',

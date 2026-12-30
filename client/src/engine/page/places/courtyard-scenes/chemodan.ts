@@ -7,8 +7,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const chemodanScene = {
+export const chemodanScene: Scene = {
   id: 'chemodan',
   title: 'Чемодан на колёсиках в пять утра',
   words: ['чемодан', 'колёсики', 'брусчатка', 'двор-колодец', 'пять утра', 'соседи', 'посуточно'],
@@ -332,7 +333,7 @@ export const chemodanScene = {
   },
 };
 
-const throwSlipper = (bone, from, to: number[], t: number, time: number) =>
+const throwSlipper = (bone: Bone, from: number[], to: number[], t: number, time: number) =>
   t <= 0 || (t >= 1 && time > 21.5)
     ? bone.set(HIDDEN_PLACE)
     : bone.set(

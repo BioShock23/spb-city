@@ -1,9 +1,20 @@
-// @ts-nocheck
+import type { KinematicPerson, KinematicVehicle, PhysicsWorld, VehicleOwner } from '../../../math/rigid-body/create-physics-world.ts';
+import type { RigidBody } from '../../../math/rigid-body/rigid-body.ts';
+import type { WorldContext } from '../../../player/on-foot.ts';
+import type { PlayImpact } from './physics-environment.ts';
+
+interface ObstacleParts {
+  context: WorldContext;
+  physics: PhysicsWorld;
+  playImpact: PlayImpact;
+  activity: { hasActiveBodies: number };
+}
+
 /** кто толкает предметы: игрок, прохожие и машины рядом, собираются заново каждый кадр */
-export function createObstacles({ context, physics, playImpact, activity }) {
+export function createObstacles({ context, physics, playImpact, activity }: ObstacleParts) {
   const { player, detailTiles, cars, still: stillCars, people: walkers, trams: getTrams, mode: getMode } = context;
-  const vehiclePool = [];
-  const personPool = [];
+  const vehiclePool: KinematicVehicle[] = [];
+  const personPool: KinematicPerson[] = [];
   const nextKinematicVehicle = () => {
     const vehicle =
       vehiclePool[physics.vehicles.count] ||
@@ -46,7 +57,7 @@ export function createObstacles({ context, physics, playImpact, activity }) {
     physics.people[physics.people.count++] = person;
     return person;
   };
-  const addVehicle = (x, y: number, yaw: number, speed: number, height: number, busHalfLength: number, owner = null) => {
+  const addVehicle = (x: number, y: number, yaw: number, speed: number, height: number, busHalfLength: number, owner: VehicleOwner | null = null) => {
     const vehicle = nextKinematicVehicle();
     vehicle.owner = owner;
     vehicle.x = x;
@@ -63,7 +74,7 @@ export function createObstacles({ context, physics, playImpact, activity }) {
     vehicle.cabinHeight = busHalfLength ? 3 : 1.44;
     vehicle.reachSq = (vehicle.halfLength + 1.2) ** 2 + 2;
   };
-  const playerTouch = (body, speed: number) => {
+  const playerTouch = (body: RigidBody, speed: number) => {
     player.drag = Math.min(1, (player.drag || 0) + Math.min(0.5, body.bodyType.mass * 0.012));
     if (!body.lastTouchTime || physics.time - body.lastTouchTime > 0.35) {
       body.lastTouchTime = physics.time;

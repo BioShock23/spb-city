@@ -19,8 +19,9 @@ import { addCapWithHair } from '../scene-props.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const walrusScene = {
+export const walrusScene: Scene = {
   id: 'walrus',
   title: 'Загорают стоя у Петропавловки',
   words: ['загорают', 'пляж', 'петропавловская крепость', 'моржи', 'солнце'],
@@ -33,7 +34,7 @@ export const walrusScene = {
   build(stage) {
     const skinTones = ['#e8b896', '#d99a78', '#efc7a8', '#c98a66', '#e6ae8c', '#dfa07c'];
     const shortsColors = ['#d8262c', '#1f5fb5', '#f2b81e', '#1d8a5a', '#e0467a', '#1c2030'];
-    const sunbathers = [];
+    const sunbathers: PosedPerson[] = [];
     const ushankas = [];
     for (let i = 0; i < 6; i++) {
       const man = stage.man({
@@ -77,7 +78,7 @@ export const walrusScene = {
       ushankas.push(ushanka);
     }
     const black = linearColor('#121316');
-    const addShorts = (man, belly: number, color) =>
+    const addShorts = (man: PosedPerson, belly: number, color: number[]) =>
       stage.mesh(
         {
           man,

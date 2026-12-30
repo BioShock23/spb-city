@@ -18,8 +18,9 @@ import { headingDegrees, lerpAngle } from './kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const bar1703Scene = {
+export const bar1703Scene: Scene = {
   id: 'bar1703',
   title: 'Спор в рифму у «1703»',
   words: ['1703', 'бар', 'баттл', 'рэп', 'рифма', 'лиговский', 'спор', 'стихи'],
@@ -672,7 +673,7 @@ const blendGrip = (fromGrip, toGrip, t: number) => {
     a: undefined,
   };
   for (const key of ['handPoint', 'fingerDirection', 'palmNormal', 'elbowDirection']) {
-    blend[key] = fromGrip[key].map((component, axis: number) => lerp(component, toGrip[key][axis], t));
+    blend[key] = fromGrip[key].map((component: number, axis: number) => lerp(component, toGrip[key][axis], t));
   }
   return blend;
 };

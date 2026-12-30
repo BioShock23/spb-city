@@ -1,12 +1,44 @@
-// @ts-nocheck
 import { getEffectiveMass } from './impulses.ts';
 import { physicsTimeStep } from './constants.ts';
+import type { RigidBody } from '../rigid-body.ts';
+import type { PhysicsEnvironment } from '../create-physics-world.ts';
 
 const MAX_CONTACTS = 1400;
 
 export class Contact {
+  declare a: RigidBody;
+  declare b: RigidBody | null;
+  declare normalX: number;
+  declare normalY: number;
+  declare normalZ: number;
+  declare offsetAx: number;
+  declare offsetAy: number;
+  declare offsetAz: number;
+  declare offsetBx: number;
+  declare offsetBy: number;
+  declare offsetBz: number;
+  declare tangent1X: number;
+  declare tangent1Y: number;
+  declare tangent1Z: number;
+  declare tangent2X: number;
+  declare tangent2Y: number;
+  declare tangent2Z: number;
+  declare surfaceVx: number;
+  declare surfaceVy: number;
+  declare surfaceVz: number;
+  declare normalMass: number;
+  declare tangent1Mass: number;
+  declare tangent2Mass: number;
+  declare normalImpulse: number;
+  declare tangent1Impulse: number;
+  declare tangent2Impulse: number;
+  declare pushImpulse: number;
+  declare tv: number;
+  declare bias: number;
+  declare friction: number;
+
   constructor() {
-    this.a = this.b = null;
+    this.a = this.b = null as unknown as RigidBody;
     this.normalX =
       this.normalY =
       this.normalZ =
@@ -52,13 +84,15 @@ const setTangents = (contact: Contact, tx: number, ty: number, tz: number) => {
   contact.tangent2Z = nx * ty - ny * tx;
 };
 
+export type AddContact = ReturnType<typeof createContacts>['addContact'];
+
 /** список касаний текущего подшага: место под них выделено заранее, count говорит, сколько занято */
-export function createContacts(environment) {
+export function createContacts(environment: PhysicsEnvironment) {
   const contacts = {
     pool: Array.from({ length: MAX_CONTACTS }, () => new Contact()),
     count: 0,
   };
-  const addContact = (bodyA, bodyB, nx: number, ny: number, nz: number, x: number, y: number, z: number, penetration: number, surfaceVx: number, surfaceVy: number, surfaceVz: number, restitution: number, friction) => {
+  const addContact = (bodyA: RigidBody, bodyB: RigidBody | null, nx: number, ny: number, nz: number, x: number, y: number, z: number, penetration: number, surfaceVx: number, surfaceVy: number, surfaceVz: number, restitution: number, friction: number) => {
     if (contacts.count >= MAX_CONTACTS) {
       return;
     }

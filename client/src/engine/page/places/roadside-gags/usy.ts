@@ -5,8 +5,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const usyScene = {
+export const usyScene: Scene = {
   id: 'usy',
   title: 'Троллейбус: рога на удочку',
   words: ['троллейбус', 'рога', 'усы', 'удочка', 'водитель', 'балтийский вокзал', 'провода'],
@@ -361,7 +362,7 @@ export const usyScene = {
         const castSwing = firstCast + secondCast;
         const cheer = smoothStepPose(clock, 17, 17.3) * (1 - smoothStepPose(clock, 22.5, 22.8));
         const heldRodAngle = lerp(rodAngle, 20, cheer);
-        const rodGripPoint = (angle: number, handPoint) => [
+        const rodGripPoint = (angle: number, handPoint: number[]) => [
           handPoint[0],
           handPoint[1] - 0.34 * Math.cos(angle * DEGREE),
           handPoint[2] - 0.34 * Math.sin(angle * DEGREE),

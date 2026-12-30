@@ -1,13 +1,18 @@
-// @ts-nocheck
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { groupIndexByKind, looseGroups } from '../kit.ts';
+import type { WorldContext } from '../../../player/on-foot.ts';
+import type { DetailTile } from '../../../tiles/tile-assembly/kit.ts';
+import type { createPlacement } from './placement.ts';
+import type { LooseUnit } from './units.ts';
+
+type Placement = ReturnType<typeof createPlacement>;
 
 const BAG_KIND = 14;
 
-const isTileNear = (tile, player) => !(Math.abs(tile.originX + 250 - player.x) > 340 || Math.abs(tile.originY + 250 - player.y) > 340);
+const isTileNear = (tile: DetailTile, player: { x: number; y: number }) => !(Math.abs(tile.originX + 250 - player.x) > 340 || Math.abs(tile.originY + 250 - player.y) > 340);
 
 /** третий ящик в ряду ложится сверху на два предыдущих */
-const stackLiftAt = (spots: number[], offset: number) =>
+const stackLiftAt = (spots: ArrayLike<number>, offset: number) =>
   spots[offset] == 6 &&
   offset >= 10 &&
   spots[offset - 5] == 6 &&
@@ -19,11 +24,20 @@ const stackLiftAt = (spots: number[], offset: number) =>
     ? 0.4
     : 0;
 
+interface RefreshParts {
+  context: WorldContext;
+  groupPools: LooseUnit[][];
+  releaseUnit: Placement['releaseUnit'];
+  placeUnit: Placement['placeUnit'];
+  isWinter: () => boolean;
+  getRichness: () => number;
+}
+
 /** раздаёт предметы местам вокруг игрока и забирает их у дальних */
-export function createUnitRefresh({ context, groupPools, releaseUnit, placeUnit, isWinter, getRichness }) {
+export function createUnitRefresh({ context, groupPools, releaseUnit, placeUnit, isWinter, getRichness }: RefreshParts) {
   const { player, detailTiles } = context;
   const lastScan = { x: 1000000000, y: 0, winter: -1, rich: -1, looseStamp: 0 };
-  const releaseFarUnits = (isWinterNow: number, isRich, isReset: boolean) => {
+  const releaseFarUnits = (isWinterNow: number, isRich: number, isReset: boolean) => {
     for (let i = 0; i < looseGroups.length; i++) {
       const groupDef = looseGroups[i];
       for (const unit of groupPools[i]) {
@@ -44,12 +58,12 @@ export function createUnitRefresh({ context, groupPools, releaseUnit, placeUnit,
           }
           continue;
         }
-        const keepRadius = (groupDef.showRadius + 12) * (isRich ? 1 : 0.75);
+        const keepRadius = (groupDef.showRadius! + 12) * (isRich ? 1 : 0.75);
         if (
           isReset ||
           distanceSq > keepRadius * keepRadius ||
-          !detailTiles.has(unit.tile.tileIndex) ||
-          detailTiles.get(unit.tile.tileIndex) !== unit.tile
+          !detailTiles.has(unit.tile!.tileIndex) ||
+          detailTiles.get(unit.tile!.tileIndex) !== unit.tile
         ) {
           releaseUnit(unit);
         }
@@ -57,8 +71,8 @@ export function createUnitRefresh({ context, groupPools, releaseUnit, placeUnit,
     }
   };
   /** ближе по чётности места: так соседние предметы чередуют окраску */
-  const chooseUnit = (kind: number, spotIndex: number, isRich) => {
-    let chosen = null;
+  const chooseUnit = (kind: number, spotIndex: number, isRich: number) => {
+    let chosen: LooseUnit | null = null;
     for (const candidate of groupPools[groupIndexByKind[kind]]) {
       if (candidate.on || !(isRich || candidate.lite)) {
         continue;
@@ -74,10 +88,10 @@ export function createUnitRefresh({ context, groupPools, releaseUnit, placeUnit,
     }
     return chosen;
   };
-  const fillSpots = (tile, radiusShare: number, isWinterNow: number, isRich) => {
+  const fillSpots = (tile: DetailTile, radiusShare: number, isWinterNow: number, isRich: number) => {
     const spots = tile.loose;
     for (let offset = 0, spotIndex = 0; offset < spots.length; offset += 5, spotIndex++) {
-      if (tile.spotUnits[spotIndex] != -1) {
+      if (tile.spotUnits![spotIndex] != -1) {
         continue;
       }
       const kind = spots[offset];
@@ -89,7 +103,7 @@ export function createUnitRefresh({ context, groupPools, releaseUnit, placeUnit,
       const y = spots[offset + 2];
       const dx = x - player.x;
       const dy = y - player.y;
-      const radius = groupDef.showRadius * radiusShare * (isRich ? 1 : 0.75);
+      const radius = groupDef.showRadius! * radiusShare * (isRich ? 1 : 0.75);
       if (dx * dx + dy * dy > radius * radius || (groupDef.season == 1 && isWinterNow) || (groupDef.season == 2 && !isWinterNow)) {
         continue;
       }
@@ -97,7 +111,7 @@ export function createUnitRefresh({ context, groupPools, releaseUnit, placeUnit,
       if (unit && placeUnit(unit, x, y, spots[offset + 3], spots[offset + 4], stackLiftAt(spots, offset))) {
         unit.tile = tile;
         unit.spotIndex = spotIndex;
-        tile.spotUnits[spotIndex] = unit.variant;
+        tile.spotUnits![spotIndex] = unit.variant;
       }
     }
   };

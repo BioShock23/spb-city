@@ -1,12 +1,13 @@
-// @ts-nocheck
 import { clamp } from '../../../shared/math/scalar.ts';
+import type { ClothContext } from '../cloth.ts';
+import type { ClothInstallation, ClothSheet } from './parts.ts';
 
 const STEP = 1 / 60;
 
 const MAX_COLLIDERS = 10;
 
 /** сводит две точки полотна к длине нити; закреплённая точка не двигается */
-const satisfyLink = (points: number[], pins: number[], a: number, b: number, restLength: number) => {
+const satisfyLink = (points: Float32Array, pins: Uint8Array, a: number, b: number, restLength: number) => {
   const ia = a * 3;
   const ib = b * 3;
   const dx = points[ib] - points[ia];
@@ -31,7 +32,7 @@ const satisfyLink = (points: number[], pins: number[], a: number, b: number, res
   }
 };
 
-const satisfyLinks = (sheet, iteration: number) => {
+const satisfyLinks = (sheet: ClothSheet, iteration: number) => {
   const { positions, pin: pins, columns, rows } = sheet;
   const diagonal = Math.sqrt(sheet.columnSpacing * sheet.columnSpacing + sheet.rowSpacing * sheet.rowSpacing);
   for (let j = 0; j < rows; j++) {
@@ -52,10 +53,10 @@ const satisfyLinks = (sheet, iteration: number) => {
 };
 
 /** физика полотна: ветер, натяжение нитей, игрок и летящие предметы */
-export function createSheetSimulation(context) {
+export function createSheetSimulation(context: ClothContext) {
   const { getConditions, windSample: wind, player, mode: getMode } = context;
   const sampleWind = context.wind;
-  const colliders = [];
+  const colliders: number[][] = [];
   for (let i = 0; i < MAX_COLLIDERS; i++) {
     colliders.push([0, 0, 0, 0]);
   }
@@ -81,7 +82,7 @@ export function createSheetSimulation(context) {
       }
     }
   };
-  const pushOutOfColliders = (sheet, originX: number, originZ: number) => {
+  const pushOutOfColliders = (sheet: ClothSheet, originX: number, originZ: number) => {
     const { positions, pin: pins } = sheet;
     for (let k = 0; k < colliderCount; k++) {
       const collider = colliders[k];
@@ -107,7 +108,7 @@ export function createSheetSimulation(context) {
       }
     }
   };
-  const movePoints = (sheet, installation, time: number) => {
+  const movePoints = (sheet: ClothSheet, installation: ClothInstallation, time: number) => {
     const { positions, previousPositions: previous, restPositions: rest, pin: pins, columns, rows } = sheet;
     const wetness = getConditions().wet;
     const windX = wind.x;
@@ -125,14 +126,14 @@ export function createSheetSimulation(context) {
           let offsetZ = 0;
           if (installation.kind == 11) {
             const alongRope =
-              ((positions[i3] - installation.mount[0]) * Math.sin(installation.mount[2]) -
-                (positions[i3 + 2] + installation.mount[1]) * Math.cos(installation.mount[2])) /
+              ((positions[i3] - installation.mount![0]) * Math.sin(installation.mount![2]) -
+                (positions[i3 + 2] + installation.mount![1]) * Math.cos(installation.mount![2])) /
               2.5;
             const sag = Math.max(0, 1 - alongRope * alongRope);
             offsetY = -0.16 * sag;
             const sway = Math.sin(time * 2.3 + alongRope) * 0.03 * (1 + gust * 3) + wind.speed * 0.006;
-            offsetX = Math.cos(installation.mount[2]) * sway * sag * 0.6 + windX * 0.008 * sag;
-            offsetZ = Math.sin(installation.mount[2]) * sway * sag * 0.6 + windZ * 0.008 * sag;
+            offsetX = Math.cos(installation.mount![2]) * sway * sag * 0.6 + windX * 0.008 * sag;
+            offsetZ = Math.sin(installation.mount![2]) * sway * sag * 0.6 + windZ * 0.008 * sag;
           } else if (installation.kind == 12) {
             const s = (i / (columns - 1)) * 2 - 1;
             offsetY = -0.12 * (1 - s * s);
@@ -192,7 +193,7 @@ export function createSheetSimulation(context) {
       }
     }
   };
-  const simulateSheet = (sheet, installation, time: number) => {
+  const simulateSheet = (sheet: ClothSheet, installation: ClothInstallation, time: number) => {
     const originX = sheet.positions[0];
     const originZ = sheet.positions[2];
     sampleWind(originX, -originZ, time);

@@ -6,8 +6,9 @@ import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const lukScene = {
+export const lukScene: Scene = {
   id: 'luk',
   title: 'Люк: «Какой сейчас год?»',
   words: ['люк', 'пар', 'год', 'метро', 'кольцевая', 'метростроевец', 'сенная'],

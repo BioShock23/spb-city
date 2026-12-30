@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { groupIndexByKind, looseGroups, mannequinParts } from './loose-bodies/kit.ts';
 import { looseBodyTypes } from './loose-bodies/loose-body-types.ts';
 

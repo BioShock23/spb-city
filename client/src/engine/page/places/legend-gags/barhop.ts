@@ -4,8 +4,9 @@ import { legendNoise, lyingPose } from './kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const barhopScene = {
+export const barhopScene: Scene = {
   id: 'barhop',
   title: 'Один бокал на Думской',
   words: ['думская', 'бары', 'барная улица', 'один бокал', 'ночная жизнь'],
@@ -36,7 +37,7 @@ export const barhopScene = {
     ];
     const neonColors = ['#ff3d6e', '#ffb020', '#2fd0ff', '#b05cff', '#46e070', '#ff7a30', '#ff3d6e'];
     const getBarX = (index: number) => -5.25 + index * 1.75;
-    const doors = [];
+    const doors: Bone[] = [];
     stage.mesh(
       {
         z: -1.05,
@@ -125,7 +126,7 @@ export const barhopScene = {
       }
       glasses.box(0, 1.69, 0.105, 0.16, 0.012, 0.02, linearColor('#ff2d8a', 0.1));
     }, 2);
-    addSouvenir((flowerGarland) => {
+    addSouvenir((flowerGarland: PropShape) => {
       for (let i = 0; i < 14; i++) {
         const angle = (i / 7) * Math.PI;
         addSphereShape(
@@ -170,7 +171,7 @@ export const barhopScene = {
       backpack.box(0, 1, -0.24, 0.5, 0.5, 0.14, linearColor('#e8c040'));
       backpack.box(0, 1.08, -0.32, 0.34, 0.1, 0.02, linearColor('#17181a'));
     }, 1);
-    const dizzyPuffs = [];
+    const dizzyPuffs: Bone[] = [];
     for (let i = 0; i < 10; i++) {
       const bone = stage.bone(HIDDEN_PLACE);
       stage.mesh(

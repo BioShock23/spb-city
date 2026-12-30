@@ -17,10 +17,11 @@ import { solnceScene } from './city-scenes/solnce.ts';
 import { pritolokaScene } from './city-scenes/pritoloka.ts';
 import { nalegkeScene } from './city-scenes/nalegke.ts';
 import { chaikiScene } from './city-scenes/chaiki.ts';
+import type { Scene } from './scene-engine.ts';
 
-export const cityScenes = [];
+export const cityScenes: Scene[] = [];
 
-export const pointOnBone = (man, boneIndex: number, x: number, y: number, z: number) => {
+export const pointOnBone = (man: PosedPerson, boneIndex: number, x: number, y: number, z: number) => {
   const matrix = man.boneMatrices[boneIndex].elements;
   return [0, 1, 2].map((axis) => matrix[axis] * x + matrix[axis + 4] * y + matrix[axis + 8] * z + matrix[axis + 12]);
 };

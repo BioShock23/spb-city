@@ -1,9 +1,11 @@
-// @ts-nocheck
 import { groupIndexByKind } from '../kit.ts';
 import { looseBodyTypes } from '../loose-body-types.ts';
+import type { RigidBody } from '../../../math/rigid-body/rigid-body.ts';
+import type { WorldContext } from '../../../player/on-foot.ts';
+import type { LooseUnit } from './units.ts';
 
 /** ворота: мяч внутри считается голом, сетка его тормозит */
-export function createGoal({ context, groupPools, bodies }) {
+export function createGoal({ context, groupPools, bodies }: { context: WorldContext; groupPools: LooseUnit[][]; bodies: RigidBody[] }) {
   const { citySound: sound, toast } = context;
   let goalCount = 0;
   let wasInGoal = 0;

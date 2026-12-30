@@ -4,9 +4,10 @@ import { handPoses } from '../scene-kit/hand-poses.ts';
 import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { lerpDegrees } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка: интеллигентные гопники читают стихи */
-export const politeGopnikScene = {
+export const politeGopnikScene: Scene = {
   id: 'gopnik',
   title: 'Интеллигентные гопники',
   words: 'гопники культурная столица невский 88 двор шахматы бродский',
@@ -19,7 +20,7 @@ export const politeGopnikScene = {
   clear: 6,
   note: 'Культурная столица. Сначала прочтут Бродского, потом попросят закурить. На «вы» и в рифму.',
   build(stage) {
-    const addStripes = (man, side?) =>
+    const addStripes = (man: PosedPerson, side?) =>
       stage.mesh(
         {
           man,

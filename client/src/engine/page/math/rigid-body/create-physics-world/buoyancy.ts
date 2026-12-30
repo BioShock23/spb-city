@@ -1,10 +1,11 @@
-// @ts-nocheck
 import { clamp } from '../../../../shared/math/scalar.ts';
 import { physicsGravity, physicsTimeStep } from './constants.ts';
+import type { RigidBody } from '../rigid-body.ts';
+import type { PhysicsEnvironment } from '../create-physics-world.ts';
 
 /** вода выталкивает погружённые точки тела, тормозит его и несёт по течению */
-export function createBuoyancy(environment) {
-  const applyBuoyancy = (body) => {
+export function createBuoyancy(environment: PhysicsEnvironment) {
+  const applyBuoyancy = (body: RigidBody) => {
     const bodyType = body.bodyType;
     const points = bodyType.contactPoints;
     const rotation = body.rotation;

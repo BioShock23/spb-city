@@ -15,8 +15,9 @@ import { handPoses } from '../scene-kit/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const belnochScene = {
+export const belnochScene: Scene = {
   id: 'belnoch',
   title: 'Белая ночь и фольга',
   words: ['белые ночи', 'фольга', 'бессонница', 'балкон', 'мойка', 'окно'],
@@ -105,7 +106,7 @@ export const belnochScene = {
         }
       },
     );
-    const foilSheets = [];
+    const foilSheets: Bone[] = [];
     for (let i = 0; i < 3; i++) {
       const bone = stage.bone(HIDDEN_PLACE);
       stage.mesh(

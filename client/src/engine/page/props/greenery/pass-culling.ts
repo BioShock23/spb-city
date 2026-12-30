@@ -1,8 +1,13 @@
-// @ts-nocheck
 import { DynamicDrawUsage } from 'three';
 import { treeFragment, treeVertex } from '../trees.ts';
+import type { Player } from '../../player/placement.ts';
+import type { Uniform } from '../../render/shared-uniforms.ts';
+import type { PlantSpecies, TreeUniforms } from '../greenery.ts';
+import type { MeshTools } from './falling-leaves.ts';
+import type { PlantBucket } from './plant-buckets.ts';
+import type { BufferAttribute, Vector3 } from 'three';
 
-const isSphereVisible = (planes: number[], x: number, y: number, z: number, radius: number) => {
+const isSphereVisible = (planes: ArrayLike<number>, x: number, y: number, z: number, radius: number) => {
   for (let plane = 0; plane < 16; plane += 4) {
     if (planes[plane] * x + planes[plane + 1] * y + planes[plane + 2] * z + planes[plane + 3] < -radius) {
       return false;
@@ -12,7 +17,7 @@ const isSphereVisible = (planes: number[], x: number, y: number, z: number, radi
 };
 
 /** сдвинулся ли взгляд настолько, что отсев пора повторить */
-const hasFrustumMoved = (planes: number[], savedPlanes: number[], player) => {
+const hasFrustumMoved = (planes: ArrayLike<number>, savedPlanes: ArrayLike<number>, player: Player) => {
   const eyeX = player.x;
   const eyeY = player.cameraHeight || 0;
   const eyeZ = -player.y;
@@ -28,7 +33,7 @@ const hasFrustumMoved = (planes: number[], savedPlanes: number[], player) => {
   return isChanged;
 };
 
-const uploadVisible = (buckets, passIndex: number) => {
+const uploadVisible = (buckets: PlantBucket[], passIndex: number) => {
   for (const bucket of buckets) {
     const mesh = bucket.passMeshes[passIndex];
     if (!mesh) {
@@ -39,7 +44,7 @@ const uploadVisible = (buckets, passIndex: number) => {
     geometry.instanceCount = visibleCount;
     if (visibleCount) {
       for (const attributeKey of ['iA', 'iB']) {
-        const attribute = geometry.attributes[attributeKey];
+        const attribute = geometry.attributes[attributeKey] as BufferAttribute;
         attribute.clearUpdateRanges();
         attribute.addUpdateRange(0, visibleCount * 4);
         attribute.needsUpdate = true;
@@ -48,18 +53,33 @@ const uploadVisible = (buckets, passIndex: number) => {
   }
 };
 
+interface CullingParts extends MeshTools {
+  player: Player;
+  treeUniforms: TreeUniforms;
+  originUniform: Uniform<Vector3>;
+  species: PlantSpecies[];
+  buckets: PlantBucket[];
+}
+
+/** Проход: кадр или один из двух каскадов тени; savedPlanes: взгляд прошлого отсева. */
+interface CullPass {
+  passIndex: number;
+  savedPlanes: Float64Array;
+  layoutVersion: number;
+}
+
 /** отсекает растения отдельно для кадра и двух теней и держит их меши */
-export function createPassCulling({ addToScene, setBoundingSphere, makeInstanced, player, treeUniforms, originUniform, species, buckets }) {
+export function createPassCulling({ addToScene, setBoundingSphere, makeInstanced, player, treeUniforms, originUniform, species, buckets }: CullingParts) {
   const culling = {
     layoutVersion: 0,
     createBucketMesh,
   };
-  const cullPasses = [0, 1, 2].map((passIndex) => ({
+  const cullPasses = [0, 1, 2].map((passIndex): CullPass => ({
     passIndex,
     savedPlanes: new Float64Array(16),
     layoutVersion: -1,
   }));
-  function createBucketMesh(bucket, pass: number, count: number) {
+  function createBucketMesh(bucket: PlantBucket, pass: number, count: number) {
     const capacity = Math.max(64, 1 << Math.ceil(Math.log2(count + 8)));
     const instancedGeometry = makeInstanced(
       species[bucket.kind].g[bucket.lodLevel],
@@ -67,8 +87,8 @@ export function createPassCulling({ addToScene, setBoundingSphere, makeInstanced
       new Float32Array(capacity * 4),
       0,
     );
-    instancedGeometry.attributes.iA.setUsage(DynamicDrawUsage);
-    instancedGeometry.attributes.iB.setUsage(DynamicDrawUsage);
+    (instancedGeometry.attributes.iA as BufferAttribute).setUsage(DynamicDrawUsage);
+    (instancedGeometry.attributes.iB as BufferAttribute).setUsage(DynamicDrawUsage);
     setBoundingSphere(instancedGeometry, 0, 0, 0, 1000000);
     if ((pass || bucket.lodLevel) && bucket.kind == 6) {
       instancedGeometry.setDrawRange(0, 30);
@@ -109,18 +129,18 @@ export function createPassCulling({ addToScene, setBoundingSphere, makeInstanced
       lastShadowCascade: 1,
       cap: capacity,
       visibleCount: 0,
-      cut: (renderKind: string, cascade: number, frustum) =>
+      cut: (renderKind: string, cascade: number, frustum: ArrayLike<number>) =>
         (pass ? renderKind == 'd' && cascade == pass - 1 : renderKind == 'm') &&
         (cullForPass(cullPass, frustum), bucketMesh.userData.visibleCount > 0),
     });
     return bucketMesh;
   }
-  function copyVisible(sourceBucket, passIndex: number, planes: number[]) {
+  function copyVisible(sourceBucket: PlantBucket, passIndex: number, planes: ArrayLike<number>) {
     const originX = originUniform.value.x;
     const originZ = originUniform.value.z;
     const targetBucket = passIndex == 2 && sourceBucket.kind < 6 ? buckets[sourceBucket.kind * 2 + 1] : sourceBucket;
-    const sourceA = sourceBucket.placements;
-    const sourceB = sourceBucket.parameters;
+    const sourceA = sourceBucket.placements!;
+    const sourceB = sourceBucket.parameters!;
     const plantType = sourceBucket.kind;
     const targetMesh = targetBucket.passMeshes[passIndex];
     if (!targetMesh) {
@@ -147,7 +167,7 @@ export function createPassCulling({ addToScene, setBoundingSphere, makeInstanced
     }
     targetMesh.userData.visibleCount = written;
   }
-  function cullForPass(pass, planes) {
+  function cullForPass(pass: CullPass, planes: ArrayLike<number>) {
     const savedPlanes = pass.savedPlanes;
     if (pass.layoutVersion == culling.layoutVersion && !hasFrustumMoved(planes, savedPlanes, player)) {
       return;
@@ -158,7 +178,7 @@ export function createPassCulling({ addToScene, setBoundingSphere, makeInstanced
     }
     for (const bucket of buckets) {
       if (bucket.passMeshes[pass.passIndex]) {
-        bucket.passMeshes[pass.passIndex].userData.visibleCount = 0;
+        bucket.passMeshes[pass.passIndex]!.userData.visibleCount = 0;
       }
     }
     for (const sourceBucket of buckets) {

@@ -16,8 +16,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const zayacScene = {
+export const zayacScene: Scene = {
   id: 'zayac',
   title: 'Настоящий заяц и контролёры',
   words: ['заяц', 'контролёр', 'безбилетник', 'остановка', 'проездной', 'конюшенная'],

@@ -18,8 +18,9 @@ import { createCat } from '../scene-props.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const lampScene = {
+export const lampScene: Scene = {
   id: 'lamp',
   title: 'Фонарщик без работы',
   words: ['фонарщик', 'фонари', 'одесская', 'электричество'],

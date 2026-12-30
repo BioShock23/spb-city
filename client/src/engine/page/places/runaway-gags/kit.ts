@@ -1,7 +1,7 @@
-// @ts-nocheck
 import { addTubePath, linearColor } from '../scene-kit.ts';
 import { makeWalkPose } from '../../people/pose-library.ts';
 import { clampUnit } from '../../../shared/math/scalar.ts';
+import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
 
 export const makeTwoHandGrip = (halfSpread: number, gripY: number, gripZ: number) => (side: number) => ({
   root: 1,
@@ -32,7 +32,7 @@ export const makeRunPose = (stepPhase: number, overrides = {}) => ({
   ...overrides,
 });
 
-export const buildSpokedWheel = (mesh, radius: number, hubColor, spokeCount = 8, tubeRadius = 0.04) => {
+export const buildSpokedWheel = (mesh: PropShape, radius: number, hubColor: number[], spokeCount = 8, tubeRadius = 0.04) => {
   const rim = [];
   for (let i = 0; i <= 20; i++) {
     rim.push([0, Math.cos((i / 10) * Math.PI) * radius, Math.sin((i / 10) * Math.PI) * radius]);

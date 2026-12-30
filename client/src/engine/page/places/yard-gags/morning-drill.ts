@@ -15,9 +15,10 @@ import {
 } from '../gag-kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 /** сценка «Дрель в восемь утра»: подъезд отвечает оркестром кастрюль */
-export const morningDrillGag = {
+export const morningDrillGag: Scene = {
   id: 'drel',
   title: 'Дрель в восемь утра',
   words: 'дрель сосед перфоратор ремонт кастрюли оркестр батарея',

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import * as THREE from 'three';
 import { hooks } from '../../../game.ts';
 import { cityEnabled } from '../../shared/driving/enabled.ts';
@@ -26,6 +25,9 @@ import { walkers } from '../people/walkers/kit.ts';
 import { hudState, showToast, updateHud } from '../ui/hud.ts';
 import { citySound } from './surroundings.ts';
 import { postPipeline } from '../render/post-processing.ts';
+import type { PlayerCar } from './car-drive.ts';
+import type { Fleet } from './car-drive/fleet.ts';
+import type { CarState } from './car-drive/state.ts';
 
 const CAR_MARK_TIME = 8000;
 
@@ -36,16 +38,16 @@ export const vehicleModesState = {
 
 export const isRiverFrozen = () => currentSky.win > 0.5 && floodState.waterLevel < -1;
 
-export let playerCar;
+export let playerCar: PlayerCar;
 
-export let carState;
+export let carState: CarState;
 
 export let isCarEnabled: boolean;
 
 /** общие машины боя, в городе пусто: там у игрока одна своя */
-export let fleet;
+export let fleet: Fleet;
 
-let deliverCar;
+let deliverCar: ReturnType<typeof createCarDelivery>;
 
 export function startPlayerCar() {
   playerCar = createPlayerCar({
@@ -138,10 +140,10 @@ function takeSeat() {
 }
 
 /** сажает в машину, если игрок стоит рядом, иначе показывает, где она */
-export function startDriving() {
+export function startDriving(): void {
   if (placementState.playerMode != 'walk') {
     markCar();
-    return setPlayerMode('walk');
+    return setPlayerMode('walk') as void;
   }
   if (!isBesideOwnCar()) {
     return pointAtCar();
@@ -180,7 +182,7 @@ export const returnCarToRoad = () => {
   playerCar.back();
 };
 
-function stepRide(dt) {
+function stepRide(dt: number) {
   if (placementState.playerMode != 'car') {
     playerCar.leave();
     return;

@@ -1,7 +1,76 @@
-// @ts-nocheck
+import type { DetailTile } from '../../tiles/tile-assembly/kit.ts';
+
+/** Часть общей сетки: свои вершины и индексы. */
+export interface ClothPart {
+  firstVertex: number;
+  firstIndex: number;
+  endIndex: number;
+  /** за последней вершиной, считается при первом показе */
+  endVertex?: number;
+  on: boolean;
+  /** 1: есть и на слабых устройствах */
+  lite: number;
+}
+
+/** Полотно из точек, связанных нитями; pin: 1 закреплена, 2 подтянута. */
+export interface ClothSheet extends ClothPart {
+  kind: number;
+  columns: number;
+  rows: number;
+  pointCount: number;
+  positions: Float32Array;
+  previousPositions: Float32Array;
+  pin: Uint8Array;
+  restPositions: Float32Array;
+  columnSpacing: number;
+  rowSpacing: number;
+  sleep: number;
+}
+
+/** Верёвка или шест. */
+export interface ClothRod extends ClothPart {
+  pointCount: number;
+  isHorizontal?: boolean;
+}
+
+/** Бельевая верёвка (вид 11) или растяжка (вид 12) со своими полотнами и верёвками. */
+export interface ClothInstallation {
+  kind: number;
+  lite: number;
+  sheets: ClothSheet[];
+  r: ClothRod[];
+  tile: DetailTile | null;
+  /** у верёвки x, y и поворот, у растяжки два конца и высота */
+  mount?: number[];
+  spotOffset?: number;
+  x?: number;
+  y?: number;
+  bannerArt?: string;
+  /** какой стороной растяжка к игроку, 2: ещё не решено */
+  facingSide?: number;
+  skipsFrame?: boolean;
+  wasSimulated?: number;
+}
+
+/** Купол зонта: openness 1 раскрыт, -1 вывернут. */
+export interface Umbrella extends ClothPart {
+  colorIndex: number;
+  openness: number;
+  opennessSpeed: number;
+  flipCooldown: number;
+  sway: number;
+  tiltSpeedX: number;
+  tiltX: number;
+  tiltZ: number;
+  /** 1: в этом кадре уже у кого-то в руке */
+  busy?: number;
+}
+
+export type ClothParts = ReturnType<typeof createClothParts>;
+
 /** полотна, верёвки с шестами и зонты: общий список вершин, у каждой части в нём своё место */
 export function createClothParts() {
-  const sheets = [];
+  const sheets: ClothSheet[] = [];
   const colors: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
@@ -28,7 +97,7 @@ export function createClothParts() {
       rowSpacing: 0,
       firstIndex: indices.length,
       sleep: 0,
-    };
+    } as ClothSheet;
     for (let j = 0; j < rows; j++) {
       for (let i = 0; i < columns; i++) {
         addVertex([1, 1, 1, 0], 0, 0);
@@ -44,7 +113,7 @@ export function createClothParts() {
     sheets.push(sheet);
     return sheet;
   };
-  const rods = [];
+  const rods: ClothRod[] = [];
   const createRod = (pointCount: number, color: number[], isLite: number) => {
     const rod = {
       firstVertex: vertexCount,
@@ -52,7 +121,7 @@ export function createClothParts() {
       firstIndex: indices.length,
       on: false,
       lite: isLite,
-    };
+    } as ClothRod;
     for (let i = 0; i < pointCount; i++) {
       for (let k = 0; k < 4; k++) {
         addVertex(color);
@@ -69,7 +138,7 @@ export function createClothParts() {
     rods.push(rod);
     return rod;
   };
-  const installations = [];
+  const installations: ClothInstallation[] = [];
   const ropeColor = [0.35, 0.22, 0.1, 0.06];
   const poleColor = [0.5, 0.47, 0.4, 0];
   const createSlots = (isLite: number) => {
@@ -103,7 +172,7 @@ export function createClothParts() {
       });
     }
   };
-  const umbrellas = [];
+  const umbrellas: Umbrella[] = [];
   const umbrellaColors = [
     [0.62, 0.05, 0.05],
     [0.05, 0.2, 0.32],
@@ -124,11 +193,11 @@ export function createClothParts() {
       tiltSpeedX: 0,
       tiltX: 0,
       tiltZ: 0,
-    };
+    } as Umbrella;
     for (let sector = 0; sector < 8; sector++) {
       const color = sector & 1 ? [0.78, 0.76, 0.7, 0] : [...umbrellaColors[colorIndex % 4], 0];
       const apex = addVertex(color);
-      let previousRing = null;
+      let previousRing: number[] | null = null;
       for (let ring = 1; ring < 4; ring++) {
         const ringVertices = [addVertex(color), addVertex(color), addVertex(color)];
         for (let i = 0; i < 2; i++) {

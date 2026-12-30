@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { Vector3 } from 'three';
 import { hooks } from '../../../game.ts';
 import { clamp, lerp } from '../../shared/math/scalar.ts';
@@ -12,6 +11,8 @@ import { createChase } from './ride/chase.ts';
 import { climbRoof, roofWalker } from './roof-mode.ts';
 import { isSolidAt, surfaceAt } from './solid-top.ts';
 import { citySound } from './surroundings.ts';
+import type { FlightStart, FlightState } from './glide/flight.ts';
+import type { BodySpot } from './ride/camera.ts';
 
 const EYES = 1.72;
 const BEHIND = { distance: 9.5, up: 2.6 };
@@ -29,7 +30,7 @@ const ROOF_JUMP = { speed: 7 };
 /** кто ни разу не тронул парашют, тому он раскроется сам */
 const SELF_OPENING = 70;
 
-let flight = null;
+let flight: ReturnType<typeof createFlight> | null = null;
 let isHandled = false;
 
 const chase = createChase(isSolidAt);
@@ -39,7 +40,7 @@ const lastCamera = new Vector3();
 const cameraOffset = new Vector3();
 let isMoving = false;
 
-const followFlight = ({ x, y, height }) => {
+const followFlight = ({ x, y, height }: BodySpot) => {
   player.x = x;
   player.y = y;
   player.g = height;
@@ -50,7 +51,7 @@ const followFlight = ({ x, y, height }) => {
 export const currentGlider = () => (flight && placementState.playerMode == 'glide' ? flight.state : null);
 
 /** isOpen: false начинает со свободного падения */
-export function startGlide({ x, y, height, yaw, ...start }) {
+export function startGlide({ x, y, height, yaw, ...start }: FlightStart) {
   const wasRiding = placementState.playerMode == 'plane';
   leaveOwnMode();
   flight = createFlight({ x, y, height, yaw, opening: OPENING, ...start }, { surfaceAt });
@@ -91,21 +92,21 @@ export function toggleGlider() {
     return;
   }
   isHandled = true;
-  if (flight.state.isOpen) {
-    flight.close();
+  if (flight!.state.isOpen) {
+    flight!.close();
   } else {
-    flight.open();
+    flight!.open();
   }
 }
 
-const landOnRoof = ({ x, y, height, sink }) => {
+const landOnRoof = ({ x, y, height, sink }: FlightState) => {
   const { pitch } = player;
   climbRoof(0, 0, [x, y, height]);
   player.pitch = pitch;
   hooks.player.land(sink);
 };
 
-const landOnStreet = ({ x, y, height, sink }) => {
+const landOnStreet = ({ x, y, height, sink }: FlightState) => {
   placementState.playerMode = 'walk';
   player.g = height;
   [player.x, player.y] = pushOutOfWalls(x, y, 0.45);
@@ -118,7 +119,7 @@ const landOnStreet = ({ x, y, height, sink }) => {
 };
 
 /** над водой дальше действует ходьба: она роняет в воду и включает плавание, а зимой ставит на лёд */
-const landOnWater = ({ sink }) => {
+const landOnWater = ({ sink }: FlightState) => {
   placementState.playerMode = 'walk';
   player.g = floodState.waterLevel;
   player.air = true;
@@ -129,32 +130,32 @@ const landOnWater = ({ sink }) => {
 const LANDINGS = { roof: landOnRoof, ground: landOnStreet, water: landOnWater };
 
 export function stepGlide(dt: number, forward: number, sideways: number) {
-  if (!isHandled && flight.state.above < SELF_OPENING) {
-    flight.open();
+  if (!isHandled && flight!.state.above < SELF_OPENING) {
+    flight!.open();
   }
-  const { turned, landed } = flight.step(dt, {
+  const { turned, landed } = flight!.step(dt, {
     turn: clamp(sideways, -1, 1),
     pitch: clamp(forward, -1, 1),
     look: player.yaw,
     gaze: player.pitch,
   });
   player.yaw += turned;
-  followFlight(flight.state);
+  followFlight(flight!.state);
   if (landed) {
     player.wasSpaceDown = placementState.pressedKeys.Space;
-    LANDINGS[landed](flight.state);
+    LANDINGS[landed as keyof typeof LANDINGS](flight!.state);
     flight = null;
     isMoving = true;
   }
 }
 
 /** ставит камеру за спину летящего, а после прыжка и посадки плавно ведёт её на новое место */
-export function placeGlideCamera(dt: number, position: Vector3Like, pose) {
+export function placeGlideCamera(dt: number, position: Vector3, pose: { roll: number }) {
   if (placementState.playerMode == 'glide') {
-    const { x, y, height, canopy } = flight.state;
+    const { x, y, height, canopy } = flight!.state;
     const view = chase.step(dt, { x, y, height }, { yaw: player.yaw, pitch: player.pitch, distance: lerp(BEHIND_FALLING.distance, BEHIND.distance, canopy), up: lerp(BEHIND_FALLING.up, BEHIND.up, canopy) });
     position.set(view.x, view.height, -view.y);
-    pose.roll -= flight.state.bank * LEAN;
+    pose.roll -= flight!.state.bank * LEAN;
   }
   if (isMoving) {
     cameraOffset.copy(lastCamera).sub(position);

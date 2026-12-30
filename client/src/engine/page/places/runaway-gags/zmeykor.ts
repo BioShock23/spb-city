@@ -7,6 +7,7 @@ import { cheerPose, makeRunPose } from './kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 const upAxis = new Vector3(0, 1, 0);
 
@@ -20,7 +21,7 @@ const stretchScale = new Vector3();
 
 const stretchMatrix = new Matrix4();
 
-const stretchBetween = (bone, fromPoint, toPoint: number[]) => {
+const stretchBetween = (bone: Bone, fromPoint: number[], toPoint: number[]) => {
   stretchStart.set(...fromPoint);
   stretchDirection.set(...toPoint).sub(stretchStart);
   const span = stretchDirection.length() || 0.001;
@@ -31,7 +32,7 @@ const stretchBetween = (bone, fromPoint, toPoint: number[]) => {
   );
 };
 
-export const zmeykorScene = {
+export const zmeykorScene: Scene = {
   id: 'zmeykor',
   title: 'Змей-корюшка унёс папу',
   words: ['воздушный змей', 'марсово поле', 'корюшка', 'ветер', 'папа', 'улетел'],

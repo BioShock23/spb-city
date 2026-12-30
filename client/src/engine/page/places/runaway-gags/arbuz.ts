@@ -18,13 +18,14 @@ import { cheerPose, makeRunPose, makeTwoHandGrip, runawayPhase } from './kit.ts'
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
 const getFootbridgeHeight = (x: number) => {
   const rise = Math.max(0, Math.abs(x) - 4.6);
   return rise * rise * 0.2;
 };
 
-export const arbuzScene = {
+export const arbuzScene: Scene = {
   id: 'arbuz',
   title: 'Арбуз сбежал с прилавка',
   words: ['арбуз', 'владимирская', 'кузнечный рынок', 'насос', 'бахча', 'сладкий'],

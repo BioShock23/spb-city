@@ -16,8 +16,9 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { cityLifeNoise, cityLifePhase } from './kit.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
+import type { Scene } from '../scene-engine.ts';
 
-export const kofeScene = {
+export const kofeScene: Scene = {
   id: 'kofe',
   title: 'Кофе, ещё кофе и кофе за углом',
   words: ['кофе', 'кофейня', 'малая садовая', 'кофе навынос', 'капучино', 'бариста'],
@@ -190,7 +191,7 @@ export const kofeScene = {
         10,
       );
     };
-    const cups = [];
+    const cups: Bone[] = [];
     for (let i = 0; i < 4; i++) {
       const bone = stage.bone(HIDDEN_PLACE);
       stage.mesh(
@@ -201,7 +202,7 @@ export const kofeScene = {
       );
       cups.push(bone);
     }
-    const dustPuffs = [];
+    const dustPuffs: Bone[] = [];
     for (let i = 0; i < 18; i++) {
       const bone = stage.bone(HIDDEN_PLACE);
       stage.mesh(

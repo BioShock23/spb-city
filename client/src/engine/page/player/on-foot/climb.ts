@@ -1,11 +1,13 @@
-// @ts-nocheck
 import { lerp } from '../../../shared/math/scalar.ts';
+import type { BodyState, WorldContext } from '../on-foot.ts';
+
+export type Climbing = ReturnType<typeof createClimbing>;
 
 /** подъём из воды и со льда: поиск спуска или стенки, плавный перенос игрока наверх */
-export function createClimbing({ context, body }) {
+export function createClimbing({ context, body }: { context: WorldContext; body: BodyState }) {
   const { player, tiles, tileOf, water: isWater, isInsideBuilding: isInBuilding, ground: groundAt } = context;
   const findStairs = (x: number, y: number, maxDistance: number) => {
-    let best = null;
+    let best: number[] | null = null;
     let bestDistanceSq = maxDistance * maxDistance;
     for (const [offsetX, offsetY] of [
       [0, 0],
@@ -47,7 +49,7 @@ export function createClimbing({ context, body }) {
     }
     return null;
   };
-  const startClimb = (target, duration, targetGround) => {
+  const startClimb = (target: number[], duration: number, targetGround?: number) => {
     const ground = targetGround ?? groundAt(target[0], target[1], 30) ?? 0.15;
     body.climbTween = {
       progress: 0,
@@ -63,14 +65,14 @@ export function createClimbing({ context, body }) {
     body.velocityX = body.velocityY = 0;
   };
   const stepClimb = (dt: number) => {
-    body.climbTween.progress += dt / body.climbTween.duration;
-    const t = Math.min(1, body.climbTween.progress);
+    body.climbTween!.progress += dt / body.climbTween!.duration;
+    const t = Math.min(1, body.climbTween!.progress);
     const eased = t * t * (3 - 2 * t);
     const riseShare = Math.min(1, t * 1.5);
-    player.x = lerp(body.climbTween.startX, body.climbTween.x, Math.max(0, (t - 0.3) / 0.7) ** 1.4);
-    player.y = lerp(body.climbTween.startY, body.climbTween.y, Math.max(0, (t - 0.3) / 0.7) ** 1.4);
+    player.x = lerp(body.climbTween!.startX, body.climbTween!.x, Math.max(0, (t - 0.3) / 0.7) ** 1.4);
+    player.y = lerp(body.climbTween!.startY, body.climbTween!.y, Math.max(0, (t - 0.3) / 0.7) ** 1.4);
     player.eyeHeight =
-      lerp(body.climbTween.startZ, body.climbTween.z, riseShare * riseShare * (3 - 2 * riseShare)) + Math.sin(t * Math.PI) * 0.14;
+      lerp(body.climbTween!.startZ, body.climbTween!.z, riseShare * riseShare * (3 - 2 * riseShare)) + Math.sin(t * Math.PI) * 0.14;
     player.g = player.eyeHeight - 1.72;
     player.cameraHeight = player.eyeHeight;
     player.roll = Math.sin(t * 9) * 0.018 * (1 - t);

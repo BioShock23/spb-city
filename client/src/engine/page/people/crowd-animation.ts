@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { DataTexture, Euler, FloatType, Matrix4, RGBAFormat, Vector3 } from 'three';
 import { peopleConstant22 } from './mesh-builder.ts';
 import { handOptionIds } from './body.ts';
@@ -34,6 +33,19 @@ import {
   walkPose,
   withHandGrips,
 } from './poses.ts';
+import type { Vec3 } from '../../shared/math/vec3.ts';
+import type { DogSway, PoseAnimation } from './poses.ts';
+
+type ClipSource = [frameCount: number, pose: PoseAnimation, dogSway?: DogSway, period?: number];
+
+/** клип толпы: номер первого кадра в текстуре, длительность круга в секундах (0 у походки), длина шага в метрах */
+export type CrowdClip = ClipSource & {
+  firstFrame: number;
+  period: number;
+  strideLength: number;
+  /** на сколько рука не дотянулась до хвата */
+  miss?: number;
+};
 
 /** все анимации прохожих: походки, стояние, сидение, действия */
 export const crowdClips = {
@@ -748,23 +760,23 @@ export const crowdClips = {
     ,
     14,
   ],
-};
+} as Record<string, ClipSource> as Record<string, CrowdClip>;
 
 for (const [level, gripX, gripY] of [
   [2, 0.3, 0.815],
   [1, 0.235, 0.83],
   [0, 0.36, 1.27],
-]) {
+] as Vec3[]) {
   for (const side of ['L', 'R']) {
     const grip = heldItemGrip(-gripX, gripY);
     const rightGrip = side == 'R' ? grip : 0;
     const leftGrip = side == 'L' ? mirrorGrip(grip) : 0;
-    crowdClips['h' + side + level] = [16, withHandGrips(walkPose({}), rightGrip, leftGrip, 0.004)];
-    crowdClips['s' + side + level] = [8, withHandGrips(idleStandPose({}), rightGrip, leftGrip), , 6];
+    crowdClips['h' + side + level] = [16, withHandGrips(walkPose({}), rightGrip, leftGrip, 0.004)] as ClipSource as CrowdClip;
+    crowdClips['s' + side + level] = [8, withHandGrips(idleStandPose({}), rightGrip, leftGrip), , 6] as ClipSource as CrowdClip;
   }
 }
 
-const clipHandUse = {
+const clipHandUse: Record<string, number[]> = {
   phone: [2],
   sPhone: [2],
   sText: [2],
@@ -794,7 +806,7 @@ for (const clipName in crowdClips) {
   }
 }
 
-export const clipHandMasks = {};
+export const clipHandMasks: Record<string, number> = {};
 
 {
   const rightShapes = [handOptionIds.R0, handOptionIds.R1, handOptionIds.R2, handOptionIds.R3];
@@ -857,7 +869,7 @@ export function bakePoseTexture() {
     const clip = crowdClips[clipName];
     const frameCount = clip[0];
     let strideLength = 0;
-    let previousFeet = null;
+    let previousFeet: number[][] | null = null;
     for (let i = 0; i <= frameCount; i++) {
       const t = (i % frameCount) / frameCount;
       figure.pose(clip[1](t));

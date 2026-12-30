@@ -1,10 +1,12 @@
-// @ts-nocheck
 import { lerp } from '../../../shared/math/scalar.ts';
 import { bodyColorSlot, bodyMaterial, gaussianBump, smoothStep } from '../mesh-builder.ts';
 import { collarBones, getTorsoBones, getTorsoPoint } from './torso-shape.ts';
+import type { Outfit } from './outfit.ts';
+import type { SkinMeshBuilder } from '../mesh-builder.ts';
+import type { TorsoSurface } from './torso-surface.ts';
 
 /** юбка со складками */
-export function addSkirt(builder: SkinMeshBuilder, outfit, surface) {
+export function addSkirt(builder: SkinMeshBuilder, outfit: Outfit, surface: TorsoSurface) {
   const { person, isLowDetail, sides, seed, coatKind, hemY, skirt, isTucked } = outfit;
   const { getRingAngle } = surface;
   const skirtBottomY = skirt == 2 ? 0.33 : 0.5;
@@ -62,7 +64,7 @@ export function addSkirt(builder: SkinMeshBuilder, outfit, surface) {
 }
 
 /** пояс юбки поверх заправленного верха */
-export function addWaistband(builder: SkinMeshBuilder, outfit, surface) {
+export function addWaistband(builder: SkinMeshBuilder, outfit: Outfit, surface: TorsoSurface) {
   const { person } = outfit;
   const { makeTorsoRing } = surface;
   builder.skin(
@@ -82,7 +84,7 @@ export function addWaistband(builder: SkinMeshBuilder, outfit, surface) {
 }
 
 /** ремень брюк */
-export function addBelt(builder: SkinMeshBuilder, outfit, surface) {
+export function addBelt(builder: SkinMeshBuilder, outfit: Outfit, surface: TorsoSurface) {
   const { thickness } = outfit;
   const { makeTorsoRing } = surface;
   builder.skin(
