@@ -3,11 +3,12 @@ import { readFileSync } from 'node:fs';
 import { startBots } from '../../src/battle/bots/index.ts';
 import { createRound } from '../../src/battle/round.ts';
 import { WEAPONS } from '../../src/weapon/catalog.ts';
+import { NOTHING } from '../../src/weapon/pack.ts';
 import { createRandom } from './world.ts';
 import type { Game } from '../../src/engine/page/boot/startup/game-object.ts';
 import type { Bots } from '../../src/battle/bots/index.ts';
 import type { BattleRound } from '../../src/battle/round.ts';
-import type { Circle, Flight, Motion, Park, Parked, Phase, Round, ServerMessage, Shot, Take, Taken, Weapon, Zone } from '../../src/net/protocol.ts';
+import type { Circle, Flight, Motion, Pack, Park, Parked, Phase, Round, ServerMessage, Shot, Take, Taken, Weapon, Zone } from '../../src/net/protocol.ts';
 import type { WeaponName } from '../../src/weapon/catalog.ts';
 
 /** боец, каким его знает сервер */
@@ -20,6 +21,7 @@ interface ArenaFighter {
   /** когда сможет выстрелить */
   ready: number;
   weapon: Weapon;
+  pack: Pack;
   /** номер браузера, который его ведёт */
   leader: number;
 }
@@ -34,7 +36,7 @@ interface ArenaClient {
 }
 
 interface ArenaLog {
-  deaths: { id: number; by: number; weapon: Weapon; at: number; x: number; y: number }[];
+  deaths: { pack: Pack; id: number; by: number; weapon: Weapon; at: number; x: number; y: number }[];
   shots: number;
   /** выстрелы не по правилам оружия */
   refused: number;
@@ -107,6 +109,7 @@ export const createArena = (game: Game, { middle = { x: 0, y: 0 }, radius = 600,
       botTake: (id: number, cell: Take) => take(id, cell),
       botBoard: (id: number, number: number) => board(id, number),
       botPark: (id: number, place: Park) => leave(id, place),
+      botPack: (id: number, pack: Pack) => void Object.assign(fighters.get(id)!, { pack }),
     };
     client.bots = startBots(seat, { round, net: { link }, now: () => now, random: createRandom(seed * 31 + i) });
     client.receive = (message: ServerMessage) => {
@@ -159,7 +162,7 @@ export const createArena = (game: Game, { middle = { x: 0, y: 0 }, radius = 600,
 
   const kill = (fighter: ArenaFighter, by: number, weapon: Weapon) => {
     fighter.health = 0;
-    log.deaths.push({ id: fighter.id, by, weapon, at: now, x: fighter.motion.x, y: fighter.motion.y });
+    log.deaths.push({ pack: fighter.pack, id: fighter.id, by, weapon, at: now, x: fighter.motion.x, y: fighter.motion.y });
     tell({ type: 'died', id: fighter.id, by, weapon });
     leave(fighter.id);
     tell({ type: 'placed', id: fighter.id, place: alive().length + 1, kills: 0 });
@@ -195,8 +198,10 @@ export const createArena = (game: Game, { middle = { x: 0, y: 0 }, radius = 600,
     const taken: { type: 'taken' } & Taken = { type: 'taken', ...cell, by: id, until: Infinity };
     opened.set(key, taken);
     const fighter = fighters.get(id)!;
-    fighter.weapon = crate?.weapon ?? fighter.weapon;
-    log.guns++;
+    if (crate && crate.weapon in WEAPONS) {
+      fighter.weapon = crate.weapon as Weapon;
+      log.guns++;
+    }
     tell(taken);
   };
 
@@ -204,7 +209,7 @@ export const createArena = (game: Game, { middle = { x: 0, y: 0 }, radius = 600,
     clients.forEach((client, i) => {
       const herd = alive().filter(({ id }) => id % browsers === i || browsers === 1);
       herd.forEach((fighter) => (fighter.leader = client.id));
-      client.receive({ type: 'herd', bots: herd.map(({ id, health, motion }) => ({ id, health, motion })) });
+      client.receive({ type: 'herd', bots: herd.map(({ id, health, motion, pack }) => ({ id, health, motion, pack })) });
     });
   };
 
@@ -244,7 +249,7 @@ export const createArena = (game: Game, { middle = { x: 0, y: 0 }, radius = 600,
   const plane = () => clients[0].round.plane(now)!;
   for (let id = 1; id <= count; id++) {
     const motion: Motion = { at: now, mode: 'plane', weapon: 'empty', ...plane(), pitch: 0, vx: 0, vy: 0, spin: 0 } as Motion;
-    fighters.set(id, { id, health: 100, motion, heard: now, ready: 0, weapon: 'empty', leader: 0 });
+    fighters.set(id, { id, health: 100, motion, heard: now, ready: 0, weapon: 'empty', pack: NOTHING, leader: 0 });
   }
 
   let [frame, burnt, shown] = [0, now, 0];

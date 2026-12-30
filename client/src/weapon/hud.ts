@@ -112,8 +112,8 @@ export const createHud = () => {
     hideLoot() {
       loot.hidden = true;
     },
-    /** ready: ящик можно открыть, иначе это просто новость. */
-    showLoot(text: string, ready: boolean) {
+    /** ready: находку можно взять, иначе это просто новость. */
+    showLoot(text: string, { ready = true }: { ready?: boolean } = {}) {
       loot.hidden = false;
       loot.classList.toggle('news', !ready);
       if (loot.children[1].textContent !== text) loot.children[1].textContent = text;

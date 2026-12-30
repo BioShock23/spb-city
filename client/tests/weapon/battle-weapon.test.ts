@@ -2,12 +2,15 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { WEAPONS } from '../../src/weapon/catalog.ts';
+import { NOTHING } from '../../src/weapon/pack.ts';
 import { loadCrates } from '../support/subjects/crates.ts';
 import { startRig } from '../support/weapon-rig.ts';
 import type { Rig } from '../support/weapon-rig.ts';
 import type { PerspectiveCamera } from 'three';
 import type { Cell, Crate } from '../../src/weapon/crates/grid.ts';
 import type { LyingBag } from '../../src/weapon/bags.ts';
+import type { WeaponName } from '../../src/weapon/catalog.ts';
+import type { Pack } from '../../src/net/protocol.ts';
 import type { GameDouble } from '../support/game.ts';
 
 const { BATTLE, MEDKIT } = await loadCrates();
@@ -29,7 +32,8 @@ const standAt = (rig: Rig, { x, y }: { x: number; y: number }) => {
 };
 
 const prompt = ({ find }: Rig) => (find('#loot').hidden ? null : find('#loot span').textContent);
-const BAG = { number: 7, weapon: 'shotgun', x: 0, y: 1, height: 0 } as const;
+const packOf = (...weapons: WeaponName[]): Pack => ({ ...NOTHING, weapons });
+const BAG: LyingBag = { number: 7, pack: packOf('shotgun'), x: 0, y: 1, height: 0 };
 
 /** Город, где ящиков нет, чтобы не мешали сумкам. */
 const startWithBag = async (bag: LyingBag = BAG) => {
@@ -141,7 +145,7 @@ test('Mark_ArmedWithRounds_IsHiddenDespiteFreeSlot', async () => {
   rig.key('KeyE');
 
   // Act
-  rig.weapon.bags.add({ ...BAG, number: 8, weapon: 'rifle', y: 30 });
+  rig.weapon.bags.add({ ...BAG, number: 8, pack: packOf('rifle'), y: 30 });
   rig.frames(1);
 
   // Assert
@@ -166,18 +170,17 @@ test('KeyE_BagServerGivesItToPlayer_ArmsWithOneSpareMagazine', async () => {
   // Arrange
   const asked: unknown[] = [];
   const rig = await startWithBag();
-  rig.weapon.bags.askWith((number) => Boolean(asked.push(number)));
+  rig.weapon.bags.askWith((number, pack) => Boolean(asked.push([number, pack])));
 
   // Act
   rig.key('KeyE');
   rig.key('KeyE');
   const before = rig.weapon.state.name;
-  rig.weapon.bags.empty(7, true);
-  rig.weapon.bags.empty(7, true);
+  rig.weapon.bags.lifted(7, BAG.pack, true);
   rig.frames(1);
 
   // Assert
-  assert.deepEqual([asked, before, rig.weapon.state.name], [[7], null, 'shotgun']);
+  assert.deepEqual([asked, before, rig.weapon.state.name], [[[7, BAG.pack]], null, 'shotgun']);
   assert.deepEqual([rig.weapon.ammo.shotgun, prompt(rig)], [{ loaded: 7, reserve: 7 }, null]);
 });
 
@@ -188,7 +191,8 @@ test('KeyE_BagTakenByOther_TellsPlayerHeIsLate', async () => {
   rig.key('KeyE');
 
   // Act
-  rig.weapon.bags.empty(7, false);
+  rig.weapon.bags.lifted(7, BAG.pack, false);
+  rig.weapon.bags.lifted(7, NOTHING, true);
   rig.frames(1);
 
   // Assert
@@ -216,7 +220,7 @@ test('Prompt_CrateAndBagNearby_OffersNearest', async () => {
   standAt(rig, crate);
 
   // Act
-  rig.weapon.bags.add({ ...BAG, weapon: 'barrett', x: crate.x, y: crate.y - 1.2 });
+  rig.weapon.bags.add({ ...BAG, pack: packOf('barrett'), x: crate.x, y: crate.y - 1.2 });
   rig.key('KeyE');
 
   // Assert

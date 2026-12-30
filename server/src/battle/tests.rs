@@ -1,6 +1,6 @@
 use super::*;
 use crate::arenas::{ARENAS, Kind};
-use crate::protocol::{Harm, Ram, Ray, Ready, Stance};
+use crate::protocol::{Bag, Harm, Module, Ram, Ray, Ready, Stance};
 use crate::wire::Angle;
 
 const LIMITS: Limits = Limits {
@@ -172,6 +172,13 @@ impl Stand {
             _ => None,
         })
         .concat()
+    }
+
+    fn lifted(&mut self) -> Vec<(To, PlayerId, Pack)> {
+        self.told(|to, message| match message {
+            ServerMessage::Lifted(Lifted { by, pack, .. }) => Some((to, by, pack)),
+            _ => None,
+        })
     }
 
     fn healed(&mut self) -> Vec<u8> {
@@ -504,7 +511,7 @@ fn bot_shoots_opens_crates_and_wins_places_like_people() {
 
     // Assert
     assert_eq!(ignored, 3);
-    assert_eq!(stand.battle.fighters[&3].opened, 1);
+    assert_eq!(stand.battle.fighters[&3].supplies, 1);
     assert_eq!(stand.placed(), [(3 - leader, 3, 0)]);
     assert_eq!(stand.battle.fighters[&3].kills, 1);
 }
@@ -581,7 +588,7 @@ fn wounds_do_not_heal_and_medkits_are_counted() {
     stand.say(1, heal());
     stand.now += HEALING_REST;
     stand.say(1, heal());
-    let opened = stand.battle.fighters[&1].opened;
+    let opened = stand.battle.fighters[&1].supplies;
 
     // Assert
     assert_eq!(stand.healed(), [10, 60, 60, 60]);
@@ -594,7 +601,7 @@ fn medkits_need_a_pause() {
     let mut stand = Stand::fighting(2, 2);
     stand.harm(1, 10);
     stand.open_crate(1, 0);
-    stand.battle.fighters.get_mut(&1).unwrap().opened = 3;
+    stand.battle.fighters.get_mut(&1).unwrap().supplies = 3;
     let heal = || ClientMessage::Heal(Heal { amount: 30 });
 
     // Act
@@ -607,26 +614,123 @@ fn medkits_need_a_pause() {
     assert_eq!(stand.healed(), [40, 40, 70]);
 }
 
+fn pack(weapons: &[Weapon], kits: u8, modules: &[Module]) -> Pack {
+    Pack {
+        weapons: weapons.to_vec(),
+        kits,
+        modules: modules.to_vec(),
+    }
+}
+
 #[test]
-fn weapon_of_the_dead_goes_to_the_first_nearby() {
+fn things_of_the_dead_lie_in_one_bag_and_each_goes_to_the_first_nearby() {
     // Arrange
     let mut stand = Stand::fighting(4, 4);
-    stand.carry(2, Weapon::Scar, Mode::Walk, 20.0);
     stand.go(2, Mode::Walk, 20.0);
+    let carried = pack(&[Weapon::Scar, Weapon::Pistol], 2, &[Module::Dot, Module::Long]);
+    stand.say(2, ClientMessage::Pack(carried.clone()));
     stand.harm(2, 0);
+    let bags = stand.bags();
     stand.go(3, Mode::Walk, 24.0);
-    let lift = || ClientMessage::Lift(Lift { number: 1 });
+    stand.go(4, Mode::Walk, 24.0);
+    let mut lift = |id, pack| stand.say(id, ClientMessage::Lift(Lift { number: 1, pack }));
 
     // Act
-    stand.say(1, lift());
-    stand.say(3, lift());
-    stand.go(4, Mode::Walk, 24.0);
-    stand.say(4, lift());
-    let bags = stand.bags();
+    lift(1, carried.clone());
+    lift(3, pack(&[Weapon::Scar], 1, &[Module::Long, Module::Scope]));
+    lift(4, carried.clone());
+    lift(3, carried.clone());
 
     // Assert
-    assert_eq!(bags[0].weapon, Weapon::Scar);
-    assert_eq!(bags.iter().map(|bag| bag.by).collect::<Vec<_>>(), [0, 0, 3, 3]);
+    assert_eq!(bags.into_iter().map(|bag| bag.pack).collect::<Vec<_>>(), [carried]);
+    let nothing = Pack::default();
+    assert_eq!(
+        stand.lifted(),
+        [
+            (To::One(1), 1, nothing.clone()),
+            (To::All, 3, pack(&[Weapon::Scar], 1, &[Module::Long])),
+            (To::All, 4, pack(&[Weapon::Pistol], 1, &[Module::Dot])),
+            (To::One(3), 3, nothing),
+        ]
+    );
+}
+
+#[test]
+fn bag_holds_the_last_weapon_when_the_pack_is_unknown() {
+    // Arrange
+    let mut stand = Stand::fighting(3, 3);
+    stand.carry(2, Weapon::Scar, Mode::Walk, 20.0);
+    stand.go(2, Mode::Walk, 20.0);
+
+    // Act
+    stand.harm(2, 0);
+
+    // Assert
+    assert_eq!(stand.bags()[0].pack, pack(&[Weapon::Scar], 0, &[]));
+}
+
+#[test]
+fn pack_is_trimmed_to_what_a_fighter_can_carry() {
+    // Arrange
+    let mut stand = Stand::fighting(3, 3);
+    let greedy = pack(
+        &[Weapon::Empty, Weapon::Scar, Weapon::Scar, Weapon::Mp9, Weapon::Aa12],
+        200,
+        &[Module::Dot, Module::Dot],
+    );
+
+    // Act
+    stand.say(2, ClientMessage::Pack(greedy));
+    stand.harm(2, 0);
+
+    // Assert
+    let expected = pack(&[Weapon::Scar, Weapon::Mp9], 3, &[Module::Dot]);
+    assert_eq!(stand.bags()[0].pack, expected);
+}
+
+#[test]
+fn medkit_from_a_bag_heals_without_opened_crates() {
+    // Arrange
+    let mut stand = Stand::fighting(3, 3);
+    stand.say(2, ClientMessage::Pack(pack(&[], 1, &[])));
+    stand.harm(2, 0);
+    stand.harm(1, 10);
+    stand.go(1, Mode::Walk, 20.0);
+    let heal = || ClientMessage::Heal(Heal { amount: 50 });
+
+    // Act
+    stand.say(1, heal());
+    let lift = Lift {
+        number: 1,
+        pack: pack(&[], 1, &[]),
+    };
+    stand.say(1, ClientMessage::Lift(lift));
+    stand.say(1, heal());
+
+    // Assert
+    assert_eq!(stand.healed(), [10, 60]);
+}
+
+#[test]
+fn bot_pack_is_told_by_its_leader_and_follows_the_bot() {
+    // Arrange
+    let mut stand = Stand::fighting(2, 3);
+    let leader = stand.battle.fighters[&3].leader;
+    let stranger = 3 - leader;
+    let found = pack(&[Weapon::Mp9], 1, &[Module::Angled]);
+    let tell = |pack| ClientMessage::BotPack(BotPack { id: 3, pack });
+
+    // Act
+    stand.say(leader, tell(found.clone()));
+    stand.say(stranger, tell(Pack::default()));
+    stand.leave(leader);
+    let packs = stand.told(|to, message| match message {
+        ServerMessage::Herd(herd) if to == To::One(stranger) => Some(herd.bots[0].pack.clone()),
+        _ => None,
+    });
+
+    // Assert
+    assert_eq!(packs, [found]);
 }
 
 #[test]

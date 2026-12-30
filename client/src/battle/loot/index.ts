@@ -1,21 +1,20 @@
-import { WEAPONS } from '../../weapon/catalog.ts';
+import { NOTHING } from '../../weapon/pack.ts';
 import { createHealing } from './healing.ts';
 import { createScreen } from './screen.ts';
 import { surfaceBelow } from './surface.ts';
 import type { Game } from '../../engine/page/boot/startup/game-object.ts';
 import type { Link } from '../../net/link.ts';
 import type { Peers } from '../../net/peers.ts';
-import type { Bag, ServerMessage } from '../../net/protocol.ts';
+import type { Bag, Pack, ServerMessage } from '../../net/protocol.ts';
 import type { Health } from '../../player/health.ts';
 import type { LyingBag } from '../../weapon/bags.ts';
-import type { WeaponName } from '../../weapon/catalog.ts';
 import type { Gun } from '../../weapon/index.ts';
 import type { BattleRound } from '../round.ts';
 
 interface LootParts {
   round: Pick<BattleRound, 'phase' | 'tight'>;
-  net: { link?: Pick<Link, 'ready' | 'lift' | 'heal'> | null; peers: Pick<Peers, 'own'> };
-  weapon?: Pick<Gun, 'kits' | 'bags' | 'shots' | 'allowLoot' | 'keepCalm' | 'reset'> | null;
+  net: { link?: Pick<Link, 'ready' | 'lift' | 'heal' | 'pack'> | null; peers: Pick<Peers, 'own'> };
+  weapon?: Pick<Gun, 'kits' | 'bags' | 'owned' | 'stash' | 'shots' | 'allowLoot' | 'keepCalm' | 'reset'> | null;
   health: Pick<Health, 'heal' | 'reset' | 'protect'> & { state: Pick<Health['state'], 'value'> };
 }
 
@@ -33,11 +32,12 @@ const OPEN = new Set<string | null>(['flight', 'fight']);
 
 const isTyped = (event: KeyboardEvent) => event.ctrlKey || event.metaKey || event.altKey || (event.target as Element).matches?.('input');
 
-/** Аптечки, сумки погибших и здоровье игрока в бою. */
+/** Аптечки, рюкзаки погибших и здоровье игрока в бою. */
 export const startLoot = (game: Game, { round, net, weapon, health }: LootParts) => {
   if (!weapon) return {};
   const { kits, bags } = weapon;
   const healing = createHealing();
+  let told = JSON.stringify(NOTHING);
 
   const isAble = () => Boolean(net.link?.ready) && health.state.value > 0 && FEET.has(game.mode) && OPEN.has(round.phase);
   const isUseful = () => isAble() && kits.count > 0 && health.state.value < FULL;
@@ -52,9 +52,9 @@ export const startLoot = (game: Game, { round, net, weapon, health }: LootParts)
     if (event.code === KEY && !event.repeat && !isTyped(event) && !document.body.matches('.menu')) toggle();
   });
 
-  bags.askWith((number) => {
+  bags.askWith((number, pack) => {
     if (!net.link?.ready) return false;
-    net.link.lift(number);
+    net.link.lift(number, pack);
     return true;
   });
 
@@ -72,20 +72,28 @@ export const startLoot = (game: Game, { round, net, weapon, health }: LootParts)
     Object.assign(bag, { settled: true, height: surfaceBelow(game, bag) });
   };
 
-  const learn = ({ by, number, weapon: name, x, y, height }: Bag) => {
-    if (by) bags.has(number) && bags.empty(number, by === net.peers.own);
-    else if (!bags.has(number) && WEAPONS[name as WeaponName]) bags.add({ number, weapon: name as WeaponName, x, y, height });
+  const learn = (bag: Bag) => bags.has(bag.number) || bags.add({ ...bag });
+
+  /** Что игрок несёт: сервер положит это в его рюкзак, если игрок погибнет. */
+  const tellPack = () => {
+    const pack: Pack = { weapons: weapon.owned(), kits: kits.count, modules: weapon.stash.found() };
+    const known = JSON.stringify(pack);
+    if (known === told || !isAble()) return;
+    told = known;
+    net.link!.pack(pack);
   };
 
   const receive: Receivers = {
     welcome() {
       healing.stop();
+      told = JSON.stringify(NOTHING);
       weapon.reset();
       health.reset();
       applyPhase();
     },
     round: applyPhase,
     bags: (message) => message.bags.forEach(learn),
+    lifted: ({ number, by, pack }) => bags.lifted(number, pack, by === net.peers.own),
     healed: ({ left }) => health.heal(left),
   };
 
@@ -101,6 +109,7 @@ export const startLoot = (game: Game, { round, net, weapon, health }: LootParts)
         kits.spend();
         net.link!.heal(HEAL);
       }
+      tellPack();
       weapon.keepCalm(healing.active);
       if (healing.active && game.mode === 'roof') game.keys.ShiftLeft = game.keys.ShiftRight = false;
       kits.offer(isUseful() && !healing.active);

@@ -158,6 +158,19 @@ test('Fighters_PlayerRunsInSecondBattle_BotsKnowSpeed', () => {
   assert.equal(Math.round(speed), 5);
 });
 
+test('Herd_BotWithFullPackFromAnotherBrowser_KeepsWhatItCollected', () => {
+  // Arrange
+  const yard = createYard();
+  yard.run(2);
+
+  // Act
+  yard.herd({ id: 1, weapon: 'rifle', pack: { weapons: ['rifle'], kits: 2, modules: ['dot'] } });
+
+  // Assert
+  const { kits, modules } = yard.bots.bots.get(1)!;
+  assert.deepEqual([kits, [...modules]], [2, ['dot']]);
+});
+
 test('Crate_UnarmedBot_ReachesItAndTakesWeaponOnlyAfterAnswer', () => {
   // Arrange
   const crate = { column: 2000, row: 2000, x: 30, y: 30, weapon: 'scar' };
@@ -173,6 +186,7 @@ test('Crate_UnarmedBot_ReachesItAndTakesWeaponOnlyAfterAnswer', () => {
   // Assert
   assert.deepEqual(yard.sent.botTake[0].values, [1, { column: 2000, row: 2000 }]);
   assert.deepEqual([before, yard.bots.bots.get(1)!.weapon], ['empty', 'scar']);
+  assert.deepEqual(yard.sent.botPack.map(({ values }) => values), [[1, { weapons: ['scar'], kits: 0, modules: [] }]]);
 });
 
 const duel = (town?: YardTown, extra: Parameters<typeof createYard>[0] = {}) => {

@@ -1,10 +1,11 @@
 import { startBots } from '../../src/battle/bots/index.ts';
 import { createRound } from '../../src/battle/round.ts';
+import { NOTHING } from '../../src/weapon/pack.ts';
 import { createGame } from './game.ts';
 import { createRandom } from './world.ts';
 import type { BotLink } from '../../src/battle/bots/index.ts';
 import type { BotGrid } from '../../src/battle/bots/crates.ts';
-import type { Motion, Round, ServerMessage, Take } from '../../src/net/protocol.ts';
+import type { Motion, Pack, Round, ServerMessage, Take } from '../../src/net/protocol.ts';
 import type { GameDouble } from './game.ts';
 
 /** города из домов и прудов, каждый [left, low, right, high]; остальное попадает в игру как есть */
@@ -22,7 +23,7 @@ interface Sent<Values> {
 type SentLists = { [Name in keyof BotLink]: Sent<Parameters<BotLink[Name]>>[] };
 
 /** бот от сервера: движение можно дать прямо здесь */
-type HerdBot = { id: number; health?: number } & Partial<Motion>;
+type HerdBot = { id: number; health?: number; pack?: Pack } & Partial<Motion>;
 
 type BotParts = Parameters<typeof startBots>[1];
 
@@ -65,7 +66,7 @@ export const describeRound = (changes: Partial<Round> = {}): { type: 'round' } &
 
 /** Браузер с ботами без сервера: что они отправили, видно в sent. crates: ящики, каждый в своей клетке. */
 export const createYard = ({ town = {}, round: changes, crates = [], seed = 1, weapon, health }: YardOptions = {}) => {
-  const sent: SentLists = { lead: [], botShoot: [], botTake: [], botBoard: [], botPark: [] };
+  const sent: SentLists = { lead: [], botShoot: [], botTake: [], botBoard: [], botPark: [], botPack: [] };
   const state = { now: 1000 };
   const game = createYardGame(town);
   const round = createRound();
@@ -95,7 +96,7 @@ export const createYard = ({ town = {}, round: changes, crates = [], seed = 1, w
       enter();
     },
     get now() { return state.now; },
-    herd: (...list: HerdBot[]) => receive({ type: 'herd', bots: list.map(({ id, health: left = 100, ...rest }) => ({ id, health: left, motion: motion(rest) })) }),
+    herd: (...list: HerdBot[]) => receive({ type: 'herd', bots: list.map(({ id, health: left = 100, pack = NOTHING, ...rest }) => ({ id, health: left, pack, motion: motion(rest) })) }),
     run(seconds: number, each: () => unknown = () => {}) {
       for (let i = 0; i < seconds * 60; i++) {
         state.now += 1000 / 60;

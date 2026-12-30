@@ -74,10 +74,10 @@ export const createGrid = ({ size, shares }: { size: number; shares: Partial<Rec
 
 export const CITY = createGrid({ size: 90, shares: { rifle: 3, shotgun: 3, mp9: 3, apc9: 3, scar: 2, beretta: 2, aa12: 2, mrad: 1, barrett: 1 } });
 
-/** В бою шесть ящиков из десяти с оружием, чаще слабым, остальные пополам с аптечками и модулями. */
+/** В бою половина ящиков с оружием, чаще слабым, в остальных модули и аптечки: их боты и люди собирают всю игру. */
 export const BATTLE = createGrid({
   size: 50,
-  shares: { pistol: 10, mp9: 8, apc9: 8, shotgun: 8, beretta: 6, rifle: 6, scar: 3, aa12: 3, mrad: 1, barrett: 1, [MEDKIT]: 21, [MODULE]: 18 },
+  shares: { pistol: 10, mp9: 8, apc9: 8, shotgun: 8, beretta: 6, rifle: 6, scar: 3, aa12: 3, mrad: 1, barrett: 1, [MEDKIT]: 24, [MODULE]: 34 },
 });
 
 export const { cellsAround, placeCrate, found: FOUND } = CITY;

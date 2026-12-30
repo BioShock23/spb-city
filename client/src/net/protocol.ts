@@ -2,7 +2,7 @@
 import { angle, bool, choice, createDecoder, createEncoder, f32, f64, list, record, text, u16, u8 } from './wire.ts';
 import type { MessageOf, ValueOf } from './wire.ts';
 
-export const VERSION = 15;
+export const VERSION = 16;
 
 const Game = choice(['city', 'battle']);
 export type Game = ValueOf<typeof Game>;
@@ -52,7 +52,11 @@ const Park = record({ x: f32, y: f32, height: f32, yaw: angle });
 export type Park = ValueOf<typeof Park>;
 const Heal = record({ amount: u8 });
 export type Heal = ValueOf<typeof Heal>;
-const Lift = record({ number: u16 });
+const Module = choice(['dot', 'holographic', 'magnifier', 'scope', 'suppressor', 'compensator', 'vertical', 'angled', 'pointer', 'standard', 'long']);
+export type Module = ValueOf<typeof Module>;
+const Pack = record({ weapons: list(Weapon), kits: u8, modules: list(Module) });
+export type Pack = ValueOf<typeof Pack>;
+const Lift = record({ number: u16, pack: Pack });
 export type Lift = ValueOf<typeof Lift>;
 const BotStep = record({ id: u16, motion: Motion });
 export type BotStep = ValueOf<typeof BotStep>;
@@ -66,6 +70,8 @@ const BotBoard = record({ id: u16, number: u8 });
 export type BotBoard = ValueOf<typeof BotBoard>;
 const BotPark = record({ id: u16, place: Park });
 export type BotPark = ValueOf<typeof BotPark>;
+const BotPack = record({ id: u16, pack: Pack });
+export type BotPack = ValueOf<typeof BotPack>;
 const Person = record({ id: u16, name: text, bot: bool });
 export type Person = ValueOf<typeof Person>;
 const City = record({ by: u16, scene: Scene, salute: f64 });
@@ -120,16 +126,18 @@ const Parked = record({ number: u8, x: f32, y: f32, height: f32, yaw: angle, dri
 export type Parked = ValueOf<typeof Parked>;
 const Cars = record({ cars: list(Parked) });
 export type Cars = ValueOf<typeof Cars>;
-const Bag = record({ number: u16, weapon: Weapon, x: f32, y: f32, height: f32, by: u16 });
+const Bag = record({ number: u16, pack: Pack, x: f32, y: f32, height: f32 });
 export type Bag = ValueOf<typeof Bag>;
 const Bags = record({ bags: list(Bag) });
 export type Bags = ValueOf<typeof Bags>;
-const Bot = record({ id: u16, health: u8, motion: Motion });
+const Bot = record({ id: u16, health: u8, motion: Motion, pack: Pack });
 export type Bot = ValueOf<typeof Bot>;
 const Herd = record({ bots: list(Bot) });
 export type Herd = ValueOf<typeof Herd>;
 const Healed = record({ left: u8 });
 export type Healed = ValueOf<typeof Healed>;
+const Lifted = record({ number: u16, by: u16, pack: Pack });
+export type Lifted = ValueOf<typeof Lifted>;
 
 const CLIENT = {
   hello: [1, Hello],
@@ -153,6 +161,8 @@ const CLIENT = {
   bottake: [19, BotTake],
   botboard: [20, BotBoard],
   botpark: [21, BotPark],
+  pack: [22, Pack],
+  botpack: [23, BotPack],
 } as const;
 const SERVER = {
   welcome: [1, Welcome],
@@ -177,6 +187,7 @@ const SERVER = {
   bags: [20, Bags],
   herd: [21, Herd],
   healed: [22, Healed],
+  lifted: [23, Lifted],
 } as const;
 
 export type ClientMessage = MessageOf<typeof CLIENT>;

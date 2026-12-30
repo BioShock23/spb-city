@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 15;
+pub const VERSION: u16 = 16;
 
 pub type PlayerId = u16;
 
@@ -43,6 +43,19 @@ choice!(Weapon {
     Aa12,
     Mrad,
     Barrett
+});
+choice!(Module {
+    Dot,
+    Holographic,
+    Magnifier,
+    Scope,
+    Suppressor,
+    Compensator,
+    Vertical,
+    Angled,
+    Pointer,
+    Standard,
+    Long
 });
 choice!(Reason { Version, Full });
 choice!(Daytime {
@@ -154,7 +167,22 @@ record!(
     }
 );
 record!(Heal { amount: u8 });
-record!(Lift { number: u16 });
+record!(
+    /// Что боец несёт: оружие, аптечки и модули к оружию.
+    #[derive(Default)]
+    Pack {
+        weapons: Vec<Weapon>,
+        kits: u8,
+        modules: Vec<Module>
+    }
+);
+record!(
+    /// Взять из рюкзака с этим номером то, что перечислено в pack.
+    Lift {
+        number: u16,
+        pack: Pack
+    }
+);
 record!(BotStep {
     id: PlayerId,
     motion: Motion
@@ -167,6 +195,10 @@ record!(BotShot {
 record!(BotTake {
     id: PlayerId,
     cell: Take
+});
+record!(BotPack {
+    id: PlayerId,
+    pack: Pack
 });
 record!(BotBoard {
     id: PlayerId,
@@ -318,21 +350,29 @@ record!(
 );
 record!(Cars { cars: Vec<Parked> });
 record!(
-    /// Оружие погибшего. by: кто забрал, 0 означает, что ещё лежит.
+    /// Рюкзак погибшего и всё, что в нём.
     Bag {
         number: u16,
-        weapon: Weapon,
+        pack: Pack,
         x: f32,
         y: f32,
-        height: f32,
-        by: PlayerId
+        height: f32
+    }
+);
+record!(
+    /// Боец by забрал из рюкзака pack. Пустой pack видит только тот, кого опередили.
+    Lifted {
+        number: u16,
+        by: PlayerId,
+        pack: Pack
     }
 );
 record!(Bags { bags: Vec<Bag> });
 record!(Bot {
     id: PlayerId,
     health: u8,
-    motion: Motion
+    motion: Motion,
+    pack: Pack
 });
 record!(
     /// Полный список ботов, которых ведёт этот браузер.
@@ -385,6 +425,8 @@ messages!(ClientMessage {
     19 => BotTake(BotTake),
     20 => BotBoard(BotBoard),
     21 => BotPark(BotPark),
+    22 => Pack(Pack),
+    23 => BotPack(BotPack),
 });
 
 messages!(ServerMessage {
@@ -410,6 +452,7 @@ messages!(ServerMessage {
     20 => Bags(Bags),
     21 => Herd(Herd),
     22 => Healed(Healed),
+    23 => Lifted(Lifted),
 });
 
 #[cfg(test)]

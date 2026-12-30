@@ -20,9 +20,9 @@ use crate::battle::plane::{Route, passenger};
 use crate::battle::ring::{Ring, circle_at};
 use crate::crates::Crates;
 use crate::protocol::{
-    Bag, Bags as BagList, Board, Bot, BotBoard, BotPark, BotShot, BotTake, Cars, Circle, City, ClientMessage, Daytime,
-    Died, Fired, Heal, Healed, Herd, Lead, Left, Lift, Mode, Motion, Park, Parked, Phase, Placed, PlayerId, Rammed,
-    Round, Scene, ServerMessage, Shot, Struck, Take, Weapon, Weather, Welcome,
+    Bags as BagList, Board, Bot, BotBoard, BotPack, BotPark, BotShot, BotTake, Cars, Circle, City, ClientMessage,
+    Daytime, Died, Fired, Heal, Healed, Herd, Lead, Left, Lift, Lifted, Mode, Motion, Pack, Park, Parked, Phase,
+    Placed, PlayerId, Rammed, Round, Scene, ServerMessage, Shot, Struck, Take, Weapon, Weather, Welcome,
 };
 use crate::random::Dice;
 use crate::scenario::{Letter, Mail, Scenario, To};
@@ -92,7 +92,9 @@ struct Fighter {
     landed: bool,
     kills: u8,
     weapon: Weapon,
-    opened: u16,
+    pack: Pack,
+    /// Сколько аптечек мог найти: столько раз сервер и разрешит лечиться.
+    supplies: u16,
     healed: u16,
     rested: f64,
     /// Кто ведёт бота, 0 у людей и у выбывших.
@@ -108,7 +110,8 @@ impl Fighter {
             landed: false,
             kills: 0,
             weapon: Weapon::Empty,
-            opened: 0,
+            pack: Pack::default(),
+            supplies: 0,
             healed: 0,
             rested: 0.0,
             leader: 0,
@@ -429,7 +432,11 @@ impl Battle {
             return;
         };
         fighter.out = true;
-        let (kills, dropped) = (fighter.kills, fighter.weapon);
+        let kills = fighter.kills;
+        let mut pack = std::mem::take(&mut fighter.pack);
+        if pack.weapons.is_empty() && fighter.weapon != Weapon::Empty {
+            pack.weapons.push(fighter.weapon);
+        }
         self.world.retire(id, now);
         if let Some(killer) = self.fighters.get_mut(&by) {
             killer.kills = killer.kills.saturating_add(1);
@@ -437,11 +444,11 @@ impl Battle {
         self.mail.send(To::All, ServerMessage::Died(Died { id, by, weapon }));
         self.mail
             .send(To::All, ServerMessage::Placed(Placed { id, place, kills }));
-        if dropped != Weapon::Empty
-            && let Some(motion) = self.world.motion(id)
+        if let Some(motion) = self.world.motion(id)
+            && let Some(bag) = self.bags.drop(pack, motion)
         {
-            let bag = self.bags.drop(dropped, motion);
-            self.show_bag(To::All, bag);
+            self.mail
+                .send(To::All, ServerMessage::Bags(BagList { bags: vec![bag] }));
         }
         if let Some(car) = self.garage.abandon(id) {
             self.show_car(To::All, car);
@@ -463,10 +470,6 @@ impl Battle {
         self.finished = now + FAREWELL;
     }
 
-    fn show_bag(&mut self, to: To, bag: Bag) {
-        self.mail.send(to, ServerMessage::Bags(BagList { bags: vec![bag] }));
-    }
-
     fn show_car(&mut self, to: To, car: Parked) {
         self.mail.send(to, ServerMessage::Cars(Cars { cars: vec![car] }));
     }
@@ -479,7 +482,7 @@ impl Battle {
         match self.crates.take(id, cell, now) {
             Ok(taken) => {
                 if let Some(fighter) = self.fighters.get_mut(&id) {
-                    fighter.opened += 1;
+                    fighter.supplies += 1;
                 }
                 self.mail.send(To::All, ServerMessage::Taken(taken));
             }
@@ -487,12 +490,12 @@ impl Battle {
         }
     }
 
-    /// Аптечек не больше, чем открытых ящиков. На отказ отвечает прежним здоровьем.
+    /// Аптечек не больше, чем открытых ящиков и аптечек из рюкзаков. На отказ отвечает прежним здоровьем.
     fn heal(&mut self, id: PlayerId, amount: u8, now: f64) {
         let Some(fighter) = self.fighters.get_mut(&id).filter(|fighter| !fighter.out) else {
             return;
         };
-        if fighter.healed < fighter.opened && now >= fighter.rested {
+        if fighter.healed < fighter.supplies && now >= fighter.rested {
             fighter.healed += 1;
             fighter.rested = now + HEALING_REST;
             self.world.heal(id, amount.min(HEALING), now);
@@ -501,16 +504,31 @@ impl Battle {
         self.mail.send(To::One(id), ServerMessage::Healed(Healed { left }));
     }
 
-    /// Опоздавший узнаёт, чья теперь сумка.
-    fn lift(&mut self, id: PlayerId, number: u16, now: f64) {
+    /// Несёт боец всё сам, сервер только помнит: это выпадет, когда боец погибнет.
+    fn carry(&mut self, id: PlayerId, pack: Pack) {
+        if let Some(fighter) = self.fighters.get_mut(&id).filter(|fighter| !fighter.out) {
+            fighter.pack = pack.sorted();
+        }
+    }
+
+    /// Каждая вещь достаётся первому. Опоздавший узнаёт, что не получил ничего.
+    fn lift(&mut self, id: PlayerId, Lift { number, pack }: &Lift, now: f64) {
         let Some(place) = self.world.on_foot(id, now).filter(|_| self.is_on()) else {
             return;
         };
-        if let Some(bag) = self.bags.lift(id, number, place) {
-            self.show_bag(To::All, bag);
-        } else if let Some(bag) = self.bags.find(number).cloned() {
-            self.show_bag(To::One(id), bag);
+        let got = self.bags.lift(*number, pack, place);
+        if let Some(fighter) = self.fighters.get_mut(&id) {
+            fighter.supplies += u16::from(got.kits);
         }
+        let to = if got.is_empty() { To::One(id) } else { To::All };
+        self.mail.send(
+            to,
+            ServerMessage::Lifted(Lifted {
+                number: *number,
+                by: id,
+                pack: got,
+            }),
+        );
     }
 
     /// Отказ узнаёт только просивший: кто за рулём на самом деле.
@@ -593,6 +611,7 @@ impl Battle {
                 id: bot,
                 health: self.world.level(bot, now),
                 motion: self.world.motion(bot)?.clone(),
+                pack: self.fighters[&bot].pack.clone(),
             })
         });
         let herd = Herd { bots: bots.collect() };
@@ -673,7 +692,8 @@ impl Scenario for Battle {
             ClientMessage::Board(Board { number }) => self.board(id, number, now),
             ClientMessage::Park(place) => self.park(id, &place),
             ClientMessage::Heal(Heal { amount }) if self.is_on() => self.heal(id, amount, now),
-            ClientMessage::Lift(Lift { number }) => self.lift(id, number, now),
+            ClientMessage::Lift(lift) => self.lift(id, &lift, now),
+            ClientMessage::Pack(pack) => self.carry(id, pack),
             ClientMessage::Lead(Lead { bots }) => {
                 for step in bots {
                     if self.leads(id, step.id) {
@@ -683,6 +703,7 @@ impl Scenario for Battle {
             }
             ClientMessage::BotShoot(BotShot { id: bot, shot }) if self.leads(id, bot) => self.shoot(bot, shot, now),
             ClientMessage::BotTake(BotTake { id: bot, cell }) if self.leads(id, bot) => self.take(bot, &cell, now),
+            ClientMessage::BotPack(BotPack { id: bot, pack }) if self.leads(id, bot) => self.carry(bot, pack),
             ClientMessage::BotBoard(BotBoard { id: bot, number }) if self.leads(id, bot) => {
                 self.board(bot, number, now);
             }

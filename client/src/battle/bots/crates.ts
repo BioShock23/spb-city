@@ -1,15 +1,8 @@
 import { BATTLE, keyOf } from '../../weapon/crates/grid.ts';
-import { isGun } from './gun.ts';
-import type { WeaponName } from '../../weapon/catalog.ts';
 import type { Cell, Crate, CrateGrid } from '../../weapon/crates/grid.ts';
 import type { Ground, Point } from './ground.ts';
 
 export type BotCrates = ReturnType<typeof createBotCrates>;
-
-/** ящик с оружием, без аптечки */
-export interface GunCrate extends Crate {
-  weapon: WeaponName;
-}
 
 /** сетка ящиков; size: сторона клетки в метрах */
 export type BotGrid = Pick<CrateGrid, 'cellsAround' | 'placeCrate'> & { size: number };
@@ -23,11 +16,11 @@ const CELLS_STEP = 4;
 const GRID = { ...BATTLE, size: 50 };
 const ORIGIN = 2000;
 
-/** Ящики с оружием на всём поле боя. Место ищется долго, поэтому за кадр добавляется несколько клеток, начиная с середины. */
+/** Ящики на всём поле боя. Место ищется долго, поэтому за кадр добавляется несколько клеток, начиная с середины. */
 export const createBotCrates = (game: CrateGame, ground: Ground, { grid = GRID, yards = false }: { grid?: BotGrid; yards?: boolean } = {}) => {
   const { x, y, radius } = ground.middle;
   const cells = grid.cellsAround(x, y, Math.ceil(radius / grid.size) + 1);
-  const known = new Map<string, GunCrate>();
+  const known = new Map<string, Crate>();
   const opened = new Set<string>();
 
   const isInside = (crate: Point) => Math.hypot(crate.x - x, crate.y - y) < radius + SPARE;
@@ -38,7 +31,7 @@ export const createBotCrates = (game: CrateGame, ground: Ground, { grid = GRID, 
   const learn = (cell: Cell) => {
     if (!hasRoom(cell)) return;
     const crate = grid.placeCrate(game, cell, yards);
-    if (crate && isGun(crate.weapon) && isInside(crate) && ground.isReachable(crate.x, crate.y)) known.set(keyOf(crate), crate as GunCrate);
+    if (crate && isInside(crate) && ground.isReachable(crate.x, crate.y)) known.set(keyOf(crate), crate);
   };
 
   return {

@@ -2,12 +2,12 @@ import { isInAir } from '../../shared/air-mode.ts';
 import { wrapAngle } from '../../shared/angles.ts';
 import { characterOf } from './characters.ts';
 import { createGun, isGun } from './gun.ts';
-import type { Mode, Motion, Stance, Weapon } from '../../net/protocol.ts';
+import type { Mode, Module, Motion, Stance, Weapon } from '../../net/protocol.ts';
 import type { Bot as SentBot } from '../../net/protocol.ts';
 import type { Chance } from './chance.ts';
 import type { Character } from './characters.ts';
 import type { Cover } from './cover.ts';
-import type { GunCrate } from './crates.ts';
+import type { Crate } from '../../weapon/crates/grid.ts';
 import type { Point } from './ground.ts';
 import type { BotGun } from './gun.ts';
 import type { Ticket } from './paths.ts';
@@ -17,7 +17,7 @@ import type { Ride } from './wheel.ts';
 export interface Goal extends Point {
   kind: 'zone' | 'crate' | 'roam' | 'hunt';
   since: number;
-  crate?: GunCrate;
+  crate?: Crate;
 }
 
 /** бот, которого ведёт этот браузер; моменты времени в миллисекундах часов боя */
@@ -33,6 +33,10 @@ export interface Bot extends Point {
   /** в какую сторону обходит препятствия: 1 или -1 */
   side: number;
   gun: BotGun | null;
+  /** аптечек в рюкзаке */
+  kits: number;
+  /** найденные модули */
+  modules: Set<Module>;
   /** что о нём последним узнал сервер */
   told: Motion | null;
   goal: Goal | null;
@@ -105,13 +109,13 @@ const FASTEST = 1000;
 const arm = (weapon: string) => (isGun(weapon) ? createGun(weapon) : null);
 
 /** Бот, каким его прислал сервер. Продолжает с того места и с тем оружием, на котором его оставил прежний хозяин. */
-export const createBot = ({ id, health, motion }: SentBot, chance: Chance): Bot => {
+export const createBot = ({ id, health, motion, pack }: SentBot, chance: Chance): Bot => {
   const { mode, weapon, x, y, height, yaw, pitch } = motion;
   const character = characterOf(id);
   return {
     id, health, mode, weapon, x, y, height, yaw, pitch,
     character: { ...character, skill: character.skill * chance.between(0.88, 1.12) },
-    side: chance.side(), gun: arm(weapon), told: null,
+    side: chance.side(), gun: arm(weapon), kits: pack.kits, modules: new Set(pack.modules), told: null,
     goal: null, path: [], ticket: null, stuck: 0, waits: 0, pace: 0, avoided: new Set(), unreachable: new Set(), asked: 0,
     target: 0, seen: 0, ready: 0, clear: false, last: null, decided: false, footing: null, shifts: 0, stance: 'stand', cover: null, hiding: false, searches: 0,
     alert: null, angry: 0, deaf: 0, look: yaw, thinks: 0, off: Infinity, moving: 0, owed: 0, spot: null, jumps: 0, car: 0, boards: 0, walks: 0, raids: 0, ride: null,

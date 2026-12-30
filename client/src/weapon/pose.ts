@@ -120,6 +120,12 @@ export const holdWeapon = (stance: HoldState, { view, carried, recoil, aim, carr
   return kick({ offset, turn }, recoil, view, aim);
 };
 
+/** Руки заняты рюкзаком: оружие опущено. */
+export const lowered = ({ offset, turn }: Held, share: number): Held => ({
+  offset: [offset[0], offset[1] - 0.16 * share, offset[2]],
+  turn: [turn[0] - 0.4 * share, turn[1], turn[2]],
+});
+
 /** Углы камеры с отдачей, бегом и наклоном при перезарядке. */
 export const shakeView = (angles: number[], { tilt }: Pick<HoldState, 'tilt'>, recoilTurn: number[], jolt: number[], aim: number) =>
   angles.map((value: number, i: number) => value + jolt[i] + recoilTurn[i] * (1 - 0.35 * aim) + tilt[i] * RELOAD_LOOK[i]);

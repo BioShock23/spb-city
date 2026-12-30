@@ -4,6 +4,8 @@ import type { Hud } from './hud.ts';
 /** команды, в которые превращаются мышь и клавиши */
 interface GunCommands {
   usable: () => boolean;
+  /** открыто меню, мышь выбирает в нём, даже если руки пусты */
+  busy: () => boolean;
   armed: () => boolean;
   current: () => WeaponName | null;
   pull: () => void;
@@ -17,6 +19,8 @@ interface GunCommands {
   slots: () => (WeaponName | null)[];
   /** открыть ящик под рукой, true: было что открывать */
   open: () => boolean;
+  /** клавишу у находки отпустили */
+  letGoLoot: () => void;
 }
 
 const [FIRE, AIM] = [0, 2];
@@ -27,8 +31,8 @@ const SLOT_KEY = /^Digit([1-9])$/;
 const isTyped = (event: KeyboardEvent) => event.ctrlKey || event.metaKey || event.altKey || (event.target as Element).matches?.('input');
 
 /** Превращает мышь и клавиши в команды оружия. */
-export const listenInput = ({ usable, armed, current, pull, release, aim, letGo, reload, select, inspect, endInspection, slots, open }: GunCommands, { list, loot }: Pick<Hud, 'list' | 'loot'>) => {
-  const inHands = () => document.pointerLockElement && armed();
+export const listenInput = ({ usable, busy, armed, current, pull, release, aim, letGo, reload, select, inspect, endInspection, slots, open, letGoLoot }: GunCommands, { list, loot }: Pick<Hud, 'list' | 'loot'>) => {
+  const inHands = () => document.pointerLockElement && (armed() || busy());
 
   addEventListener('pointerdown', (event) => {
     if ((event.button === FIRE || event.button === AIM) && event.pointerType === 'mouse' && inHands()) event.stopImmediatePropagation();
@@ -62,11 +66,13 @@ export const listenInput = ({ usable, armed, current, pull, release, aim, letGo,
     event.preventDefault();
     event.stopImmediatePropagation();
   }, true);
+  addEventListener('keyup', (event) => event.code === 'KeyE' && letGoLoot());
   loot.addEventListener('pointerdown', (event) => {
     event.preventDefault();
     event.stopPropagation();
     open();
   });
+  for (const end of ['pointerup', 'pointercancel']) addEventListener(end, letGoLoot);
 
   addEventListener('keydown', (event) => {
     if (event.code === 'KeyX' && !event.repeat && !isTyped(event) && !document.body.matches('.menu') && armed()) inspect();

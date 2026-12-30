@@ -15,8 +15,9 @@ export const createKits = () => {
     get count() {
       return count;
     },
-    get hasRoom() {
-      return count < LIMIT;
+    /** Сколько ещё влезет. */
+    get room() {
+      return LIMIT - count;
     },
     add() {
       count = Math.min(LIMIT, count + 1);

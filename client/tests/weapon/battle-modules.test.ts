@@ -6,6 +6,7 @@ import { WEAPONS } from '../../src/weapon/catalog.ts';
 import { BATTLE, MODULE } from '../../src/weapon/crates/grid.ts';
 import { RACKS } from '../../src/weapon/modules/catalog.ts';
 import { createStash, FINDS } from '../../src/weapon/modules/stash.ts';
+import { NOTHING } from '../../src/weapon/pack.ts';
 import { startRig } from '../support/weapon-rig.ts';
 import type { WeaponName } from '../../src/weapon/catalog.ts';
 import type { Cell, Crate } from '../../src/weapon/crates/grid.ts';
@@ -14,7 +15,8 @@ import type { Rig } from '../support/weapon-rig.ts';
 const NAMES = Object.keys(WEAPONS) as WeaponName[];
 const COUNT = Object.keys(FINDS).length;
 const CELL = { column: 2001, row: 1999 };
-const BAG = { number: 7, weapon: 'rifle', x: 0, y: 1, height: 0 } as const;
+const packOf = (...weapons: WeaponName[]) => ({ ...NOTHING, weapons });
+const BAG = { number: 7, pack: packOf('rifle'), x: 0, y: 1, height: 0 };
 
 const optionsOf = (name: WeaponName) => Object.entries(RACKS[name]).flatMap(([slot, { options }]) => options.map((option) => ({ slot, option: option.name })));
 
@@ -37,7 +39,7 @@ const openModules = (rig: Rig, count: number) => {
 const giveRifle = (rig: Rig) => {
   const { x, y } = rig.game.player;
   rig.weapon.bags.add({ ...BAG, x, y });
-  rig.weapon.bags.empty(BAG.number, true);
+  rig.weapon.bags.lifted(BAG.number, BAG.pack, true);
   rig.seconds(1);
 };
 
@@ -148,8 +150,8 @@ test('Take_WeaponDroppedAndFoundAgain_KeepsItsModules', async () => {
   // Act
   const { x, y } = rig.game.player;
   const lift = (number: number, weapon: WeaponName) => {
-    rig.weapon.bags.add({ ...BAG, number, weapon, x, y });
-    rig.weapon.bags.empty(number, true);
+    rig.weapon.bags.add({ ...BAG, number, pack: packOf(weapon), x, y });
+    rig.weapon.bags.lifted(number, packOf(weapon), true);
   };
   lift(20, 'shotgun');
   rig.weapon.select('rifle');

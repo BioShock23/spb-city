@@ -2,11 +2,11 @@ use std::collections::BTreeSet;
 use std::fmt::Write;
 
 use crate::protocol::{
-    Bag, Bags, Board, Bot, BotBoard, BotPark, BotShot, BotStep, BotTake, Cars, Change, Circle, City, ClientMessage,
-    Daytime, Died, Dot, Fired, Flight, Force, Game, Harm, Heal, Healed, Hello, Herd, Lead, Left, Lift, Mode, Motion,
-    Neighbor, Officer, Overview, Park, Parked, Patrol, Person, Phase, Ping, Placed, Pong, Ram, Rammed, Ray, Ready,
-    Reason, Refused, Replied, Reply, Round, Scene, ServerMessage, Shot, Snapshot, Stance, Struck, Take, Taken, VERSION,
-    Wanted, Weapon, Weather, Welcome, Wounded, Zone,
+    Bag, Bags, Board, Bot, BotBoard, BotPack, BotPark, BotShot, BotStep, BotTake, Cars, Change, Circle, City,
+    ClientMessage, Daytime, Died, Dot, Fired, Flight, Force, Game, Harm, Heal, Healed, Hello, Herd, Lead, Left, Lift,
+    Lifted, Mode, Module, Motion, Neighbor, Officer, Overview, Pack, Park, Parked, Patrol, Person, Phase, Ping, Placed,
+    Pong, Ram, Rammed, Ray, Ready, Reason, Refused, Replied, Reply, Round, Scene, ServerMessage, Shot, Snapshot,
+    Stance, Struck, Take, Taken, VERSION, Wanted, Weapon, Weather, Welcome, Wounded, Zone,
 };
 use crate::wire::{Angle, Shape};
 
@@ -184,13 +184,17 @@ pub fn examples() -> String {
         yaw: Angle(1.5),
         driver: 300,
     };
+    let pack = Pack {
+        weapons: vec![Weapon::Scar, Weapon::Pistol],
+        kits: 2,
+        modules: vec![Module::Suppressor, Module::Long],
+    };
     let bag = Bag {
         number: 513,
-        weapon: Weapon::Scar,
+        pack: pack.clone(),
         x: 12.5,
         y: -8.0,
         height: 0.25,
-        by: 0,
     };
     let lines = [
         ("ready", ClientMessage::Ready(Ready { ready: true }).encode()),
@@ -206,7 +210,32 @@ pub fn examples() -> String {
             .encode(),
         ),
         ("heal", ClientMessage::Heal(Heal { amount: 50 }).encode()),
-        ("lift", ClientMessage::Lift(Lift { number: 513 }).encode()),
+        (
+            "lift",
+            ClientMessage::Lift(Lift {
+                number: 513,
+                pack: pack.clone(),
+            })
+            .encode(),
+        ),
+        ("pack", ClientMessage::Pack(pack.clone()).encode()),
+        (
+            "botpack",
+            ClientMessage::BotPack(BotPack {
+                id: 9,
+                pack: pack.clone(),
+            })
+            .encode(),
+        ),
+        (
+            "lifted",
+            ServerMessage::Lifted(Lifted {
+                number: 513,
+                by: 300,
+                pack: pack.clone(),
+            })
+            .encode(),
+        ),
         (
             "lead",
             ClientMessage::Lead(Lead {
@@ -262,6 +291,7 @@ pub fn examples() -> String {
                     id: 9,
                     health: 40,
                     motion: step.motion,
+                    pack,
                 }],
             })
             .encode(),

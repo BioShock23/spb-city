@@ -1,10 +1,11 @@
 import { isInAir } from '../../shared/air-mode.ts';
-import { equip, createBot, motionOf } from './bot.ts';
+import { collect, packOf } from './belongings.ts';
+import { createBot, motionOf } from './bot.ts';
 import { createBrain } from './brain.ts';
 import { createChance } from './chance.ts';
 import { createBotCrates } from './crates.ts';
 import { createFighters } from './fighters.ts';
-import { isReloading, pull, startsBurst } from './gun.ts';
+import { isGun, isReloading, pull, startsBurst } from './gun.ts';
 import { createFlow } from './flow.ts';
 import { createGround } from './ground.ts';
 import { chooseSpot, chooseSpotByCrate, fall, glide, jumpMoment } from './landing.ts';
@@ -18,12 +19,12 @@ import type { Game } from '../../engine/page/boot/startup/game-object.ts';
 import type { Link } from '../../net/link.ts';
 import type { Bot as SentBot, Circle, Fired, Flight, Parked, ServerMessage, Taken } from '../../net/protocol.ts';
 import type { Health } from '../../player/health.ts';
-import type { Cell } from '../../weapon/crates/grid.ts';
+import type { Cell, Crate } from '../../weapon/crates/grid.ts';
 import type { Ballistics } from '../../world/ballistics.ts';
 import type { BattleRound } from '../round.ts';
 import type { Bot } from './bot.ts';
 import type { Brain, Noise, Scene } from './brain.ts';
-import type { BotCrates, BotGrid, GunCrate } from './crates.ts';
+import type { BotCrates, BotGrid } from './crates.ts';
 import type { Fighter } from './fighters.ts';
 import type { Flow } from './flow.ts';
 import type { Ground } from './ground.ts';
@@ -35,7 +36,7 @@ import type { WeaponName } from '../../weapon/catalog.ts';
 export type Bots = ReturnType<typeof startBots>;
 
 /** что боты отправляют серверу */
-export type BotLink = Pick<Link, 'lead' | 'botShoot' | 'botTake' | 'botBoard' | 'botPark'>;
+export type BotLink = Pick<Link, 'lead' | 'botShoot' | 'botTake' | 'botBoard' | 'botPark' | 'botPack'>;
 
 interface BotParts {
   round: BattleRound;
@@ -111,7 +112,7 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
     const crates = createBotCrates(game, ground, { grid, yards: round.tight });
     const flow = createFlow(ground);
     opened.forEach(crates.open);
-    const take = (bot: Bot, { column, row }: GunCrate) => send('botTake', bot.id, { column, row });
+    const take = (bot: Bot, { column, row }: Crate) => send('botTake', bot.id, { column, row });
     const rides = createRides({ game, ground, cars, board: ({ id }, number) => send('botBoard', id, number), park: ({ id }, { x, y, height, yaw }) => send('botPark', id, { x, y, height, yaw }) });
     town = {
       ground, paths, crates, flow, rides,
@@ -142,7 +143,7 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
 
   const landing = (circle: Circle, { share, flight }: { share?: number; flight?: Flight } = {}) => {
     const taken = [...bots.values()].filter(({ spot }) => spot).map(({ spot }) => spot!);
-    const search = { circle, taken, ground: town!.ground, chance, share, flight, crates: town!.crates.full() };
+    const search = { circle, taken, ground: town!.ground, chance, share, flight, crates: town!.crates.full().filter(({ weapon: kind }) => isGun(kind)) };
     return chooseSpotByCrate(search) ?? chooseSpot(search);
   };
 
@@ -261,10 +262,13 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
     }
   };
 
-  const collect = ({ by, ...cell }: Taken) => {
+  const learnTaken = ({ by, ...cell }: Taken) => {
     const bot = bots.get(by);
     const crate = town?.crates.at(cell);
-    if (bot && crate) equip(bot, crate.weapon, clock());
+    if (bot && crate) {
+      collect(bot, crate, clock());
+      send('botPack', bot.id, packOf(bot));
+    }
     if (bot) Object.assign(bot, { asked: 0 });
     remember(cell);
     if (bot?.goal?.crate) town!.brain.forget(bot, clock(), chance.between(200, 900));
@@ -290,7 +294,7 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
     placed: ({ id, place }) => place > 1 && learnHealth(id, 0),
     left: ({ id }) => learnHealth(id, 0),
     fired: hear,
-    taken: collect,
+    taken: learnTaken,
     /** Сервер присылает только те машины, у которых что-то поменялось. */
     cars({ cars: list }) {
       for (const car of list) cars.set(car.number, car);

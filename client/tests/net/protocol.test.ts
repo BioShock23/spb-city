@@ -16,6 +16,7 @@ const OFFICER = { number: 5, health: 60, motion: { ...MOTION } };
 const SCENE = { daytime: 'white', weather: 'storm', flooded: true, raised: false } as const;
 const CITY = { by: 3, scene: SCENE, salute: 1500.5 };
 const TAKEN = { column: 1994, row: 1996, by: 3, until: 180000.5 };
+const PACK = { weapons: ['scar', 'pistol'], kits: 2, modules: ['suppressor', 'long'] };
 const PERSON = { id: 300, name: 'Ёжик 🦔', bot: true };
 
 test('браузер пишет те же байты, что и сервер', () => {
@@ -40,7 +41,9 @@ test('Encode_BattleMessages_MatchServerBytes', () => {
     board: { number: 4 },
     park: { x: 12.5, y: -8, height: 0.25, yaw: 1.5 },
     heal: { amount: 50 },
-    lift: { number: 513 },
+    lift: { number: 513, pack: PACK },
+    pack: PACK,
+    botpack: { id: 9, pack: PACK },
     lead: { bots: [{ id: 9, motion: MOTION }] },
     botshoot: { id: 9, shot: { weapon: 'mp9', rays: [RAY] } },
     bottake: { id: 9, cell },
@@ -66,7 +69,9 @@ test('Decode_BattleMessages_ReturnsWhatServerWrote', () => {
   // Assert
   assert.deepEqual(round, { type: 'round', phase: 'flight', until: 90000.5, place: 'Сенная', camp: { x: 10, y: 40, radius: 30 }, flight, zone, fighters: 20, left: 17, waiting: 2 });
   assert.deepEqual(placed, { type: 'placed', id: 300, place: 1, kills: 6 });
-  assert.deepEqual(bags, { type: 'bags', bags: [{ number: 513, weapon: 'scar', x: 12.5, y: -8, height: 0.25, by: 0 }] });
+  assert.deepEqual(bags, { type: 'bags', bags: [{ number: 513, pack: PACK, x: 12.5, y: -8, height: 0.25 }] });
+  assert.deepEqual(decode(buffer('lifted')), { type: 'lifted', number: 513, by: 300, pack: PACK });
+  assert.deepEqual((herd as Herd).bots[0].pack, PACK);
   assert.deepEqual(healed, { type: 'healed', left: 90 });
   assert.deepEqual([(herd as Herd).bots[0].id, (herd as Herd).bots[0].health, (herd as Herd).bots[0].motion.mode], [9, 40, 'car']);
 });

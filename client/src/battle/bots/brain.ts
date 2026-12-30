@@ -1,11 +1,13 @@
-import { handlingOf, isReloading, refill } from './gun.ts';
+import { handlingOf, isGun, isReloading, refill } from './gun.ts';
+import { isUseful } from './belongings.ts';
 import { chooseCrate, chooseFooting, chooseSpot, depthIn, mustMove } from './goals.ts';
 import { spotTarget } from './senses.ts';
 import type { Circle, Zone } from '../../net/protocol.ts';
 import type { Bot, Goal } from './bot.ts';
 import type { Chance } from './chance.ts';
 import type { Cover, Covers } from './cover.ts';
-import type { BotCrates, GunCrate } from './crates.ts';
+import type { BotCrates } from './crates.ts';
+import type { Crate } from '../../weapon/crates/grid.ts';
 import type { Fighter } from './fighters.ts';
 import type { Flow } from './flow.ts';
 import type { Wants } from './goals.ts';
@@ -44,7 +46,7 @@ interface BrainParts {
   rides: Rides;
   covers: Covers;
   /** просит сервер открыть ящик */
-  take: (bot: Bot, crate: GunCrate) => void;
+  take: (bot: Bot, crate: Crate) => void;
 }
 
 type NewGoal = Omit<Goal, 'since'>;
@@ -59,6 +61,9 @@ const NEEDY = 200;
 const RUN = 5.6;
 const STUCK = 1.3;
 const LOOT_REACH = 1.6;
+/** До какой стадии круга боты собирают вещи охотнее, чем воюют, и насколько ленятся самые нежадные. */
+const CALM_STAGE = 2;
+const PICKY = 0.4;
 const ASK_TIME = 2000;
 const RETHINK = 9000;
 const RETRY = 900;
@@ -169,7 +174,12 @@ export const createBrain = ({ ground, paths, flow, chance, crates, rides, covers
     bot.look = bot.yaw + chance.between(-2, 2);
   };
 
-  const wantsCrate = (bot: Bot) => chance.happens(bot.character.greed * (handlingOf(bot.weapon)!.rank < 4 ? 1 : 0.5));
+  /** Пока круг просторный, все пылесосят карту, под конец ящики важны только жадным и плохо вооружённым. */
+  const wantsCrate = (bot: Bot, zone: Zone | null) => {
+    const { greed } = bot.character;
+    if ((zone?.stage ?? 0) <= CALM_STAGE) return chance.happens(1 - (1 - greed) * PICKY);
+    return chance.happens(greed * (handlingOf(bot.weapon)!.rank < 4 ? 1 : 0.5));
+  };
 
   /** Место неподалёку от ближайшего человека. Точного бот не знает, иначе от него не спрятаться. */
   const trail = (bot: Bot, { fighters, others, zone, circle }: Scene) => {
@@ -194,7 +204,7 @@ export const createBrain = ({ ground, paths, flow, chance, crates, rides, covers
     const { zone, circle, claimed } = scene;
     const target = mustLeave(bot, scene, now) ? zone?.to : circle;
     const inside = (spot: Point) => !target || distance(spot, target) < target.radius;
-    const full = crates.full().filter((crate) => inside(crate) && !bot.unreachable.has(crates.keyOf(crate)));
+    const full = crates.full().filter((crate) => isGun(crate.weapon) && inside(crate) && !bot.unreachable.has(crates.keyOf(crate)));
     const search = { zone, danger: scene.noises, farthest: Infinity };
     const crate = chooseCrate(bot, full, { ...search, claimed }) ?? chooseCrate({ ...bot, avoided: new Set() }, full, { ...search, claimed: new Set() });
     if (crate) go(bot, { kind: 'crate', x: crate.x, y: crate.y, crate }, now, scene);
@@ -211,9 +221,10 @@ export const createBrain = ({ ground, paths, flow, chance, crates, rides, covers
       const spot = chooseSpot(bot, next!, { ground, chance, others, near: 0 });
       if (spot) return go(bot, { kind: 'zone', ...spot }, now, scene);
     }
-    if (bot.gun && wantsCrate(bot) && !others.some((other) => !other.gun && distance(other, bot) < NEEDY)) {
-      const better = crates.full().filter((crate) => handlingOf(crate.weapon)!.rank > handlingOf(bot.weapon)!.rank);
-      const crate = chooseCrate(bot, better, { zone, claimed: scene.claimed, farthest: 130 });
+    if (bot.gun && wantsCrate(bot, zone)) {
+      const needy = others.some((other) => !other.gun && distance(other, bot) < NEEDY);
+      const useful = crates.full().filter((crate) => isUseful(bot, crate) && !(needy && isGun(crate.weapon)));
+      const crate = chooseCrate(bot, useful, { zone, claimed: scene.claimed, farthest: 220 });
       if (crate) return go(bot, { kind: 'crate', x: crate.x, y: crate.y, crate }, now, scene);
     }
     const prey = bot.gun && chance.happens(bot.character.boldness + 0.15) ? trail(bot, scene) : null;
@@ -259,7 +270,7 @@ export const createBrain = ({ ground, paths, flow, chance, crates, rides, covers
     }
     const reach = bot.goal.kind === 'crate' ? LOOT_REACH : 2;
     if (!bot.ticket && (distance(bot, bot.goal) < reach || !bot.path.length)) arrive(bot, now);
-    if (bot.goal) bot.pace = bot.goal.kind === 'zone' || !bot.gun ? RUN : bot.character.pace;
+    if (bot.goal) bot.pace = bot.goal.kind === 'zone' || bot.goal.kind === 'crate' || !bot.gun ? RUN : bot.character.pace;
   };
 
   const stepAside = (bot: Bot, enemy: Fighter, scene: Scene, now: number, wants: Wants) => {

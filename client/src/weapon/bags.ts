@@ -1,13 +1,14 @@
 import { createBeams, ORANGE } from './crates/beams.ts';
 import { createLayer } from './crates/layer.ts';
 import { buildBag } from './models/bag.ts';
+import { isEmpty, without } from './pack.ts';
 import type { DrawKit } from '../world/instances.ts';
-import type { WeaponName } from './catalog.ts';
+import type { Pack } from '../net/protocol.ts';
 
-/** сумка погибшего */
+/** рюкзак погибшего и что в нём осталось */
 export interface LyingBag {
   number: number;
-  weapon: WeaponName;
+  pack: Pack;
   x: number;
   y: number;
   height: number;
@@ -18,25 +19,33 @@ export type Bags = ReturnType<typeof createBags>;
 const LIMIT = 40;
 const TURN = 2.4;
 
-/** Сумки погибших, которые ещё лежат: { number, weapon, x, y, height }. */
+/** Рюкзаки погибших, в которых ещё что-то есть. */
 export const createBags = () => {
   const lying = new Map<number, LyingBag>();
-  const showBags = createLayer(buildBag, LIMIT);
+  const showClosed = createLayer(() => buildBag(), LIMIT);
+  const showOpen = createLayer(() => buildBag({ open: true }), 1);
   const showBeams = createBeams(LIMIT);
   return {
     all: () => [...lying.values()],
     has: (number: number) => lying.has(number),
     add: (bag: LyingBag) => lying.set(bag.number, bag),
-    remove(number: number) {
+    get: (number: number) => lying.get(number),
+    /** Из рюкзака забрали got. Пустой исчезает. */
+    lift(number: number, got: Pack) {
       const bag = lying.get(number);
-      lying.delete(number);
-      return bag;
+      if (!bag) return;
+      const pack = without(bag.pack, got);
+      if (isEmpty(pack)) lying.delete(number);
+      else lying.set(number, Object.assign(bag, { pack }));
     },
     reset: () => lying.clear(),
-    draw(kit: DrawKit) {
+    /** opened: какой рюкзак обыскивают, isUseful: светится ли он, то есть есть ли в нём нужное игроку. */
+    draw(kit: DrawKit, { opened = null, isUseful = () => true }: { opened?: LyingBag | null; isUseful?: (bag: LyingBag) => boolean } = {}) {
       const bags = [...lying.values()].slice(-LIMIT);
-      showBags(kit, bags.map((bag) => ({ ...bag, yaw: bag.number * TURN, size: 1 })));
-      showBeams(kit, bags.map((bag) => ({ ...bag, color: ORANGE })));
+      const laid = (some: LyingBag[]) => some.map((bag) => ({ ...bag, yaw: bag.number * TURN, size: 1 }));
+      showClosed(kit, laid(bags.filter((bag) => bag !== opened)));
+      showOpen(kit, laid(bags.filter((bag) => bag === opened)));
+      showBeams(kit, bags.filter(isUseful).map((bag) => ({ ...bag, color: ORANGE })));
     },
   };
 };

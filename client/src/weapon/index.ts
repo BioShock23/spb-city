@@ -1,4 +1,5 @@
 import { everyFrame } from '../shared/frame.ts';
+import { createFollower } from '../shared/follower.ts';
 import { clamp } from '../shared/math.ts';
 import { spread } from '../shared/random.ts';
 import { SCREENS } from '../ui/screens.ts';
@@ -24,14 +25,16 @@ import { createWeaponModels } from './models.ts';
 import { createModules } from './modules.ts';
 import { createStash } from './modules/stash.ts';
 import { MOUNTS } from './modules/mounts.ts';
+import { createOffers } from './offers.ts';
 import { createOptics } from './optics.ts';
 import { FALL_TIME } from './parts.ts';
 import { createPicture } from './picture.ts';
-import { climbView, createStance, followPlayer, followPose, holdWeapon, poseOf, shakeView, takeInHands } from './pose.ts';
+import { climbView, createStance, followPlayer, followPose, holdWeapon, lowered, poseOf, shakeView, takeInHands } from './pose.ts';
 import { breadthOf } from './projection.ts';
 import { TRACER_LIFE } from './quads.ts';
 import { createRecoil } from './recoil.ts';
 import { createRenderer } from './renderer.ts';
+import { createSearch } from './search.ts';
 import { createShells } from './shells.ts';
 import { createSmoke } from './smoke.ts';
 import { createSprint } from './sprint.ts';
@@ -41,6 +44,7 @@ import { createVolley } from './volley.ts';
 import type { PerspectiveCamera } from 'three';
 import type { Game } from '../engine/page/boot/startup/game-object.ts';
 import type { People } from '../people/index.ts';
+import type { Pack } from '../net/protocol.ts';
 import type { Hit } from '../world/ballistics.ts';
 import type { DrawKit } from '../world/instances.ts';
 import type { AimView } from './aim.ts';
@@ -114,7 +118,8 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
   const stance = createStance();
   const kits = createKits();
   const bags = createBags();
-  let askBag: (number: number) => unknown = () => false;
+  const lower = createFollower();
+  let askBag: (number: number, pack: Pack) => unknown = () => false;
   let shots = 0;
   let calm = false;
   let breathless = false;
@@ -196,11 +201,17 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
 
   /** Оружие осматривают только стоя на своих ногах с готовым к стрельбе стволом. */
   const inspect = () => {
-    if (armed() && !state.reload && !state.aiming) bench.press(state.name!, performance.now());
+    if (!armed() || state.reload || state.aiming) return;
+    loot.stopSearch();
+    bench.press(state.name!, performance.now());
   };
 
-  const pull = () => (bench.open ? bench.choose() : react(mechanics.pull(state, weaponNow(), ammo[state.name!])));
-  const release = () => mechanics.release(state, weaponNow(), sprint.ready);
+  const pull = () => {
+    if (loot.searching) return loot.choose();
+    if (bench.open) return bench.choose();
+    react(mechanics.pull(state, weaponNow(), ammo[state.name!]));
+  };
+  const release = () => armed() && mechanics.release(state, weaponNow(), sprint.ready);
 
   const hold = (name: WeaponName | null) => {
     bench.close();
@@ -225,8 +236,14 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     Object.assign(ammo[name], refit(ammo[name], modules.weapon(name).capacity));
   };
 
+  const search = createSearch(game, {
+    pictures: models.pictures(),
+    onTouch: () => loot.choose(),
+    room: (eye, direction) => ballistics.trace(eye, direction, 3, { people: false }).distance,
+  });
+
   const loot = createLoot(game, {
-    arsenal, bags, kits, stash, onModule: () => state.name && dress(state.name), hud, voice, usable, battle,
+    offers: createOffers({ arsenal, kits, stash, held: () => state.name }), search, arsenal, bags, kits, stash, onModule: () => state.name && dress(state.name), hud, voice, usable, battle,
     hold(name: WeaponName) {
       if (!battle) modules.reset(name);
       dress(name);
@@ -235,7 +252,7 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     crates: createCrates(game, models.crates((battle ? BATTLE : CITY).found), { battle }),
     held: () => state.name,
     ask: askCrate,
-    lift: (number) => askBag(number),
+    lift: (number, pack) => askBag(number, pack),
   });
 
   const putAway = () => {
@@ -260,11 +277,13 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     const phase = game.player.bobPhase || 0;
     const carried = bench.place(lean(sprint.place(state.name!, weapon, phase), footwork), MOUNTS[state.name!].away);
     held = holdWeapon(stance, { view, carried, recoil, aim: aim.value, carry: sprint.carry, breadth: breadthOf({ width: innerWidth, height: innerHeight }), phase, speed, dt });
+    lower.step(Number(loot.searching), dt);
+    held = lowered(held, lower.value);
     smoke.step(dt, optics.point(held, weapon.muzzle), optics.barrel(held));
   };
 
   const showCrosshair = () => {
-    const opacity = clamp(1 - aim.value * 2, 0, 1) * clamp(1 - sprint.carry, 0, 1);
+    const opacity = clamp(1 - aim.value * 2, 0, 1) * clamp(1 - lower.value, 0, 1) * clamp(1 - sprint.carry, 0, 1);
     hud.showCrosshair(opacity, (coneNow() * game.camera.projectionMatrix.elements[5] * innerHeight) / 2);
   };
 
@@ -272,7 +291,7 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
 
   const play = (dt: number) => {
     const [weapon, view] = [weaponNow(), viewNow()];
-    react(mechanics.step(state, weapon, ammo[state.name!], dt, sprint.ready && !bench.open));
+    react(mechanics.step(state, weapon, ammo[state.name!], dt, sprint.ready && !bench.open && !loot.searching));
     if (state.reload) bench.close();
     const pose = poseOf(weapon, state.reload);
     if (bench.open) pose.hand = bench.hand;
@@ -297,7 +316,7 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     hud.showList(usable() && !isTouch(), arsenal.slots, state.name, now);
     hud.showFit(active, active && stash.hasNews(state.name!));
     if (battle) hud.showKits(kits);
-    loot.step(now);
+    loot.step(now, dt);
     if (active) hud.showCounter(state.name!, ammo[state.name!], Boolean(state.reload), weaponNow().capacity);
     else hud.hideCounter();
     if (active) play(dt);
@@ -308,7 +327,9 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     usable, armed, pull, release, reload, select, inspect,
     endInspection: () => bench.lift(performance.now()),
     current: () => state.name,
+    busy: () => loot.searching,
     aim(on: boolean) {
+      if (on && loot.searching) return loot.stopSearch();
       if (on) bench.close();
       state.aiming = on;
     },
@@ -318,6 +339,7 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     },
     slots: () => arsenal.slots,
     open: loot.take,
+    letGoLoot: loot.release,
   }, hud);
 
   return {
@@ -327,14 +349,14 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     /** Аптечки в запасе. */
     kits,
     /**
-     * Сумки погибших: add кладёт на землю, empty(number, own) убирает, own отдаёт оружие игроку.
-     * askWith задаёт, как просить сумку у сервера: ask(number) возвращает true, если тот ответит.
+     * Рюкзаки погибших: add кладёт на землю, lifted(number, pack, own) забирает из него вещи, own отдаёт их игроку.
+     * askWith задаёт, как просить вещи у сервера: ask(number, pack) возвращает true, если тот ответит.
      */
-    bags: { all: bags.all, has: bags.has, add: bags.add, empty: loot.empty, askWith: (ask: (number: number) => unknown) => (askBag = ask) },
+    bags: { all: bags.all, has: bags.has, add: bags.add, lifted: loot.lifted, askWith: (ask: (number: number, pack: Pack) => unknown) => (askBag = ask) },
     /** { shown, open }: видны ли ящики и можно ли их открывать. */
     allowLoot: loot.allow,
     /** Сменные модули и крестовина, на которой их меняют. */
-    modules, bench, stash,
+    modules, bench, stash, search,
     /** Сколько раз игрок выстрелил. */
     get shots() {
       return shots;
@@ -352,7 +374,7 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     drawMap: loot.drawMap,
     usable, select, pull, release, reload,
     boost: sprint.boost,
-    lookSpeed: () => (bench.open ? 0 : armed() ? 1 - viewNow().zoom * aim.value : 1),
+    lookSpeed: () => (bench.open || loot.searching ? 0 : armed() ? 1 - viewNow().zoom * aim.value : 1),
     walkSpeed: () => (armed() ? 1 - (1 - WALK) * aim.value : 1),
     /** Целится ли игрок. */
     get aiming() {
