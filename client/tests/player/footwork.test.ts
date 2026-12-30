@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createGame } from '../support/game.ts';
-import { load } from '../support/load.ts';
 import { createWorld } from '../support/world.ts';
 
 interface Lowered {
@@ -12,7 +11,7 @@ interface Lowered {
 
 type Walking = ReturnType<typeof enter>;
 
-const { createFootwork } = await load('src/player/footwork.ts');
+const { createFootwork } = await import('../../src/player/footwork.ts');
 
 const STEP = 1 / 60;
 

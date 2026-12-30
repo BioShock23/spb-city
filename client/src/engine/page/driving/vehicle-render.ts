@@ -1,7 +1,6 @@
 import type { BufferAttribute, InstancedBufferGeometry } from 'three';
 import type { VehicleProfile } from '../../shared/driving/vehicles.ts';
 import type { PlayerCar } from '../player/car-drive.ts';
-import type { CarState } from '../player/car-drive/state.ts';
 import type { EngineGeometry, EngineMesh } from '../render/draw-batching.ts';
 
 /** чем заводить сетки машины: сцена и классы three */
@@ -148,7 +147,7 @@ void main(){
         // BF stores g at pavement height. The city places tyre contact
         // at (g - .15) + .05, the same elevation as the road markings.
         uVehicle.value.set([car.x, car.g - .1, -car.y, car.a]);
-        uChassis.value.set([car.slopePitch, car.r, (car as CarState & { pan: number }).pan, car.heave]);
+        uChassis.value.set([car.slopePitch, car.r, car.pitch, car.heave]);
         uWheels.value.set([spin.front, spin.rear, car.steerAngle, car.slopeRoll]);
         const blink = (time % .8) < .4;
         const signal = vehicle.turnSignal === 4 ? -1 : vehicle.turnSignal === 2 ? 1 : 0;

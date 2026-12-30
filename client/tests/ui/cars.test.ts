@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { load } from '../support/load.ts';
 import { createWorld } from '../support/world.ts';
+import type { Game } from '../../src/engine/page/boot/startup/game-object.ts';
 import type { CarState } from '../../src/engine/page/player/car-drive/state.ts';
 
 const PAGE = '<div id="top"><div class="g"><div id="mm"></div><div id="mt"></div></div></div>';
 
 const open = async ({ blocked = false } = {}) => {
   const { document } = createWorld({ html: PAGE });
-  const { addCars } = await load('src/ui/menu/cars.ts');
+  const { addCars } = await import('../../src/ui/menu/cars.ts');
   const game = { playerCar: { carState: {} as Partial<CarState>, on: true, hit: () => blocked, changeVehicle() {} }, toast() {} };
-  addCars(game);
+  addCars(game as unknown as Game);
   return {
     game,
     order: () => [...document.querySelectorAll('.g > *')].map(({ id }) => id),

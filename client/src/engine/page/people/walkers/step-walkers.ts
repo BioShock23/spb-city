@@ -86,7 +86,7 @@ export function stepWalkers(dt: number, roads: Road[]) {
   }
   const addWalker = (nearMode: number) => {
     for (let attempt = 0; attempt < (nearMode ? 70 : 10); attempt++) {
-      const spot = walkerSpawnTable.pick();
+      const spot = walkerSpawnTable!.pick();
       if (!spot) {
         return;
       }

@@ -3,13 +3,13 @@ import { test } from 'node:test';
 import type { MockTracker } from 'node:test';
 
 import { matchesGolden } from '../support/golden.ts';
-import { load } from '../support/load.ts';
+import type { WorldContext } from '../../src/engine/page/player/on-foot.ts';
 import type { DetailTile } from '../../src/engine/page/tiles/tile-assembly/kit.ts';
 import type { LooseProps } from '../../src/engine/page/props/loose-bodies/create-loose-props.ts';
 import type { StreetOptions } from '../support/loose-street.ts';
 import { createLooseStreet, digest, drawn } from '../support/loose-street.ts';
 
-const { createLooseProps } = await load('src/engine/page/props/loose-bodies/create-loose-props.ts');
+const { createLooseProps } = await import('../../src/engine/page/props/loose-bodies/create-loose-props.ts');
 
 const [URN, SCOOTER, CONE, CHAIR, TABLE, BALL, BOX, BOTTLE, MANNEQUIN, SNOWMAN] = Array(10).keys();
 const [CLOD, GOAL, BOWL, PIN] = [13, 15, 16, 17];
@@ -46,7 +46,7 @@ const sameOnAnyProcessor = (value: number) => Math.round(value * 1e6) / 1e6 + 0;
 
 const stand = (mock: MockTracker, options?: StreetOptions) => {
   const street = createLooseStreet(mock, { spots, parked, ...options });
-  const props: LooseProps = createLooseProps(street.context);
+  const props: LooseProps = createLooseProps(street.context as unknown as WorldContext);
   const samples: unknown[] = [];
   const run = (count: number, before?: (frame: number) => unknown) => {
     street.frames(count, () => props.step(1 / 60), before);

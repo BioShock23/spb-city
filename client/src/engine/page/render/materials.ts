@@ -55,7 +55,6 @@ export interface EngineMaterial extends RawShaderMaterial {
     materialList?: EngineMaterial[];
   };
   ok_: ShaderTicket;
-  shaderTicket?: ShaderTicket;
   /** шейдер, из которого собран материал с простыми тенями */
   s1: ShaderArgs | null;
   fp_?: MaterialProps | null;

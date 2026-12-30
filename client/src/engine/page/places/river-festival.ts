@@ -3,6 +3,7 @@ import { vectorLength } from '../../shared/math/vector-length.ts';
 import { queryElement } from '../boot/page-context.ts';
 import { currentSky, dayStateState, setRain, setTimeOfDay, setWeather, snapSky, weather } from '../weather/day-state.ts';
 import { sharedUniforms } from '../render/shared-uniforms.ts';
+import type { Uniform } from '../render/shared-uniforms.ts';
 import { enterCity } from '../boot/enter-city.ts';
 import { movingCars } from '../traffic/street-traffic.ts';
 import { placePlayer, placementState, player, setPlayerMode } from '../player/placement.ts';
@@ -15,7 +16,7 @@ import { streetLightsState } from '../render/street-lights.ts';
 import { isMapOpen, toggleCityMap } from '../ui/city-map.ts';
 import type { EngineMesh } from '../render/draw-batching.ts';
 import type { MotionOwner } from '../render/post-pipeline/motion.ts';
-import type { Points, Uniform, Vector4 } from 'three';
+import type { Points, Vector4 } from 'three';
 import type { Vec3 } from '../../shared/math/vec3.ts';
 
 /** бриг «Россия» на маршруте; место на карте появляется с первым кадром */

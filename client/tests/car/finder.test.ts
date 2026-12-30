@@ -3,7 +3,6 @@ import { beforeEach, test } from 'node:test';
 
 import { createGame } from '../support/game.ts';
 import type { GameDouble } from '../support/game.ts';
-import { load } from '../support/load.ts';
 import { createWorld } from '../support/world.ts';
 import type { World } from '../support/world.ts';
 
@@ -16,7 +15,7 @@ const start = async (overrides?: object) => {
   world = createWorld({ html: '' });
   boarded = 0;
   game = createGame({ playerCar: { parkedCar: { x: 0, y: 30, z: 0, yaw: 0 } }, canBoard: () => false, carMarked: true, driveIn: () => boarded++, ...overrides });
-  (await load('src/car/finder.ts')).startCarFinder(game);
+  (await import('../../src/car/finder.ts')).startCarFinder(game);
   world.clock.frame(16);
 };
 
@@ -74,10 +73,10 @@ test('DrawMap_SharedCars_ShowsOnlyThoseWithinMap', async () => {
   const canvas = { beginPath() {}, closePath() {}, fill() {}, stroke() {}, arc() {}, lineTo() {}, moveTo: (x: number, y: number) => dots.push([Math.round(x), Math.round(y)]) };
   world = createWorld({ html: '' });
   game = createGame({ playerCar: { parkedCar: null }, fleet: { free: [{ x: 0, y: 40 }, { x: 60, y: 0 }, { x: 0, y: 500 }] }, canBoard: () => false });
-  const finder = (await load('src/car/finder.ts')).startCarFinder(game, { shared: true });
+  const finder = (await import('../../src/car/finder.ts')).startCarFinder(game, { shared: true });
 
   // Act
-  finder.drawMap(canvas, 1, 100);
+  finder.drawMap(canvas as unknown as CanvasRenderingContext2D, 1, 100);
 
   // Assert
   assert.equal(dots.length, 2);
@@ -87,7 +86,7 @@ test('Frame_SharedCarIsMarkedAndFar_ShowsNoMarkOnScreen', async () => {
   // Arrange
   world = createWorld({ html: '' });
   game = createGame({ playerCar: { parkedCar: { x: 0, y: 30, z: 0, yaw: 0 } }, fleet: { free: [] }, canBoard: () => false, carMarked: true });
-  (await load('src/car/finder.ts')).startCarFinder(game, { shared: true });
+  (await import('../../src/car/finder.ts')).startCarFinder(game, { shared: true });
 
   // Act
   world.clock.frame(16);
@@ -99,7 +98,7 @@ test('Frame_SharedCarIsMarkedAndFar_ShowsNoMarkOnScreen', async () => {
 const startShared = async () => {
   world = createWorld({ html: '' });
   game = createGame({ playerCar: { parkedCar: { x: 0, y: 30, z: 0, yaw: 0 } }, fleet: { free: [] }, canBoard: () => false });
-  return (await load('src/car/finder.ts')).startCarFinder(game, { shared: true });
+  return (await import('../../src/car/finder.ts')).startCarFinder(game, { shared: true });
 };
 
 for (const [name, advice, shown] of [
@@ -140,7 +139,7 @@ test('DrawMap_ManySharedCars_ShowsThreeNearest', async () => {
   (game.fleet as unknown as { free: { x: number; y: number }[] }).free = [90, 40, 70, 50, 60].map((y) => ({ x: 0, y }));
 
   // Act
-  finder.drawMap(canvas, 1, 100);
+  finder.drawMap(canvas as unknown as CanvasRenderingContext2D, 1, 100);
 
   // Assert
   assert.deepEqual(dots.map((y) => Math.round(y + 40)), [7, -3, -13]);

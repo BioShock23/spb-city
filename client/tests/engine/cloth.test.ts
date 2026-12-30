@@ -3,13 +3,13 @@ import { test } from 'node:test';
 import type { MockTracker } from 'node:test';
 
 import { matchesGolden } from '../support/golden.ts';
-import { load } from '../support/load.ts';
+import type { WorldContext } from '../../src/engine/page/player/on-foot.ts';
 import type { ClothSim } from '../../src/engine/page/props/cloth.ts';
 import type { ClothRod } from '../../src/engine/page/props/cloth/parts.ts';
 import type { StreetOptions } from '../support/loose-street.ts';
 import { createLooseStreet, digest, drawn } from '../support/loose-street.ts';
 
-const { createClothSim } = await load('src/engine/page/props/cloth.ts');
+const { createClothSim } = await import('../../src/engine/page/props/cloth.ts');
 
 const LAUNDRY = [11, 62, -40, 0.4, 0.3];
 const BANNER = [12, 77, -56, Math.PI / 2, 0.71];
@@ -44,7 +44,7 @@ const hang = (mock: MockTracker, options?: StreetOptions) => {
     bods: bodies,
     units: tables,
     flap: (body: FlyingBody, strength: number) => flaps.push([body.x, strength]),
-  });
+  } as unknown as WorldContext);
   const samples: ClothSample[] = [];
   const run = (count: number, before?: () => void) => {
     street.frames(count, () => cloth.step(1 / 60, street.context.time()), before);

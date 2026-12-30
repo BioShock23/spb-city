@@ -67,12 +67,12 @@ export const upgradeSimpleShadows = () => {
           material.s1 = null;
           material.fragmentShader = material.fragmentShader.replace(simpleShadowDefine, '');
           material.needsUpdate = true;
-          material.shaderTicket = material.userData.ok = ticket;
+          material.ok_ = material.userData.ok = ticket;
         }
       };
       const previousCallback = ticket.onReady;
-      ticket.want(material.shaderTicket!.r ? 1.2 : material.shaderTicket!.w);
-      if (ticket.r || !material.shaderTicket!.r) {
+      ticket.want(material.ok_.r ? 1.2 : material.ok_.w);
+      if (ticket.r || !material.ok_.r) {
         upgradeMaterial();
       } else {
         ticket.onReady = () => {

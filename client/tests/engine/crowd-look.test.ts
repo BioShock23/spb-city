@@ -1,20 +1,21 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
+import type { CrowdPerson, Walker } from '../../src/engine/page/people/walkers/kit.ts';
+import type { Appearance } from '../../src/engine/page/people/crowd/create-crowd/appearance.ts';
 import type { PedestrianType } from '../../src/engine/page/people/crowd/pedestrian-types.ts';
 import type { Stance } from '../../src/engine/page/people/crowd/create-crowd/stance.ts';
-import { load } from '../support/load.ts';
 
 globalThis.location = { search: '' } as Location;
-const { accessoryOptionIds } = await load('src/engine/page/people/accessories.ts');
-const { describePerson } = await load('src/engine/page/people/crowd/create-crowd/appearance.ts');
-const { makeCompanions } = await load('src/engine/page/people/crowd/create-crowd/companions.ts');
-const { chooseStance } = await load('src/engine/page/people/crowd/create-crowd/stance.ts');
-const { pedestrianTypeByName } = await load('src/engine/page/people/crowd/kit.ts');
-const { pedestrianTypes } = await load('src/engine/page/people/crowd/pedestrian-types.ts');
+const { accessoryOptionIds } = await import('../../src/engine/page/people/accessories.ts');
+const { describePerson } = await import('../../src/engine/page/people/crowd/create-crowd/appearance.ts');
+const { makeCompanions } = await import('../../src/engine/page/people/crowd/create-crowd/companions.ts');
+const { chooseStance } = await import('../../src/engine/page/people/crowd/create-crowd/stance.ts');
+const { pedestrianTypeByName } = await import('../../src/engine/page/people/crowd/kit.ts');
+const { pedestrianTypes } = await import('../../src/engine/page/people/crowd/pedestrian-types.ts');
 
 const daylight = () => 0;
-const has = (mask: number, part: string) => Boolean(mask & (1 << accessoryOptionIds[part]));
+const has = (mask: number, part: keyof typeof accessoryOptionIds) => Boolean(mask & (1 << accessoryOptionIds[part]));
 
 beforeEach(() => pedestrianTypes.forEach((type: PedestrianType, index: number) => (pedestrianTypeByName[type.typeName] = index)));
 
@@ -30,7 +31,7 @@ for (const [name, person, winter, expected] of [
     const walker = { heightScale: 1, ...person };
 
     // Act
-    const look = describePerson(walker, winter, daylight);
+    const look = describePerson(walker as CrowdPerson, winter, daylight);
 
     // Assert
     const { typeName } = pedestrianTypes[look.typeIndex];
@@ -43,7 +44,7 @@ test('ChooseStance_InRain_OpensUmbrella', () => {
   const stance = {} as Stance;
 
   // Act
-  chooseStance(person, { walkClip: 'w', standClip: 's', partMask: 0 }, 0, 1, stance);
+  chooseStance(person as CrowdPerson, { walkClip: 'w', standClip: 's', partMask: 0 } as Appearance, 0, 1, stance);
 
   // Assert
   assert.deepEqual([stance.walkClip, stance.standClip, has(stance.partMask, 'umbrella')], ['umb', 'sUmb', true]);
@@ -55,7 +56,7 @@ test('ChooseStance_HoldingChildInRain_KeepsHandInsteadOfUmbrella', () => {
   const stance = {} as Stance;
 
   // Act
-  chooseStance(person, { walkClip: 'w', standClip: 's', partMask: 0 }, 0, 1, stance);
+  chooseStance(person as CrowdPerson, { walkClip: 'w', standClip: 's', partMask: 0 } as Appearance, 0, 1, stance);
 
   // Assert
   assert.deepEqual([stance.walkClip, stance.standClip, has(stance.partMask, 'umbrella')], ['hL1', 'sL1', false]);
@@ -72,7 +73,7 @@ for (const [name, roll, count] of [
     const leader: { heightScale: number; walkSpeed: number; mate?: unknown } = { heightScale: 1, walkSpeed: 1 };
 
     // Act
-    const companions = makeCompanions(leader, () => roll);
+    const companions = makeCompanions(leader as Walker, () => roll);
 
     // Assert
     assert.equal(companions.length, count);
