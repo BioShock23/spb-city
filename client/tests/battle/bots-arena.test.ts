@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
 
-import { createArena, readArenaCars } from '../support/battle-arena.ts';
+import { createGround } from '../../src/battle/bots/ground.ts';
+import { BATTLE } from '../../src/weapon/crates/grid.ts';
+import { createArena, readArenaCars, readArenas } from '../support/battle-arena.ts';
 import { openTown } from '../support/real-town.ts';
 import type { ArenaOptions } from '../support/battle-arena.ts';
 
@@ -71,3 +73,20 @@ test('Arena_BotsSplitBetweenTwoBrowsers_StillFightToTheEnd', () => {
   assert.equal(arena.alive().length, 1);
   assert.equal(arena.log.refused, 0);
 });
+
+for (const place of ['Сенная площадь', 'Невский и Казанский', 'Купчино'])
+  test(`PlaceCrate_${place}_FillsYardsAndAllCratesAreReachable`, () => {
+    // Arrange
+    const arena = readArenas().find(({ name }) => name === place)!;
+    const ground = createGround(town as unknown as Parameters<typeof createGround>[0], arena);
+    while (!ground.ready) ground.prepare();
+    const cells = BATTLE.cellsAround(arena.x, arena.y, 11).filter(({ column, row }) => Math.hypot((column - 1999.5) * 50 - arena.x, (row - 1999.5) * 50 - arena.y) < arena.radius - 50);
+
+    // Act
+    const crates = cells.map((cell) => BATTLE.placeCrate(town, cell)).filter((crate) => crate !== null);
+
+    // Assert
+    assert.ok(crates.length > cells.length * 0.85, `${crates.length} ${cells.length}`);
+    assert.deepEqual(crates.filter(({ x, y }) => !ground.isReachable(x, y)), []);
+    assert.ok(crates.filter(({ x, y }) => !town.streetAt(x, y, 10)).length > crates.length * 0.25);
+  });

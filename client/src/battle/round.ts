@@ -9,7 +9,6 @@ export type PlanePlace = ReturnType<typeof planeAt>;
 /** место в бою и сколько победил */
 export type Result = Pick<Placed, 'place' | 'kills'>;
 
-const TIGHT = 400;
 
 const mix = (from: number, to: number, share: number) => from + (to - from) * share;
 
@@ -26,7 +25,6 @@ export const planeAt = ({ x, y, height, vx, vy, since, until }: Flight, now: num
 export const createRound = () => {
   let own = 0;
   let data: Round | null = null;
-  let field: Circle | null = null;
   const places = new Map<number, Result>();
 
   const circle = (now: number): Circle | null => {
@@ -56,10 +54,6 @@ export const createRound = () => {
     get winner() {
       return [...places].find(([, { place }]) => place === 1)?.[0] ?? 0;
     },
-    /** Маленькое место внутри стен, где улиц почти нет. */
-    get tight() {
-      return Boolean(field) && field!.radius < TIGHT;
-    },
     isOut: (id: number) => places.has(id),
     /** Круг, каким он виден сейчас: { x, y, radius } или null. */
     circle,
@@ -76,11 +70,9 @@ export const createRound = () => {
       if (message.type === 'welcome') {
         own = message.id;
         data = null;
-        field = null;
         places.clear();
       } else if (message.type === 'round') {
         data = message;
-        if (!field || message.zone.stage <= 1) field = message.zone.from;
       }
       else if (message.type === 'placed') places.set(message.id, { place: message.place, kills: message.kills });
     },

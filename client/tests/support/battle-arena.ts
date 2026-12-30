@@ -73,9 +73,15 @@ const START = 1000;
 const STAGES = [[75, 50, 350, 1], [45, 40, 190, 3], [35, 30, 90, 5], [25, 25, 35, 8], [15, 30, 0, 12]];
 const powerAt = (distance: number, [full, none]: number[] = [Infinity, Infinity]) => (distance <= full ? 1 : Math.max(0, (none - distance) / (none - full)));
 
+const readArenaSource = () => readFileSync(new URL('../../../server/src/arenas.rs', import.meta.url), 'utf8');
+
+/** Все места боя из списка мест сервера. */
+export const readArenas = () =>
+  [...readArenaSource().matchAll(/name: "(.+)",\s+kind: .+,\s+center: \((.+), (.+)\),\s+radius: (.+),/g)].map(([, name, x, y, radius]) => ({ name, x: Number(x), y: Number(y), radius: Number(radius) }));
+
 /** Общие машины этого места из списка мест сервера. */
 export const readArenaCars = (name: string) => {
-  const source = readFileSync(new URL('../../../server/src/arenas.rs', import.meta.url), 'utf8');
+  const source = readArenaSource();
   const arena = source.slice(source.indexOf(`name: "${name}"`));
   const cars = arena.slice(arena.indexOf('cars: &['), arena.indexOf('scooters: &['));
   return [...cars.matchAll(/\(([^()]+)\)/g)].map(([, numbers]) => numbers.split(',').filter((part) => part.trim()).map(Number));

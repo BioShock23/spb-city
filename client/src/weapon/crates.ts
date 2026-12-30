@@ -30,14 +30,13 @@ export const createCrates = (game: Game, meshes: Record<string, () => number[]>,
   let center = '';
   let near: Crate[] = [];
   let time = 0;
-  let yards = false;
 
   const isFull = (cell: Cell) => (emptyUntil.get(keyOf(cell)) ?? 0) <= time;
   const distance = ({ x, y }: { x: number; y: number }) => Math.hypot(x - game.player.x, y - game.player.y);
 
   const at = (cell: Cell) => {
     const key = keyOf(cell);
-    if (!known.has(key)) known.set(key, grid.placeCrate(game, cell, yards));
+    if (!known.has(key)) known.set(key, grid.placeCrate(game, cell));
     return known.get(key);
   };
 
@@ -78,12 +77,6 @@ export const createCrates = (game: Game, meshes: Record<string, () => number[]>,
     },
     /** Искать места заново: дома дальних кварталов грузятся не сразу, а стоять ящики должны у всех одинаково. */
     settle,
-    /** Ставить ли ящики во дворах, а не только на улицах. */
-    openYards(open: boolean) {
-      if (open === yards) return;
-      yards = open;
-      settle();
-    },
     /** Все ящики снова полны. */
     reset() {
       emptyUntil.clear();

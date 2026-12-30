@@ -4,9 +4,10 @@ import { test } from 'node:test';
 import { createGame } from '../support/game.ts';
 import { loadCrates } from '../support/subjects/crates.ts';
 import { createKit, instancesOf } from '../support/weapon-kit.ts';
+import { SEALED } from '../../src/weapon/crates/sealed.ts';
 import type { Cell, Crate } from '../../src/weapon/crates/grid.ts';
 
-const { BARE, BATTLE, createArsenal, createCrates, MEDKIT, MODULE } = await loadCrates();
+const { BARE, BATTLE, CITY, createArsenal, createCrates, MEDKIT, MODULE } = await loadCrates();
 const MESHES = Object.fromEntries(BATTLE.found.map((name: string) => [name, () => Array(9 * 3).fill(0)]));
 
 const setUp = (overrides?: object) => {
@@ -30,7 +31,7 @@ test('PlaceCrate_BattleCell_IsSameForEveryPlayerInsideFiftyMetres', () => {
   assert.ok(first.x >= 50 && first.x < 100 && first.y >= -50 && first.y < 0);
 });
 
-test('PlaceCrate_ManyBattleCells_GiveMostlyWeakWeaponsThenModulesAndMedkits', () => {
+test('PlaceCrate_ManyBattleCells_HeavyBeatsPistolsAndSnipersStayRare', () => {
   // Arrange
   const game = createGame();
 
@@ -39,10 +40,11 @@ test('PlaceCrate_ManyBattleCells_GiveMostlyWeakWeaponsThenModulesAndMedkits', ()
 
   // Assert
   const share = (...names: string[]) => found.filter((name: string) => names.includes(name)).length / found.length;
-  assert.ok(Math.abs(share(MEDKIT) - 0.21) < 0.05, `${share(MEDKIT)}`);
-  assert.ok(Math.abs(share(MODULE) - 0.3) < 0.05, `${share(MODULE)}`);
-  assert.ok(share('mrad', 'barrett') > 0 && share('mrad', 'barrett') < 0.06);
-  assert.ok(share('pistol', 'mp9', 'apc9', 'shotgun') > share('rifle', 'scar', 'aa12', 'mrad', 'barrett') * 1.5);
+  assert.ok(Math.abs(share(MEDKIT) - 0.2) < 0.05, `${share(MEDKIT)}`);
+  assert.ok(Math.abs(share(MODULE) - 0.33) < 0.05, `${share(MODULE)}`);
+  assert.ok(share('mrad', 'barrett') > 0 && share('mrad', 'barrett') < 0.05);
+  assert.ok(share('pistol', 'beretta') < share('rifle', 'scar', 'aa12') * 0.7);
+  assert.ok(share('mp9', 'apc9', 'shotgun') > share('rifle', 'scar', 'aa12'));
 });
 
 test('Step_PlayerWalksFar_KeepsCratesNearby', () => {
@@ -169,15 +171,27 @@ test('Reset_AfterFight_HandsAreBareAgain', () => {
   assert.deepEqual([slots, ammo.rifle, ammo.pistol], [[null, null], { loaded: 0, reserve: 0 }, { loaded: 0, reserve: 0 }]);
 });
 
-test('PlaceCrate_NoStreetNearby_StandsOnlyWhereYardsAreOpen', () => {
+test('PlaceCrate_NoStreetNearby_StandsInOpenYardOnlyInBattle', () => {
   // Arrange
   const game = createGame({ streetAt: () => '' });
   const cell = BATTLE.cellAt(10, 10);
 
   // Act
-  const [street, yard] = [false, true].map((yards) => BATTLE.placeCrate(game, cell, yards));
+  const [city, yard] = [CITY, BATTLE].map((grid) => grid.placeCrate(game, grid.cellAt(10, 10)));
 
   // Assert
-  assert.equal(street, null);
+  assert.equal(city, null);
   assert.deepEqual(BATTLE.cellAt(yard.x, yard.y), cell);
+});
+
+test('PlaceCrate_SealedYard_StandsOnlyByStreet', () => {
+  // Arrange
+  const [column, row] = [...SEALED][0].split(':').map(Number);
+
+  // Act
+  const [yard, street] = ['', 'Невский проспект'].map((name) => BATTLE.placeCrate(createGame({ streetAt: () => name }), { column, row }));
+
+  // Assert
+  assert.equal(yard, null);
+  assert.notEqual(street, null);
 });

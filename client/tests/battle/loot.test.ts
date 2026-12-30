@@ -85,7 +85,7 @@ const createStand = ({ value = 40, kits = 1, phase = 'fight', overrides }: Stand
   const health: HealthDouble = { state: { value }, heal: (left: number) => (health.state.value = left), reset: () => (health.state.value = 100), protect: (on: boolean) => (health.safe = on) };
   const link = { ready: true, heal: (amount: number) => sent.push(['heal', amount]), lift: (number: number, pack: Pack) => sent.push(['lift', number, pack]), pack: (pack: Pack) => told.push(pack) };
   const told: Pack[] = [];
-  const round = { phase, tight: false };
+  const round = { phase };
   const loot = startLoot(game, { round, net: { link: link as unknown as LootParts['net']['link'], peers: { own: OWN } }, weapon: weapon as unknown as LootParts['weapon'], health: health as LootParts['health'] }) as Loot;
   const advance = (seconds: number) => {
     for (let i = 0; i < Math.round(seconds * 10); i++) loot.step(i, 0.1);
@@ -195,7 +195,7 @@ for (const [phase, open, shown] of [['gathering', false, false], ['flight', true
     stand.loot.receive({ type: 'round' } as ServerMessage);
 
     // Assert
-    assert.deepEqual([stand.weapon.access, stand.health.safe], [{ shown, open, yards: false }, !open]);
+    assert.deepEqual([stand.weapon.access, stand.health.safe], [{ shown, open }, !open]);
   });
 
 test('Start_ServerHasNotAnswered_CratesAreClosed', () => {
@@ -206,7 +206,7 @@ test('Start_ServerHasNotAnswered_CratesAreClosed', () => {
   const { weapon } = createStand({ phase });
 
   // Assert
-  assert.deepEqual(weapon.access, { shown: false, open: false, yards: false });
+  assert.deepEqual(weapon.access, { shown: false, open: false });
 });
 
 test('Bags_LieThenTaken_AppearAndTellWhoGotWhat', () => {

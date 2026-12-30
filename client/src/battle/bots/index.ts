@@ -109,7 +109,7 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
     if (town && Math.hypot(town.ground.middle.x - middle.x, town.ground.middle.y - middle.y) < MOVED && middle.radius <= town.ground.middle.radius) return;
     const ground = createGround(game, middle);
     const paths = createPaths(ground);
-    const crates = createBotCrates(game, ground, { grid, yards: round.tight });
+    const crates = createBotCrates(game, ground, { grid });
     const flow = createFlow(ground);
     opened.forEach(crates.open);
     const take = (bot: Bot, { column, row }: Crate) => send('botTake', bot.id, { column, row });

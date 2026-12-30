@@ -22,11 +22,10 @@ import type { GunVoice } from './voice.ts';
 /** что под рукой: ящик или рюкзак */
 type Near = { crate: Crate; bag?: undefined } | { bag: LyingBag; crate?: undefined };
 
-/** видны ли ящики, можно ли их открывать и стоят ли они во дворах */
+/** видны ли ящики и можно ли их открывать */
 export interface LootAccess {
   shown: boolean;
   open: boolean;
-  yards?: boolean;
 }
 
 interface LootParts {
@@ -273,9 +272,8 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, off
     },
     stopSearch: search.close,
     choose,
-    /** shown: ящики видны, open: их можно открывать, yards: они стоят и во дворах. */
+    /** shown: ящики видны, open: их можно открывать. */
     allow(next: LootAccess) {
-      crates.openYards(Boolean(next.yards));
       if (next.shown && !access.shown) crates.settle();
       access = next;
     },

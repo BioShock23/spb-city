@@ -12,7 +12,7 @@ import type { Gun } from '../../weapon/index.ts';
 import type { BattleRound } from '../round.ts';
 
 interface LootParts {
-  round: Pick<BattleRound, 'phase' | 'tight'>;
+  round: Pick<BattleRound, 'phase'>;
   net: { link?: Pick<Link, 'ready' | 'lift' | 'heal' | 'pack'> | null; peers: Pick<Peers, 'own'> };
   weapon?: Pick<Gun, 'kits' | 'bags' | 'owned' | 'stash' | 'shots' | 'allowLoot' | 'keepCalm' | 'reset'> | null;
   health: Pick<Health, 'heal' | 'reset' | 'protect'> & { state: Pick<Health['state'], 'value'> };
@@ -60,7 +60,7 @@ export const startLoot = (game: Game, { round, net, weapon, health }: LootParts)
 
   const applyPhase = () => {
     const open = OPEN.has(round.phase);
-    weapon.allowLoot({ shown: open || round.phase === 'over', open, yards: round.tight });
+    weapon.allowLoot({ shown: open || round.phase === 'over', open });
     health.protect(!open);
   };
 
