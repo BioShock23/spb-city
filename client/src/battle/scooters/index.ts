@@ -1,7 +1,7 @@
 import { createLesson } from '../../shared/lesson.ts';
 import { headingOf } from '../../shared/heading.ts';
 import { clamp } from '../../shared/math.ts';
-import { createBeams } from '../../weapon/crates/beams.ts';
+import { createGlow } from '../../weapon/crates/glow.ts';
 import { createScooterLayer } from './layer.ts';
 import { createRide, FULL, SPENT } from './ride.ts';
 import { createScooterScreen } from './screen.ts';
@@ -30,7 +30,7 @@ const STEP_UP = 2;
 const EYES = 1.72;
 const LIMIT = 80;
 const SEEN = 350;
-const [BEAM_REACH, MOST_ON_MAP] = [70, 3];
+const [GLOW_REACH, MOST_ON_MAP] = [70, 3];
 const CYAN = [0.12, 0.8, 0.95];
 const LEFT_ASIDE = 0.6;
 /** Свой самокат выше и чуть впереди: иначе от первого лица не видно руля. */
@@ -47,7 +47,7 @@ export const startScooters = (game: Game, { round, net, footwork }: ScootersKit)
   if (!footwork) return {};
   const { player } = game;
   const draw = createScooterLayer(LIMIT);
-  const showBeams = createBeams(LIMIT);
+  const showGlow = createGlow(LIMIT);
   const sound = createScooterSound(game);
   const headings = new Map<number, number>();
   let ride = createRide(0);
@@ -161,8 +161,8 @@ export const startScooters = (game: Game, { round, net, footwork }: ScootersKit)
       const standing = scooters.free().filter((one) => distanceTo(one) < SEEN).map((one) => ({ ...one, height: surfaceOf(one) }));
       const own = scooters.own && riding() ? [{ number: scooters.own.number, x: player.x, y: player.y, height: player.eyeHeight - EYES, yaw: ride.heading, lean: ride.lean, ...FIRST_PERSON }] : [];
       draw(kit, [...own, ...underOthers(), ...standing]);
-      const lit = scooters.own || game.mode !== 'walk' ? [] : standing.filter((one) => one.charge > SPENT && distanceTo(one) < BEAM_REACH);
-      showBeams(kit, lit.map(({ x, y, height }) => ({ x, y, height, color: CYAN })));
+      const lit = scooters.own || game.mode !== 'walk' ? [] : standing.filter((one) => one.charge > SPENT && distanceTo(one) < GLOW_REACH);
+      showGlow(kit, lit.map(({ x, y, height }) => ({ x, y, height, color: CYAN })));
     },
     drawMap(canvas: CanvasRenderingContext2D, scale: number, edge: number) {
       if (scooters.own || game.mode !== 'walk') return;

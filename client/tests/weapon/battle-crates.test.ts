@@ -57,7 +57,7 @@ test('Step_PlayerWalksFar_KeepsCratesNearby', () => {
   assert.equal(crates.all().length, 121);
 });
 
-test('Draw_BattleCrates_FarOnesAreOnlyBeams', () => {
+test('Draw_BattleCrates_FarOnesAreOnlyGlow', () => {
   // Arrange
   const { crates, wait } = setUp();
   wait(0);
@@ -67,9 +67,9 @@ test('Draw_BattleCrates_FarOnesAreOnlyBeams', () => {
   crates.draw(kit);
 
   // Assert
-  const beams = kit.meshes.filter(({ geometry }) => geometry.index).flatMap(instancesOf);
+  const lights = kit.meshes.filter(({ geometry }) => geometry.index).flatMap(instancesOf);
   const models = kit.meshes.filter(({ geometry }) => !geometry.index).flatMap(instancesOf);
-  assert.equal(beams.length, 121);
+  assert.equal(lights.length, 121);
   assert.ok(models.length > 5 && models.length < 25, `${models.length}`);
 });
 
@@ -87,7 +87,7 @@ test('Draw_CratesHidden_ShowsNothing', () => {
   assert.equal(kit.meshes.flatMap(instancesOf).length, 0);
 });
 
-test('Draw_OnlySomeCratesUseful_BeamsShineOverThem', () => {
+test('Draw_OnlySomeCratesUseful_OnlyTheyGlow', () => {
   // Arrange
   const { crates, wait } = setUp();
   wait(0);

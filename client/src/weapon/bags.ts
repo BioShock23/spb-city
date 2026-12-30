@@ -1,4 +1,4 @@
-import { createBeams, ORANGE } from './crates/beams.ts';
+import { createGlow, ORANGE } from './crates/glow.ts';
 import { createLayer } from './crates/layer.ts';
 import { buildBag } from './models/bag.ts';
 import { exchange, isEmpty } from './pack.ts';
@@ -24,7 +24,7 @@ export const createBags = () => {
   const lying = new Map<number, LyingBag>();
   const showClosed = createLayer(() => buildBag(), LIMIT);
   const showOpen = createLayer(() => buildBag({ open: true }), 1);
-  const showBeams = createBeams(LIMIT);
+  const showGlow = createGlow(LIMIT);
   return {
     all: () => [...lying.values()],
     /** Знакомый рюкзак остаётся на месте, меняется только то, что в нём. */
@@ -50,7 +50,7 @@ export const createBags = () => {
       const laid = (some: LyingBag[]) => some.map((bag) => ({ ...bag, yaw: bag.number * TURN, size: 1 }));
       showClosed(kit, laid(bags.filter((bag) => bag !== opened)));
       showOpen(kit, laid(bags.filter((bag) => bag === opened)));
-      showBeams(kit, bags.filter(isUseful).map((bag) => ({ ...bag, color: ORANGE })));
+      showGlow(kit, bags.filter(isUseful).map((bag) => ({ ...bag, color: ORANGE })));
     },
   };
 };

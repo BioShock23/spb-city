@@ -1,6 +1,6 @@
 import { clamp } from '../shared/math.ts';
 import { armsIn, BATTLE, CITY, keyOf, MEDKIT, MODULE } from './crates/grid.ts';
-import { BLUE, createBeams, GREEN, YELLOW } from './crates/beams.ts';
+import { BLUE, createGlow, GREEN, YELLOW } from './crates/glow.ts';
 import { createLayer } from './crates/layer.ts';
 import { exchange, isEmpty, mainOf, NOTHING } from './pack.ts';
 import type { Game } from '../engine/page/boot/startup/game-object.ts';
@@ -16,8 +16,8 @@ const GROWTH = 330;
 
 /** around: сколько клеток видно в каждую сторону. visible: дальше этого ящик слишком мал, чтобы рисовать его целиком. */
 const RULES = {
-  city: { grid: CITY, around: 2, visible: Infinity, beams: false },
-  battle: { grid: BATTLE, around: 5, visible: 100, beams: true },
+  city: { grid: CITY, around: 2, visible: Infinity, glow: false },
+  battle: { grid: BATTLE, around: 5, visible: 100, glow: true },
 };
 
 /** Есть ли у ящика список вещей: такие только в бою. */
@@ -28,10 +28,10 @@ export const isPacked = (crate: Crate): crate is PackedCrate => 'pack' in crate;
  * В бою что лежит в ящиках, говорит сервер, вещи забирают по одной, и пустой ящик пропадает.
  */
 export const createCrates = (game: Game, meshes: Record<string, () => number[]>, { battle = false } = {}) => {
-  const { grid, around, visible, beams } = RULES[battle ? 'battle' : 'city'];
+  const { grid, around, visible, glow } = RULES[battle ? 'battle' : 'city'];
   const limit = (around * 2 + 1) ** 2;
   const layers = Object.entries(meshes).map(([weapon, createMesh]) => ({ weapon, show: createLayer(createMesh, limit) }));
-  const showBeams = beams && createBeams(limit);
+  const showGlow = glow && createGlow(limit);
   const known = new Map<string, Crate | null>();
   const emptyUntil = new Map<string, number>();
   const stocks = new Map<string, Stock>();
@@ -126,8 +126,8 @@ export const createCrates = (game: Game, meshes: Record<string, () => number[]>,
       const seen = shown ? near : [];
       const sized = seen.filter((crate) => distance(crate) < visible).map((crate) => ({ ...crate, size: sizeOf(crate) }));
       for (const { weapon, show } of layers) show(kit, sized.filter((crate) => crate.weapon === weapon));
-      if (!showBeams) return;
-      showBeams(kit, seen.flatMap((crate) => {
+      if (!showGlow) return;
+      showGlow(kit, seen.flatMap((crate) => {
         const kind = usefulIn(crate);
         return kind ? [{ ...crate, color: COLORS[kind] ?? YELLOW }] : [];
       }));
