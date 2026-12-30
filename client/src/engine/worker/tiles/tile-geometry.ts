@@ -1,5 +1,8 @@
+import { TILE_SIZE } from '../../shared/city/grid.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { releaseBuffer } from '../../shared/geometry/mesh-unpack.ts';
+import { groundEdgeAt, isUnderStair } from '../../shared/city/cliffs.ts';
+import { touchesCliffs } from '../../shared/city/hills.ts';
 import { currentLevel } from '../geometry/house-levels.ts';
 import { workerCityState } from './worker-city.ts';
 import { PooledArray } from './grid-index.ts';
@@ -35,6 +38,9 @@ export const tileGeometryState = {
 };
 
 export const POSITION_SCALE = 20;
+
+/** короче этого ребро у обрыва не делится, в метрах */
+const SHORTEST_EDGE = 0.9;
 
 /** построитель меша тайла в целочисленных массивах */
 export const TileMeshBuilder = class TileMeshBuilder {
@@ -134,7 +140,7 @@ export const TileMeshBuilder = class TileMeshBuilder {
     this.put(part.indices, part.indices.length, base);
   }
   /** Делит большие треугольники, которые лежат на земле, чтобы они повторяли склон. Общее ребро соседи делят в одной точке. */
-  drape(maxLength: number) {
+  drape(maxLength: number, originX: number, originY: number) {
     const { a: source, count } = this.indices;
     const waiting = source.slice(0, count);
     const longest = (maxLength * POSITION_SCALE) ** 2;
@@ -157,11 +163,30 @@ export const TileMeshBuilder = class TileMeshBuilder {
       }
       return middle;
     };
+    const placeOf = (i: number) => [originX + this.positions[i * 4]! / POSITION_SCALE, originY - this.positions[i * 4 + 2]! / POSITION_SCALE] as const;
+    const hasCliff = touchesCliffs(originX, originY, TILE_SIZE);
+    /** у обрыва треугольники мельче: полоса узкая, а земля в ней поднимается на два десятка метров */
+    const isLongForCliff = (a: number, b: number, square: number) => {
+      const length = Math.sqrt(square) / POSITION_SCALE;
+      if (length <= SHORTEST_EDGE) return false;
+      const [ax, ay] = placeOf(a);
+      const [bx, by] = placeOf(b);
+      const samples = Math.ceil(length / 2);
+      for (let i = 0; i <= samples; i++) if (length > groundEdgeAt(ax + ((bx - ax) * i) / samples, ay + ((by - ay) * i) / samples)) return true;
+      return false;
+    };
+    const isLong = (a: number, b: number, square: number) => square > longest || (hasCliff && isLongForCliff(a, b, square));
+    /** земля под ступенями не видна и только протыкала бы их */
+    const isCovered = (a: number, b: number, c: number) => {
+      const [[ax, ay], [bx, by], [cx, cy]] = [placeOf(a), placeOf(b), placeOf(c)];
+      return hasCliff && isUnderStair((ax + bx + cx) / 3, (ay + by + cy) / 3);
+    };
     const split = (a: number, b: number, c: number) => {
+      if (this.normals[a * 4 + 3]) return this.indices.pushTriangle(a, b, c);
       const [ab, bc, ca] = [lengthOf(a, b), lengthOf(b, c), lengthOf(c, a)];
       const most = Math.max(ab, bc, ca);
-      if (most <= longest || this.normals[a * 4 + 3]) {
-        this.indices.pushTriangle(a, b, c);
+      if (!isLong(a, b, ab) && !isLong(b, c, bc) && !isLong(c, a, ca)) {
+        if (!isCovered(a, b, c)) this.indices.pushTriangle(a, b, c);
       } else if (most == ab) {
         const middle = middleOf(a, b);
         split(a, middle, c);

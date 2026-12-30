@@ -29,7 +29,7 @@ import crowdFragment from '../people/crowd/create-crowd/shaders/crowd.frag.glsl'
 import crowdVertex from '../people/crowd/create-crowd/shaders/crowd.vert.glsl';
 import { carFragment } from '../traffic/car-rendering.ts';
 import treeFragment from '../props/shaders/tree.frag.glsl';
-import { addHillLift, raisePlinth } from './hills.ts';
+import { addHillLift, fitToRelief } from './hills.ts';
 import { sharedUniforms } from './shared-uniforms.ts';
 import { gl, inlineGrade, isAppleDesktop, isMobile, isSoftwareRendering, mustCompileInSequence, renderer } from './webgl-renderer.ts';
 import { compileScheduler, gpuFences, lastPlayerMoveAt, requestShader, shaderTickets } from './shader-queue.ts';
@@ -104,10 +104,10 @@ const composeShaderText = (vertex: string, fragment: string, defines: string) =>
           commonUniformsGlsl +
           commonLibGlsl +
           (inlineGrade && !defines.includes('DEPTH')
-            ? renameMainChunk + removeClipDiscard(raisePlinth(vertex, fragment)) + inlineGradeChunk
+            ? renameMainChunk + removeClipDiscard(fitToRelief(vertex, fragment)) + inlineGradeChunk
             : inlineGrade || isAppleDesktop
-              ? removeClipDiscard(raisePlinth(vertex, fragment))
-              : raisePlinth(vertex, fragment)),
+              ? removeClipDiscard(fitToRelief(vertex, fragment))
+              : fitToRelief(vertex, fragment)),
       ]),
     );
   }

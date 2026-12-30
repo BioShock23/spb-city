@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, DataTexture, LinearFilter, RedFormat, Vector4 } from 'three';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from '../../../shared/city/grid.ts';
-import { getHills } from '../../../shared/city/hills.ts';
+import { getHills, hillAt } from '../../../shared/city/hills.ts';
 import { releaseBuffer } from '../../../shared/geometry/mesh-unpack.ts';
 import { addMesh } from '../../render/mesh-registry.ts';
 import { makeUniform, sharedUniforms } from '../../render/shared-uniforms.ts';
@@ -83,21 +83,36 @@ function createSeaTexture(waterMask: Uint8Array) {
 
 const HALF_SIZE = 60000;
 
-const flatGround = () => gridGround([-HALF_SIZE, HALF_SIZE], [-HALF_SIZE, HALF_SIZE], -0.4);
+const flatGround = () => gridGround([-HALF_SIZE, HALF_SIZE], [-HALF_SIZE, HALF_SIZE], () => -0.4);
+
+const DRAPE_STEP = 100;
 
 /** на холмах земля нужна мелкой сеткой, иначе большой треугольник срежет склон */
 const drapedGround = () => {
-  const lines = (from: number, count: number) => [-HALF_SIZE, ...Array.from({ length: count * 5 + 1 }, (_, i) => from + i * 100), from + HALF_SIZE];
-  return gridGround(lines(CITY_MIN_X, TILE_COLUMNS), lines(CITY_MIN_Y, TILE_ROWS), -2.5);
+  const lines = (from: number, count: number) => [
+    -HALF_SIZE,
+    ...Array.from({ length: (count * TILE_SIZE) / DRAPE_STEP + 1 }, (_, i) => from + i * DRAPE_STEP),
+    from + HALF_SIZE,
+  ];
+  return gridGround(lines(CITY_MIN_X, TILE_COLUMNS), lines(CITY_MIN_Y, TILE_ROWS), (x, y) => -2.5 - dropBelow(x, y));
 };
 
-const gridGround = (xs: number[], ys: number[], height: number) => {
+/** Насколько низко рядом уходит склон: дальняя земля ложится под самую низкую точку и не протыкает ближнюю. */
+const dropBelow = (x: number, y: number) => {
+  const here = hillAt(x, y);
+  let lowest = here;
+  for (let dx = -DRAPE_STEP; dx <= DRAPE_STEP; dx += 25)
+    for (let dy = -DRAPE_STEP; dy <= DRAPE_STEP; dy += 25) lowest = Math.min(lowest, hillAt(x + dx, y + dy));
+  return here - lowest;
+};
+
+const gridGround = (xs: number[], ys: number[], heightAt: (x: number, y: number) => number) => {
   const positions = new Float32Array(xs.length * ys.length * 3);
   const indices: number[] = [];
   ys.forEach((y, row) =>
     xs.forEach((x, column) => {
       const corner = row * xs.length + column;
-      positions.set([x, height, -y], corner * 3);
+      positions.set([x, heightAt(x, y), -y], corner * 3);
       if (row && column) {
         const below = corner - xs.length;
         indices.push(below - 1, below, corner, below - 1, corner, corner - 1);

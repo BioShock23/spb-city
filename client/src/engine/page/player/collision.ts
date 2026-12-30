@@ -7,6 +7,8 @@ import { TRAM_DOOR_Z } from '../people/tram-passengers.ts';
 import { detailTiles, tileStreamingState } from '../tiles/tile-streaming.ts';
 import { streetTrafficState } from '../traffic/street-traffic.ts';
 import { player } from './placement.ts';
+import { getHills } from '../../shared/city/hills.ts';
+import { cliffWalls } from '../../shared/city/cliffs.ts';
 import { floodState } from '../water/flood.ts';
 import { boardTram, salonPosition } from './tram-mode.ts';
 import { clamp } from '../../shared/math/scalar.ts';
@@ -257,7 +259,7 @@ function* buildWallSegments(tileIndex: number): SegmentBuilder {
     yield;
     segments.push(...cutByPassages(sideSegments, passage));
   }
-  for (const landmarkSegment of collisionState.landmarkSegments) {
+  for (const landmarkSegment of [...collisionState.landmarkSegments, ...cliffBarriers()]) {
     if (tileIndexAt(landmarkSegment[0], landmarkSegment[1]) == tileIndex) {
       segments.push(landmarkSegment);
     }
@@ -321,6 +323,15 @@ export function pushOutOfWalls(x: number, y: number, radius: number, feetZ = -In
   }
   return [x, y, isAtLowFence];
 }
+
+let cliffBarrierSegments: WallSegment[] | undefined;
+
+/** обрывы и бока лестниц; в городе без рельефа их нет */
+const cliffBarriers = () => {
+  if (cliffBarrierSegments) return cliffBarrierSegments;
+  const { outlines, sides } = getHills() ? cliffWalls() : { outlines: [], sides: [] };
+  return (cliffBarrierSegments = [...outlines, ...sides]);
+};
 
 let buildingHitTest: ReturnType<typeof createBuildingHitTest> | undefined;
 

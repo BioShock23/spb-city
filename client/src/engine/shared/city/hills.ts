@@ -1,9 +1,12 @@
+import { buildCliffGrid } from './cliffs.ts';
+import type { CliffGrid } from './cliffs.ts';
+
 /** Рельеф. Вся игра считает землю плоской, а холмы добавляет вершинный шейдер (page/render/hills.ts): к высоте точки прибавляется высота земли под ней. */
 
-/** Подпись в конце файла города: размеры сетки, шаг, угол и слово HILL. */
+/** Подпись в конце файла города: размеры сетки воды, её шаг, угол и слово HILL. */
 const FOOTER = 20;
 const SIGNATURE = 0x4c4c4948;
-/** во сколько раз сетка гуще той, что лежит в файле */
+/** во сколько раз сетка земли гуще сетки воды */
 const FINER = 3;
 
 export interface Hills {
@@ -19,13 +22,15 @@ export interface Hills {
   /** дом стоит на одной из 250 ступеней: номер ступени помещается в байт вершины */
   lowest: number;
   levelStep: number;
+  /** частая сетка вдоль обрывов, она главнее общей */
+  cliffs: CliffGrid;
 }
 
 let hills: Hills | null = null;
 
 export const getHills = () => hills;
 
-/** Сгущает сетку втрое кубическим сплайном: склоны гладкие, ровная вода остаётся ровной. */
+/** Сгущает сетку воды втрое кубическим сплайном: ровная вода остаётся ровной. Землю так не сгущаем: сплайн съедает обрывы. */
 const refine = (source: Float32Array, columns: number, rows: number) => {
   const wide = (columns - 1) * FINER + 1;
   const tall = (rows - 1) * FINER + 1;
@@ -53,42 +58,61 @@ export const readHills = (bytes: Uint8Array) => {
   const footer = new DataView(bytes.buffer, bytes.byteOffset + bytes.length - FOOTER, FOOTER);
   if (footer.getUint32(16, true) !== SIGNATURE) return;
   const [columns, rows, coarse] = [footer.getUint16(0, true), footer.getUint16(2, true), footer.getUint16(4, true)];
-  const start = bytes.length - FOOTER - columns * rows * 4;
-  const data = new DataView(bytes.buffer, bytes.byteOffset + start, columns * rows * 4);
-  const readGrid = (from: number) => {
-    const grid = new Float32Array(columns * rows);
-    for (let row = 0; row < rows; row++) {
-      let height = 0;
-      for (let x = 0; x < columns; x++) grid[row * columns + x] = (height += data.getInt16((from + row * columns + x) * 2, true)) / 100;
+  const [wide, tall] = [(columns - 1) * FINER + 1, (rows - 1) * FINER + 1];
+  const landSize = wide * tall;
+  const size = (landSize + columns * rows) * 2;
+  const data = new DataView(bytes.buffer, bytes.byteOffset + bytes.length - FOOTER - size, size);
+  const readGrid = (from: number, width: number, height: number) => {
+    const grid = new Float32Array(width * height);
+    for (let row = 0; row < height; row++) {
+      let level = 0;
+      for (let x = 0; x < width; x++) grid[row * width + x] = (level += data.getInt16((from + row * width + x) * 2, true)) / 100;
     }
-    return refine(grid, columns, rows);
+    return grid;
   };
-  const land = readGrid(0);
+  const land = readGrid(0, wide, tall);
   let [lowest, highest] = [Infinity, -Infinity];
   for (const height of land) {
     lowest = Math.min(lowest, height);
     highest = Math.max(highest, height);
   }
+  const grid = { minX: footer.getInt32(8, true), minY: footer.getInt32(12, true), step: coarse / FINER, columns: wide, rows: tall };
   hills = {
-    minX: footer.getInt32(8, true),
-    minY: footer.getInt32(12, true),
-    step: coarse / FINER,
-    columns: (columns - 1) * FINER + 1,
-    rows: (rows - 1) * FINER + 1,
+    ...grid,
     land,
-    water: readGrid(columns * rows),
+    water: refine(readGrid(landSize, columns, rows), columns, rows),
     lowest,
     levelStep: (highest - lowest) / 250,
+    cliffs: buildCliffGrid((x, y) => sample(grid, land, x, y)),
   };
 };
 
 /** Высота земли над нулём города. Считает так же, как шейдер. */
-export const hillAt = (x: number, y: number) => (hills ? sample(hills, hills.land, x, y) : 0);
+export const hillAt = (x: number, y: number) => {
+  if (!hills) return 0;
+  return isByCliff(x, y) ? sample(hills.cliffs, hills.cliffs.land, x, y) : sample(hills, hills.land, x, y);
+};
+
+/** Лежит ли точка на частой сетке у обрыва. */
+export const isByCliff = (x: number, y: number) => {
+  if (!hills) return false;
+  const { minX, minY, step, columns, rows } = hills.cliffs;
+  return x > minX && y > minY && x < minX + (columns - 1) * step && y < minY + (rows - 1) * step;
+};
+
+/** Задевает ли квадратная плитка частую сетку у обрыва. */
+export const touchesCliffs = (x: number, y: number, size: number) => {
+  if (!hills) return false;
+  const { minX, minY, step, columns, rows } = hills.cliffs;
+  return x + size > minX && y + size > minY && x < minX + (columns - 1) * step && y < minY + (rows - 1) * step;
+};
 
 /** Уровень воды; вдали от берега глубоко под землёй. */
 export const waterHillAt = (x: number, y: number) => (hills ? sample(hills, hills.water, x, y) : 0);
 
-const sample = ({ minX, minY, step, columns, rows }: Hills, land: Float32Array, x: number, y: number) => {
+type Grid = Pick<Hills, 'minX' | 'minY' | 'step' | 'columns' | 'rows'>;
+
+const sample = ({ minX, minY, step, columns, rows }: Grid, land: Float32Array, x: number, y: number) => {
   const u = Math.max(0, Math.min(columns - 1.001, (x - minX) / step));
   const v = Math.max(0, Math.min(rows - 1.001, (y - minY) / step));
   const [i, j] = [Math.floor(u), Math.floor(v)];
