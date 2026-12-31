@@ -7,7 +7,8 @@ const RANGE = 55;
 const LIMIT = 29;
 const { hypot, min, max, sin, cos } = Math;
 
-export const recovery = (metres: number) => min(2.4, 0.45 + metres * 0.035);
+export const recovery = (metres: number, battle = false) =>
+  battle ? min(12, 6 + metres * 0.12) : min(5, 1.5 + metres * 0.07);
 
 // Натяжение меняет только радиальную скорость. Поперечная остаётся для дуги.
 export function pull(v: number[], delta: number[], reel: number, dt: number) {
@@ -21,7 +22,7 @@ export function pull(v: number[], delta: number[], reel: number, dt: number) {
   return next.map(speed => speed * scale);
 }
 
-export function createGrapple(game: Game, world: Pick<Ballistics, 'trace'>, enabled: () => boolean) {
+export function createGrapple(game: Game, world: Pick<Ballistics, 'trace'>, enabled: () => boolean, battle = false) {
   const p = game.player;
   let anchor: number[] | null = null;
   let age = 0, path = 0, ready = 0, coast = false, zoom = 0, lean = 0;
@@ -36,7 +37,7 @@ export function createGrapple(game: Game, world: Pick<Ballistics, 'trace'>, enab
   let roofVelocity: number[] | null = null;
   const release = () => {
     if (!anchor) return;
-    ready = performance.now() + recovery(path) * 1000;
+    ready = performance.now() + recovery(path, battle) * 1000;
     anchor = null;
     coast = airborne();
   };

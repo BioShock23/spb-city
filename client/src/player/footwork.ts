@@ -69,11 +69,13 @@ export const createFootwork = (game: Game, { battle = false } = {}) => {
   /** Меню с самоката не сбрасывает, а вода, смерть и чужой транспорт сбрасывают. */
   const canRide = () => game.mode === 'walk' && !game.player.swim && !document.body.matches('.dead, .out');
 
+  const canGrapple = () => able() && stance === 'stand' && (!battle || document.body.matches('.br-fight'));
+
   const press = () => {
     if (!able()) return;
     if (ride) return ride.leave();
     if (stance !== 'stand') stand();
-    else if (!battle && (game.mode === 'roof' ? game.roofWalker.air : game.player.air)) landingWindow = PATIENCE;
+    else if (canGrapple() && (game.mode === 'roof' ? game.roofWalker.air : game.player.air)) landingWindow = PATIENCE;
     else if (game.mode === 'walk' && speed > FAST_ENOUGH) asked = PATIENCE;
     else stance = 'crouch';
   };
@@ -142,7 +144,7 @@ export const createFootwork = (game: Game, { battle = false } = {}) => {
       grapple?.landed();
       const requested = landingWindow > 0;
       landingWindow = 0;
-      if (!requested || battle || !able() || stance !== 'stand') return false;
+      if (!requested || !canGrapple()) return false;
       const horizontal = Math.hypot(vx, vy);
       if (horizontal <= FAST_ENOUGH && impact < 8) return false;
       grapple?.cancel();
@@ -165,7 +167,7 @@ export const createFootwork = (game: Game, { battle = false } = {}) => {
       return grapple?.step(dt, { velocityX: 0, velocityY: 0, forwardInput, sideInput }) ?? null;
     },
     connectGrapple(world: Pick<Ballistics, 'trace'>) {
-      if (!battle) grapple = createGrapple(game, world, () => able() && stance === 'stand');
+      grapple = createGrapple(game, world, canGrapple, battle);
     },
     /** Звук чужого подката. */
     scrape: sound.play,

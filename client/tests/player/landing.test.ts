@@ -41,7 +41,7 @@ test('На крыше отвесное падение переходит в по
   assert.deepEqual(hits, []);
 });
 
-test('Без подката, при раннем нажатии и в бою урон сохраняется', () => {
+test('Без подката, при раннем нажатии и вне активного боя урон сохраняется', () => {
   for (const mode of ['none', 'early', 'battle']) {
     const { footwork, hits, land } = setup(mode === 'battle');
     if (mode !== 'none') footwork.press();
@@ -49,4 +49,13 @@ test('Без подката, при раннем нажатии и в бою у�
     assert.equal(land(30, 10, 0), false);
     assert.deepEqual(hits, [30]);
   }
+});
+
+test('В активном матче от падения спасает только своевременный подкат', () => {
+  const { footwork, hits, land } = setup(true);
+  document.body.classList.add('br-fight');
+  footwork.press();
+  assert.equal(land(25, 18, 0), true);
+  assert.equal(land(25, 18, 0), false);
+  assert.deepEqual(hits, [25]);
 });

@@ -9,11 +9,14 @@ test('Тяга сохраняет поперечную скорость и ог�
   assert.deepEqual(pull([8, 0, 0], [0, 10, 0], 15, 0.1), [8, 4.3, 0]);
   assert.ok(Math.hypot(...pull([25, 20, 5], [0, 10, 0], 25, 0.1)) <= 29.001);
   assert.ok(recovery(6) < recovery(45));
-  assert.equal(recovery(100), 2.4);
+  assert.equal(recovery(100), 5);
+  assert.equal(recovery(0, true), 6);
+  assert.equal(recovery(25, true), 9);
+  assert.equal(recovery(100, true), 12);
 });
 
 function setup(battle = false) {
-  const { document } = createWorld();
+  const { document, clock } = createWorld();
   const game = createGame();
   const feet = createFootwork(game, { battle });
   let shots = 0;
@@ -24,7 +27,7 @@ function setup(battle = false) {
   const key = (code: string) => document.body.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
   const body = { velocityX: 0, velocityY: 0, sideInput: 1, forwardInput: 1 };
   const step = () => feet.step(1 / 60, body);
-  return { key, step, game, body, shots: () => shots };
+  return { key, step, game, body, clock, shots: () => shots };
 }
 
 test('Отцепление сохраняет разгон, новый выстрел ждёт перезарядки', () => {
@@ -40,11 +43,23 @@ test('Отцепление сохраняет разгон, новый выст�
   assert.equal(step(), null);
 });
 
-test('В бою крюк не стреляет', () => {
-  const { key, step, shots } = setup(true);
+test('В матче крюк доступен после высадки и ждёт полную перезарядку', () => {
+  const { key, step, shots, clock } = setup(true);
+  for (const screen of ['br-gathering', 'br-plane', 'br-air', 'br-watch']) {
+    document.body.className = screen;
+    key('KeyQ');
+    assert.equal(shots(), 0);
+  }
+  document.body.className = 'br-fight';
   key('KeyQ');
-  assert.equal(shots(), 0);
-  assert.equal(step(), null);
+  assert.ok(step());
+  key('Space');
+  clock.frame(5999);
+  key('KeyQ');
+  assert.equal(shots(), 1);
+  clock.frame(2);
+  key('KeyQ');
+  assert.equal(shots(), 2);
 });
 
 test('На крыше крюк поднимает игрока и сохраняет скорость после сброса', () => {
