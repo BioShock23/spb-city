@@ -1,4 +1,4 @@
-import { race } from '../../../race/mode.ts';
+import { race } from '../race/mode.ts';
 import { hooks } from '../../../game.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from '../../shared/city/grid.ts';

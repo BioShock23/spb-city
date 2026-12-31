@@ -7,7 +7,7 @@
     "bake": "node --import ./scripts/glsl-hook.ts scripts/bake-fields.ts",
     "serve": "node scripts/serve.ts",
     "race": "node scripts/serve.ts --race",
-    "test:race": "node --import ./scripts/glsl-hook.ts --test --test-concurrency=1 \"tests/race/*.test.js\"",
+    "test:race": "node --import ./scripts/glsl-hook.ts --test --test-concurrency=1 \"tests/race/*.test.ts\"",
     "start": "npm run build && npm run serve",
     "check": "tsc",
     "test": "node --import ./scripts/glsl-hook.ts --test \"tests/**/*.test.ts\"",

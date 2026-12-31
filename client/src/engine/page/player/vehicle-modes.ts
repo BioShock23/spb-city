@@ -1,5 +1,5 @@
 import { crew } from '../driving/cabin.ts';
-import { race } from '../../../race/mode.ts';
+import { race } from '../race/mode.ts';
 import * as THREE from 'three';
 import { hooks } from '../../../game.ts';
 import { cityEnabled } from '../../shared/driving/enabled.ts';

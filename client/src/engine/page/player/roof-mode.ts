@@ -1,4 +1,4 @@
-import { race } from '../../../race/mode.ts';
+import { race } from '../race/mode.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { TILE_SIZE, tileIndexAt } from '../../shared/city/grid.ts';
 import { createRoofWalker } from './roof-walk.ts';

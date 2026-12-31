@@ -1,4 +1,4 @@
-import { race } from '../../../race/mode.ts';
+import { race } from '../race/mode.ts';
 import { sharedUniforms } from '../render/shared-uniforms.ts';
 import { enterCity } from '../boot/enter-city.ts';
 import { streetTrafficState } from '../traffic/street-traffic.ts';

@@ -1,5 +1,5 @@
 import { crew } from '../driving/cabin.ts';
-import { allowMotion } from '../../../race/mode.ts';
+import { allowMotion } from '../race/mode.ts';
 import { hooks } from '../../../game.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from '../../shared/city/grid.ts';
 import { isCarried } from './air-modes.ts';

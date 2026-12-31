@@ -1,4 +1,4 @@
-import { race } from '../../../race/mode.ts';
+import { race } from '../race/mode.ts';
 import { Vector3 } from 'three';
 import { hooks } from '../../../game.ts';
 import { clamp, lerp } from '../../shared/math/scalar.ts';

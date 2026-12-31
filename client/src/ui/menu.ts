@@ -1,6 +1,6 @@
 import { cityEnabled } from '../engine/shared/driving/enabled.ts';
-import { room } from '../race/mode.ts';
-import { addRaceButton } from '../race/panel.js';
+import { room } from '../engine/page/race/mode.ts';
+import { addRaceButton } from '../race/panel.ts';
 import { addCars } from './menu/cars.ts';
 import { listKeys } from './menu/hints.ts';
 import { listenKeyboard } from './menu/keyboard.ts';

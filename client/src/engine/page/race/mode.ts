@@ -1,4 +1,4 @@
-import { cityEnabled } from '../engine/shared/driving/enabled.ts';
+import { cityEnabled } from '../../shared/driving/enabled.ts';
 
 export interface GridSlot { x: number; y: number; yaw: number; height: number }
 export interface RaceTraffic {
@@ -22,7 +22,7 @@ export const race: {
   enabled: boolean;
   driving: boolean;
   traffic: RaceTraffic | null;
-  map?: {mini(paint: Painter, options: CanvasRenderingContext2DSettings): void};
+  map?: {readonly active:boolean; mini(paint: Painter, options: CanvasRenderingContext2DSettings): void};
 } = {enabled: !!room, driving: false, traffic: null};
 
 export const gridJump = Symbol('server grid');

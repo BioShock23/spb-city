@@ -1,19 +1,22 @@
+import type { Point,Finish } from './messages.ts';
+type Painter = (context:CanvasRenderingContext2D,x:number,y:number,right:number,top:number)=>void;
+type Car = Point & {a:number};
 import { CITY_MIN_X, CITY_MIN_Y, TILE_SIZE } from '../engine/shared/city/grid.ts';
 
 // North stays up. The viewport is independent of the destination and screen DPI.
-export function localView({x, y}, size) {
+export function localView({x, y}:Point, size:number) {
   const scale = size / 420;
-  return {x, y, scale, project: p => [size/2 + (p.x-x)*scale, size/2 + (y-p.y)*scale]};
+  return {x, y, scale, project: (p:Point) => [size/2 + (p.x-x)*scale, size/2 + (y-p.y)*scale]};
 }
 
-function dot(ctx, x, y, radius, color) {
+function dot(ctx:CanvasRenderingContext2D, x:number, y:number, radius:number, color:string) {
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
   ctx.fill();
 }
 
-export function markers(ctx, project, car, goal, ratio, scale) {
+export function markers(ctx:CanvasRenderingContext2D, project:(p:Point)=>number[], car:Car, goal:Finish, ratio:number, scale:number) {
   const [x,y] = project(goal), [cx,cy] = project(car);
   ctx.save();
   if (Math.max(Math.abs(x-cx), Math.abs(y-cy)) <= cx) {
@@ -66,13 +69,15 @@ export function markers(ctx, project, car, goal, ratio, scale) {
   ctx.restore();
 }
 
-export function createRaceMap(game) {
-  const mini = document.querySelector('#mini');
-  document.querySelector('#bmap').disabled = true;
+export function createRaceMap(game:{playerCar:{on:boolean|number; carState:Car}}) {
+  const mini = document.querySelector<HTMLCanvasElement>('#mini')!;
+  document.querySelector<HTMLButtonElement>('#bmap')!.disabled = true;
   mini.title = '';
   mini.setAttribute('aria-label', 'Окрестности машины. Треугольник показывает направление, флаг — финиш');
-  let goal, round, cache, painter, contextOptions, lastPaint = -Infinity;
-  function show(next, id) {
+  let goal:Finish|null=null, round:number|undefined, painter:Painter|null=null, lastPaint=-Infinity;
+  let cache:(Point & {scale:number;half:number;image:HTMLCanvasElement})|null=null;
+  let contextOptions:CanvasRenderingContext2DSettings={};
+  function show(next:Finish|null, id?:number) {
     if (goal && (!next || round !== id)) {
       mini.width = mini.height = 1;
       cache = painter = null;
@@ -85,14 +90,14 @@ export function createRaceMap(game) {
   addEventListener('pagehide', () => show(null), {once:true});
   return {
     show,
-    get active() { return !!goal && game.playerCar.on; },
+    get active() { return !!goal && !!game.playerCar.on; },
     // HUD captions tick only every 220 ms. Reuse the cached streets for
     // responsive steering feedback between those slower HUD refreshes.
-    tick(at) {
+    tick(at:number) {
       if (painter && at-lastPaint >= 50) this.mini(painter,contextOptions,at);
     },
-    mini(paintTiles, options, at = performance.now()) {
-      if (!this.active) return;
+    mini(paintTiles:Painter, options:CanvasRenderingContext2DSettings={}, at = performance.now()) {
+      if (!this.active || !goal) return;
       const car = game.playerCar.carState;
       const width = mini.clientWidth;
       if (!width) return;
@@ -112,16 +117,16 @@ export function createRaceMap(game) {
         const {x,y,scale} = area;
         const extent = side / (2 * scale);
         cache = {image,x,y,scale,half:extent};
-        const back = image.getContext('2d',options);
+        const back = image.getContext('2d',options)!;
         back.setTransform(1,0,0,1,0,0);
         back.fillStyle = '#23262a';
         back.fillRect(0,0,side,side);
         back.setTransform(scale,0,0,-scale,side/2-x*scale,side/2+y*scale);
-        const tile = edge => Math.floor(edge/TILE_SIZE);
+        const tile = (edge:number) => Math.floor(edge/TILE_SIZE);
         paintTiles(back,tile(x-extent-CITY_MIN_X),tile(y-extent-CITY_MIN_Y),
           tile(x+extent-CITY_MIN_X),tile(y+extent-CITY_MIN_Y));
       }
-      const ctx = mini.getContext('2d',options);
+      const ctx = mini.getContext('2d',options)!;
       const [x,y] = area.project(cache);
       const span = 2 * cache.half * area.scale;
       ctx.drawImage(cache.image,x-span/2,y-span/2,span,span);

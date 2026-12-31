@@ -32,7 +32,7 @@ test('Screen fit for both markers, label margins, correct north and visible city
 
 test('Real city roads and pins share the canvas transform. No click, reopen after GO or stale round', () => {
   const {document,dom}=createWorld({html:'',touch:true});
-  const read=file=>readFileSync(new URL('../../'+file,import.meta.url));
+  const read=(file:string)=>readFileSync(new URL('../../'+file,import.meta.url));
   const city=decodeCity(new Uint8Array(read('data/city.bin')),true);
   const roadsByTile=new Map();
   for(const road of city.roads) {
@@ -47,43 +47,44 @@ test('Real city roads and pins share the canvas transform. No click, reopen afte
   const paint=runInNewContext(stripTypeScriptTypes('(function ('+source+'\n})'),
     {TILE_COLUMNS,TILE_ROWS,CITY_PALETTE,roadsByTile,tileStreamingState:{city}});
   const state={round:3,phase:'countdown',startAt:22000,origin:{x:-500,y:-500},finish:{x:1400,y:700},start:'Начало',goal:'Конец'};
-  let transform, paints=0, lines=0, streets=0;
-  dom.HTMLCanvasElement.prototype.getContext=()=>({
-    setTransform(...args){transform=args;}, fillRect(){paints++;}, beginPath(){lines=0;},
+  let transform:number[]=[], paints=0, lines=0, streets=0;
+  Object.assign(dom.HTMLCanvasElement.prototype,{getContext:()=>({
+    strokeStyle:'',
+    setTransform(...args:number[]){transform=args;}, fillRect(){paints++;}, beginPath(){lines=0;},
     moveTo(){},lineTo(){lines++;},closePath(){},fill(){},
     stroke(){if(this.strokeStyle!==CITY_PALETTE.water) streets+=lines;},
-  });
+  })});
   const scene=createBriefing(paint);
   const section=()=>document.querySelector('.race-preview');
   scene.update({...state,origin:undefined},7000);
   assert(!section());
   scene.update(state,7000);
-  const chart=section().querySelector('.preview-chart');
+  const chart=section()!.querySelector('.preview-chart')!;
   Object.defineProperties(chart,{clientWidth:{value:360},clientHeight:{value:600}});
   scene.update(state,7001);
   assert(streets>100);
-  assert.equal(section().querySelector('header b').textContent,'15');
+  assert.equal(section()!.querySelector<HTMLElement>('header b')!.textContent,'15');
   const [sx,,,sy,tx,ty]=transform;
-  for (const [p,name] of [[state.origin,'from'],[state.finish,'to']]) {
-    const pin=chart.querySelector('.'+name);
+  for (const [p,name] of [[state.origin,'from'],[state.finish,'to']] as const) {
+    const pin=chart.querySelector<HTMLElement>('.'+name)!;
     assert(Math.abs(parseFloat(pin.style.left)-p.x*sx-tx)<1e-5);
     assert(Math.abs(parseFloat(pin.style.top)-p.y*sy-ty)<1e-5);
   }
   let clicked=false;
   document.body.addEventListener('click',()=>{clicked=true;});
-  chart.querySelector('canvas').click();
+  chart.querySelector<HTMLButtonElement>('canvas')!.click();
   assert(!clicked);
   scene.update(state,21999);
   assert.equal(paints,1);
-  assert.equal(section().querySelector('header b').textContent,'1');
+  assert.equal(section()!.querySelector<HTMLElement>('header b')!.textContent,'1');
   scene.update(state,22000);
   assert(!section());
   scene.update(state,21995);
   assert(!section());
   scene.update({...state,startAt:45000,round:4,goal:'Другой финиш'},30000);
-  assert.equal(section().querySelector('footer .to span').textContent,'Другой финиш');
+  assert.equal(section()!.querySelector<HTMLElement>('footer .to span')!.textContent,'Другой финиш');
   assert.equal(paints,2);
   scene.hide();
   assert(!section());
-  assert.equal(chart.querySelector('canvas').width,1);
+  assert.equal(chart.querySelector<HTMLCanvasElement>('canvas')!.width,1);
 });

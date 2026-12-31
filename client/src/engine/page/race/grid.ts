@@ -1,5 +1,5 @@
-import type { PlayerCar } from '../engine/page/player/car-drive.ts';
-import type { placementState } from '../engine/page/player/placement.ts';
+import type { PlayerCar } from '../player/car-drive.ts';
+import type { placementState } from '../player/placement.ts';
 import type { GridSlot } from './mode.ts';
 import { race, gridJump } from './mode.ts';
 

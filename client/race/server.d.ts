@@ -1,2 +1,3 @@
 import type { Server } from 'node:http';
-export function attachRace(app: Server): void;
+import type { createHub } from './rooms.js';
+export function attachRace(app: Server,hub?:ReturnType<typeof createHub>):void;

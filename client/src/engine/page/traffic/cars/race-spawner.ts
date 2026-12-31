@@ -8,7 +8,7 @@ import type { TrafficCar } from './car-record.ts';
 import type { CarPath } from './path-geometry.ts';
 import type { GraphEdge } from './road-nodes.ts';
 import type { PlayerCarSpot } from '../cars.ts';
-import type { RaceTraffic } from '../../../../race/mode.ts';
+import type { RaceTraffic } from '../../race/mode.ts';
 import type { Road } from '../../../shared/city/decode/roads-and-water.ts';
 import type { SpawnerParts } from './spawner.ts';
 

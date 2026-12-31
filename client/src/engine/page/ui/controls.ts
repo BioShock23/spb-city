@@ -1,4 +1,4 @@
-import { race } from '../../../race/mode.ts';
+import { race } from '../race/mode.ts';
 import { hooks } from '../../../game.ts';
 import { gs, renderPixelRatio, setSetting } from './graphics-settings.ts';
 import { createLookStick } from './look-stick.ts';

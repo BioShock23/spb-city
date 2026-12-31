@@ -1,4 +1,4 @@
-import { race, gridJump, type GridSlot } from '../../../race/mode.ts';
+import { race, gridJump, type GridSlot } from '../race/mode.ts';
 import { hooks } from '../../../game.ts';
 import { createBodyFit } from './car-drive/body-fit.ts';
 import { createCarPlacement } from './car-drive/car-placement.ts';

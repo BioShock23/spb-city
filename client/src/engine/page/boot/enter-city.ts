@@ -1,4 +1,4 @@
-import { race } from '../../../race/mode.ts';
+import { race } from '../race/mode.ts';
 import { hooks } from '../../../game.ts';
 import { leaveQuietly } from './leaving.ts';
 import { reportStage } from './telemetry.ts';

@@ -1,4 +1,4 @@
-import { race } from '../../race/mode.ts';
+import { race } from '../../engine/page/race/mode.ts';
 import { find } from './layout.ts';
 import type { Panel } from './panel.ts';
 

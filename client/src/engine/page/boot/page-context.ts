@@ -1,4 +1,4 @@
-import { race } from '../../../race/mode.ts';
+import { race } from '../race/mode.ts';
 import { hooks } from '../../../game.ts';
 import type { PlayerMode } from '../player/placement.ts';
 

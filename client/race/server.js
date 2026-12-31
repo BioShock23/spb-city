@@ -1,4 +1,4 @@
-import '../scripts/race-wasm.mjs';
+import '../scripts/race-wasm.ts';
 import { WebSocketServer } from 'ws';
 import { createHub } from './rooms.js';
 import { loadCourses } from './course.js';

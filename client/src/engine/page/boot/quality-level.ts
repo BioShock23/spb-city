@@ -1,4 +1,4 @@
-import { race } from '../../../race/mode.ts';
+import { race } from '../race/mode.ts';
 import { reportStage } from './telemetry.ts';
 import { quality } from './quality.ts';
 import { applyLevelDefaults, deviceModeFlags, graphicsSettingDefs, gs, resetQualitySettings } from '../ui/graphics-settings.ts';

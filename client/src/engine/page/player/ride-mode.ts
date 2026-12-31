@@ -1,4 +1,4 @@
-import { race } from '../../../race/mode.ts';
+import { race } from '../race/mode.ts';
 import { Vector3 } from 'three';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { lerp, wrapAngle } from '../../shared/math/scalar.ts';

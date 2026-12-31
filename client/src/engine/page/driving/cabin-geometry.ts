@@ -1,4 +1,4 @@
-import { buildPropGeometry } from '../../shared/geometry/build-shape.ts';
+import { buildPropGeometry } from '../props/build-shape.ts';
 import { buildCarBody } from '../traffic/car-models/build-car-body.ts';
 import { carSpecsByKind } from '../traffic/car-models.ts';
 import { labels, seatOf } from './cabin.ts';

@@ -1,15 +1,26 @@
+import type { Road } from '../../src/engine/shared/city/decode/roads-and-water.ts';
+import type { RoadRules } from '../../src/engine/shared/driving/road-traffic.ts';
+import type { RaceTraffic } from '../../src/engine/page/race/mode.ts';
+import type { TrafficCar } from '../../src/engine/page/traffic/cars/car-record.ts';
+
+type TestCar=RaceTraffic['pilots'][number]&{yaw:number;eyeHeight:number};
+type Options={car?:TestCar;city?:object;signals?:object;still?:object[];near?:Road[]};
+const rules=(patch:Partial<RoadRules>):RoadRules=>({
+  id:0,direction:null,forward:null,backward:null,turnForward:null,turnBackward:null,
+  psvForward:0,psvBackward:0,lines:null,allowForward:true,allowBackward:true,nodes:[],...patch,
+});
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 globalThis.__SPB_CITY__=true;
 const {createCarTraffic,nodeKey}=await import('../../src/engine/page/traffic/cars.ts');
 const {roadNet}=await import('../../src/engine/shared/driving/roads.ts');
-function setupTraffic(roads, field, options={}) {
+function setupTraffic(roads:Road[], field:RaceTraffic, options:Options={}) {
   const car = options.car ?? {x:field.x,y:field.y,a:field.yaw,yaw:field.yaw,g:.15,eyeHeight:2,speed:0,sideSpeed:0};
-  const cars=[], state = {field,time:0}, nodeIx=new Map();
+  const cars:TrafficCar[]=[], state:{field:RaceTraffic|null;time:number} = {field,time:0}, nodeIx=new Map<number,[Road,number][]>();
   for(const road of roads)for(let k=0;k<road.points.length;k+=2){
     const id=nodeKey(road.points[k],road.points[k+1]);
     if(!nodeIx.has(id))nodeIx.set(id,[]);
-    nodeIx.get(id).push([road,k/2]);
+    nodeIx.get(id)!.push([road,k/2]);
   }
   field.elapsed=()=>state.time;
   const traffic=createCarTraffic({
@@ -17,20 +28,20 @@ function setupTraffic(roads, field, options={}) {
     cars,people:[],still:options.still??[],player:car,trams:()=>[],tramPassengers:()=>null,playerCar:()=>car,
     getConditions:()=>({night:0,win:0,wet:0}),time:()=>state.time,walk:()=>false,shut:()=>false,densityFactor:()=>1,
     roads:()=>options.near??roads,kind:()=>0,race:()=>state.field,
-  });
+  } as unknown as Parameters<typeof createCarTraffic>[0]);
   const tick=(dt=1/30)=>{state.time+=dt;traffic.step(dt)};
   return {cars,car,traffic,state,tick};
 }
-function fieldAt(x=0,y=0,yaw=Math.PI/2,seed=921){
-  return {x,y,yaw,goal:{x:x+2600*Math.sin(yaw),y:y+2600*Math.cos(yaw)},seed,pilots:[]};
+function fieldAt(x=0,y=0,yaw=Math.PI/2,seed=921):RaceTraffic{
+  return {x,y,yaw,round:1,elapsed:()=>0,goal:{radius:30,x:x+2600*Math.sin(yaw),y:y+2600*Math.cos(yaw)},seed,pilots:[]};
 }
-const avenue=(i,p,lanes=4)=>({ index:i,points:p,w:lanes*3.5,roadClass:1,isOneWay:false,laneCount:lanes,nameIndex:1 });
+const avenue=(i:number,p:number[],lanes=4):Road=>({ index:i,points:new Float32Array(p),isBridge:false,isOverWater:false,z:null,w:lanes*3.5,roadClass:1,isOneWay:false,laneCount:lanes,nameIndex:1 });
 
 function corridor(reverse=false) {
   const road=avenue(0,[-1500,0,1500,0]);
   if (reverse) {
     road.isOneWay=true;
-    road.rules={allowForward:false,allowBackward:true,forward:0,backward:4,psvBackward:1};
+    road.rules=rules({allowForward:false,allowBackward:true,forward:0,backward:4,psvBackward:1});
   }
   const link=avenue(1,[1500,0,3500,0,3500,3500,-3500,3500,-3500,0,-1500,0]);
   return setupTraffic([road,link],fieldAt());
@@ -39,7 +50,7 @@ function corridor(reverse=false) {
 function sampleCorridor() {
   const {car:driver,cars,tick,state}=corridor();
   let births=0, closest=Infinity, samples=0;
-  const seen=new Set(), totals=[0,0], gaps=[[],[]];
+  const seen=new Set(), totals=[0,0], gaps:number[][]=[[],[]];
   for(let i=0;i<665;i++){
     if(i>=120){driver.speed=27;driver.x+=driver.speed/30;}
     tick();
@@ -68,7 +79,7 @@ function sampleCorridor() {
   return {density,median,smallest,births,closest,samples};
 }
 
-function intersection(index){
+function intersection(index:number){
   const roads=[
     avenue(0,[-800,0,0,0,800,0]),avenue(1,[0,-800,0,0,0,800],2),
     avenue(2,[800,0,800,800,0,800]),avenue(3,[0,800,-800,800,-800,0]),
@@ -80,14 +91,14 @@ function intersection(index){
   const pl={...local,yaw:local.a,eyeHeight:2};
   return setupTraffic(roads,field,{car:pl,near:roads.slice(0,2)});
 }
-const snapshot=cars=>cars.map(c=>[c.spawnId,c.x,c.y,c.speed,c.laneIndex,c.dir,c.kind,c.colorSeed,c.waitReason]);
+const snapshot=(cars:TrafficCar[])=>cars.map(c=>[c.spawnId,c.x,c.y,c.speed,c.laneIndex,c.dir,c.kind,c.colorSeed,c.waitReason]);
 function checkPair(){
   const a=intersection(0), b=intersection(1);
   let min=1000, comparisons=0,passed=0;
   for(let i=0;i<420;i++){
     if(i===154)b.car.yaw+=Math.PI;
     for(const env of [a,b]) {
-      const [left,right]=env.state.field.pilots;
+      const [left,right]=env.state.field!.pilots;
       if(i>=120){left.x+=.38;right.x-=.38}
       env.car.x=env===a?left.x:right.x;
       env.tick();
@@ -101,7 +112,7 @@ function checkPair(){
   return {min,comparisons,passed};
 }
 
-function crossFixture(kind, phase) {
+function crossFixture(kind?:string|null, phase?:number) {
   const east=avenue(0,[-300,0,0,0,300,0]), north=avenue(1,[0,-300,0,0,0,300],2);
   north.roadClass=3;
   if(kind) east.controls={signs:[[9,-14,0,0,0,kind,7.2]]};
@@ -110,7 +121,7 @@ function crossFixture(kind, phase) {
   const env=setupTraffic([east,north],fieldAt(-260,-250),{near:[],signals});
   const {traffic,cars,tick}=env;
   tick();
-  function add(road,s,v) {
+  function add(road:Road,s:number,v:number) {
     const [before,after]=traffic.edges(road);
     const lane=traffic.lane(traffic.arcOf(before,1),0);
     const car=traffic.add(lane,s,{colorSeed:.5,routeSeed:19421});
@@ -185,9 +196,9 @@ test('A stopped car on the lane prevents driving through it',()=>{
 
 test('The race route planner respects a signed only-straight relation',()=>{
   const {east,north,traffic,cars,tick}=crossFixture();
-  const node={id:1,x:0,y:0,restrictions:[{d:1,to:14,restriction:'only_straight_on'}]};
-  east.rules={id:14,nodes:[node],allowForward:true,allowBackward:true};
-  north.rules={id:15,nodes:[{...node,restrictions:[]}],allowForward:true,allowBackward:true};
+  const node={oneWay:0,noEntry:0,setback:null,id:1,x:0,y:0,restrictions:[{d:1,to:14,restriction:'only_straight_on'}]};
+  east.rules=rules({id:14,nodes:[node]});
+  north.rules=rules({id:15,nodes:[{...node,restrictions:[]}]});
   const from=traffic.arcOf(traffic.edges(east)[0],1);
   assert(!roadNet.turn(from,traffic.arcOf(traffic.edges(north)[1],1)));
   const c=traffic.add(traffic.lane(from,0),225,{colorSeed:.61,routeSeed:83});
@@ -203,7 +214,7 @@ test('Inner lanes of overlapping one-way road widths leave mirror clearance',()=
   const south={...avenue(1,[-9,300,-9,-300],3),isOneWay:true,w:11};
   const env=setupTraffic([north,south],fieldAt(0,0,0));
   env.tick();
-  const centre=r=>{
+  const centre=(r:Road)=>{
     const a=env.traffic.arcOf(env.traffic.edges(r)[0],1);
     const lane=env.traffic.lane(a,2);
     return env.traffic.at(lane,lane.len/2)[0];

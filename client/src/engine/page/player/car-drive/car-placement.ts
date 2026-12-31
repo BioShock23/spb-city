@@ -1,5 +1,5 @@
 import { crew } from '../../driving/cabin.ts';
-import { race, type GridSlot } from '../../../../race/mode.ts';
+import { race, type GridSlot } from '../../race/mode.ts';
 import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { pushCircleOut } from './contacts.ts';

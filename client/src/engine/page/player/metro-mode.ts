@@ -1,4 +1,4 @@
-import { race } from '../../../race/mode.ts';
+import { race } from '../race/mode.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { queryElement } from '../boot/page-context.ts';
 import { currentSky } from '../weather/day-state.ts';

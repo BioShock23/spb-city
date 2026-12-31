@@ -1,4 +1,4 @@
-import { race } from '../../../race/mode.ts';
+import { race } from '../race/mode.ts';
 import { hooks } from '../../../game.ts';
 import { applyFilmLook } from '../camera/film-look.ts';
 import { buildPropCatalog } from '../props/prop-catalog.ts';

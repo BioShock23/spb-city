@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry } from 'three';
-import { vectorLength } from '../math/vector-length.ts';
-import type { DrawProp, PropShape } from './prop-shape.ts';
-import type { Vec3 } from '../math/vec3.ts';
+import { vectorLength } from '../../shared/math/vector-length.ts';
+import type { DrawProp, PropShape } from '../../shared/geometry/prop-shape.ts';
+import type { Vec3 } from '../../shared/math/vec3.ts';
 
 /** собирает сетку предмета из брусков, тел вращения и оболочек */
 export function buildPropGeometry(describeShape: DrawProp) {

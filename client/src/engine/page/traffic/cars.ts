@@ -1,4 +1,4 @@
-import { type RaceTraffic } from '../../../race/mode.ts';
+import { type RaceTraffic } from '../race/mode.ts';
 import { cityEnabled } from '../../shared/driving/enabled.ts';
 import { roadNet } from '../../shared/driving/roads.ts';
 import { trafficFlow } from '../driving/traffic-flow.ts';

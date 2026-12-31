@@ -2,11 +2,11 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { runInNewContext } from 'node:vm';
-import { blockedHotkey } from '../../src/race/mode.ts';
+import { blockedHotkey } from '../../src/engine/page/race/mode.ts';
 import assert from 'node:assert/strict';
 import { createWorld } from '../support/world.ts';
-import { createRaceMap, localView } from '../../src/race/map.js';
-const near = (a,b) => assert(Math.abs(a-b) < 1e-6);
+import { createRaceMap, localView } from '../../src/race/map.ts';
+const near = (a:number,b:number) => assert(Math.abs(a-b) < 1e-6);
 const world = () => createWorld({html:'<canvas id="mini"></canvas><button id="bmap"></button><p id="mhint"></p><canvas id="mapc"></canvas>'});
 
 test('Local view is always centred, north-up and too small to reveal a route', () => {
@@ -26,28 +26,29 @@ test('Local view is always centred, north-up and too small to reveal a route', (
 
 test('Car moves over cached city tiles, markers agree with backdrop, map clears when a round ends', () => {
   const {document,dom} = world();
-  const canvas = document.querySelector('#mini');
+  const canvas = document.querySelector<HTMLCanvasElement>('#mini')!;
   Object.defineProperty(canvas,'clientWidth',{value:185});
   const car = {x:900,y:-1250,a:0}, goal = {x:1050,y:-1130,radius:30};
-  let paints = 0, back, blit, transform, point, flag;
-  let angle,tip;
+  let paints = 0, back:number[]=[], transform:number[]=[],point:number[]=[],flag:number[]|null=[];
+  let blit!:[HTMLCanvasElement,number,number,number,number];
+  let angle=0,tip:number[]=[];
   const ctx = {
-    rotate(a){ angle=a; }, scale(){}, closePath(){}, lineTo(){},
-    moveTo(x,y){ tip=[x*Math.cos(angle)-y*Math.sin(angle),x*Math.sin(angle)+y*Math.cos(angle)]; },
+    fillStyle:'', rotate(a:number){ angle=a; }, scale(){}, closePath(){}, lineTo(){},
+    moveTo(x:number,y:number){ tip=[x*Math.cos(angle)-y*Math.sin(angle),x*Math.sin(angle)+y*Math.cos(angle)]; },
     beginPath(){}, arc(){}, stroke(){}, save(){}, restore(){}, fillRect(){},
-    setTransform(...args){ transform=args; },
-    drawImage(...args){ blit=args; },
+    setTransform(...args:number[]){ transform=args; },
+    drawImage(...args:typeof blit){ blit=args; },
     fill(){
       if (this.fillStyle === '#009bff') point=transform.slice(4);
       if (this.fillStyle === '#c4ff7d') flag=transform.slice(4);
     },
   };
-  dom.HTMLCanvasElement.prototype.getContext = () => ctx;
+  Object.assign(dom.HTMLCanvasElement.prototype,{getContext:()=>ctx});
   const paint = () => { paints++; back=transform; };
   const map = createRaceMap({playerCar:{on:true,carState:car}});
   map.show(goal,1);
   map.mini(paint);
-  assert.equal(map.fit,undefined);
+  assert.equal(Reflect.get(map,'fit'),undefined);
   assert.equal(canvas.onclick,null);
   for (const [a,x,y] of [[0,0,-11],[Math.PI/2,11,0],[Math.PI,0,11],[-Math.PI/2,-11,0]]) {
     car.a=a;
@@ -66,7 +67,7 @@ test('Car moves over cached city tiles, markers agree with backdrop, map clears 
   assert.deepEqual(point,old);
   assert.notDeepEqual(flag,oldFlag);
   assert.equal(paints,1);
-  for (const [p,[x,y]] of [[car,point],[goal,flag]]) {
+  for (const [p,[x,y]] of [[car,point],[goal,flag]] as const) {
     const [image,left,top,width,height] = blit;
     near(x,left+(p.x*back[0]+back[4])*width/image.width);
     near(y,top+(p.y*back[3]+back[5])*height/image.height);
@@ -89,8 +90,8 @@ test('Car moves over cached city tiles, markers agree with backdrop, map clears 
 
 // Exercise the entry guards without booting unrelated renderer dependencies.
 test('Race intercepts M and bypasses the zoom, pan and full map entry points',()=>{
-  const read = name=>stripTypeScriptTypes(readFileSync(new URL('../../src/engine/page/ui/'+name+'.ts', import.meta.url),'utf8'));
-  function entry(name,fn,enabled) {
+  const read = (name:string)=>stripTypeScriptTypes(readFileSync(new URL('../../src/engine/page/ui/'+name+'.ts', import.meta.url),'utf8'));
+  function entry(name:string,fn:string,enabled:boolean) {
     const source=read(name).split('export function '+fn+'(')[1].split('\n}')[0];
     return runInNewContext('(function ('+source+'\n})',{race:{enabled},blockedHotkey});
   }

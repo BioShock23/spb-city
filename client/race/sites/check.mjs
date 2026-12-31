@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import { registerHooks } from 'node:module';
-import { hostedRoom } from '../../src/race/transport.js';
+import { hostedRoom } from '../../src/race/transport.ts';
 import { openRoads } from '../road-index.js';
 
 // Node 22 simulates the Worker's static .wasm import from the packaged bytes.

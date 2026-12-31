@@ -1,4 +1,4 @@
-import { race } from '../../../race/mode.ts';
+import { race } from '../race/mode.ts';
 import { cityEnabled } from '../../shared/driving/enabled.ts';
 import { exterior } from '../driving/garage.ts';
 import { hooks } from '../../../game.ts';

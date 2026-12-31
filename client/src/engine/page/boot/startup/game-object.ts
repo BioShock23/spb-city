@@ -1,4 +1,4 @@
-import { race } from '../../../../race/mode.ts';
+import { race } from '../../race/mode.ts';
 import { tileIndexAt } from '../../../shared/city/grid.ts';
 import { pendingTileJobs } from '../../../shared/tiles/tile-streaming.ts';
 import {
@@ -87,7 +87,7 @@ import { landmarkLabels } from '../../ui/landmark-labels.ts';
 import { searchPlaces } from '../../ui/place-search.ts';
 import { FLOOD_WATER_LEVEL, NORMAL_WATER_LEVEL, canBoatBeAt, floodState, toggleFlood } from '../../water/flood.ts';
 import { currentSky, dayStateState, setRain, setTimeOfDay, setWeather, weather } from '../../weather/day-state.ts';
-import { createGrid } from '../../../../race/grid.ts';
+import { createGrid } from '../../race/grid.ts';
 import { coverWithSnapshot, isVeilUp, enterCity, enterCityState } from '../enter-city.ts';
 import {
   applyQuality,

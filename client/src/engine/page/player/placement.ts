@@ -1,5 +1,5 @@
 import { crew } from '../driving/cabin.ts';
-import { race, gridJump } from '../../../race/mode.ts';
+import { race, gridJump } from '../race/mode.ts';
 import { hooks } from '../../../game.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { tileIndexAt } from '../../shared/city/grid.ts';

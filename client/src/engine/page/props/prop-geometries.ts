@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
-import { buildPropGeometry } from '../../shared/geometry/build-shape.ts';
+import { buildPropGeometry } from './build-shape.ts';
 export { buildPropGeometry };
 import { TILE_SIZE, tileIndexAt } from '../../shared/city/grid.ts';
 import instancedFragment from '../shaders/surface/instanced.frag.glsl';

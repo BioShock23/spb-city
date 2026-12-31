@@ -1,4 +1,4 @@
-import './build-race.mjs';
+import './build-race.ts';
 import { readFileSync } from 'node:fs';
 import { installRaceCore } from '../race/round.js';
 

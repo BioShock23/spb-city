@@ -1,4 +1,4 @@
-import { race } from '../../../../race/mode.ts';
+import { race } from '../../race/mode.ts';
 import { sea } from '../../water/waves.ts';
 import { gs } from '../../ui/graphics-settings.ts';
 import { shipSpecs } from '../../traffic/ships.ts';

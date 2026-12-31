@@ -1,4 +1,4 @@
-import { race } from '../../../../race/mode.ts';
+import { race } from '../../race/mode.ts';
 import { hooks } from '../../../../game.ts';
 import { projectLonLat } from '../../../shared/city/grid.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';

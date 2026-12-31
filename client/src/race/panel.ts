@@ -1,23 +1,25 @@
+import type { Game } from '../engine/page/boot/startup/game-object.ts';
+import type { RaceState, Pilot } from './messages.ts';
 import { vehicles } from '../engine/shared/driving/vehicles.ts';
 import { profile, selectVehicle } from '../engine/page/driving/garage.ts';
-import { race, raceUrl } from './mode.ts';
+import { race, raceUrl } from '../engine/page/race/mode.ts';
 import { createBriefing } from './briefing.ts';
-import { createRaceMap } from './map.js';
+import { createRaceMap } from './map.ts';
 
-function element(tag, text, cls) {
+function element<K extends keyof HTMLElementTagNameMap>(tag:K, text:string, cls?:string) {
   const item = document.createElement(tag);
   item.textContent = text;
   if (cls) item.className = cls;
   return item;
 }
 
-const button = (text, click) => {
+const button = (text:string, click:()=>void) => {
   const b = element('button', text, 'race-action');
   b.onclick = () => { b.blur(); click(); };
   return b;
 };
 
-export function addRaceButton(code) {
+export function addRaceButton(code:string|null) {
   const go = () => location.assign(raceUrl(location.href, code ? null : 'NEVA'));
   const b = button(code ? 'Выйти из гонки' : 'Гонки по памяти', go);
   b.style.cssText = 'background:#baf583;color:#122519;padding:11px 15px;border:0;border-radius:12px;font:inherit;font-weight:650;cursor:pointer;flex:none';
@@ -26,22 +28,22 @@ export function addRaceButton(code) {
   document.querySelector('#top .g')?.prepend(b);
   if (code) {
     document.body.classList.add('memory-race');
-    for (const action of document.querySelectorAll('#mm button,#ma button,#mv button,#mw button,#mt button,#road,#edge,#metro,#tram,#q')) {
+    for (const action of document.querySelectorAll<HTMLButtonElement>('#mm button,#ma button,#mv button,#mw button,#mt button,#road,#edge,#metro,#tram,#q')) {
       action.disabled = true;
     }
   }
 }
 
-const stamp = ms => {
+const stamp = (ms:number) => {
   const seconds = Math.max(0, Math.floor(ms / 1000));
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') + '.' + Math.floor(ms % 1000 / 100);
 };
 const reasons = { timeout: 'время вышло', invalid: 'сход', left: 'вышел' };
 
-export function racePanel(code, ready, game) {
+export function racePanel(code:string, ready:(ready:boolean)=>void, game:Pick<Game,"playerCar"|"paintRaceMap">) {
   const solo = code === 'SOLO';
   const map = race.map = createRaceMap(game);
-  const briefing = createBriefing(game.paintRaceMap);
+  const briefing = createBriefing(game.paintRaceMap!);
   const switchMode = button(solo ? 'Играть с друзьями' : 'Заезд одному',
     () => location.assign(raceUrl(location.href, solo ? 'NEVA' : 'SOLO')));
   const root = element('section', '', 'race-panel');
@@ -83,15 +85,16 @@ export function racePanel(code, ready, game) {
     input.select();
   });
   const exit = button('В город', () => location.assign(raceUrl(location.href, null)));
-  let current, own, compact, notice, editing = false;
+  let current:RaceState|undefined, own:Pilot|undefined, compact=false, notice='', editing=false;
   change.addEventListener('click', () => { editing = true; });
   actions.append(exit);
   root.append(label, title, timer, detail, roster, actions);
   root.setAttribute('aria-label', 'Гонки по памяти');
   document.body.append(root);
   document.head.append(element('style', css));
-  function display(m, id) {
+  function display(m:RaceState, id:number) {
     const me = m.players.find(p => p.id === id);
+    if (!me) return;
     if (editing && current?.phase === m.phase && !me.racing) { current = m; return; }
     editing = false;
     current = m;
@@ -99,14 +102,14 @@ export function racePanel(code, ready, game) {
     const starting = !compact;
     compact = me.racing && !me.done && ['running', 'countdown'].includes(m.phase);
     if (!compact || m.phase !== 'countdown') briefing.hide();
-    map.show(compact ? m.finish : null, m.round);
+    map.show(compact ? m.finish ?? null : null, m.round);
     root.classList.toggle('driving', compact);
     if (!compact && document.pointerLockElement) document.exitPointerLock();
     timer.textContent = '';
     actions.replaceChildren();
     roster.replaceChildren();
     if (compact) {
-      title.textContent = m.goal;
+      title.textContent = m.goal ?? '';
       detail.textContent = '';
       if (starting) document.body.classList.remove('menu');
       label.textContent = 'ФИНИШ  /  ' + code;
@@ -114,12 +117,12 @@ export function racePanel(code, ready, game) {
     }
     label.textContent = 'ГОНКИ ПО ПАМЯТИ  /  ' + code;
     if (m.phase === 'loading' && me.racing) {
-      title.textContent = m.start;
+      title.textContent = m.start ?? '';
       detail.textContent = 'Готовим старт · ' + m.players.filter(p => p.loaded).length + ' из ' + m.players.filter(p => p.racing).length;
     } else if (me.done || m.phase === 'results') {
       title.textContent = m.phase === 'results' ? 'Итоги заезда' : 'Ваш заезд завершён';
       for (const p of [...m.places].sort((a,b) => (a.place || 99) - (b.place || 99))) {
-        const value = p.place ? p.place + '. ' + p.name + ' · ' + stamp(p.ms) : p.name + ' · ' + reasons[p.reason];
+        const value = p.place ? p.place + '. ' + p.name + ' · ' + stamp(p.ms ?? 0) : p.name + ' · ' + reasons[p.reason ?? 'invalid'];
         roster.append(element('li', value, p.id === id ? 'own' : ''));
       }
       detail.textContent = m.phase === 'results' ? 'Готовы к следующему заезду · ' + m.players.filter(p => p.ready).length + ' из ' + m.players.length : 'Ждём остальных участников';
@@ -149,9 +152,9 @@ export function racePanel(code, ready, game) {
   }
   return {
     state: display,
-    time(at) {
-      if (!compact || !own) return;
-      briefing.update(current, at);
+    time(at:number) {
+      if (!compact || !own || !current || current.startAt == null) return;
+      briefing.update({...current,start:current.start ?? '',goal:current.goal ?? '',startAt:current.startAt}, at);
       map.tick(performance.now());
       const warning = current.recovery && at < current.recovery.resumeAt+1000;
       const caption = warning ? 'СРЕЗ · ВОЗВРАТ НА ДОРОГУ' : 'ФИНИШ  /  ' + code;
@@ -160,8 +163,8 @@ export function racePanel(code, ready, game) {
       const value = ms < 0 ? String(Math.ceil(-ms / 1000)) : ms < 900 ? 'Марш!' : stamp(ms);
       if (timer.textContent !== value) timer.textContent = value;
     },
-    notice: text => { notice = text; },
-    offline(full) {
+    notice: (text:string) => { notice = text; },
+    offline(full:boolean) {
       compact = false;
       briefing.hide();
       map.show(null);

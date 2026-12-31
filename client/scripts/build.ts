@@ -4,7 +4,7 @@ import { deflateRawSync } from 'node:zlib';
 
 import { transform } from 'esbuild';
 
-import { bytes as raceWasm } from './race-wasm.mjs';
+import { bytes as raceWasm } from './race-wasm.ts';
 import { writeRaceData } from './race-data.ts';
 import { bundlePage, bundleWorker } from './bundle.ts';
 import type { Loader } from 'esbuild';

@@ -1,4 +1,4 @@
-import { race, blockedHotkey } from '../../../../race/mode.ts';
+import { race, blockedHotkey } from '../../race/mode.ts';
 import { hooks } from '../../../../game.ts';
 import { timeOfDayPresets } from '../../render/time-of-day.ts';
 import { queryElement } from '../../boot/page-context.ts';

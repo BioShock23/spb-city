@@ -1,4 +1,4 @@
-import { race } from '../../../../race/mode.ts';
+import { race } from '../../race/mode.ts';
 import { hooks } from '../../../../game.ts';
 import { initHideButtonsToggle } from '../hide-buttons.ts';
 import { VIEWPOINTS } from '../../city/viewpoints.ts';
