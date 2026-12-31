@@ -77,7 +77,7 @@ export function movePlayer(dt: number) {
       placementState.pressedKeys,
     );
   } else if (placementState.playerMode == 'fly') {
-    flyPlayer(dt, forward, sideways, isFast);
+    if (!hooks.player.fly(dt, forward, sideways, !!isFast)) flyPlayer(dt, forward, sideways, isFast);
   } else if (placementState.playerMode == 'plane') {
     stepRide(dt);
   } else if (placementState.playerMode == 'glide') {

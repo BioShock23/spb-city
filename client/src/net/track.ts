@@ -18,6 +18,8 @@ const LONGEST_GUESS = 400;
 const MEMORY = 1000;
 const STEP = 50;
 const JUMP = 25;
+/** Истребитель пролетает столько между двумя соседними рассказами о себе, даже если один потерялся. */
+const JET_JUMP = 100;
 const CORRECTION = 9;
 /** Толчок виден здесь раньше, чем хозяин машины расскажет о новом движении. Дольше стольких секунд ответа не ждём. */
 const AHEAD = 0.4;
@@ -54,7 +56,10 @@ const between = (from: Motion, to: Motion, time: number) => {
 
 const isSameWay = (from: Motion, to: Motion) => from.mode === to.mode || (isInAir(from.mode) && isInAir(to.mode));
 
-const isJump = (from: Motion, to: Motion) => !isSameWay(from, to) || hypot(to.x - from.x, to.y - from.y) > JUMP;
+/** Дальше стольких метров за один шаг не едут и не летят: игрока перенесло. */
+export const jumpOf = (mode: string) => (mode === 'jet' ? JET_JUMP : JUMP);
+
+const isJump = (from: Motion, to: Motion) => !isSameWay(from, to) || hypot(to.x - from.x, to.y - from.y) > jumpOf(to.mode);
 
 /** Хозяин уже рассказал о движении после толчка. */
 const hasFelt = ({ vx, vy }: Motion, { x, y, before }: Shove) => (vx - before.vx) * x + (vy - before.vy) * y > (x * x + y * y) / 2;

@@ -30,7 +30,7 @@ export const startHealth = (game: Game, { onHurt, crowded = () => false, mortal 
   let crashed = 0;
 
   const onFoot = () => game.mode === 'walk' || game.mode === 'roof';
-  const vulnerable = () => (onFoot() || game.mode === 'car') && (mortal || crowded() || !document.body.matches(SCREENS));
+  const vulnerable = () => (onFoot() || game.mode === 'car' || (game.mode === 'fly' && !!game.player.jet)) && (mortal || crowded() || !document.body.matches(SCREENS));
 
   const hurt = (amount: number, cause: string) => {
     if (!vulnerable() || !life.hurt(amount, cause)) return false;

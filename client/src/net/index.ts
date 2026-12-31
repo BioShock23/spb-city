@@ -1,5 +1,6 @@
 import { crew } from '../engine/page/driving/cabin.ts';
 import { createCrew } from './crew.ts';
+import { planeTarget } from './plane-target.ts';
 import { everyFrame } from '../shared/frame.ts';
 import { createCars } from './cars.ts';
 import { createCity } from './city.ts';
@@ -166,7 +167,7 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
     const shown = cabin.visible(around);
     cabin.frame(shown.filter(p=>p.mode==='car'),performance.now());
     const seen = isInAir(pilot.mode) ? [...shown, pilot] : shown;
-    figures.show(seen.filter(({ mode }) => mode !== 'car'), peers.online > 0);
+    figures.show(seen.filter(({ mode }) => mode !== 'car' && mode !== 'jet'), peers.online > 0);
     cars.show(shown.filter(({ mode }) => mode === 'car'));
     hearSlides(shown);
     labels.show(secrecy.open ? shown : []);
@@ -203,9 +204,15 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
     get link() {
       return link;
     },
-    targets: () => [...figures.targets().filter(({ id }) => id !== peers.own), ...cars.occupants(), ...officers.targets()],
+    targets: () => [
+      ...figures.targets().filter(({ id }) => id !== peers.own),
+      ...cars.occupants(),
+      ...officers.targets(),
+      ...around.filter(({ mode, health }) => mode === 'jet' && health).map(planeTarget),
+    ],
     rams,
     shot: fight.shot,
+    blast: fight.blast,
     /** Просит сервер отдать ящик. Без связи отвечает false. */
     takeCrate(cell: Take) {
       if (!link?.ready) return false;

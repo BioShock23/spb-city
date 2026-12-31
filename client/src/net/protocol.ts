@@ -2,13 +2,13 @@
 import { angle, bool, choice, createDecoder, createEncoder, f32, f64, list, record, text, u16, u8 } from './wire.ts';
 import type { MessageOf, ValueOf } from './wire.ts';
 
-export const VERSION = 24;
+export const VERSION = 25;
 
 const Game = choice(['city', 'battle']);
 export type Game = ValueOf<typeof Game>;
 const Hello = record({ version: u16, name: text, game: Game, ticket: text });
 export type Hello = ValueOf<typeof Hello>;
-const Mode = choice(['walk', 'car', 'boat', 'tram', 'fly', 'sub', 'plane', 'glide', 'fall']);
+const Mode = choice(['walk', 'car', 'boat', 'tram', 'fly', 'sub', 'plane', 'glide', 'fall', 'jet']);
 export type Mode = ValueOf<typeof Mode>;
 const Stance = choice(['stand', 'crouch', 'slide', 'ride']);
 export type Stance = ValueOf<typeof Stance>;
