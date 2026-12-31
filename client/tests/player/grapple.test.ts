@@ -83,3 +83,20 @@ test('Зацеп за карниз переводит в режим крыши �
     assert.equal(game.mode, 'roof', String(fps));
   }
 });
+
+test('Промах не расходует крюк, зацеп работает по всем типам попаданий', () => {
+  for (const surface of ['stone', 'metal', 'ground', 'prop', 'water', 'person'] as const) {
+    const { document } = createWorld();
+    const game = createGame({ say() {} });
+    const feet = createFootwork(game);
+    let miss = true;
+    feet.connectGrapple({ trace: () => ({ point: [0, 0, -15], distance: miss ? 55 : 15, surface: miss ? null : surface }) });
+    const fire = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyQ', bubbles: true }));
+    const body = { velocityX: 0, velocityY: 0, sideInput: 0 };
+    fire();
+    assert.equal(feet.step(1 / 60, body), null);
+    miss = false;
+    fire();
+    assert.ok(feet.step(1 / 60, body)![1] > 0, surface);
+  }
+});

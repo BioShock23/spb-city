@@ -55,7 +55,11 @@ export const createFootwork = (game: Game, { battle = false } = {}) => {
   let ride: Ride | null = null;
   let [asked, wantsRun, speed, side] = [0, false, 0, 1];
 
+  let landingWindow = 0;
+  let slideVelocity: number[] | null = null;
   const stand = () => {
+    landingWindow = 0;
+    slideVelocity = null;
     if (stance === 'slide') hush();
     stance = 'stand';
     ride = null;
@@ -69,6 +73,7 @@ export const createFootwork = (game: Game, { battle = false } = {}) => {
     if (!able()) return;
     if (ride) return ride.leave();
     if (stance !== 'stand') stand();
+    else if (!battle && (game.mode === 'roof' ? game.roofWalker.air : game.player.air)) landingWindow = PATIENCE;
     else if (game.mode === 'walk' && speed > FAST_ENOUGH) asked = PATIENCE;
     else stance = 'crouch';
   };
@@ -87,6 +92,7 @@ export const createFootwork = (game: Game, { battle = false } = {}) => {
   };
 
   const settle = () => {
+    slideVelocity = null;
     hush();
     stance = wantsRun ? 'stand' : 'crouch';
     return null;
@@ -131,7 +137,31 @@ export const createFootwork = (game: Game, { battle = false } = {}) => {
 
   return {
     press,
+    // Решаем до начисления урона, уже после столкновений со стенами.
+    land(impact: number, vx: number, vy: number) {
+      grapple?.landed();
+      const requested = landingWindow > 0;
+      landingWindow = 0;
+      if (!requested || battle || !able() || stance !== 'stand') return false;
+      const horizontal = Math.hypot(vx, vy);
+      if (horizontal <= FAST_ENOUGH && impact < 8) return false;
+      grapple?.cancel();
+      // При отвесном падении часть импульса уходит в движение по взгляду.
+      const pace = Math.min(12, impact * 0.8);
+      slideVelocity = begin({
+        velocityX: horizontal > FAST_ENOUGH ? vx : Math.sin(game.player.yaw) * pace,
+        velocityY: horizontal > FAST_ENOUGH ? vy : Math.cos(game.player.yaw) * pace,
+        sideInput: 0,
+      });
+      return true;
+    },
     roofCarry(dt: number, forwardInput: number, sideInput: number) {
+      landingWindow = Math.max(0, landingWindow - dt);
+      if (stance === 'slide' && slideVelocity) {
+        const [velocityX, velocityY] = slideVelocity;
+        slideVelocity = slide.glide({ velocityX, velocityY, sideInput, air: game.roofWalker.air }, dt);
+        return slideVelocity ?? settle();
+      }
       return grapple?.step(dt, { velocityX: 0, velocityY: 0, forwardInput, sideInput }) ?? null;
     },
     connectGrapple(world: Pick<Ballistics, 'trace'>) {
@@ -184,6 +214,12 @@ export const createFootwork = (game: Game, { battle = false } = {}) => {
     },
     /** Новая скорость [x, y] в подкате и на самокате, иначе null. */
     step(dt: number, body: Running) {
+      landingWindow = Math.max(0, landingWindow - dt);
+      if (slideVelocity && stance === 'slide') {
+        const velocity = slideVelocity;
+        slideVelocity = null;
+        return velocity;
+      }
       speed = Math.hypot(body.velocityX, body.velocityY);
       const swing = grapple?.step(dt, body);
       if (swing) return swing;

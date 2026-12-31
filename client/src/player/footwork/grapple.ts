@@ -25,6 +25,7 @@ export function createGrapple(game: Game, world: Pick<Ballistics, 'trace'>, enab
   let anchor: number[] | null = null;
   let age = 0, path = 0, ready = 0, coast = false, zoom = 0, lean = 0;
   let checkAt = 0;
+  let movable = false;
   let last = [0, 0, 0];
   const position = () => [p.x, p.y, p.eyeHeight];
   const usable = () => enabled() && !document.body.matches('.out');
@@ -45,11 +46,12 @@ export function createGrapple(game: Game, world: Pick<Ballistics, 'trace'>, enab
     if (anchor) return release();
     if (performance.now() < ready) return;
     const m = game.camera.matrixWorld.elements;
-    const hit = world.trace(m.slice(12, 15), [-m[8], -m[9], -m[10]], RANGE, { people: false });
-    if (hit.surface !== 'stone' || hit.distance < 3) {
-      game.say('Наведи на фасад в 3–55 м');
+    const hit = world.trace(m.slice(12, 15), [-m[8], -m[9], -m[10]], RANGE);
+    if (!hit.surface || hit.distance < 3) {
+      game.say('Нужна точка зацепа в 3–55 м');
       return;
     }
+    movable = hit.surface === 'metal' || hit.surface === 'prop' || hit.surface === 'person';
     anchor = hit.point;
     age = path = 0;
     checkAt = 0.1;
@@ -78,6 +80,10 @@ export function createGrapple(game: Game, world: Pick<Ballistics, 'trace'>, enab
     document.body.append(el);
   }
   return {
+    landed() {
+      if (anchor && anchor[1] <= p.g + 1.72) cancel();
+    },
+    cancel,
     frame(dt: number) {
       if (!usable()) cancel();
       // На карнизе передаём управление штатному режиму крыш между кадрами ходьбы.
@@ -138,7 +144,8 @@ export function createGrapple(game: Game, world: Pick<Ballistics, 'trace'>, enab
         if (age >= checkAt && distance > 2) {
           checkAt = age + 0.1;
           const dir = [delta[0] / distance, delta[2] / distance, -delta[1] / distance];
-          blocked = !!world.trace([p.x, p.eyeHeight, -p.y], dir, distance - 0.5, { people: false }).surface;
+          const hit = world.trace([p.x, p.eyeHeight, -p.y], dir, distance + (movable ? 0.5 : -0.5), { people: movable });
+          blocked = movable ? !hit.surface || Math.abs(hit.distance - distance) > 0.5 : !!hit.surface;
         }
         if (distance < 1.1 || age > 2.6 || blocked) release();
         else {

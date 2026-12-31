@@ -110,7 +110,11 @@ export const createHooks = ({ prepare, start, battle = false }: HooksOptions) =>
     },
 
     player: {
-      land: (speed: number) => parts?.health.land(speed),
+      land(speed: number, vx?: number, vy?: number) {
+        if (vx !== undefined && vy !== undefined && parts?.footwork?.land(speed, vx, vy)) return true;
+        parts?.health.land(speed);
+        return false;
+      },
       camera: (camera: Camera) => parts?.health.camera(camera),
       view(pitch: number, yaw: number, roll: number, camera: PerspectiveCamera): number[] {
         const angles = parts?.footwork?.view([pitch, yaw, roll], camera) ?? [pitch, yaw, roll];

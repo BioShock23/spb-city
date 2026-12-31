@@ -13,6 +13,7 @@ export function walkOnRoof(dt: number, forward: number, sideways: number, isFast
   const isRunning = hooks.player.running(isFast, forward);
   const pace = isRunning ? 1 : hooks.player.pace;
   const swing = hooks.player.roofCarry(dt, forward, sideways);
+  const { x, y } = player;
   const hasFallen = roofWalker.move(dt, forward * pace, sideways * pace, isRunning, swing);
   player.cameraHeight -= hooks.player.lowered;
   if (hasFallen) {
@@ -22,7 +23,7 @@ export function walkOnRoof(dt: number, forward: number, sideways: number, isFast
     updateHud();
     showToast('Вниз вышло быстрее, чем по лестнице');
   } else if (wasAirborne && !roofWalker.air) {
-    hooks.player.land(roofWalker.hit!);
+    hooks.player.land(roofWalker.hit!, dt ? (player.x - x) / dt : 0, dt ? (player.y - y) / dt : 0);
   }
   if (wasAirborne && !roofWalker.air && citySound.bump && roofWalker.hit! > 5) {
     citySound.bump(0.25);
