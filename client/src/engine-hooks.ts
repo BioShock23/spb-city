@@ -111,7 +111,12 @@ export const createHooks = ({ prepare, start, battle = false }: HooksOptions) =>
 
     player: {
       land: (speed: number) => parts?.health.land(speed),
-      camera: (camera: Camera) => parts?.health.camera(camera),
+      fly: (dt: number, forward: number, side: number, fast: boolean) =>
+        parts?.jet?.fly(dt, forward, side, fast) ?? false,
+      camera(camera: Camera) {
+        parts?.health.camera(camera);
+        parts?.jet?.camera(camera);
+      },
       view(pitch: number, yaw: number, roll: number, camera: PerspectiveCamera): number[] {
         const angles = parts?.footwork?.view([pitch, yaw, roll], camera) ?? [pitch, yaw, roll];
         return parts?.weapon?.view(...(angles as Vec3), camera) ?? angles;

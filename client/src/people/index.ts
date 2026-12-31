@@ -73,6 +73,7 @@ export const createPeople = (game: Game, { pools, crowd: drawnCrowd, car, guests
 
   return {
     trace: targets.trace,
+    nearby: targets.nearby,
     hit(target: Target, dir: number[], force = 2) {
       if (target.kind === 'player' || target.grazed) blood.splatter(target, dir, 3);
       else if (target.body) hitBody(target as Struck & { body: Fallen }, dir, force);

@@ -90,7 +90,7 @@ export function updateHud() {
       : placementState.playerMode == 'top'
         ? 'WASD — обойти колоннаду, мышь — смотреть, L — подписи, E — спуститься, J — взлететь'
         : placementState.playerMode == 'roof'
-          ? 'WASD — идти, Shift — бежать, Space — прыгнуть, L — подписи, E — вниз, J — взлететь'
+          ? 'WASD — идти, Shift — бежать, Space — прыгнуть, L — подписи, E — вниз, J — взлететь, Z — истребитель'
           : placementState.playerMode == 'sub'
             ? 'WASD — идти, Shift — быстрее, мышь — смотреть. Когда откроются двери, ' +
               (metroModeState.metro.in ? 'можно выйти' : 'заходи в вагон')
@@ -99,12 +99,12 @@ export function updateHud() {
               : placementState.playerMode == 'car'
                 ? 'W — газ, S — тормоз и назад, A и D — руль, Space — ручник, C — гудок, L — сменить вид, Q и E — поворотники, мышь — смотреть, F — выйти'
                 : placementState.playerMode == 'fly'
-                  ? 'WASD — лететь, Space и C — выше и ниже, Shift — быстрее, L — подписи, G — на землю'
+                  ? 'WASD — лететь, Space и C — выше и ниже, Shift — быстрее, L — подписи, G — на землю, Z — истребитель'
                   : placementState.playerMode == 'plane'
                     ? (rideState.canJump ? 'Space — прыгнуть, ' : '') + 'мышь — смотреть'
                     : placementState.playerMode == 'glide'
                       ? 'A и D — поворачивать, W — быстрее и круче вниз, S — медленнее и дальше, мышь — смотреть и вести'
-                      : 'WASD — идти, Shift — бежать, Space — прыгнуть, J — взлететь, K — на крышу, B — катер, M — карта, O — графика, H — убрать кнопки';
+                      : 'WASD — идти, Shift — бежать, Space — прыгнуть, J — взлететь, Z — истребитель, K — на крышу, B — катер, M — карта, O — графика, H — убрать кнопки';
   queryElement('#hint').textContent = keepAllowedHints(hint, placementState.playerMode, hooks.allows);
 }
 

@@ -3,6 +3,7 @@ const KEYS: Record<string, string> = {
   KeyF: 'car',
   KeyG: 'walk',
   KeyJ: 'fly',
+  KeyZ: 'jet',
   KeyB: 'boat',
   KeyK: 'roof',
   KeyM: 'map',

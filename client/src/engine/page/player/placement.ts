@@ -162,6 +162,7 @@ export function stepJump(dt: number) {
 
 /** игрок: x на восток, y на север, высоты в метрах, углы в радианах */
 export interface Player {
+  jet?: boolean;
   x: number;
   y: number;
   eyeHeight: number;

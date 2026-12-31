@@ -1,5 +1,6 @@
 import gunModels from 'gun-models';
 
+import { startJet } from './jet/index.ts';
 import { startApp } from './app/index.ts';
 import { startBench } from './bench/index.ts';
 import { isBench } from './bench/mode.ts';
@@ -102,9 +103,10 @@ const start = (game: Game, { crowd, look }: HookLinks) => {
     }));
     attempt('кнопки на экране', () => startTouch({ buttons, weapon, footwork, look, car }));
   }
+  const jet = !battling && weapon ? attempt('истребитель', () => startJet(game, weapon, health, () => net)) : null;
   const server = measuring ? '' : chooseServer(location);
   const hit = battling ? startShotArrow(game) : police;
-  net = server ? attempt('мультиплеер', () => startNet(game, { url: server, weapon, footwork, health, people, crash, police: () => police, onStruck: (from) => hit?.struck(from), onKill: (kill) => killMark?.show(kill), mode: battling ? 'battle' : 'city', onMessage: (message) => battle?.receive(message) })) : null;
+  net = server ? attempt('мультиплеер', () => startNet(game, { url: server, weapon, footwork, health, people, crash, police: () => police, onStruck: (from) => hit?.struck(from), onKill: (kill) => killMark?.show(kill), mode: battling ? 'battle' : 'city', onMessage: (message) => { battle?.receive(message); jet?.receive(message); } })) : null;
   if (battling && net) battle = attempt('бой', () => startBattle(game, { net, footwork, weapon, health, car, people, carFinder }));
   attempt('музыка', () => startMusic(game, {
     battling,
@@ -136,8 +138,9 @@ const start = (game: Game, { crowd, look }: HookLinks) => {
   const drawSky = (kit: DrawKit) => {
     net?.catchUp();
     battle?.draw(kit);
+    jet?.draw(kit);
   };
-  return { car, crash, drawWorld, drawSky, drawCityMap: (kit: CityMapKit) => battle?.drawCityMap(kit), health, footwork, net, people, police: { ...(police ?? lawless), drawMap, lights }, weapon };
+  return { jet, car, crash, drawWorld, drawSky, drawCityMap: (kit: CityMapKit) => battle?.drawCityMap(kit), health, footwork, net, people, police: { ...(police ?? lawless), drawMap, lights }, weapon };
 };
 
 export const hooks: Hooks = createHooks({ prepare, start, battle: battling });

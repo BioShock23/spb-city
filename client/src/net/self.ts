@@ -20,7 +20,7 @@ const placeOf = ({ mode, glider, player: pl, carState: drv }: Tracked): Omit<Pla
   mode === 'car'
     ? { mode, stance: 'stand', x: drv.x, y: drv.y, height: drv.g, yaw: drv.a, pitch: 0 }
     : {
-        mode: mode === 'roof' || mode === 'top' ? 'walk' : airMode({ mode, glider }) as Mode,
+        mode: mode === 'fly' && pl.jet ? 'jet' : mode === 'roof' || mode === 'top' ? 'walk' : airMode({ mode, glider }) as Mode,
         stance: (pl as { stance?: Stance }).stance ?? 'stand',
         x: pl.x,
         y: pl.y,

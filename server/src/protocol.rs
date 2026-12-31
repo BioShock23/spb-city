@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 24;
+pub const VERSION: u16 = 25;
 
 pub type PlayerId = u16;
 
@@ -13,7 +13,8 @@ choice!(Mode {
     Sub,
     Plane,
     Glide,
-    Fall
+    Fall,
+    Jet
 });
 
 impl Mode {

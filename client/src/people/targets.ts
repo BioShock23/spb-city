@@ -72,6 +72,7 @@ export const createTargets = (game: Game, { crowd, fallen, guests }: Pick<People
   const lying = () => [...fallen.values()].filter((state) => !state.buried);
 
   return {
+    nearby: (at: number[]) => [...crowdTargets(), ...sceneTargets(at)],
     find: (man: Man) => game.sceneManager.entries.filter(({ stage: S }) => S?.people?.includes(man as PosedPerson)).flatMap(({ stage: S }) => sceneMen(S!)).find((target) => target.man === man),
     trace(from: number[], dir: number[], limit: number) {
       let best: { target: Target; distance: number } | null = null as { target: Target; distance: number } | null;

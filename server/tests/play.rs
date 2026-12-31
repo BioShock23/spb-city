@@ -507,3 +507,59 @@ async fn health_tells_how_many_are_online_and_which_version_is_accepted() {
         "{answer}"
     );
 }
+
+#[tokio::test]
+async fn jet_pass_and_explosion_reach_another_client() {
+    let address = start(10).await;
+    let (mut pilot, own) = Client::enter(address, "Пилот").await;
+    let (mut walker, other) = Client::enter(address, "Пешеход").await;
+    pilot
+        .send(ClientMessage::Move(Motion {
+            mode: Mode::Jet,
+            height: 60.0,
+            pitch: Angle(-0.75),
+            yaw: Angle(0.0),
+            y: -60.0,
+            weapon: Weapon::Empty,
+            ..motion(0.0)
+        }))
+        .await;
+    walker
+        .send(ClientMessage::Move(Motion {
+            mode: Mode::Walk,
+            height: 0.0,
+            ..motion(4.0)
+        }))
+        .await;
+    walker
+        .sees(|s| s.neighbors.iter().any(|n| n.id == own.id && n.motion.mode == Mode::Jet))
+        .await;
+    let ray = |target| Ray {
+        x: 0.0,
+        y: 0.0,
+        height: 0.9,
+        target,
+        officer: 0,
+    };
+    pilot
+        .send(ClientMessage::Shoot(Shot {
+            weapon: Weapon::Empty,
+            quiet: false,
+            rays: vec![ray(0), ray(other.id)],
+        }))
+        .await;
+    let fired = walker
+        .find(|message| match message {
+            ServerMessage::Fired(fired) => Some(fired),
+            _ => None,
+        })
+        .await;
+    assert_eq!((fired.id, fired.weapon), (own.id, Weapon::Empty));
+    let struck = walker
+        .find(|message| match message {
+            ServerMessage::Struck(hit) => Some(hit),
+            _ => None,
+        })
+        .await;
+    assert_eq!((struck.by, struck.left), (own.id, 31));
+}

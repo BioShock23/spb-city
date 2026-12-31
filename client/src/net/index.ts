@@ -159,7 +159,7 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
     around = peers.step(clock.now(), dt);
     const shown = around.filter(({ mode }) => mode !== 'plane');
     const seen = isInAir(pilot.mode) ? [...shown, pilot] : shown;
-    figures.show(seen.filter(({ mode }) => mode !== 'car'), peers.online > 0);
+    figures.show(seen.filter(({ mode }) => mode !== 'car' && mode !== 'jet'), peers.online > 0);
     cars.show(shown.filter(({ mode }) => mode === 'car'));
     hearSlides(shown);
     labels.show(secrecy.open ? shown : []);
@@ -196,7 +196,10 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
     get link() {
       return link;
     },
-    targets: () => [...figures.targets().filter(({ id }) => id !== peers.own), ...officers.targets()],
+    targets: () => [...figures.targets().filter(({ id }) => id !== peers.own), ...officers.targets(),
+      ...around.filter(peer => peer.mode === 'jet' && peer.health).map(peer => ({
+        kind: 'player' as const, id: peer.id, x: peer.x, z: -peer.y, bottom: peer.height + 0.5, height: 2.8, radius: 3.4,
+      }))],
     rams,
     shot: fight.shot,
     /** Просит сервер отдать ящик. Без связи отвечает false. */
