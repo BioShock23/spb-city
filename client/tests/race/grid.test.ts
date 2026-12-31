@@ -2,7 +2,7 @@ import type { PlayerCar } from '../../src/engine/page/player/car-drive.ts';
 import '../../scripts/race-wasm.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadCourses, drawCourse, CAPACITY } from '../../race/course.js';
+import { loadCourses, drawCourse, CAPACITY } from '../../race/course.ts';
 import { createGrid } from '../../src/engine/page/race/grid.ts';
 import { race, gridJump, blockedHotkey, allowMotion, raceUrl, roomCode } from '../../src/engine/page/race/mode.ts';
 import { createCarPlacement } from '../../src/engine/page/player/car-drive/car-placement.ts';

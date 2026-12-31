@@ -49,6 +49,12 @@ declare module '*.glsl' {
   export default source;
 }
 
+/** ядро гонок, в воркере сайта это уже собранный модуль */
+declare module '*.wasm' {
+  const compiled: WebAssembly.Module;
+  export default compiled;
+}
+
 declare module 'gun-models' {
   const models: Record<string, unknown>;
   export default models;

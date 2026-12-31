@@ -1,47 +1,65 @@
 // D1 and HTTP only. Rules and track validation stay in server/race-core.
 // The Worker must receive a compiled module binding, never dynamic JS code.
 import engine from './race.wasm';
-import { CAPACITY, createRoom, installRaceCore } from '../round.js';
+import { openRoads } from '../road-index.ts';
+import { CAPACITY, createRoom, installRaceCore, type Member, type RoomSave } from '../round.ts';
+import type { Catalog, Goal, Start } from '../course.ts';
+import type { RaceEvent } from '../../src/race/messages.ts';
+
+/** Put in front of the bundle by scripts/build-race-site.ts. */
+declare const home: string, goals: Goal[], compressedRoads: string;
+
+/** The part of the Cloudflare D1 and Worker API used here. */
+interface Statement {
+  bind(...values: unknown[]): Statement;
+  first(): Promise<{ revision: number; payload: string } | null | undefined>;
+  run(): Promise<{ meta: { changes: number } }>;
+}
+interface Database { prepare(query: string): Statement }
+interface Env { DB: Database; ASSETS?: { fetch(request: Request): Promise<Response> } }
+interface Context { waitUntil(task: Promise<unknown>): void }
+
+interface Ticket extends Member { key: string; seen: number; slot?: null; loaded?: boolean; ready?: boolean; done?: boolean }
+interface Saved { room?: RoomSave; tickets?: Ticket[]; serial?: number }
+type Reply = { now: number; id?: number } & { [E in RaceEvent as E['type']]?: E };
+
 installRaceCore(engine);
-const catalog = { goals, starts:goals.filter(p=>p.grid) };
-let loading;
-const reply = (value, status = 200) => Response.json(value, {
+const starts = goals.filter((p): p is Start => !!p.grid);
+let catalog: Catalog | undefined;
+let loading: Promise<Catalog> | undefined;
+const reply = (value: object, status = 200) => Response.json(value, {
   status, headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }
 });
-const reject = status => reply({ok:false}, status);
+const reject = (status: number) => reply({ok:false}, status);
 const lastSeen = 20000;
 
-async function prepareRoads() {
-  if (catalog.roads) return;
-  let bytes;
-  if (Uint8Array.fromBase64) bytes = Uint8Array.fromBase64(compressedRoads);
-  else {
-    const binary = atob(compressedRoads);
-    bytes = new Uint8Array(binary.length);
-    for (let i=0;i<bytes.length;i++) bytes[i] = binary.charCodeAt(i);
-  }
+async function prepareRoads(): Promise<Catalog> {
+  if (catalog) return catalog;
+  const binary = atob(compressedRoads);
+  const bytes = new Uint8Array(binary.length);
+  for (let i=0;i<bytes.length;i++) bytes[i] = binary.charCodeAt(i);
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-  catalog.roads = { bytes: await new Response(stream).arrayBuffer() };
+  return catalog = { goals, starts, roads: openRoads(await new Response(stream).arrayBuffer()) };
 }
 
 // A short-lived anonymous ticket belongs to one tab and one room. It is
 // never returned in the roster. A revision check orders concurrent finishes.
-async function exchange(db, code, key, action, ctx) {
+async function exchange(catalog: Catalog, db: Database, code: string, key: string, action: { type: string }, ctx: Context) {
   // Do not reinterpret v6 snapshots or disturb a race in the old deployment.
   const roomKey = 'rust1:' + code;
   const joining = action.type === 'join';
   for (let attempt = 0; attempt < 6; attempt++) {
     const row = await db.prepare('SELECT revision, payload FROM race_rooms WHERE code = ?').bind(roomKey).first();
     const now = Date.now();
-    const saved = row ? JSON.parse(row.payload) : {};
-    const lobby = createRoom(code, catalog, Math.random, saved.room);
-    const result = {now};
-    let me;
+    const saved: Saved = row ? JSON.parse(row.payload) : {};
+    const lobby = createRoom<Ticket>(code, catalog, Math.random, saved.room);
+    const result: Reply = {now};
+    const collect = (message: RaceEvent) => { Object.assign(result, { [message.type]: message }); };
+    let me: Ticket | null | undefined;
     for (const p of saved.tickets ?? []) {
       if (p.key === key) me = p;
       p.send = message => {
-        if (p.key !== key) return;
-        result[message.type] = message;
+        if (p.key === key) collect(message);
       };
       lobby.members.add(p);
     }
@@ -55,8 +73,8 @@ async function exchange(db, code, key, action, ctx) {
       if (!joining) return reject(410);
       if (lobby.members.size >= CAPACITY) return reject(409);
       const id = ++serial;
-      me = { id, key, slot: null, name: 'Пилот ' + id, loaded: false, ready: false, done: false,
-        send(message) { result[message.type] = message; } };
+      me = { id, key, seen: now, slot: null, name: 'Пилот ' + id, loaded: false, ready: false, done: false,
+        send: collect };
       lobby.join(me, now);
     }
     result.id = me.id;
@@ -65,7 +83,7 @@ async function exchange(db, code, key, action, ctx) {
     else {
       lobby.receive(me, action, now);
       lobby.tell(now);
-      delete result.state.now;
+      if (result.state) delete (result.state as Partial<typeof result.state>).now;
     }
     const tickets = [...lobby.members].map(({id, key, seen})=>({id,key,seen}));
     const data = JSON.stringify({ room:lobby.snapshot(), tickets, serial });
@@ -84,7 +102,7 @@ async function exchange(db, code, key, action, ctx) {
 }
 
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request: Request, env: Env, ctx: Context) {
     const url = new URL(request.url);
     if (url.pathname !== '/api/race') {
       if (url.pathname === '/' || url.pathname === '/index.html') {
@@ -105,7 +123,7 @@ export default {
         !['join','leave','poll','ready','move','loaded'].includes(action?.type)) return reject(400);
     const hash = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
     const key = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2,'0')).join('');
-    await (loading ??= prepareRoads().catch(error=>{loading = undefined; throw error;}));
-    return exchange(env.DB,code,key,action,ctx);
+    const ready = await (loading ??= prepareRoads().catch((error: unknown)=>{loading = undefined; throw error;}));
+    return exchange(ready,env.DB,code,key,action,ctx);
   }
 };

@@ -1,8 +1,8 @@
 import type { Command, Move, RaceEvent, RaceSocket, RaceState, Frame, Notice } from './messages.ts';
-import type { Goal, Start } from '../../race/course.js';
-import type { RoadIndex } from '../../race/road-index.js';
-import { openRoads } from '../../race/road-index.js';
-import { createRoom, prepareRaceCore } from '../../race/round.js';
+import type { Goal, Start } from '../../race/course.ts';
+import type { RoadIndex } from '../../race/road-index.ts';
+import { openRoads } from '../../race/road-index.ts';
+import { createRoom, prepareRaceCore } from '../../race/round.ts';
 
 // Same round and timing rules, but no remote player or room allocation.
 export function localPractice(load:()=>Promise<[Goal[],RoadIndex]> = () => Promise.all([

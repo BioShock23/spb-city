@@ -1,6 +1,6 @@
 import type { TestContext } from 'node:test';
 import type { Duplex } from 'node:stream';
-import type { Catalog } from '../../race/course.js';
+import type { Catalog } from '../../race/course.ts';
 import type { RaceState, RaceEvent, RaceSocket } from '../../src/race/messages.ts';
 import type { ClientOptions } from '../../src/race/client.ts';
 import type { GridSlot } from '../../src/engine/page/race/mode.ts';
@@ -9,11 +9,11 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { duplexPair } from 'node:stream';
 import { WebSocket } from 'ws';
-import { compileRoads, openRoads } from '../../race/road-index.js';
-import { loadCourses } from '../../race/course.js';
-import { createHub } from '../../race/rooms.js';
+import { compileRoads, openRoads } from '../../race/road-index.ts';
+import { loadCourses } from '../../race/course.ts';
+import { createHub } from '../../race/rooms.ts';
 import { createServer } from 'node:http';
-import { attachRace } from '../../race/server.js';
+import { attachRace } from '../../race/server.ts';
 import { raceClient } from '../../src/race/client.ts';
 import { race } from '../../src/engine/page/race/mode.ts';
 

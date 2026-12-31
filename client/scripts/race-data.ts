@@ -1,7 +1,7 @@
 // The same deterministic road index and starting grid for Pages and the Rust service.
 // No Wasm compiler is needed when only the server data is being generated.
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { loadCourses } from '../race/course.js';
+import { loadCourses } from '../race/course.ts';
 
 export function writeRaceData(dist: URL) {
   mkdirSync(dist, {recursive:true});

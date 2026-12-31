@@ -1,23 +1,39 @@
 import { readFileSync } from 'node:fs';
 import { decodeCity } from '../src/engine/shared/city/decode.ts';
-import { compileRoads, openRoads } from './road-index.js';
+import { compileRoads, openRoads } from './road-index.ts';
 import { smoothRoads } from '../src/engine/shared/driving/road-surface.ts';
 import { cityEnabled } from '../src/engine/shared/driving/enabled.ts';
 import { roadNet } from '../src/engine/shared/driving/roads.ts';
+import type { City } from '../src/engine/shared/city/decode.ts';
+import type { Road } from '../src/engine/shared/city/decode/roads-and-water.ts';
+import type { RoadRules } from '../src/engine/shared/driving/road-traffic.ts';
+import type { GridSlot } from '../src/engine/page/race/mode.ts';
+import type { Point } from '../src/race/messages.ts';
+import type { RoadIndex } from './road-index.ts';
 
-import { CAPACITY, radius } from './round.js';
-export { CAPACITY, drawCourse, radius } from './round.js';
+import { CAPACITY, radius } from './round.ts';
+export { CAPACITY, drawCourse, radius } from './round.ts';
 
-const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+export interface Goal extends Point { label: string; grid?: GridSlot[] }
+export interface Start extends Goal { grid: GridSlot[] }
+export interface Catalog { goals: Goal[]; starts: Start[]; roads: RoadIndex }
+
+type RuledRoad = Road & { rules: RoadRules };
+interface Junction extends Point { z: number; in: Edge[]; out: Edge[]; streets: Map<string, [number, number]> }
+interface Edge { from: Junction; to: Junction; road: RuledRoad; d: number }
+
+const hasRules = (road: Road): road is RuledRoad => !!road.rules;
+
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // A starting grid has two lanes for cars going the same way. Leave room for
 // the crossing and for the last row, using only a single straight segment.
-function gridFor({ road, d, from, to }) {
+function gridFor({ road, d, from, to }: Edge): GridSlot[] | undefined {
   const length = distance(from, to);
   const lanes = d > 0 ? road.rules.forward : road.rules.backward;
   const bus = d > 0 ? road.rules.psvForward : road.rules.psvBackward;
   if (length < 48 || !lanes || lanes < 2 || road.w / road.laneCount < 3 || road.roadClass > 2 || road.z || road.isBridge || road.isOverWater) return;
-  const offsets = [];
+  const offsets: number[] = [];
   for (let lane = 0; lane < lanes && offsets.length < 2; lane++) {
     if (!(bus & (1 << lane))) offsets.push(-d * roadNet.offset(road, d, lane));
   }
@@ -32,22 +48,23 @@ function gridFor({ road, d, from, to }) {
 
 // Intersect the forward and reverse traversals. Every point in this
 // component has a directed way to and from the same central junction.
-function reachable(root, key) {
+function reachable(root: Junction, key: 'in' | 'out') {
   const seen = new Set([root]);
   for (const n of seen) for (const edge of n[key]) seen.add(key === 'out' ? edge.to : edge.from);
   return seen;
 }
 
-export function buildCourses(city) {
-  const nodes = new Map();
-  function node(road, i) {
+export function buildCourses(city: Pick<City, 'roads' | 'names'>) {
+  const nodes = new Map<string, Junction>();
+  function node(road: Road, i: number) {
     const x = road.points[i * 2], y = road.points[i * 2 + 1], z = Math.round((road.z?.[i] ?? 0) * 5);
     const key = x + ',' + y + ',' + z;
-    if (!nodes.has(key)) nodes.set(key, { x, y, z, in: [], out: [], streets: new Map() });
-    return nodes.get(key);
+    let found = nodes.get(key);
+    if (!found) nodes.set(key, found = { x, y, z, in: [], out: [], streets: new Map() });
+    return found;
   }
   for (const road of city.roads) {
-    if (road.roadClass > 3 || !road.rules || road.w < 4) continue;
+    if (road.roadClass > 3 || !hasRules(road) || road.w < 4) continue;
     const name = city.names[road.nameIndex - 1];
     let a = node(road, 0);
     for (let i = 1; i < road.points.length / 2; i++) {
@@ -61,7 +78,7 @@ export function buildCourses(city) {
         to.in.push(edge);
       }
       if (name && !road.z && !road.isBridge && !road.isOverWater && road.w >= 6 && road.roadClass > 0) {
-        const vector = [(b.x - a.x) / len, (b.y - a.y) / len];
+        const vector: [number, number] = [(b.x - a.x) / len, (b.y - a.y) / len];
         a.streets.set(name, vector);
         b.streets.set(name, vector);
       }
@@ -77,7 +94,7 @@ export function buildCourses(city) {
     .sort((a,b) => Math.hypot(a.x,a.y) - Math.hypot(b.x,b.y))[0];
   if (!root) throw Error('Missing central junction');
   const forward = reachable(root, 'out'), reverse = reachable(root, 'in');
-  const unique = new Map(), ambiguous = new Set();
+  const unique = new Map<string, Goal>(), ambiguous = new Set<string>();
   for (const n of crossings) {
     if (!forward.has(n) || !reverse.has(n)) continue;
     const label = [...n.streets.keys()].sort().join(' × ');
@@ -87,13 +104,13 @@ export function buildCourses(city) {
     if (!prior || (grid && !prior.grid)) unique.set(label, { x: n.x, y: n.y, label, grid });
   }
   const goals = [...unique.values()].filter(p => !ambiguous.has(p.label));
-  const starts = goals.filter(p => p.grid);
+  const starts = goals.filter((p): p is Start => !!p.grid);
   if (starts.length < 2 || goals.length < 3) throw Error('Too few reachable streets');
   return { starts, goals, connected: [...forward].filter(n => reverse.has(n)).length };
 }
 
-export function loadCourses() {
-  const read = file => readFileSync(new URL('../data/' + file, import.meta.url));
+export function loadCourses(): Catalog & { connected: number } {
+  const read = (file: string) => readFileSync(new URL('../data/' + file, import.meta.url));
   const city = decodeCity(new Uint8Array(read('city.bin')), true);
   roadNet.attach(city.roads, read('roads/routes.json'));
   const courses = buildCourses(city);
