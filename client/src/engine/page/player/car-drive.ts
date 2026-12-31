@@ -78,6 +78,7 @@ export interface CarGame {
 export interface PlayerCar {
   grid?: (key: symbol, slot: GridSlot) => boolean;
   recover?: (key: symbol, pose: GridSlot) => void;
+  takeWheel?: (pose: GridSlot) => void;
   carState: CarState;
   /** игрок за рулём */
   on: boolean;
@@ -167,6 +168,16 @@ export function createPlayerCar(game: CarGame): PlayerCar {
       if (key === gridJump && car.on) placement.resetCarAt([pose.x,pose.y,pose.yaw,pose.height]);
     };
   }
+  if (!race.enabled) car.takeWheel = ({x,y,yaw,height}) => {
+    // The cabin server already owns this spot. Do not search for a spawn
+    // point or clear traffic when transferring the very same vehicle.
+    placement.removeParkedCar();
+    placement.resetCarAt([x,y,yaw,height]);
+    car.on = true;
+    car.cap = CAR_TOP_SPEED;
+    car.phase = 0;
+    driving.lastBumpCell = 0;
+  };
   car.park = race.enabled ? () => false : placement.parkNear;
   car.board = race.enabled ? () => {} : placement.board;
   car.changeVehicle = () => {

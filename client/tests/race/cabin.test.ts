@@ -8,6 +8,7 @@ import { createWorld } from '../support/world.ts';
 import { packVehicles } from '../../scripts/car-models.ts';
 import { vehicles } from '../../src/engine/shared/driving/vehicles.ts';
 import { vehicleRender } from '../../src/engine/page/driving/vehicle-render.ts';
+import { seatedPlayer } from '../../src/engine/page/driving/seated-player.ts';
 import { cabins, volumes, seatOf, crew, sitting } from '../../src/engine/page/driving/cabin.ts';
 import { classicBody, separatePanes, interior } from '../../src/engine/page/driving/cabin-geometry.ts';
 import { InstancedBufferGeometry, BufferAttribute } from 'three';
@@ -64,8 +65,9 @@ for (const spec of vehicles) {
     const {right,up}=seatOf(spec,0);
     assert.ok(cross(body.position,glass,body.color,right,up+.69,false).split(' ').some(i=>parseFloat(i)>.4));
     const cabin=interior(spec);
-    const ids=new Set(cabin.color.filter((_,i)=>i%4===3));
-    for(let i=0;i<5;i++) assert.ok(ids.has(i+13)&&ids.has(i+18));
+    // Seats and trim are separate from the avatar pool. Fiesta ships its own trim.
+    assert.equal(cabin.index.length>0,spec.id!=='fiesta');
+    assert(cabin.color.every((n,i)=>i%4!==3 || n===0));
   });
 }
 
@@ -88,15 +90,26 @@ test('actual renderer batches occupants inside one car and excludes the personal
   crew.proxies.set(1,proxy);
   crew.project([{id:1,x:1,y:2,height:.15,yaw:1.2}]);
   frame({on:false,parkedCar:{on:1,x:0,y:0,z:0,yaw:0},carState:{slopePitch:0,slopeRoll:0}} as unknown as PlayerCar,vehicles[0],false,{front:0,rear:0},0);
-  assert.equal(meshes.length,6);
-  const [shell,seats,glass,parked]=meshes;
+  assert.equal(meshes.length,7);
+  const [shell,seats,glass,driver,parked]=meshes;
   assert.ok(proxy.isBodyHidden && seats.userData.on && glass.userData.on && shell.userData.on);
   assert.equal(glass.options.transparent,true);
   assert.equal(glass.options.depthWrite,false);
   assert.ok(!shell.options.transparent);
-  assert.equal(shell.uniforms.uCabin.value[0],9);
-  assert.equal(shell.uniforms.uCabin.value[1],3);
-  assert.equal(parked.uniforms.uCabin.value[0],0);
+  assert(driver.userData.on);
+  assert.deepEqual(driver.uniforms.uVehicle.value,shell.uniforms.uVehicle.value);
+  const {right,up,forward}=seatOf(vehicles[2],0);
+  assert.deepEqual([...driver.uniforms.uSeat.value],[right,up,forward,1].map(Math.fround));
+  assert.deepEqual([...parked.uniforms.uSeat.value],[0,0,0,0]);
+  crew.me=9;
+  frame({on:false} as PlayerCar,vehicles[0],false,{front:0,rear:0},0);
+  const visible=meshes.filter(m=>m.userData.on && m.uniforms.uSeat.value[3]>0);
+  assert.equal(visible.length,2);
+  assert.equal(visible[1].uniforms.uSeat.value[2],Math.fround(seatOf(vehicles[2],3).forward));
+  crew.rows=[{...a,seat:4}];
+  frame({on:false} as PlayerCar,vehicles[0],false,{front:0,rear:0},0);
+  assert(!driver.userData.on);
+  assert.equal(meshes.filter(m=>m.userData.on && m.uniforms.uSeat.value[3]>0).length,1);
   crew.clear();
   frame({on:false} as PlayerCar,vehicles[0],false,{front:0,rear:0},0);
   assert.ok(meshes.every(m=>!m.userData.on));
@@ -144,4 +157,19 @@ test('passenger UI offers only free seats, follows turns, cannot exit at speed, 
   assert.equal(game.player.x,32);
   assert.equal(crew.riding,false);
   assert.ok(net.panel.hidden);
+});
+
+test('the eight standard player outfits use jointed seated poses with distinct hand positions',()=>{
+  for(let i=0;i<8;i++){
+    const driver=seatedPlayer(i,true), rider=seatedPlayer(i,false);
+    for(const mesh of [driver,rider]){
+      assert(mesh.index.length>10000);
+      assert(mesh.index.every(j=>j<mesh.position.length/3));
+      assert(mesh.position.every(Number.isFinite) && mesh.normal.every(Number.isFinite) && mesh.color.every(Number.isFinite));
+      const y=mesh.position.filter((_,j)=>j%3===1);
+      assert(Math.max(...y)<.89 && Math.max(...y)>.76 && Math.min(...y)>-.37);
+      assert(mesh.position.some((x,j)=>j%3===0 && Math.abs(x)<.1 && mesh.position[j+1]>.62 && Math.abs(mesh.position[j+2])<.13));
+    }
+    assert.notDeepEqual(driver.position,rider.position);
+  }
 });

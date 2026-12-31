@@ -1,12 +1,17 @@
 in vec3 position,normal,aHub;
 in vec4 color;
 uniform mat4 uVP;
-uniform vec4 uVehicle,uChassis,uWheels,uLights,uCabin,uColors;
+uniform vec4 uVehicle,uChassis,uWheels,uLights,uSeat;
 out vec3 vP,vN,vPaint,vLight;
 out float vGloss;
 mat2 vehicleTurn(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 void main(){
   vec3 p=position,n=normal;
+  if(uSeat.w>0.){
+    p.x*=uSeat.w;
+    n.x/=uSeat.w;
+    p+=uSeat.xyz;
+  }
   if(aHub.y>0.){
     bool front=aHub.z>0.;
     mat2 roll=vehicleTurn(front?-uWheels.x:-uWheels.y);
@@ -41,18 +46,6 @@ void main(){
   vN=n;
   vPaint=color.rgb;
   int kind=int(color.w+.5);
-  if(kind>=8){
-    int seat=(kind-8)%5;
-    bool enabled=(int(uCabin.x)&(1<<seat))!=0;
-    if(!enabled || (kind>=13 && kind<18 && seat==int(uCabin.y))){
-      gl_Position=vec4(3.,3.,3.,1.);
-      return;
-    }
-    if(kind>=18){
-      float hue=seat==4?uCabin.z:uColors[seat];
-      vPaint=.19+.155*cos(6.28318*hue+vec3(0.,2.1,4.2));
-    }
-  }
   vGloss=kind==1?.12:kind==2?.4:0.;
   vLight=vec3(0);
   if(kind==3)vLight=vec3(.62,.79,1.)*uLights.x*(.22+uNight);

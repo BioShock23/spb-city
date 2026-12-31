@@ -183,7 +183,7 @@ export function leaveCar() {
 }
 
 export const returnCarToRoad = () => {
-  if (race.enabled) return;
+  if (race.enabled || crew.riding) return;
   coverWithSnapshot(500);
   playerCar.back();
 };
@@ -204,12 +204,12 @@ export function stepCar(dt: number) {
   if (canBoardCar() && playerCar.prep() && vehicleModesState.isCarRequested) {
     startDriving();
   }
-  if (playerCar.on) {
+  if (playerCar.on && !crew.riding) {
     stepRide(dt);
   }
   if (hooks.battle) {
     fleet.step(dt);
-  } else if (!race.enabled && isCarEnabled && !placementState.pendingJump) {
+  } else if (!race.enabled && !crew.riding && isCarEnabled && !placementState.pendingJump) {
     deliverCar(dt, { mode: placementState.playerMode, x: player.x, y: player.y });
   }
 }

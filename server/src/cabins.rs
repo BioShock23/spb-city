@@ -1,5 +1,5 @@
-//! Car occupants, owned by a single Room task. Seat 0 is the vehicle owner.
-//! Only the owner's normal (already accepted) motion moves the vehicle.
+//! Seat zero grants control. When it is empty, the former driver remains the
+//! stationary network anchor until a passenger claims the wheel or everyone exits.
 use std::collections::BTreeMap;
 
 use crate::protocol::{Mode, Motion, Occupant, PlayerId, Seat, Seats};
@@ -27,7 +27,50 @@ fn seated(car: &Motion, row: &Occupant, rider: &Motion) -> Motion {
 
 impl Cabins {
     pub fn passenger(&self, id: PlayerId) -> bool {
-        self.0.get(&id).is_some_and(|r| r.driver != id)
+        self.0.get(&id).is_some_and(|r| r.seat != 0)
+    }
+
+    pub fn handoff(
+        &mut self,
+        next: PlayerId,
+        cmd: Seat,
+        scenario: &mut dyn crate::scenario::Scenario,
+        now: f64,
+    ) -> bool {
+        let owner = cmd.driver;
+        let Some(anchor) = self.0.get(&owner) else { return false };
+        if cmd.seat != 0
+            || owner == next
+            || anchor.driver != owner
+            || anchor.seat == 0
+            || anchor.model != cmd.model
+            || !scenario.driver_allowed(owner)
+            || !scenario.rider_allowed(next, now)
+            || !self.0.get(&next).is_some_and(|p| p.driver == owner && p.seat != 0)
+            || self.0.values().any(|p| p.driver == owner && p.seat == 0)
+        {
+            return false;
+        }
+        let Some(mut car) = scenario.world().motion(owner).cloned() else {
+            return false;
+        };
+        if car.mode != Mode::Car || car.vx.hypot(car.vy) > 1.5 || !scenario.pass_wheel(owner, next) {
+            return false;
+        }
+        car.at = now;
+        car.vx = 0.;
+        car.vy = 0.;
+        car.spin = 0.;
+        let old_owner = seated(&car, anchor, &car);
+        for row in self.0.values_mut().filter(|row| row.driver == owner) {
+            row.driver = next;
+            if row.id == next {
+                row.seat = 0;
+            }
+        }
+        scenario.place_rider(owner, old_owner, now);
+        scenario.place_rider(next, car, now);
+        true
     }
 
     pub fn release(&mut self, id: PlayerId) {
@@ -53,8 +96,16 @@ impl Cabins {
         let Some(car) = world.motion(driver).filter(|m| m.mode == Mode::Car) else {
             return false;
         };
+        if id == driver
+            && self
+                .0
+                .get(&id)
+                .is_some_and(|r| r.driver != id || (r.seat != seat && car.vx.hypot(car.vy) > 1.5))
+        {
+            return false;
+        }
         if seat == 0 {
-            if driver != id || self.passenger(id) || model as usize >= MODELS.len() {
+            if driver != id || model as usize >= MODELS.len() {
                 return false;
             }
             if self.0.get(&id).is_some_and(|r| r.model != model)
@@ -64,7 +115,8 @@ impl Cabins {
             }
         } else {
             let Some(owner) = self.0.get(&driver) else { return false };
-            if owner.model != model
+            if owner.driver != driver
+                || owner.model != model
                 || !available(
                     self.0.values().map(|r| (r.id.into(), r.driver.into(), r.seat)),
                     id.into(),
@@ -76,7 +128,7 @@ impl Cabins {
                 return false;
             }
             if let Some(old) = self.0.get(&id) {
-                if old.driver != driver || old.seat == 0 {
+                if old.driver != driver {
                     return false;
                 }
             } else {
@@ -107,12 +159,24 @@ impl Cabins {
         self.0.retain(|_, r| {
             scenario.driver_allowed(r.driver)
                 && world.motion(r.driver).is_some_and(|m| m.mode == Mode::Car)
-                && (r.seat == 0 || scenario.rider_allowed(r.id, now))
+                && (r.id == r.driver || scenario.rider_allowed(r.id, now))
         });
         self.0
             .values()
             .filter(|r| r.seat != 0)
             .filter_map(|r| {
+                if r.driver == r.id {
+                    return Some((
+                        r.id,
+                        Motion {
+                            at: now,
+                            vx: 0.,
+                            vy: 0.,
+                            spin: 0.,
+                            ..world.motion(r.id)?.clone()
+                        },
+                    ));
+                }
                 Some((
                     r.id,
                     Motion {

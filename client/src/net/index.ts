@@ -203,7 +203,7 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
     get link() {
       return link;
     },
-    targets: () => [...figures.targets().filter(({ id }) => id !== peers.own), ...officers.targets()],
+    targets: () => [...figures.targets().filter(({ id }) => id !== peers.own), ...cars.occupants(), ...officers.targets()],
     rams,
     shot: fight.shot,
     /** Просит сервер отдать ящик. Без связи отвечает false. */

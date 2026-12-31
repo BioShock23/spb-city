@@ -39,15 +39,15 @@ pub fn intersect(model: u8, a: u8, b: u8) -> bool {
 }
 
 pub fn available<I: IntoIterator<Item = (u32, u32, u8)>>(book: I, id: u32, owner: u32, model: u8, slot: u8) -> bool {
-    if slot >= COUNT || (slot == 0) != (owner == id) {
+    if slot >= COUNT || model as usize >= MODELS.len() || (slot == 0 && owner != id) {
         return false;
     }
     let mut exists = false;
     for (peer, driver, seat) in book {
-        if driver == owner && peer == driver && seat == 0 {
+        if driver == owner && peer == driver {
             exists = true;
         }
-        if peer != id && ((driver == owner && intersect(model, seat, slot)) || (driver == id && slot != 0)) {
+        if peer != id && ((driver == owner && intersect(model, seat, slot)) || (driver == id && owner != id)) {
             return false;
         }
     }

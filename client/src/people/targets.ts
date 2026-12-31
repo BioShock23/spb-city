@@ -35,6 +35,8 @@ export interface SceneTarget extends Cylinder, HitState {
 export interface GuestTarget extends Cylinder, HitState {
   kind: 'player';
   id?: number;
+  /** One spherical contact of a seated body. */
+  seated?: boolean;
   /** номер полицейского этого игрока, 0: сам игрок */
   officer?: number;
   man?: undefined;
@@ -78,7 +80,12 @@ export const createTargets = (game: Game, { crowd, fallen, guests }: Pick<People
       const consider = (distance: number | null, target: Target) => {
         if (distance !== null && distance < (best?.distance ?? limit)) best = { target, distance };
       };
-      for (const target of [...crowdTargets(), ...sceneTargets(from), ...guests()]) consider(hitCylinder(from, dir, target), target);
+      for (const target of [...crowdTargets(), ...sceneTargets(from), ...guests()]) {
+        if (target.kind === 'player' && target.seated) {
+          const center = [target.x, target.bottom + target.radius, target.z];
+          consider(hitCapsule(from, dir, center, center, target.radius), target);
+        } else consider(hitCylinder(from, dir, target), target);
+      }
       for (const state of lying()) {
         const { foot, head } = bodyLine(state);
         consider(hitCapsule(from, dir, foot, head, BODY_RADIUS), { ...state, body: state });

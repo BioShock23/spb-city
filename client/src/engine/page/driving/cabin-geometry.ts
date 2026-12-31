@@ -47,8 +47,7 @@ export function separatePanes(body:BodyData) {
 }
 
 type Point=[number,number,number];
-// Smooth ellipsoids on a low-resolution latitude grid. Rotating in the
-// longitudinal plane lets upper and lower limbs meet at elbows and knees.
+// Rounded headrests, bolsters and steering wheel segments.
 function oval(mesh:PropShape,[x,y,z]:Point,[rx,ry,rz]:Point,color:number[],tilt=0,steps=8) {
   const s=Math.sin(tilt),c=Math.cos(tilt);
   let prev=0;
@@ -95,27 +94,6 @@ export function interior(profile:VehicleProfile) {
           }
           mesh.box(x,h+.405,z+.42,.29,.066,.12,trim);
         }
-      }
-      // Material tags 8–12 select occupied seats. A second range masks
-      // only the viewer's own head in the passenger camera.
-      const skin=[.65,.377,.22,8+seat],face=[...skin.slice(0,3),13+seat], hair=[.041,.023,.015,13+seat];
-      const shirt=[.13,.37,.52,18+seat],jeans=[.05,.08,.14,8+seat],belt=[.034,.036,.04,8+seat];
-      const part=(offset:Point,scale:Point,paint:number[],tilt=0,steps=8)=>
-        oval(mesh,[x+offset[0],h+offset[1],z+offset[2]],scale,paint,tilt,steps);
-      part([0,.323,-.028],[.158,.267,.119],shirt,-.10);
-      part([0,.548,-.035],[.07,.08,.072],face);
-      part([0,.69,0],[.103,.137,.111],face,0,12);
-      part([0,.75,-.028],[.112,.095,.115],hair,-.15,12);
-      part([0,.677,.106],[.018,.019,.018],face);
-      for(const side of [-1,1]){
-        part([side*.042,.697,.099],[.012,.007,.008],hair);
-        part([side*.102,.683,-.006],[.019,.032,.024],face);
-        part([side*.084,.08,.158],[.076,.084,.213],jeans);
-        part([side*.084,-.009,.343],[.06,.171,.063],jeans,.10);
-        part([side*.084,-.144,.386],[.066,.04,.12],belt);
-        part([side*.146,.383,.037],[.055,.15,.062],shirt,-.62);
-        part([side*.146,seat?.211:.337,.224],[.046,.145,.045],skin,seat?-1.15:1.04);
-        part([side*.142,seat?.158:.41,.353],[.047,.047,.061],skin);
       }
     }
   });

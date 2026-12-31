@@ -13,8 +13,8 @@ const CITY_OFFER = ['Город в твоих руках', 'катер, полё
 const BATTLE_OFFER = ['Меню', ''];
 
 export const startMenu = (game: Game, { allows = () => true }: { allows?: (action: string) => boolean } = {}) => {
-  if (cityEnabled && allows('vehicle')) {
-    if (!room) addCars(game);
+  if (cityEnabled) {
+    if (!room && allows('vehicle')) addCars(game);
     addRaceButton(room);
   }
   if (!matchMedia('(pointer:fine)').matches) return;

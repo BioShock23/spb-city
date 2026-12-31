@@ -354,6 +354,15 @@ const describePlayer = () => ({
     return placementState.playerMode;
   },
   setMode: setPlayerMode,
+  // Seat changes are already accepted by the room. Running the ordinary
+  // enter/leave path here would park a duplicate or summon another vehicle.
+  cabinMode(driving:boolean) {
+    if (race.enabled) return;
+    placementState.pressedKeys = {};
+    placementState.playerMode = driving ? 'car' : 'walk';
+    if (!driving) playerCar.hide();
+    updateHud();
+  },
   placePlayer,
   get keys() {
     return placementState.pressedKeys;

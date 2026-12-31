@@ -180,5 +180,5 @@ export function createCarPlacement({ game, car, driving, contacts, gatherCollisi
     cockpit.setVisible(false);
     sound.update(0);
   };
-  return { resetCarAt, grid, parkNear, board, returnToRoad, leave, findExitSpot, drop };
+  return { resetCarAt, removeParkedCar, grid, parkNear, board, returnToRoad, leave, findExitSpot, drop };
 }

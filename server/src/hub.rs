@@ -371,9 +371,13 @@ impl Room {
                     if request.seat == 255
                         || (self.outboxes.contains_key(&request.driver)
                             && self.scenario.driver_allowed(request.driver)
-                            && (request.seat == 0 || self.scenario.rider_allowed(id, now)))
+                            && (request.driver == id || self.scenario.rider_allowed(id, now)))
                     {
-                        self.cabins.request(id, request, self.scenario.world());
+                        if request.seat == 0 && request.driver != id {
+                            self.cabins.handoff(id, request, self.scenario.as_mut(), now);
+                        } else {
+                            self.cabins.request(id, request, self.scenario.world());
+                        }
                     }
                     // Ack even a rejected claim with the authoritative roster.
                     self.outboxes.get_mut(&id).unwrap().seats = None;

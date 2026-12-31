@@ -17,6 +17,16 @@ const setProfile = (next: VehicleProfile) => {
   hull.splice(0, hull.length, ...profile.hull);
 };
 
+export function takeVehicle(car:PlayerCar, model:number, pose:Parameters<NonNullable<PlayerCar['takeWheel']>>[0]) {
+  const spec = vehicles[model];
+  if (!spec || !car.takeWheel) return false;
+  setProfile(spec);
+  car.carState.vehicleProfile = spec;
+  car.takeWheel(pose);
+  car.changeVehicle();
+  return true;
+}
+
 export function selectVehicle(game: Pick<Game, 'playerCar'> & { toast?: (text: string) => void }, next: VehicleProfile) {
   if (!vehicles.includes(next)) return false;
   if (next === profile) return true;

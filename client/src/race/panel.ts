@@ -26,6 +26,13 @@ export function addRaceButton(code:string|null) {
   b.classList.add('race-entry');
   document.head.append(element('style', '#menu .g .race-entry{width:100%;min-height:44px;justify-content:center;font-size:15px}#menu .g .race-entry::before{display:none}'));
   document.querySelector('#top .g')?.prepend(b);
+  // The landing screen and the in-game menu have separate button groups.
+  if (!code && !document.getElementById('go-race')) {
+    const start = button('Гонки по памяти',go);
+    start.id = 'go-race';
+    start.append(element('small','один или с друзьями'));
+    document.getElementById('gbr')?.after(start);
+  }
   if (code) {
     document.body.classList.add('memory-race');
     for (const action of document.querySelectorAll<HTMLButtonElement>('#mm button,#ma button,#mv button,#mw button,#mt button,#road,#edge,#metro,#tram,#q')) {

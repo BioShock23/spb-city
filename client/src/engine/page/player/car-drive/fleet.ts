@@ -150,6 +150,11 @@ export function createFleet({ car, still, player, ground, clearParked, dress = (
       return !car.on && car.parkedCar && isBesideCar(car.parkedCar, player) ? car.parkedCar.number ?? 0 : 0;
     },
     /** номер машины, в которой игрок едет или в которую садится, или 0 */
+    handoff(number:number) {
+      boarding = 0;
+      driven = number;
+      car.colorSeed = colorOfNumber(number);
+    },
     get driven() {
       return car.on ? driven : boarding;
     },

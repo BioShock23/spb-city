@@ -185,9 +185,29 @@ async fn city_socket_negotiates_and_releases_a_passenger() {
         )
         .await;
     }
-    b.close(None).await.unwrap();
+    // A seat claim cannot displace the current driver. Both clients see the
+    // same empty wheel once the driver moves, then B takes over without exiting.
+    send(&mut b, seat(0)).await;
     until(
-        &mut a,
+        &mut b,
+        |m| matches!(m, S::Seats(s) if s.rows.iter().any(|r| r.id==ids[0] && r.seat==0)),
+    )
+    .await;
+    send(&mut a, seat(1)).await;
+    for s in [&mut a, &mut b] {
+        until(
+            s,
+            |m| matches!(m,S::Seats(book) if book.rows.len()==2 && book.rows.iter().all(|r|r.seat!=0)),
+        )
+        .await;
+    }
+    send(&mut b, seat(0)).await;
+    for s in [&mut a, &mut b] {
+        until(s,|m| matches!(m,S::Seats(book) if book.rows.len()==2 && book.rows.iter().all(|r|r.driver==ids[1] && r.seat==u8::from(r.id==ids[0])))).await;
+    }
+    a.close(None).await.unwrap();
+    until(
+        &mut b,
         |m| matches!(m,S::Seats(s) if s.rows.len()==1 && s.rows[0].seat==0),
     )
     .await;

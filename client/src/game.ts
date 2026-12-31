@@ -29,6 +29,7 @@ import { createChase } from './police/chase/index.ts';
 import { startPolice } from './police/index.ts';
 import { createLifeBars } from './police/life-bars.ts';
 import { everyFrame } from './shared/frame.ts';
+import { offlineCrew } from './net/crew.ts';
 import { startMenu } from './ui/menu.ts';
 import { addButtons } from './ui/touch/buttons.ts';
 import { keepPageScale } from './ui/touch/page-scale.ts';
@@ -125,6 +126,7 @@ const start = (game: Game, { crowd, look }: HookLinks) => {
     battle: () => (battle && net?.link?.ready ? { round: battle.round, now: net.clock.now() } : null),
     wanted: () => (police?.state.level ?? 0) > 0,
   }));
+  if (!net && !battling && !measuring) everyFrame(offlineCrew(game));
   if (measuring) attempt('замер', () => startBench(game));
   attempt('вход в бой', () => startEntry({ battling, online: Boolean(net) }));
   if (police) {

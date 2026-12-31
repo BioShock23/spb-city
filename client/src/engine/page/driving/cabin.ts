@@ -42,17 +42,20 @@ export const crew = {
   exit:()=>{}, eye:{x:0,y:0}, me:-1, rows:[] as Occupant[], cars:new Map<number,CarPose>(), bodies:[] as Seated[],
   get own(){return this.rows.find(p=>p.id===this.me);},
   get riding(){return !!this.own?.seat;},
-  get together(){return this.rows.some(p=>p.driver===this.me && p.seat!==0);},
+  get together(){return this.rows.some(p=>p.driver===this.me && p.id!==this.me);},
   get current(){return this.own?.driver ?? this.me;},
   clear(){this.proxies.clear();this.me=-1;this.rows=[];this.cars.clear();this.bodies=[];},
   seats(id:number) { return this.rows.filter(p=>p.driver===id); },
   project(poses: (CarPose & {id:number})[]) {
     this.cars.clear();
-    for(const p of poses) this.cars.set(p.id,p);
-    this.bodies=this.rows.flatMap(row=>{
-      const pose=this.cars.get(row.driver);
-      return pose ? [sitting(row,pose)] : [];
-    });
+    this.bodies=[];
+    for(const p of poses) {
+      this.cars.set(p.id,p);
+      const rows=this.seats(p.id);
+      // A first motion snapshot can precede its seat roster by one network tick.
+      if (!rows.length && p.id!==this.me) rows.push({id:p.id,driver:p.id,seat:0,model:0});
+      for (const row of rows) this.bodies.push(sitting(row,p));
+    }
   },
   touching(x:number,y:number,z:number,r:number,h=0) {
     return this.bodies.filter(b=>overlaps(b,x,y,z,h,r));
