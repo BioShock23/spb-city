@@ -1,5 +1,6 @@
 pub mod arenas;
 pub mod battle;
+mod cabins;
 pub mod city;
 pub mod config;
 pub mod connection;
@@ -9,6 +10,7 @@ pub mod http;
 pub mod hub;
 pub mod javascript;
 pub mod protocol;
+mod races;
 pub mod random;
 pub mod scenario;
 pub mod town;

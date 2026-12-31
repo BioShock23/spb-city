@@ -1,5 +1,5 @@
 import { decode, encode, VERSION } from './protocol.ts';
-import type { Change, Game, Motion, Officer, Pack, Park, Ram, Reply, ServerMessage, Shot, Take, Weapon } from './protocol.ts';
+import type { Change, Game, Motion, Officer, Pack, Park, Ram, Reply, Rope, ServerMessage, Shot, Take, Weapon } from './protocol.ts';
 
 interface LinkOptions {
   url: string;
@@ -52,7 +52,7 @@ export const createLink = ({ url, name, game = 'city', open = (address: string) 
     socket = current;
     setTimeout(() => socket === current && !ready && cut(), LONGEST_GREETING);
     socket.binaryType = 'arraybuffer';
-    socket.onopen = () => socket!.send(encode.hello({ version: VERSION, name, game, ticket }));
+    socket.onopen = () => socket!.send(encode.hello({ version: VERSION, name, game, ticket: "crew1:"+ticket }));
     socket.onmessage = receive;
     socket.onclose = () => {
       if (socket !== current) return;
@@ -70,12 +70,14 @@ export const createLink = ({ url, name, game = 'city', open = (address: string) 
     get ready() {
       return ready;
     },
+    seat: (driver:number, seat:number, model:number) => ready && socket!.send(encode.seat({driver,seat,model})),
     move: (motion: Motion) => ready && socket!.bufferedAmount < CLOGGED && socket!.send(encode.move(motion)),
     shoot: (shot: Shot) => ready && socket!.send(encode.shoot(shot)),
     change: (city: Change) => ready && socket!.send(encode.change(city)),
     police: (officers: Officer[]) => ready && socket!.bufferedAmount < CLOGGED && socket!.send(encode.police({ officers })),
     reply: (shot: Reply) => ready && socket!.send(encode.reply(shot)),
     ram: (blow: Ram) => ready && socket!.send(encode.ram(blow)),
+    rope: (rope: Rope) => ready && socket!.send(encode.rope(rope)),
     wanted: (stars: number) => ready && socket!.send(encode.wanted({ stars })),
     take: (cell: Take) => ready && socket!.send(encode.take(cell)),
     harm: (left: number) => ready && socket!.send(encode.harm({ left })),

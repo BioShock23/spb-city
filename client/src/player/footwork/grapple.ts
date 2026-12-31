@@ -5,6 +5,10 @@ import type { Running } from './slide.ts';
 
 const RANGE = 55;
 const LIMIT = 29;
+const EYES = 1.72;
+/** Стены для пешего бесконечно высокие, поэтому над крышей летят уже в режиме крыш. */
+const AHEAD = 1;
+const LOWEST_ROOF = 3;
 const { hypot, min, max, sin, cos } = Math;
 
 export const recovery = (metres: number, battle = false) =>
@@ -22,7 +26,7 @@ export function pull(v: number[], delta: number[], reel: number, dt: number) {
   return next.map(speed => speed * scale);
 }
 
-export function createGrapple(game: Game, world: Pick<Ballistics, 'trace'>, enabled: () => boolean, battle = false) {
+export function createGrapple(game: Game, world: Pick<Ballistics, 'trace'>, enabled: () => boolean, battle = false, tell: (anchor: number[] | null) => void = () => {}) {
   const p = game.player;
   let anchor: number[] | null = null;
   let age = 0, path = 0, ready = 0, coast = false, zoom = 0, lean = 0;
@@ -35,10 +39,32 @@ export function createGrapple(game: Game, world: Pick<Ballistics, 'trace'>, enab
   const usable = () => enabled() && !document.body.matches('.out');
   const airborne = () => game.mode === 'roof' ? game.roofWalker.air : !!p.air;
   let roofVelocity: number[] | null = null;
+  let velocity = [0, 0];
+  /** Движок при выходе на крышу отпускает клавиши и опускает взгляд, а игрок в полёте этого не просил. */
+  const enterRoof = (x: number, y: number, roof: number) => {
+    const { pitch } = p;
+    const keys = { ...game.keys };
+    game.roofIn(x, y, [x, y, roof]);
+    Object.assign(game.keys, keys);
+    p.pitch = pitch;
+  };
+  const flyOverRoof = () => {
+    const speed = hypot(...velocity);
+    if (speed < 0.2) return;
+    const roof = game.roofWalker.surfaceHeight(p.x + (velocity[0] / speed) * AHEAD, p.y + (velocity[1] / speed) * AHEAD, 1);
+    if (roof < LOWEST_ROOF || p.eyeHeight - EYES < roof) return;
+    const { x, y, eyeHeight, verticalSpeed } = p;
+    p.air = false;
+    enterRoof(x, y, roof);
+    Object.assign(p, { eyeHeight, verticalSpeed, cameraHeight: eyeHeight });
+    game.roofWalker.air = game.roofWalker.isJumping = true;
+    roofVelocity = velocity;
+  };
   const release = () => {
     if (!anchor) return;
     ready = performance.now() + recovery(path, battle) * 1000;
     anchor = null;
+    tell(null);
     coast = airborne();
   };
   const cancel = () => {
@@ -57,6 +83,7 @@ export function createGrapple(game: Game, world: Pick<Ballistics, 'trace'>, enab
     }
     movable = hit.surface === 'metal' || hit.surface === 'prop' || hit.surface === 'person';
     anchor = hit.point;
+    tell(anchor);
     aimX = anchor[0] - p.x;
     aimY = -anchor[2] - p.y;
     closing = false;
@@ -102,9 +129,10 @@ export function createGrapple(game: Game, world: Pick<Ballistics, 'trace'>, enab
         if (roof > 3 && roof >= p.eyeHeight - 1.8 && roof <= p.eyeHeight + 1.2) {
           cancel();
           p.air = false;
-          game.roofIn(x, y, [x, y, roof]);
+          enterRoof(x, y, roof);
         }
       }
+      if (game.mode === 'walk' && p.air && (anchor || coast)) flyOverRoof();
       const remaining = (ready - performance.now()) / 1000;
       meter.hidden = !usable() || (!anchor && remaining <= 0);
       rope.hidden = true;
@@ -189,7 +217,8 @@ export function createGrapple(game: Game, world: Pick<Ballistics, 'trace'>, enab
       const blend = 1 - Math.exp(-7 * dt);
       zoom += (min(0.11, hypot(vx, vy) * 0.004) - zoom) * blend;
       lean += (side * 0.045 - lean) * blend;
-      if (roof) roofVelocity = [vx, vy];
+      velocity = [vx, vy];
+      if (roof) roofVelocity = velocity;
       return [vx, vy];
     },
   };

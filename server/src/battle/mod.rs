@@ -23,8 +23,8 @@ use crate::battle::ring::{Ring, circle_at};
 use crate::battle::scooters::Scooters;
 use crate::protocol::{
     Bags as BagList, Board, Cars, Circle, City, ClientMessage, Crates as CrateList, Daytime, Died, Fired, Heal, Healed,
-    Left, Lift, Lifted, Mode, Motion, Mount, Pack, Park, Parked, Person, Phase, Placed, PlayerId, Rammed, Round, Scene,
-    Scooter, Scooters as ScooterList, ServerMessage, Shot, Struck, Weapon, Weather, Welcome, Zone,
+    Left, Lift, Lifted, Mode, Motion, Mount, Pack, Park, Parked, Person, Phase, Placed, PlayerId, Rammed, Roped, Round,
+    Scene, Scooter, Scooters as ScooterList, ServerMessage, Shot, Struck, Weapon, Weather, Welcome, Zone,
 };
 use crate::random::Dice;
 use crate::scenario::{Letter, Mail, Scenario, To};
@@ -765,6 +765,11 @@ impl Scenario for Battle {
                     self.mail.send(To::One(rammed.target), ServerMessage::Rammed(rammed));
                 }
             }
+            ClientMessage::Rope(rope) if self.is_on() => {
+                if self.world.ropes(id, &rope, now) {
+                    self.mail.send(To::Near(id), ServerMessage::Roped(Roped { id, rope }));
+                }
+            }
             ClientMessage::Ready(ready) if self.phase == Phase::Gathering => {
                 if let Some(fighter) = self.fighters.get_mut(&id) {
                     fighter.ready = ready.ready;
@@ -804,6 +809,30 @@ impl Scenario for Battle {
 
     fn mail(&mut self) -> Vec<Letter> {
         self.mail.take()
+    }
+
+    fn pass_wheel(&mut self, owner: PlayerId, next: PlayerId) -> bool {
+        let Some(car) = self.garage.transfer(owner, next) else {
+            return false;
+        };
+        self.show_car(To::All, car);
+        true
+    }
+
+    fn driver_allowed(&self, id: PlayerId) -> bool {
+        self.is_on() && self.is_alive(id) && self.garage.driven_by(id).is_some()
+    }
+
+    fn rider_allowed(&self, id: PlayerId, now: f64) -> bool {
+        self.is_on()
+            && self.is_alive(id)
+            && self.garage.driven_by(id).is_none()
+            && self.world.on_foot(id, now).is_some()
+            && self.scooters.all().iter().all(|s| s.place.driver != id)
+    }
+
+    fn place_rider(&mut self, id: PlayerId, position: crate::protocol::Motion, now: f64) {
+        self.world.travel(id, position, now);
     }
 
     fn world(&self) -> &World {

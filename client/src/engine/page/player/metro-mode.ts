@@ -1,3 +1,4 @@
+import { race } from '../race/mode.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { queryElement } from '../boot/page-context.ts';
 import { currentSky } from '../weather/day-state.ts';
@@ -45,6 +46,7 @@ let pendingDescent: object | null = null;
 
 /** спускает игрока на станцию */
 export function enterMetro(stationName: string): void {
+  if (race.enabled) return;
   enterCity();
 
   if (isMapOpen) {
@@ -91,6 +93,7 @@ export function enterMetro(stationName: string): void {
 
 /** выводит игрока на улицу у станции */
 export function leaveMetro(nextMode?: PlayerMode) {
+  if (race.enabled) return;
   if (placementState.playerMode == 'sub') {
     fadeThrough(() => {
       if (placementState.playerMode != 'sub') {
@@ -118,6 +121,7 @@ export function leaveMetro(nextMode?: PlayerMode) {
 }
 
 export function rideToStation(station: MetroStation) {
+  if (race.enabled) return;
   citySound.metro();
   jumpWhenReady(station[1], station[2], () => {
     placementState.playerMode = 'walk';

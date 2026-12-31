@@ -38,7 +38,8 @@ export function trafficFlow({lane, at, connect, roadNet}: FlowParts) {
     cells.clear();
     rearRange = 85;
     for (const body of bodies) {
-      if (body.owner.player) rearRange = max(85, min(200, 8 + 3.75 * body.speed));
+      // Keep the longest approach distance when several racers share a junction.
+      if (body.owner.player) rearRange = max(rearRange, min(200, 8 + 3.75 * body.speed));
       const k = key(cell(body.x), cell(body.y));
       let bucket = cells.get(k);
       if (!bucket) {

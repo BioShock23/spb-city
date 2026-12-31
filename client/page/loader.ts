@@ -4,7 +4,7 @@
   const { classList } = document.documentElement;
   const address = new URLSearchParams(location.search);
   classList.toggle('battle', address.has('battle'));
-  const isIzhevsk = address.get('city') === 'izhevsk' && !address.has('battle') && !address.has('bench');
+  const isIzhevsk = address.get('city') === 'izhevsk' && !address.has('battle') && !address.has('bench') && !address.has('race');
   classList.toggle('izhevsk', isIzhevsk);
   if (isIzhevsk) document.title = 'Виртуальный Ижевск в браузере в масштабе 1:1';
   try {

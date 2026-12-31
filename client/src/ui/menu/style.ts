@@ -32,6 +32,7 @@ export const STYLE = `
 #menu .g :is(.mb,.mp p){display:none!important}
 #menu .g>*{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.09)}
 #menu .g .last{display:grid;grid-template-columns:5fr 2fr;gap:4px}
+#menu .g .last:has(#braces){grid-template-columns:5fr 3fr}
 #menu .last .b{border:0;margin:0;padding:0}
 #menu .g button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;width:auto;height:auto;min-height:64px;padding:11px 3px 8px!important;border-radius:12px;font-size:12px;line-height:1.2;text-align:center;white-space:normal;color:#dfe3e7}
 #menu .g button[hidden]{display:none}
@@ -49,8 +50,10 @@ export const STYLE = `
 .battle #menu #bq::after{content:attr(aria-label)}
 .battle #menu #bq:hover{background:rgba(255,255,255,.1);color:#fff}
 .battle #menu .g{grid-column:span 2}
-.battle #menu:has(#bfinish:not([hidden])){grid-template-columns:repeat(4,1fr)}
-.battle #menu:has(#bfinish:not([hidden])) .g{grid-column:span 3}
+.battle #menu:has(#braces,#bfinish:not([hidden])){grid-template-columns:repeat(4,1fr)}
+.battle #menu:has(#braces,#bfinish:not([hidden])) .g{grid-column:span 3}
+.battle #menu:has(#braces):has(#bfinish:not([hidden])){grid-template-columns:repeat(5,1fr);width:min(540px,calc(100vw - 32px))}
+.battle #menu:has(#braces):has(#bfinish:not([hidden])) .g{grid-column:span 4}
 .battle #menu #vol{grid-column:1/-1;order:1;padding:0 6px 0 0;background:none}
 .battle #menu .keys{order:2}
 .battle #menu .keys{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:9px 16px;margin-top:6px;padding:14px 6px 4px}
@@ -90,5 +93,5 @@ export const STYLE = `
 body:not(.play) #tips,body:is(.menu,${OVERLAYS}) #tips,body:not(.play) #menu,body:is(${OVERLAYS}) #menu{display:none}
 @media(max-width:1560px){.play #pl{max-width:200px}}
 @media(max-width:1180px){#tips{left:auto;right:24px;top:20px;bottom:auto;transform:none;max-width:none;padding:3px}#tips .keys{display:none}}
-@media(max-width:700px){#menu :is(.b:not(#mi),.mp){grid-auto-flow:row;grid-template-columns:repeat(4,1fr)}#menu .g .last{display:block}}
+@media(max-width:700px){#menu :is(.b:not(#mi),.mp){grid-auto-flow:row;grid-template-columns:repeat(4,1fr)}#menu .g .last{display:block}#menu #ma:has(#braces){grid-auto-flow:column;grid-template-columns:none}}
 ${iconRules}`;

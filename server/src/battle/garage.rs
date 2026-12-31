@@ -52,6 +52,15 @@ impl Garage {
         }
     }
 
+    pub fn transfer(&mut self, owner: PlayerId, next: PlayerId) -> Option<Parked> {
+        if self.driven_by(next).is_some() {
+            return None;
+        }
+        let car = self.driven(owner)?;
+        car.driver = next;
+        Some(car.clone())
+    }
+
     pub fn park(&mut self, id: PlayerId, place: &Park) -> Option<Parked> {
         let car = self.driven(id)?;
         let near = (place.x - car.x).hypot(place.y - car.y) <= DRIFT && (place.height - car.height).abs() <= DRIFT;

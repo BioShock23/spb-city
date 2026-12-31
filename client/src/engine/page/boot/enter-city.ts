@@ -1,3 +1,4 @@
+import { race } from '../race/mode.ts';
 import { hooks } from '../../../game.ts';
 import { leaveQuietly } from './leaving.ts';
 import { reportStage } from './telemetry.ts';
@@ -149,6 +150,7 @@ export let isContextLost = false;
 
 /** сохраняет место и режим на случай перезагрузки страницы */
 export const saveResumeState = () => {
+  if (race.enabled) return;
   if (!(!hooks.allows('return') || !placementState.hasEntered || placementState.pendingJump || placementState.playerMode == 'intro')) {
     try {
       sessionStorage.setItem(

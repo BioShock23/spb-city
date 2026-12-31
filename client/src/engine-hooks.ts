@@ -115,7 +115,12 @@ export const createHooks = ({ prepare, start, battle = false }: HooksOptions) =>
         parts?.health.land(speed);
         return false;
       },
-      camera: (camera: Camera) => parts?.health.camera(camera),
+      fly: (dt: number, forward: number, side: number, fast: boolean) =>
+        parts?.jet?.fly(dt, forward, side, fast) ?? false,
+      camera(camera: Camera) {
+        parts?.health.camera(camera);
+        parts?.jet?.camera(camera);
+      },
       view(pitch: number, yaw: number, roll: number, camera: PerspectiveCamera): number[] {
         const angles = parts?.footwork?.view([pitch, yaw, roll], camera) ?? [pitch, yaw, roll];
         return parts?.weapon?.view(...(angles as Vec3), camera) ?? angles;
@@ -132,8 +137,9 @@ export const createHooks = ({ prepare, start, battle = false }: HooksOptions) =>
       cadence: (speed: number) => (['slide', 'ride'].includes(parts?.footwork?.stance ?? '') ? 0 : cadence(speed)),
       /** Скорость [x, y], если игрока несёт подкат или самокат, иначе null. */
       carry: (dt: number, body: Running): number[] | null => parts?.footwork?.step(dt, body) ?? null,
-      /** Доля обычной скорости шага. */
+      /** То же на крыше, где своей скорости у игрока нет. */
       roofCarry: (dt: number, forward: number, side: number) => parts?.footwork?.roofCarry(dt, forward, side) ?? null,
+      /** Доля обычной скорости шага. */
       get pace(): number { return parts?.footwork?.pace ?? 1; },
       /** На сколько метров глаза ниже, чем у стоящего. */
       get lowered(): number { return parts?.footwork?.lowered ?? 0; },

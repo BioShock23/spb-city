@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 24;
+pub const VERSION: u16 = 26;
 
 pub type PlayerId = u16;
 
@@ -13,7 +13,8 @@ choice!(Mode {
     Sub,
     Plane,
     Glide,
-    Fall
+    Fall,
+    Jet
 });
 
 impl Mode {
@@ -129,6 +130,15 @@ record!(Shot {
     quiet: bool,
     rays: Vec<Ray>
 });
+record!(
+    /// Крюк зацепился за точку, пока held, иначе трос отпущен.
+    Rope {
+        held: bool,
+        x: f32,
+        y: f32,
+        height: f32
+    }
+);
 record!(Harm { left: u8 });
 record!(Wanted { stars: u8 });
 record!(
@@ -264,6 +274,10 @@ record!(Fired {
     weapon: Weapon,
     quiet: bool,
     rays: Vec<Ray>
+});
+record!(Roped {
+    id: PlayerId,
+    rope: Rope
 });
 record!(Struck { by: PlayerId, left: u8 });
 record!(Died {
@@ -418,6 +432,20 @@ impl Rammed {
     }
 }
 
+// Negotiated via a crew1: ticket prefix. Legacy v24 peers never receive Seats.
+record!(Seat {
+    driver: PlayerId,
+    seat: u8,
+    model: u8
+});
+record!(Occupant {
+    id: PlayerId,
+    driver: PlayerId,
+    seat: u8,
+    model: u8
+});
+record!(Seats { rows: Vec<Occupant> });
+
 messages!(ClientMessage {
     1 => Hello(Hello),
     2 => Move(Motion),
@@ -439,6 +467,8 @@ messages!(ClientMessage {
     24 => Mount(Mount),
     25 => Dismount(Park),
     26 => Finish(Finish),
+    27 => Seat(Seat),
+    28 => Rope(Rope),
 });
 
 messages!(ServerMessage {
@@ -466,6 +496,8 @@ messages!(ServerMessage {
     23 => Lifted(Lifted),
     24 => Scooters(Scooters),
     25 => Crates(Crates),
+    26 => Seats(Seats),
+    27 => Roped(Roped),
 });
 
 #[cfg(test)]

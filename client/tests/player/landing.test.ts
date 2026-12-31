@@ -59,3 +59,16 @@ test('В активном матче от падения спасает толь
   assert.equal(land(25, 18, 0), false);
   assert.deepEqual(hits, [25]);
 });
+
+test('Land_CrouchPressedInSlowHop_Crouches', () => {
+  // Arrange
+  const { footwork, land } = setup();
+  footwork.press();
+
+  // Act
+  const slid = land(5, 1, 0);
+
+  // Assert
+  assert.equal(slid, false);
+  assert.equal(footwork.stance, 'crouch');
+});

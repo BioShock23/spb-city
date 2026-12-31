@@ -1,3 +1,4 @@
+import { race } from '../race/mode.ts';
 import { hooks } from '../../../game.ts';
 import { applyFilmLook } from '../camera/film-look.ts';
 import { buildPropCatalog } from '../props/prop-catalog.ts';
@@ -109,6 +110,11 @@ function setUpStreets() {
   setUpMetro();
   setUpWaterSpray();
   setUpBoat();
+  if (race.enabled) {
+    const { trams, ships } = streetTrafficState;
+    trams.length = ships.length = ships.moor.length = 0;
+    trams.step = ships.step = () => {};
+  }
   if (hooks.battle) {
     emptyStreets();
   }

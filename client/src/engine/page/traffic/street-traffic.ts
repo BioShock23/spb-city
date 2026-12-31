@@ -1,3 +1,4 @@
+import { race } from '../race/mode.ts';
 import { cityEnabled } from '../../shared/driving/enabled.ts';
 import { exterior } from '../driving/garage.ts';
 import { hooks } from '../../../game.ts';
@@ -288,6 +289,7 @@ export const roadDirectionAt = (x: number, y: number) => {
 
 /** вызывает кортеж рядом или переносит игрока туда, где он проедет */
 export function startMotorcade() {
+  if (race.enabled) return;
   enterCity();
 
   if (isMapOpen) {

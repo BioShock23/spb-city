@@ -7,7 +7,8 @@ use spb_server::config::Config;
 use spb_server::http::router;
 use spb_server::protocol::{
     Change, City, ClientMessage, Daytime, Force, Game, Harm, Hello, Mode, Motion, Officer, Ping, Ram, Ray, Reason,
-    Reply, Scene, ServerMessage, Shot, Snapshot, Stance, Take, Taken, VERSION, Wanted, Weapon, Weather, Welcome,
+    Reply, Rope, Roped, Scene, ServerMessage, Shot, Snapshot, Stance, Take, Taken, VERSION, Wanted, Weapon, Weather,
+    Welcome,
 };
 use spb_server::wire::Angle;
 use spb_server::world::Limits;
@@ -506,4 +507,96 @@ async fn health_tells_how_many_are_online_and_which_version_is_accepted() {
             && answer.contains(&format!(r#"{{"online":1,"battles":0,"version":{VERSION}}}"#)),
         "{answer}"
     );
+}
+
+#[tokio::test]
+async fn jet_pass_and_explosion_reach_another_client() {
+    let address = start(10).await;
+    let (mut pilot, own) = Client::enter(address, "Пилот").await;
+    let (mut walker, other) = Client::enter(address, "Пешеход").await;
+    pilot
+        .send(ClientMessage::Move(Motion {
+            mode: Mode::Jet,
+            height: 60.0,
+            pitch: Angle(-0.75),
+            yaw: Angle(0.0),
+            y: -60.0,
+            weapon: Weapon::Empty,
+            ..motion(0.0)
+        }))
+        .await;
+    walker
+        .send(ClientMessage::Move(Motion {
+            mode: Mode::Walk,
+            height: 0.0,
+            ..motion(4.0)
+        }))
+        .await;
+    walker
+        .sees(|s| s.neighbors.iter().any(|n| n.id == own.id && n.motion.mode == Mode::Jet))
+        .await;
+    let ray = |target| Ray {
+        x: 0.0,
+        y: 0.0,
+        height: 0.9,
+        target,
+        officer: 0,
+    };
+    pilot
+        .send(ClientMessage::Shoot(Shot {
+            weapon: Weapon::Empty,
+            quiet: false,
+            rays: vec![ray(0), ray(other.id)],
+        }))
+        .await;
+    let fired = walker
+        .find(|message| match message {
+            ServerMessage::Fired(fired) => Some(fired),
+            _ => None,
+        })
+        .await;
+    assert_eq!((fired.id, fired.weapon), (own.id, Weapon::Empty));
+    let struck = walker
+        .find(|message| match message {
+            ServerMessage::Struck(hit) => Some(hit),
+            _ => None,
+        })
+        .await;
+    assert_eq!((struck.by, struck.left), (own.id, 31));
+}
+
+#[tokio::test]
+async fn neighbors_see_the_rope_of_a_hook_and_its_release() {
+    // Arrange
+    let address = start(10).await;
+    let (mut flyer, welcome) = Client::enter(address, "Аня").await;
+    let (mut friend, _) = Client::enter(address, "Боря").await;
+    let walk = |x| Motion {
+        mode: Mode::Walk,
+        ..motion(x)
+    };
+    flyer.send(ClientMessage::Move(walk(0.0))).await;
+    friend.send(ClientMessage::Move(walk(10.0))).await;
+    friend.sees(|snapshot| !snapshot.neighbors.is_empty()).await;
+    let rope = |held| Rope {
+        held,
+        x: 20.0,
+        y: 5.0,
+        height: 15.0,
+    };
+    let roped = |message| match message {
+        ServerMessage::Roped(roped) => Some(roped),
+        _ => None,
+    };
+
+    // Act
+    flyer.send(ClientMessage::Rope(rope(true))).await;
+    let held = friend.find(roped).await;
+    flyer.send(ClientMessage::Rope(rope(false))).await;
+    let released = friend.find(roped).await;
+
+    // Assert
+    let id = welcome.id;
+    assert_eq!(held, Roped { id, rope: rope(true) });
+    assert_eq!(released, Roped { id, rope: rope(false) });
 }

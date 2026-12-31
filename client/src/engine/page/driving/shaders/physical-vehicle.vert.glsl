@@ -1,12 +1,17 @@
 in vec3 position,normal,aHub;
 in vec4 color;
 uniform mat4 uVP;
-uniform vec4 uVehicle,uChassis,uWheels,uLights;
+uniform vec4 uVehicle,uChassis,uWheels,uLights,uSeat;
 out vec3 vP,vN,vPaint,vLight;
 out float vGloss;
 mat2 vehicleTurn(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 void main(){
   vec3 p=position,n=normal;
+  if(uSeat.w>0.){
+    p.x*=uSeat.w;
+    n.x/=uSeat.w;
+    p+=uSeat.xyz;
+  }
   if(aHub.y>0.){
     bool front=aHub.z>0.;
     mat2 roll=vehicleTurn(front?-uWheels.x:-uWheels.y);

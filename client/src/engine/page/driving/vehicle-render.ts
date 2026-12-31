@@ -1,3 +1,8 @@
+import { lookIndex, seatedPlayer } from './seated-player.ts';
+import { crew, seatOf } from './cabin.ts';
+import { vehicles } from '../../shared/driving/vehicles.ts';
+import { classicBody, interior, separatePanes } from './cabin-geometry.ts';
+import type { BodyData } from './cabin-geometry.ts';
 import physicalVehicleVertex from './shaders/physical-vehicle.vert.glsl';
 import physicalVehicleFragment from './shaders/physical-vehicle.frag.glsl';
 import type { BufferAttribute, InstancedBufferGeometry } from 'three';
@@ -13,7 +18,7 @@ export interface VehicleKit {
     fragment: string,
     uniforms: Record<string, { value: Float32Array }>,
     defines: string,
-    options: { side: 2 },
+    options: { side:2; transparent?:boolean; depthWrite?:boolean; noShadow?:boolean; renderOrder?:number },
   ) => EngineMesh;
   Geometry: typeof InstancedBufferGeometry;
   Attribute: typeof BufferAttribute;
@@ -50,43 +55,116 @@ export const vehicleRender = (() => {
   }
 
   function createRenderer({ add, Geometry, Attribute }: VehicleKit) {
-    const layers = new Map<VehicleProfile, EngineMesh>();
     const uniform = () => ({ value: new Float32Array(4) });
-    const uVehicle = uniform(), uChassis = uniform(), uWheels = uniform(), uLights = uniform();
-    let active: EngineMesh | undefined;
-    const load = (profile: VehicleProfile) => {
-      const { index, ...fields } = unpack(profile, __SPB_MODELS__[profile.id]);
-      const geometry: EngineGeometry = new Geometry();
-      geometry.instanceCount = 1;
-      for (const [name, data] of Object.entries(fields))
-        geometry.setAttribute(name, new Attribute(data, name === 'color' ? 4 : 3));
-      geometry.setIndex(new Attribute(index, 1));
-      const layer = add(geometry, physicalVehicleVertex, physicalVehicleFragment, {uVehicle, uChassis, uWheels, uLights}, '', {side: 2});
-      layers.set(profile, layer);
+    function shape({index,...fields}:BodyData) {
+      const geometry:EngineGeometry = new Geometry();
+      geometry.instanceCount=1;
+      for(const [name,data] of Object.entries(fields))
+        geometry.setAttribute(name,new Attribute(data,name==='color'?4:3));
+      geometry.setIndex(new Attribute(index,1));
+      return geometry;
+    }
+    function makeModel(spec:VehicleProfile) {
+      const data=spec.stock ? classicBody(spec) : unpack(spec,__SPB_MODELS__[spec.id]);
+      const {solid,glass}=separatePanes(data);
+      return [shape({...data,index:solid}), shape(interior(spec)), shape({...data,index:glass})];
+    }
+    function instance(shapes:EngineGeometry[]) {
+      const uVehicle=uniform(),uChassis=uniform(),uWheels=uniform(),uLights=uniform(),uSeat=uniform();
+      const uniforms={uVehicle,uChassis,uWheels,uLights,uSeat};
+      const meshes=shapes.map((g,i)=>add(g,physicalVehicleVertex,physicalVehicleFragment,uniforms,'',
+        i===2 ? {side:2, transparent:true, depthWrite:false, noShadow:true, renderOrder:6} : {side:2}));
+      return { meshes, uVehicle,uChassis,uWheels,uLights,uSeat };
+    }
+    type Layer=ReturnType<typeof instance>;
+    const models=new Map<VehicleProfile,{shapes:EngineGeometry[];pool:Layer[];used:number}>();
+    const active:Layer[]=[];
+    const rolling = new Map<number,{x:number,y:number,angle:number}>();
+    type RiderLayer=ReturnType<typeof instance>;
+    const looks=new Map<number,{shape:EngineGeometry;pool:RiderLayer[];used:number}>();
+    // Pool by outfit and role, not by player ID. Only occupied seats are drawn.
+    function showPeople(layer:Layer,spec:VehicleProfile,id:number,inside:boolean){
+      const rows=crew.seats(id);
+      if(!rows.length) rows.push({id,driver:id,seat:0,model:vehicles.indexOf(spec)});
+      for(const row of rows){
+        if(row.id===crew.me && (inside || crew.riding)) continue;
+        const look=lookIndex(row.id), key=look*2+Number(row.seat===0);
+        let style=looks.get(key);
+        if (!style) {
+          style={shape:shape(seatedPlayer(look,row.seat===0)),pool:[],used:0};
+          looks.set(key,style);
+        }
+        const rider=style.pool[style.used++] ?? instance([style.shape]);
+        if(style.pool.length<style.used) style.pool.push(rider);
+        active.push(rider);
+        rider.meshes[0].userData.on=true;
+        const {right,up,forward}=seatOf(spec,row.seat);
+        rider.uSeat.value.set([right,up,forward,row.seat<2?1:.86]);
+        rider.uVehicle.value.set(layer.uVehicle.value);
+        rider.uChassis.value.set(layer.uChassis.value);
+        rider.uWheels.value.set(layer.uWheels.value);
+      }
+    }
+    const occupy=(spec:VehicleProfile,inside:boolean,dist:number)=>{
+      let model=models.get(spec);
+      if(!model){model={shapes:makeModel(spec),pool:[],used:0};models.set(spec,model);}
+      const layer=model.pool[model.used++] ?? instance(model.shapes);
+      if(model.pool.length<model.used)model.pool.push(layer);
+      active.push(layer);
+      const {meshes}=layer;
+      meshes[0].userData.on=meshes[2].userData.on=!inside || crew.riding;
+      meshes[1].userData.on=spec.id!=='fiesta';
+      meshes[2].userData.sortRank=618000000-Math.round(1000*dist);
+      uChassisReset(layer);
       return layer;
     };
+    function uChassisReset(layer:Layer){
+      layer.uChassis.value.fill(0);layer.uLights.value.fill(0);layer.uWheels.value.fill(0);
+    }
     return (vehicle: PlayerCar, profile: VehicleProfile, inside: boolean, spin: { front: number; rear: number }, time: number) => {
-      if (active) active.userData.on = false;
-      const parked = !vehicle.on && vehicle.parkedCar?.on ? vehicle.parkedCar : null;
-      if (profile.stock || (!parked && (!vehicle.on || inside))) return;
+      for(const l of active)for(const m of l.meshes)m.userData.on=false;
+      active.length=0;
+      for(const model of models.values())model.used=0;
+      for(const style of looks.values())style.used=0;
+      for(const body of crew.proxies.values())body.isBodyHidden=false;
+      // Use the ordinary traffic proxy at distance. Keep one physical shell,
+      // with the same model geometry shared by all nearby instances.
+      const near=[...crew.cars].flatMap(([id,pose])=>{
+        const body=crew.proxies.get(id), row=crew.rows.find(p=>p.id===id && p.driver===id);
+        const d=Math.hypot(pose.x-crew.eye.x,pose.y-crew.eye.y);
+        return body && row && d<105 ? [{id,pose,d,body,model:row.model}] : [];
+      }).sort((a,b)=>a.d-b.d).slice(0,8);
+      for(const id of rolling.keys()) if (!near.some(p=>p.id===id)) rolling.delete(id);
+      for(const {id,pose,d,body,model} of near){
+        const spec=vehicles[model];
+        const layer=occupy(spec,false,d);
+        layer.uVehicle.value.set([pose.x,pose.height-.10,-pose.y,pose.yaw]);
+        const prev=rolling.get(id);
+        const travel=prev ? (pose.x-prev.x)*Math.sin(pose.yaw)+(pose.y-prev.y)*Math.cos(pose.yaw) : 0;
+        const rot=((prev?.angle??0)+travel/spec.wheelRadius)%(2*Math.PI);
+        rolling.set(id,{x:pose.x,y:pose.y,angle:rot});
+        layer.uWheels.value.set([rot,rot,0,0]);
+        layer.uLights.value[0]=1;
+        showPeople(layer,spec,id,false);
+        body.isBodyHidden=true;
+      }
+      const parked=!vehicle.on && vehicle.parkedCar?.on ? vehicle.parkedCar : null;
+      if (!vehicle.on && !parked) return;
+      const layer=occupy(profile,inside,0);
+      const {uVehicle,uChassis,uWheels,uLights}=layer;
       const car = vehicle.carState;
-      active = layers.get(profile) ?? load(profile);
-      active.userData.on = true;
       if (parked) {
         uVehicle.value.set([parked.x, parked.z + .05, -parked.y, parked.yaw]);
         uChassis.value.set([car.slopePitch, 0, 0, 0]);
-        uWheels.value.fill(0);
         uWheels.value[3] = car.slopeRoll;
-        uLights.value.fill(0);
       } else {
-        // BF stores g at pavement height. The city places tyre contact
-        // at (g - .15) + .05, the same elevation as the road markings.
         uVehicle.value.set([car.x, car.g - .1, -car.y, car.a]);
         uChassis.value.set([car.slopePitch, car.r, car.pitch, car.heave]);
         uWheels.value.set([spin.front, spin.rear, car.steerAngle, car.slopeRoll]);
         const blink = (time % .8) < .4;
         const signal = vehicle.turnSignal === 4 ? -1 : vehicle.turnSignal === 2 ? 1 : 0;
         uLights.value.set([1, car.isBraking, blink ? signal : 0, car.gear < 0 ? 1 : 0]);
+        showPeople(layer,profile,crew.current,inside);
       }
     };
   }

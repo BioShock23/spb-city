@@ -1,3 +1,6 @@
+import { crew } from '../engine/page/driving/cabin.ts';
+import { createCrew } from './crew.ts';
+import { planeTarget } from './plane-target.ts';
 import { everyFrame } from '../shared/frame.ts';
 import { createCars } from './cars.ts';
 import { createCity } from './city.ts';
@@ -13,6 +16,7 @@ import { createOfficers } from './officers.ts';
 import { createPeers } from './peers.ts';
 import { createPilot } from './pilot.ts';
 import { createRams } from './rams.ts';
+import { createRopes } from './ropes.ts';
 import { createRoster } from './roster.ts';
 import { createRosterPanel } from './roster-panel.ts';
 import { createSecrecy } from './secrecy.ts';
@@ -73,11 +77,13 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
   const nickname = askNickname();
   const battle = mode === 'battle';
   const [clock, peers, self, status] = [createClock(), createPeers(), createSelf(game, () => (weapon?.usable() && weapon.state.name) || 'empty'), createStatus({ battle })];
+  const ropes = createRopes();
   const secrecy = createSecrecy({ battle, peers });
   const [roster, rosterPanel] = [createRoster({ battle, nickname }), createRosterPanel(status.line)];
   const [figures, cars, labels] = [createFigures(game, { onFall: bleed, slots: battle ? BATTLE_FIGURES : undefined }), createCars(game), createLabels(game)];
   const state: NetState = { once: false, refused: null, pings: 0, pinged: 0, stars: 0 };
   let link: Link | null = null;
+  const cabin=createCrew(game,(driver,seat,model)=>link?.seat(driver,seat,model));
   let around: Peer[] = [];
   const watchPilot = createPilot(game, () => peers.own);
   let pilot = watchPilot.step(0);
@@ -103,8 +109,11 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
     weapon?.openCrate({ column, row }, until - clock.now(), fresh && by === peers.own);
 
   const receive = (message: ServerMessage) => {
+    if(message.type==='seats'){cabin.update(message.rows);return;}
+    if(message.type==='welcome')cabin.welcome(message.id);
     onMessage(message);
     secrecy.receive(message);
+    ropes.receive(message, performance.now());
     roster.receive(message);
     if (message.type === 'fired' && !message.quiet) secrecy.heard(message.id, clock.now());
     if (message.type === 'taken') openCrate(message);
@@ -130,9 +139,11 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
   };
 
   const drop = () => {
+    cabin.drop();
     peers.clear();
     roster.clear();
     officers.clear();
+    ropes.clear();
   };
 
   const checkClock = (now: number) => {
@@ -157,9 +168,10 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
   const draw = (dt: number) => {
     pilot = watchPilot.step(dt);
     around = peers.step(clock.now(), dt);
-    const shown = around.filter(({ mode }) => mode !== 'plane');
+    const shown = cabin.visible(around);
+    cabin.frame(shown.filter(p=>p.mode==='car'),performance.now());
     const seen = isInAir(pilot.mode) ? [...shown, pilot] : shown;
-    figures.show(seen.filter(({ mode }) => mode !== 'car'), peers.online > 0);
+    figures.show(seen.filter(({ mode }) => mode !== 'car' && mode !== 'jet'), peers.online > 0);
     cars.show(shown.filter(({ mode }) => mode === 'car'));
     hearSlides(shown);
     labels.show(secrecy.open ? shown : []);
@@ -176,7 +188,7 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
     }
     if (link.ready) {
       checkClock(now);
-      report(now);
+      if(!crew.riding)report(now);
       tellStars();
       rams.step();
       if (peers.online) force.step(now, clock.now());
@@ -196,15 +208,25 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
     get link() {
       return link;
     },
-    targets: () => [...figures.targets().filter(({ id }) => id !== peers.own), ...officers.targets()],
+    targets: () => [
+      ...figures.targets().filter(({ id }) => id !== peers.own),
+      ...cars.occupants(),
+      ...officers.targets(),
+      ...around.filter(({ mode, health }) => mode === 'jet' && health).map(planeTarget),
+    ],
     rams,
     shot: fight.shot,
+    blast: fight.blast,
     /** Просит сервер отдать ящик. Без связи отвечает false. */
     takeCrate(cell: Take) {
       if (!link?.ready) return false;
       link.take(cell);
       return true;
     },
+    /** Рассказывает, за что зацепился крюк, null: трос отпущен. */
+    rope: (anchor: number[] | null) => link?.rope(anchor ? { held: true, x: anchor[0], y: -anchor[2], height: anchor[1] } : { held: false, x: 0, y: 0, height: 0 }),
+    /** Тросы остальных в этом кадре. */
+    ropes: () => ropes.lines(around, performance.now()),
     felled: fight.felled,
     replied: (shot: PoliceShot) => peers.online && fight.replied(shot),
     officers: officers.all,

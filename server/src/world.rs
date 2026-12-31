@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use crate::health::{Health, Rules};
-use crate::protocol::{Dot, Mode, Motion, Neighbor, Officer, Person, PlayerId, Ram, Ray, Shot};
+use crate::protocol::{Dot, Mode, Motion, Neighbor, Officer, Person, PlayerId, Ram, Ray, Rope, Shot};
 use crate::weapons::rules;
 
 const NAME_LENGTH: usize = 20;
@@ -16,6 +16,14 @@ const STARS: u8 = 5;
 const LYING: f64 = 10_000.0;
 const BUMPERS: f32 = 30.0;
 const HARDEST_RAM: f32 = 60.0;
+/// Трос достаёт на 55 м, остальное добавляет запоздавшая весть о движении.
+const LONGEST_ROPE: f32 = 75.0;
+const BLAST: f32 = 10.0;
+const BLAST_DAMAGE: f32 = 115.0;
+const CHEST: f32 = 0.9;
+/// На столько секунд стрелок видит чужой самолёт не там, где его знает сервер.
+const JET_LAG: f32 = 0.35;
+const STEEPEST: f32 = 1.4;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Limits {
@@ -35,6 +43,7 @@ struct Player {
     heard: f64,
     health: Health,
     ready: f64,
+    cannon: u8,
     police: Police,
     stars: u8,
 }
@@ -84,7 +93,8 @@ impl Player {
     }
 
     fn vulnerable(&self, now: f64, rules: Rules) -> bool {
-        let there = |motion: &Motion| motion.mode.is_in_air() || matches!(motion.mode, Mode::Walk | Mode::Car);
+        let there =
+            |motion: &Motion| motion.mode.is_in_air() || matches!(motion.mode, Mode::Walk | Mode::Car | Mode::Jet);
         self.visible().is_some_and(there)
             && (rules == Rules::Mortal || now - self.heard < AWAY)
             && self.health.alive(now)
@@ -156,6 +166,7 @@ impl World {
                 heard: 0.0,
                 health: Health::new(self.rules),
                 ready: 0.0,
+                cannon: 0,
                 police: Police::default(),
                 stars: 0,
             },
@@ -176,7 +187,7 @@ impl World {
         let Some(player) = self.players.get_mut(&id) else {
             return false;
         };
-        if !believable(&motion) {
+        if !believable(&motion) || (motion.mode == Mode::Jet && self.rules == Rules::Mortal) {
             return false;
         }
         let at = motion.at.clamp(now - OLDEST, now);
@@ -240,6 +251,14 @@ impl World {
         (now - player.heard < AWAY && motion.mode == Mode::Car).then_some(motion)
     }
 
+    /// Дотягивается ли крюк живого пешего до этой точки. Отпустить трос можно всегда.
+    pub fn ropes(&self, id: PlayerId, rope: &Rope, now: f64) -> bool {
+        !rope.held
+            || self.on_foot(id, now).is_some_and(|(x, y)| {
+                rope.height.abs() <= CITY_RADIUS && (rope.x - x).hypot(rope.y - y) <= LONGEST_ROPE
+            })
+    }
+
     /// Где стоит игрок, если он жив и идёт пешком: только такой открывает ящики и поднимает вещи.
     pub fn on_foot(&self, id: PlayerId, now: f64) -> Option<(f32, f32)> {
         let player = self.players.get(&id)?;
@@ -285,15 +304,52 @@ impl World {
 
     /// Раны от выстрела или None, если такого выстрела быть не могло.
     pub fn shoot(&mut self, id: PlayerId, shot: &Shot, now: f64) -> Option<Harmed> {
-        let rules = rules(shot.weapon)?;
         let rules_of_life = self.rules;
-        let honest = (1..=rules.rays).contains(&shot.rays.len()) && shot.rays.iter().all(in_city);
         let shooter = self.players.get_mut(&id)?;
-        if !honest || !shooter.health.alive(now) || shooter.ready > now + HASTE {
+        let from = shooter.visible().filter(|motion| !motion.mode.is_in_air())?.clone();
+        let jet = from.mode == Mode::Jet;
+        // У пилота нет ручного оружия. Первый луч даёт центр взрыва,
+        // остальные — кого клиент видит из этой точки без преград.
+        let rules = if jet {
+            if shot.weapon != crate::protocol::Weapon::Empty
+                || (shot.quiet && shot.rays.len() != 1)
+                || now - shooter.heard > 500.0
+            {
+                return None;
+            }
+            None
+        } else {
+            Some(rules(shot.weapon)?)
+        };
+        let limit = rules.map_or(33, |r| r.rays);
+        if !(1..=limit).contains(&shot.rays.len())
+            || !shot.rays.iter().all(in_city)
+            || !shooter.health.alive(now)
+            || shooter.ready > now + if jet { 40.0 } else { HASTE }
+        {
             return None;
         }
-        let from = shooter.visible().filter(|motion| !motion.mode.is_in_air())?.clone();
-        shooter.ready = shooter.ready.max(now) + rules.interval;
+        let center = &shot.rays[0];
+        if jet {
+            let (dx, dy, dz) = (center.x - from.x, center.y - from.y, center.height - from.height);
+            let range = dx.hypot(dy).hypot(dz);
+            let ahead = (dx * from.yaw.0.sin() + dy * from.yaw.0.cos()) * from.pitch.0.cos() + dz * from.pitch.0.sin();
+            if center.target != 0 || center.officer != 0 || range > 475.0 || ahead < range * 0.85 - 25.0 {
+                return None;
+            }
+            if now > shooter.ready + 500.0 {
+                shooter.cannon = 0;
+            }
+            shooter.cannon += 1;
+            if shooter.cannon >= 24 {
+                shooter.ready = now + 2400.0;
+                shooter.cannon = 0;
+            } else {
+                shooter.ready = shooter.ready.max(now) + 80.0;
+            }
+        } else if let Some(rules) = rules {
+            shooter.ready = shooter.ready.max(now) + rules.interval;
+        }
         shooter.health.fight();
 
         let mut hits = BTreeMap::new();
@@ -301,6 +357,9 @@ impl World {
             *hits.entry((ray.target, ray.officer)).or_insert(0_u8) += 1;
         }
         let damage = |motion: &Motion, count: u8| {
+            let Some(rules) = rules else {
+                return (BLAST_DAMAGE * (1.0 - blast_distance(motion, center) / BLAST)).max(0.0);
+            };
             let distance = (motion.x - from.x).hypot(motion.y - from.y);
             if distance > rules.range + REACH {
                 return 0.0;
@@ -417,6 +476,35 @@ impl World {
     }
 }
 
+/// Сколько метров от разрыва до цели. Самолёт за время связи пролетает десятки метров,
+/// поэтому для него считается ближайшее место на коротком отрезке пути.
+fn blast_distance(motion: &Motion, center: &Ray) -> f32 {
+    let away = [
+        center.x - motion.x,
+        center.y - motion.y,
+        center.height - motion.height - CHEST,
+    ];
+    let speed = motion.vx.hypot(motion.vy);
+    let lag = if motion.mode == Mode::Jet { JET_LAG } else { 0.0 };
+    let path = [
+        motion.vx,
+        motion.vy,
+        speed * motion.pitch.0.clamp(-STEEPEST, STEEPEST).tan(),
+    ];
+    let length = path.iter().map(|part| part * part).sum::<f32>();
+    let along = away.iter().zip(path).map(|(gap, part)| gap * part).sum::<f32>();
+    let time = if length > 0.0 {
+        (along / length).clamp(-lag, lag)
+    } else {
+        0.0
+    };
+    away.iter()
+        .zip(path)
+        .map(|(gap, part)| (gap - part * time).powi(2))
+        .sum::<f32>()
+        .sqrt()
+}
+
 fn in_city(ray: &Ray) -> bool {
     [ray.x, ray.y, ray.height]
         .iter()
@@ -491,6 +579,100 @@ mod tests {
             assert!(world.travel(id, motion(x, 0.0, 0.0), 0.0));
         }
         world
+    }
+
+    #[test]
+    fn rope_reaches_only_near_points_from_living_walkers_but_can_always_be_dropped() {
+        // Arrange
+        let mut world = world_at(&[0.0]);
+        let rope = |held, x| Rope {
+            held,
+            x,
+            y: 0.0,
+            height: 20.0,
+        };
+
+        // Act
+        let (near, far, broken) = (
+            world.ropes(1, &rope(true, 50.0), 0.0),
+            world.ropes(1, &rope(true, 500.0), 0.0),
+            world.ropes(1, &rope(true, f32::NAN), 0.0),
+        );
+        world.harm(1, 0, 0.0);
+
+        // Assert
+        assert_eq!((near, far, broken), (true, false, false));
+        assert!(!world.ropes(1, &rope(true, 50.0), 0.0));
+        assert!(world.ropes(1, &rope(false, 0.0), 0.0));
+    }
+
+    #[test]
+    fn jet_blast_falls_off_once_and_cannot_be_spammed() {
+        let mut world = world_at(&[0.0, 0.0, 5.0, 12.0]);
+        let shell = shot(Weapon::Empty, &[0, 2, 3, 3, 4]);
+        assert!(world.shoot(1, &shell, 0.0).is_none());
+        world.travel(
+            1,
+            Motion {
+                mode: Mode::Jet,
+                ..motion(0.0, -20.0, 0.0)
+            },
+            0.0,
+        );
+        let hit = world.shoot(1, &shell, 0.0).unwrap();
+        assert_eq!(hit.players.len(), 2);
+        assert_eq!(world.level(2, 0.0), 0);
+        assert_eq!(world.level(3, 0.0), 43);
+        assert_eq!(world.level(4, 0.0), 100);
+        assert!(world.shoot(1, &shell, 1.0).is_none());
+        let mut battle = World::mortal(LIMITS);
+        let id = battle.join("").unwrap().id;
+        assert!(!battle.travel(
+            id,
+            Motion {
+                mode: Mode::Jet,
+                ..motion(0.0, 0.0, 0.0)
+            },
+            0.0
+        ));
+    }
+
+    #[test]
+    fn jet_blast_reaches_a_plane_shown_slightly_behind_but_not_a_walker() {
+        let mut world = world_at(&[0.0, 30.0, 30.0]);
+        let fly = |x: f32, vx: f32| Motion {
+            mode: Mode::Jet,
+            vx,
+            yaw: Angle(std::f32::consts::FRAC_PI_2),
+            ..motion(x, 0.0, 0.0)
+        };
+        world.travel(1, fly(-100.0, 100.0), 0.0);
+        world.travel(2, fly(30.0, 140.0), 0.0);
+        let hit = world.shoot(1, &shot(Weapon::Empty, &[0, 2, 3]), 0.0).unwrap();
+        assert_eq!(Vec::from_iter(hit.players.iter().map(|wound| wound.victim)), [2]);
+    }
+
+    #[test]
+    fn jet_cannon_cools_after_a_full_burst() {
+        let mut world = world_at(&[0.0]);
+        let shell = shot(Weapon::Empty, &[0]);
+        let mut fire = |now: f64| {
+            world.travel(
+                1,
+                Motion {
+                    mode: Mode::Jet,
+                    ..motion(0.0, -20.0, now)
+                },
+                now,
+            );
+            world.shoot(1, &shell, now).is_some()
+        };
+        for i in 0..24 {
+            assert!(fire(f64::from(i) * 80.0));
+        }
+        assert!(!fire(1920.0));
+        assert!(!fire(4100.0));
+        assert!(fire(4240.0));
     }
 
     fn ids(neighbors: &[Neighbor]) -> Vec<PlayerId> {

@@ -1,5 +1,6 @@
 import { airMode, isInAir } from '../shared/air-mode.ts';
 import { wrapAngle } from '../shared/angles.ts';
+import { jumpOf } from './track.ts';
 import type { Game } from '../engine/page/boot/startup/game-object.ts';
 import type { Mode, Motion, Stance, Weapon } from './protocol.ts';
 
@@ -14,13 +15,12 @@ const EYES = 1.72;
 const EVERY = 50;
 const REMIND = 500;
 const LONG_GAP = 300;
-const JUMP = 25;
 
 const placeOf = ({ mode, glider, player: pl, carState: drv }: Tracked): Omit<Place, 'weapon'> =>
   mode === 'car'
     ? { mode, stance: 'stand', x: drv.x, y: drv.y, height: drv.g, yaw: drv.a, pitch: 0 }
     : {
-        mode: mode === 'roof' || mode === 'top' ? 'walk' : airMode({ mode, glider }) as Mode,
+        mode: mode === 'fly' && pl.jet ? 'jet' : mode === 'roof' || mode === 'top' ? 'walk' : airMode({ mode, glider }) as Mode,
         stance: (pl as { stance?: Stance }).stance ?? 'stand',
         x: pl.x,
         y: pl.y,
@@ -31,7 +31,7 @@ const placeOf = ({ mode, glider, player: pl, carState: drv }: Tracked): Omit<Pla
 
 export const speedBetween = (from: Spot, to: Spot, time: number) => {
   const [dx, dy] = [to.x - from.x, to.y - from.y];
-  if ((from.mode !== to.mode && !(isInAir(from.mode) && isInAir(to.mode))) || time > LONG_GAP || Math.hypot(dx, dy) > JUMP) return { vx: 0, vy: 0, spin: 0 };
+  if ((from.mode !== to.mode && !(isInAir(from.mode) && isInAir(to.mode))) || time > LONG_GAP || Math.hypot(dx, dy) > jumpOf(to.mode)) return { vx: 0, vy: 0, spin: 0 };
   const seconds = time / 1000;
   return { vx: dx / seconds, vy: dy / seconds, spin: wrapAngle(to.yaw - from.yaw) / seconds };
 };

@@ -1,5 +1,6 @@
 import { createGrapple } from './footwork/grapple.ts';
 import type { Ballistics } from '../world/ballistics.ts';
+import { crew } from '../engine/page/driving/cabin.ts';
 import { createFollower } from '../shared/follower.ts';
 import { everyFrame } from '../shared/frame.ts';
 import { clamp } from '../shared/math.ts';
@@ -69,7 +70,8 @@ export const createFootwork = (game: Game, { battle = false } = {}) => {
   /** Меню с самоката не сбрасывает, а вода, смерть и чужой транспорт сбрасывают. */
   const canRide = () => game.mode === 'walk' && !game.player.swim && !document.body.matches('.dead, .out');
 
-  const canGrapple = () => able() && stance === 'stand' && (!battle || document.body.matches('.br-fight'));
+  /** Пассажир машины тоже числится пешим, но с сиденья крюком не стреляют. */
+  const canGrapple = () => able() && !crew.riding && stance === 'stand' && (!battle || document.body.matches('.br-fight'));
 
   const press = () => {
     if (!able()) return;
@@ -146,7 +148,10 @@ export const createFootwork = (game: Game, { battle = false } = {}) => {
       landingWindow = 0;
       if (!requested || !canGrapple()) return false;
       const horizontal = Math.hypot(vx, vy);
-      if (horizontal <= FAST_ENOUGH && impact < 8) return false;
+      if (horizontal <= FAST_ENOUGH && impact < 8) {
+        stance = 'crouch';
+        return false;
+      }
       grapple?.cancel();
       // При отвесном падении часть импульса уходит в движение по взгляду.
       const pace = Math.min(12, impact * 0.8);
@@ -166,8 +171,8 @@ export const createFootwork = (game: Game, { battle = false } = {}) => {
       }
       return grapple?.step(dt, { velocityX: 0, velocityY: 0, forwardInput, sideInput }) ?? null;
     },
-    connectGrapple(world: Pick<Ballistics, 'trace'>) {
-      grapple = createGrapple(game, world, canGrapple, battle);
+    connectGrapple(world: Pick<Ballistics, 'trace'>, tell?: (anchor: number[] | null) => void) {
+      grapple = createGrapple(game, world, canGrapple, battle, tell);
     },
     /** Звук чужого подката. */
     scrape: sound.play,

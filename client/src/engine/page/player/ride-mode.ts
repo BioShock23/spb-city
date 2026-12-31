@@ -1,3 +1,4 @@
+import { race } from '../race/mode.ts';
 import { Vector3 } from 'three';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { lerp, wrapAngle } from '../../shared/math/scalar.ts';
@@ -97,6 +98,7 @@ export const leaveOwnMode = () => {
 
 /** place() каждый кадр: { x, y, height, yaw, distance, up, canJump } или null; последние три необязательны */
 export function startRide(place: () => RideSpot | null) {
+  if (race.enabled) return;
   leaveOwnMode();
   const spot = place();
   if (spot && vectorLength(spot.x - player.x, spot.y - player.y, spot.height + EYES - player.eyeHeight) > LEAP) {

@@ -1,3 +1,4 @@
+import { raceSpawner } from './race-spawner.ts';
 import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { roadNet } from '../../../shared/driving/roads.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
@@ -60,7 +61,7 @@ const chooseCarOptions = (road: Road, isBus: Flag) => {
 /** свободно ли место: машина не появится в другой машине, трамвае, стоящей машине или перед носом у едущей */
 const isSpotClear = (world: TrafficWorld, spot: number[], isBus: Flag) => {
   const { cars } = world;
-  const driver = cityEnabled && world.playerCar?.();
+  const driver = cityEnabled && !world.pilots && world.playerCar?.();
   if (driver && Math.abs((driver.g || 0) - spot[2]) < 3 &&
       vectorLength(driver.x - spot[0], driver.y - spot[1]) < 18 + vectorLength(driver.speed, driver.sideSpeed || 0) * 1.5) return false;
   for (const other of cars) {
@@ -90,6 +91,7 @@ const isSpotClear = (world: TrafficWorld, spot: number[], isBus: Flag) => {
     return abs(dx * spot[4] - dy * spot[3]) < 3 ? dx * spot[3] + dy * spot[4] : 1000;
   };
   for (const parked of world.parkedCars) {
+    if (world.pilots && 'remote' in parked && parked.remote) continue;
     if (parked.on !== 0 && abs(aheadInLane(parked.x, parked.y) - 14) < 22) {
       return false;
     }
@@ -119,7 +121,7 @@ const safeStartSpeed = (cars: TrafficCar[], car: TrafficCar, lane: CarPath, s: n
   return speed;
 };
 
-interface SpawnerParts {
+export interface SpawnerParts {
   traffic: TrafficState;
   world: TrafficWorld;
   graph: RoadGraph;
@@ -181,7 +183,9 @@ export function createSpawner({ traffic, world, graph, laneOf, addCar }: Spawner
   };
 
   /** пересчитывает, сколько машин нужно вокруг игрока */
+  let fleet: ReturnType<typeof raceSpawner> | undefined;
   const updateDemand = (dt: number) => {
+    if (traffic.race) return;
     const roads = world.roadsNearPlayer();
     traffic.spawnField = sampleSpawnField(dt, roads, player.x, player.y);
     traffic.wantedCars = traffic.spawnField
@@ -193,6 +197,10 @@ export function createSpawner({ traffic, world, graph, laneOf, addCar }: Spawner
 
   /** добавляет недостающие машины, не дольше полутора миллисекунд за шаг */
   const spawnMissingCars = () => {
+    if (traffic.race) {
+      fleet ??= raceSpawner({traffic, world, graph, laneOf, addCar, isSpotClear, safeStartSpeed});
+      return fleet.update();
+    }
     const { wantedCars } = traffic;
     const startedAt = performance.now();
     let carCount = cars.length;
@@ -212,6 +220,7 @@ export function createSpawner({ traffic, world, graph, laneOf, addCar }: Spawner
 
   const removeCar = (index: number) => {
     const car = cars[index];
+    fleet?.forget(car);
     for (const grant of car.grants) {
       grant.cluster.in.delete(car);
     }
@@ -220,6 +229,10 @@ export function createSpawner({ traffic, world, graph, laneOf, addCar }: Spawner
 
   /** убирает далёкие, застрявшие и лишние машины, пока игрок их не видит */
   const removeFarCars = (dt: number) => {
+    if (traffic.race) {
+      for (let i=cars.length-1;i>=0;i--) if (fleet?.far(cars[i])) removeCar(i);
+      return;
+    }
     let surplus = cars.length - traffic.wantedCars - (cars.some((car: TrafficCar) => car.convoyPlace !== undefined) ? 10 : 3);
     for (let i = cars.length - 1; i >= 0; i--) {
       const car = cars[i];
@@ -238,6 +251,8 @@ export function createSpawner({ traffic, world, graph, laneOf, addCar }: Spawner
   };
 
   const reset = () => {
+    fleet?.reset();
+    if (traffic.race) traffic.wantedCars = 0;
     traffic.isWarm = 0;
     traffic.spawnField = null;
     sampleSpawnField.reset();

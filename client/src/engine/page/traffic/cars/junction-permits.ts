@@ -219,6 +219,7 @@ export function createJunctionPermits({ traffic, world }: { traffic: TrafficStat
         last: junction.crossingPaths[junction.crossingPaths.length - 1],
       });
     }
+    if (car.stoppingAt) car.stoppingAt = null;
     car.nextJunction = null;
     car.waitReason = '';
   };

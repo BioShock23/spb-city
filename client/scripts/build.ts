@@ -4,6 +4,8 @@ import { deflateRawSync } from 'node:zlib';
 
 import { transform } from 'esbuild';
 
+import { bytes as raceWasm } from './race-wasm.ts';
+import { writeRaceData } from './race-data.ts';
 import { bundlePage, bundleWorker } from './bundle.ts';
 import type { Loader } from 'esbuild';
 
@@ -69,6 +71,8 @@ cpSync(new URL('sounds/', root), new URL('sounds/', dist), { recursive: true });
 copyFileSync(new URL('../licenses/randomation-vehicle-physics.txt', root), new URL('randomation-vehicle-physics.LICENSE.txt', dist));
 
 if (city) {
+  writeRaceData(dist);
+  writeFileSync(new URL('race.wasm', dist), raceWasm);
   copyFileSync(new URL('data/facades/credits.json', root), new URL('facades.json', dist));
   for (const name of ['drift-gang', 'vehicles', 'roads'])
     copyFileSync(new URL('../licenses/' + name + '.txt', root), new URL(name + '.LICENSE.txt', dist));

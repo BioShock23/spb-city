@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { crew } from '../../src/engine/page/driving/cabin.ts';
 import { createGame } from '../support/game.ts';
 import { createWorld } from '../support/world.ts';
 import { createFootwork } from '../../src/player/footwork.ts';
@@ -160,4 +161,76 @@ test('Зацеп за асфальт с места даёт высокий пр�
     assert.ok(p.y > 15 && p.y < 20, String(p.y));
     assert.ok(p.verticalSpeed >= -10.5 && p.verticalSpeed < 0);
   }
+});
+
+test('Fire_PassengerInCar_DoesNothing', (context) => {
+  // Arrange
+  const { key, step, shots } = setup();
+  context.after(() => crew.clear());
+  Object.assign(crew, { me: 5, rows: [{ id: 5, driver: 3, seat: 1, model: 0 }] });
+
+  // Act
+  key('KeyQ');
+
+  // Assert
+  assert.equal(shots(), 0);
+  assert.equal(step(), null);
+});
+
+test('Fire_ThenRelease_TellsAnchorAndItsLoss', () => {
+  // Arrange
+  createWorld();
+  const told: (number[] | null)[] = [];
+  createFootwork(createGame()).connectGrapple({ trace: () => ({ point: [0, 16, -20], surface: 'stone', distance: 25 }) }, (anchor) => told.push(anchor));
+  const press = (code: string) => document.body.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+
+  // Act
+  press('KeyQ');
+  press('Space');
+
+  // Assert
+  assert.deepEqual(told, [[0, 16, -20], null]);
+});
+
+test('Fly_AboveRoofEdge_ContinuesOverRoofKeepingSpeedKeysAndView', () => {
+  // Arrange
+  const { game, body, key, step, clock } = setup();
+  const p = game.player;
+  Object.assign(game.roofWalker, { surfaceHeight: () => 12 });
+  Object.assign(game, { keys: { KeyW: true }, roofIn() {
+    Object.assign(game, { keys: {} });
+    p.pitch = -0.05;
+    p.verticalSpeed = 0;
+    game.setMode('roof');
+  } });
+  Object.assign(p, { air: true, eyeHeight: 16, verticalSpeed: 3, pitch: 0.4 });
+  key('KeyQ');
+  [body.velocityX, body.velocityY] = step()!;
+  const rising = p.verticalSpeed;
+
+  // Act
+  clock.frame();
+  const over = step()!;
+
+  // Assert
+  assert.equal(game.mode, 'roof');
+  assert.ok(game.roofWalker.air && p.verticalSpeed >= rising);
+  assert.ok(Math.hypot(...over) >= Math.hypot(body.velocityX, body.velocityY) * 0.98);
+  assert.equal(p.pitch, 0.4);
+  assert.equal(game.keys.KeyW, true);
+});
+
+test('Fly_BelowRoofEdge_StaysOnFoot', () => {
+  // Arrange
+  const { game, key, step, clock } = setup();
+  Object.assign(game.roofWalker, { surfaceHeight: () => 30 });
+  Object.assign(game.player, { air: true, eyeHeight: 16 });
+  key('KeyQ');
+  step();
+
+  // Act
+  clock.frame();
+
+  // Assert
+  assert.equal(game.mode, 'walk');
 });

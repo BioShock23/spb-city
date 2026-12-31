@@ -1,3 +1,4 @@
+import { race } from '../../race/mode.ts';
 import { hooks } from '../../../../game.ts';
 import { projectLonLat } from '../../../shared/city/grid.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
@@ -53,6 +54,7 @@ export function setUpTramPassengers() {
 /** поток машин, вместе с трамваями уступающий дорогу */
 export function setUpCarTraffic() {
   streetTrafficState.carTraffic = createCarTraffic({
+    race: race.enabled ? () => race.traffic : undefined,
     city: tileStreamingState.city,
     trafficSignals: streetTrafficState.trafficSignals,
     nodeIx: streetTrafficState.roadsByNode,
@@ -71,6 +73,7 @@ export function setUpCarTraffic() {
     roads: updateRoadsNear,
     kind: randomCarModel,
     beforeSpawn: (dt: number) => {
+      if (race.enabled) return;
       streetTrafficState.motorcade!.step(dt);
       streetTrafficState.motorcade!.lights(sharedUniforms.uSir.value);
       hooks.police.lights(sharedUniforms.uSir.value);

@@ -1,3 +1,4 @@
+import { race } from '../../race/mode.ts';
 import { hooks } from '../../../../game.ts';
 import { initHideButtonsToggle } from '../hide-buttons.ts';
 import { VIEWPOINTS } from '../../city/viewpoints.ts';
@@ -119,7 +120,7 @@ export function setupMenuButtons() {
 
 /** открытие карты по миникарте, раскрытие и закрытие меню */
 export function setupPanelButtons(gameCanvas: HTMLElement) {
-  queryElement('#mini').onclick = () => {
+  if (!race.enabled) queryElement('#mini').onclick = () => {
     if (placementState.hasEntered) {
       toggleCityMap(true);
     }

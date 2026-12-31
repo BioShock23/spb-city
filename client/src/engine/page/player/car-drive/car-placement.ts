@@ -1,3 +1,5 @@
+import { crew } from '../../driving/cabin.ts';
+import { race, type GridSlot } from '../../race/mode.ts';
 import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { pushCircleOut } from './contacts.ts';
@@ -108,7 +110,17 @@ export function createCarPlacement({ game, car, driving, contacts, gatherCollisi
     car.cap = CAR_TOP_SPEED;
     driving.lastBumpCell = 0;
   };
+  const grid = ({ x, y, yaw, height }: GridSlot, canPlaceCar: (x:number,y:number,a:number,g:number)=>boolean) => {
+    const ground = game.ground(x, y, height + .6);
+    if (ground === null || Math.abs(ground - height) > .6) return false;
+    clearTraffic([x, y]);
+    if (!canPlaceCar(x, y, yaw, ground)) return false;
+    parkAt([x, y, yaw, ground]);
+    board();
+    return true;
+  };
   const returnToRoad = () => {
+    if (race.enabled) return false;
     const spot =
       findSpawnSpot(carState.x, carState.y, carState.a, carState.g, { minDistance: 4 }) ||
       findSpawnSpot(driving.safeX, driving.safeY, driving.safeHeading, driving.safeGround);
@@ -122,6 +134,7 @@ export function createCarPlacement({ game, car, driving, contacts, gatherCollisi
     return true;
   };
   const leave = () => {
+    if (race.enabled) return;
     if (car.on) {
       car.on = false;
       car.stuck = false;
@@ -133,21 +146,22 @@ export function createCarPlacement({ game, car, driving, contacts, gatherCollisi
     }
   };
   /** место рядом с машиной, куда выходит водитель */
-  const findExitSpot = () => {
+  const findExitSpot = (anchor:Pick<typeof carState,'x'|'y'|'g'|'a'>=carState) => {
     let bestScore = 1000000000;
     let bestSpot: number[] | null = null;
-    const sinHeading = Math.sin(carState.a);
-    const cosHeading = Math.cos(carState.a);
+    const sinHeading = Math.sin(anchor.a);
+    const cosHeading = Math.cos(anchor.a);
     for (const sideways of [1.75, -1.75, 2.6, -2.6, 3.6, -3.6, 4.8, -4.8]) {
       for (const forward of [0.3, -1.4, 2, -2.6, 3.2]) {
-        const x = carState.x + cosHeading * sideways + sinHeading * forward;
-        const y = carState.y - sinHeading * sideways + cosHeading * forward;
-        const ground = game.ground(x, y, carState.g + (cityEnabled ? 0.35 : 0.6));
+        const x = anchor.x + cosHeading * sideways + sinHeading * forward;
+        const y = anchor.y - sinHeading * sideways + cosHeading * forward;
+        const ground = game.ground(x, y, anchor.g + (cityEnabled ? 0.35 : 0.6));
         if (
           ground === null ||
-          Math.abs(ground - carState.g) > 0.5 ||
+          Math.abs(ground - anchor.g) > 0.5 ||
           game.isInsideBuilding(x, y) ||
-          (gatherCollision(x, y, carState.g, 2), pushCircleOut(contacts, x, y, 0.42))
+          crew.touching(x,y,ground,.38,1.7).length>0 ||
+          (gatherCollision(x, y, anchor.g, 2), pushCircleOut(contacts, x, y, 0.42))
         ) {
           continue;
         }
@@ -158,12 +172,13 @@ export function createCarPlacement({ game, car, driving, contacts, gatherCollisi
         }
       }
     }
-    return bestSpot || [carState.x, carState.y, carState.g];
+    return bestSpot || [anchor.x, anchor.y, anchor.g];
   };
   const drop = () => {
+    if (race.enabled) return;
     car.on = false;
     cockpit.setVisible(false);
     sound.update(0);
   };
-  return { resetCarAt, parkNear, board, returnToRoad, leave, findExitSpot, drop };
+  return { resetCarAt, removeParkedCar, grid, parkNear, board, returnToRoad, leave, findExitSpot, drop };
 }

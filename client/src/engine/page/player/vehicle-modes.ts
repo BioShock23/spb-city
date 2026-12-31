@@ -1,3 +1,5 @@
+import { crew } from '../driving/cabin.ts';
+import { race } from '../race/mode.ts';
 import * as THREE from 'three';
 import { hooks } from '../../../game.ts';
 import { cityEnabled } from '../../shared/driving/enabled.ts';
@@ -107,8 +109,8 @@ export function startPlayerCar() {
     player,
     ground: vehicleGroundAt,
     clearParked: (bodies) => hooks.crash.clearParked(bodies),
-    dress: (body) => cityEnabled && exterior(body),
-    canSit: () => placementState.playerMode == 'walk',
+    dress: (body) => {if(cityEnabled){ exterior(body); body.isBodyHidden=false; }},
+    canSit: () => !crew.riding && placementState.playerMode == 'walk',
     sit: takeSeat,
   });
 }
@@ -141,6 +143,8 @@ function takeSeat() {
 
 /** сажает в машину, если игрок стоит рядом, иначе показывает, где она */
 export function startDriving(): void {
+  if(crew.riding)return;
+  if (race.enabled) return;
   if (placementState.playerMode != 'walk') {
     markCar();
     return setPlayerMode('walk') as void;
@@ -165,6 +169,7 @@ export function startDriving(): void {
 }
 
 export function leaveCar() {
+  if (race.enabled) return;
   const standSpot = playerCar.stand();
   playerCar.leave();
   placementState.playerMode = 'walk';
@@ -178,6 +183,7 @@ export function leaveCar() {
 }
 
 export const returnCarToRoad = () => {
+  if (race.enabled || crew.riding) return;
   coverWithSnapshot(500);
   playerCar.back();
 };
@@ -198,12 +204,12 @@ export function stepCar(dt: number) {
   if (canBoardCar() && playerCar.prep() && vehicleModesState.isCarRequested) {
     startDriving();
   }
-  if (playerCar.on) {
+  if (playerCar.on && !crew.riding) {
     stepRide(dt);
   }
   if (hooks.battle) {
     fleet.step(dt);
-  } else if (isCarEnabled && !placementState.pendingJump) {
+  } else if (!race.enabled && !crew.riding && isCarEnabled && !placementState.pendingJump) {
     deliverCar(dt, { mode: placementState.playerMode, x: player.x, y: player.y });
   }
 }

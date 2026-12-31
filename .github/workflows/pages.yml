@@ -27,6 +27,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: client/package-lock.json
+      - run: rustup target add wasm32-unknown-unknown
       - run: npm ci
       - run: npm run check
       - run: npm test
@@ -45,8 +46,8 @@ jobs:
         run: |
           wanted=$(sed -nE 's/^export const VERSION = ([0-9]+);$/\1/p' client/src/net/protocol.ts)
           test -n "$wanted"
-          until answer=$(curl --fail --silent --max-time 10 "$HEALTH") && [ "$(jq .version <<< "$answer")" = "$wanted" ]; do
-            echo "Нужна версия $wanted, сервер ответил: ${answer:-ничего}"
+          until answer=$(curl --fail --silent --max-time 10 "$HEALTH") && [ "$(jq .version <<< "$answer")" = "$wanted" ] && curl --fail --silent --max-time 10 "${HEALTH%/health}/race/health" >/dev/null; do
+            echo "Ждём версию $wanted с доступными гонками. Сервер ответил ${answer:-ничего}"
             sleep 5
           done
   deploy:

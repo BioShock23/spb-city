@@ -4,6 +4,7 @@ const FLAKE = '<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.5
 const MOON = '<path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>';
 const WHEELS = '<circle cx="7.200" cy="16.500" r="1.900"/><circle cx="16.800" cy="16.500" r="1.900"/>';
 const UNDER = 'M9.100 16.500h5.800';
+const EXIT = '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>';
 const ICONS = {
   '[data-m=walk]': '<circle cx="13" cy="4.500" r="1.800"/><path d="M8 11.500l3-3 2.500.5 1.500 3 3 1M12 9l-1 5.500 3 2.500 1 4.500M10.500 15.500L9 18l-3 3"/>',
   '[data-m=boat]': '<path d="M3 13h18l-3 5H6zM6 13l2-5h6l3 5M3 21c1.500 0 1.500-1 3-1s1.500 1 3 1 1.500-1 3-1 1.500 1 3 1 1.500-1 3-1 1.500 1 3 1"/>',
@@ -31,7 +32,9 @@ const ICONS = {
   '#bfw': '<path d="M12 12v9M12 9V3M9.500 10L5 6.500M14.500 10L19 6.500M9 13l-5 1M15 13l5 1"/>',
   '#bconv': '<path d="M5 21V4M5 4h13l-3 4 3 4H5"/>',
   '#bgame': '<path d="M3 11a9 8 0 0 1 18 0zM3 11l9 8 9-8M9 11l3 8 3-8M12 3v8"/><circle cx="12" cy="20.500" r="1"/>',
-  '#bgame.out': '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>',
+  '#bgame.out': EXIT,
+  '#braces': '<path d="M4 21V4h16v11H4"/><path fill="#000" stroke="none" d="M4 4h4v3.67H4zM12 4h4v3.67h-4zM8 7.67h4v3.66H8zM16 7.67h4v3.66h-4zM4 11.33h4V15H4zM12 11.33h4V15h-4z"/>',
+  '#braces.out': EXIT,
   '#bfinish': '<circle cx="12" cy="12" r="9"/><path d="M9 9h6v6H9z"/>',
   '[data-car=classic]': `<path d="${UNDER}M5.300 16.500H2.500V12l4-.5L8 7.500h7.500l2 4 4 .5v4.500h-2.800M6.500 11.500h11M12 7.500v4"/>${WHEELS}`,
   '[data-car=tagaz]': `<path d="${UNDER}M5.300 16.500H2.500v-3.500l4-1.500L9 8h6l3 3.500 3.500 1v4h-2.800M6.500 11.500H18M12 8v3.500"/>${WHEELS}`,

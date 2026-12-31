@@ -58,6 +58,10 @@ export interface PlannedStop {
 
 /** машина потока со всем, что нужно водителю */
 export interface TrafficCar extends StreetCar {
+  spawnId?: number;
+  routeSeed?: number;
+  stoppingAt?: CarPath|null;
+  stoppedAt?: number|null;
   id: number;
   route: CarPath[];
   /** расстояние от начала route[0] */
