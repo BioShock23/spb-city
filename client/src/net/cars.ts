@@ -66,11 +66,15 @@ export const createCars = (game: Pick<Game, 'still'>, { lookOf = playerLook, dri
         }));
       });
     },
+    /** Кого ранит пуля в этой точке: сидящего в ней, а через кузов хозяина машины. Своя машина от своих пуль защищает. */
     ownerAt(point:number[]) {
       if (driverOf !== playerDriver) return vehicleAt(point);
       const [x,height,z]=point;
-      return crew.touching(x,-z,height,0).find(person =>
-        person.id !== crew.me && (cars.has(person.driver) || person.driver === crew.me))?.id;
+      const seated = crew.touching(x,-z,height,0).find(person =>
+        person.id !== crew.me && (cars.has(person.driver) || person.driver === crew.me));
+      if (seated) return seated.id;
+      const owner = vehicleAt(point);
+      return owner === crew.current ? undefined : owner;
     },
     vehicleAt,
     show(drivers: Driver[]) {
