@@ -65,7 +65,18 @@ test('passenger can change seats and take the empty wheel in place, never an occ
   assert.equal(sent.length,0);
   net.panel.querySelector<HTMLButtonElement>('[data-seat="4"]')!.click();
   assert.deepEqual(sent.at(-1),[1,4,0]);
-  net.update([anchor,{...rider,seat:4}]);net.frame([motion],2);
+  net.update([anchor,{...rider,seat:4}]);
+  const cars=createCars({still:[]});
+  for(let n=0;n<8;n++){
+    const shown=net.visible([{...motion,mode:'car'},{...motion,id:2,mode:'walk'}]);
+    assert.deepEqual(shown.map(p=>p.id),[1]);
+    net.frame(shown,2+n*50);
+    cars.show(shown);
+    assert.equal(cars.all().length,1);
+    assert.equal(crew.cars.size,1);
+    assert.equal(crew.bodies.length,2);
+    assert(!crew.bodies.some(p=>p.seat===0));
+  }
   choose(0);
   assert.deepEqual(sent.at(-1),[1,0,0]);
   net.update(next);

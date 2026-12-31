@@ -163,7 +163,7 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
   const draw = (dt: number) => {
     pilot = watchPilot.step(dt);
     around = peers.step(clock.now(), dt);
-    const shown = around.filter(({ mode,id }) => mode !== 'plane' && !crew.rows.some(row=>row.id===id && row.seat));
+    const shown = cabin.visible(around);
     cabin.frame(shown.filter(p=>p.mode==='car'),performance.now());
     const seen = isInAir(pilot.mode) ? [...shown, pilot] : shown;
     figures.show(seen.filter(({ mode }) => mode !== 'car'), peers.online > 0);

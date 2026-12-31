@@ -183,7 +183,16 @@ export function createCrew(game:CabinGame,send:(driver:number,seat:number,model:
     if(crew.riding)release();
     enabled=false;panel.hidden=true;crew.clear();prior='';attempt=-Infinity;pending=nearest=previous=undefined;open=false;
   }
-  return {update,frame,drop,welcome(id:number){drop();crew.me=id;},panel};
+  // The stationary car is still sent under its former driver's ID while
+  // seat zero is free. Hide the occupant's walking proxy, never that shell.
+  function visible<T extends {id:number;mode:string}>(peers:T[]) {
+    return peers.filter(peer=>{
+      if(peer.mode==='plane') return false;
+      const row=crew.rows.find(p=>p.id===peer.id);
+      return !row || (row.driver===peer.id && peer.mode==='car');
+    });
+  }
+  return {update,frame,drop,visible,welcome(id:number){drop();crew.me=id;},panel};
 }
 
 // The offline city has no room task. Use the same picker and camera, and
