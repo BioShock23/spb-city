@@ -1,3 +1,4 @@
+import { race } from '../race/mode.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { shipSpecs } from '../traffic/ships.ts';
 import { tileStreamingState } from '../tiles/tile-streaming.ts';
@@ -178,6 +179,7 @@ export function findBoatSpot(x = player.x, y = player.y, preferredYaw = player.y
 }
 
 export function enterBoat(spot: number[]) {
+  if (race.enabled) return;
   player.escapeCourse = null;
   player.stuckCheckX = null;
   player.x = spot[0];

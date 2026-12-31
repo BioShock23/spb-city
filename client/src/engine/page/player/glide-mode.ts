@@ -1,3 +1,4 @@
+import { race } from '../race/mode.ts';
 import { Vector3 } from 'three';
 import { hooks } from '../../../game.ts';
 import { clamp, lerp } from '../../shared/math/scalar.ts';
@@ -52,6 +53,7 @@ export const currentGlider = () => (flight && placementState.playerMode == 'glid
 
 /** isOpen: false начинает со свободного падения */
 export function startGlide({ x, y, height, yaw, ...start }: FlightStart) {
+  if (race.enabled) return;
   const wasRiding = placementState.playerMode == 'plane';
   leaveOwnMode();
   flight = createFlight({ x, y, height, yaw, opening: OPENING, ...start }, { surfaceAt });

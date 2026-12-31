@@ -99,7 +99,9 @@ export function updateHud() {
               : placementState.playerMode == 'car'
                 ? 'W — газ, S — тормоз и назад, A и D — руль, Space — ручник, C — гудок, L — сменить вид, Q и E — поворотники, мышь — смотреть, F — выйти'
                 : placementState.playerMode == 'fly'
-                  ? 'WASD — лететь, Space и C — выше и ниже, Shift — быстрее, L — подписи, G — на землю, Z — истребитель'
+                  ? player.jet
+                    ? 'W и S — тяга, A и D — крен, Shift — форсаж, мышь — курс, ЛКМ — огонь, I — сменить вид, Z — катапультироваться'
+                    : 'WASD — лететь, Space и C — выше и ниже, Shift — быстрее, L — подписи, G — на землю, Z — истребитель'
                   : placementState.playerMode == 'plane'
                     ? (rideState.canJump ? 'Space — прыгнуть, ' : '') + 'мышь — смотреть'
                     : placementState.playerMode == 'glide'

@@ -1,5 +1,5 @@
 import { vectorLength } from '../../shared/math/vector-length.ts';
-import { pointScratch } from './figure.ts';
+import { pointScratch } from './skeleton.ts';
 import { cross, dot } from '../../shared/math/vec3.ts';
 import { Matrix4 } from 'three';
 import { clamp, lerp } from '../../shared/math/scalar.ts';

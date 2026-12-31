@@ -1,9 +1,11 @@
 FROM rust:1.101-slim AS build
 WORKDIR /server
 COPY Cargo.toml Cargo.lock ./
+COPY race-core race-core
 COPY src src
 COPY fields fields
-RUN cargo build --release --locked --bin spb-server
+ARG SERVER_FEATURES=""
+RUN cargo build --release --locked --bin spb-server --features "$SERVER_FEATURES"
 
 FROM debian:stable-slim
 COPY --from=build /server/target/release/spb-server /usr/local/bin/

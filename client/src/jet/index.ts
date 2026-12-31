@@ -1,7 +1,8 @@
 import { project } from '../shared/project.ts';
 import { everyFrame } from '../shared/frame.ts';
 import { clamp } from '../shared/math.ts';
-import { cannon, exposure, RANGE } from './cannon.ts';
+import { crew } from '../engine/page/driving/cabin.ts';
+import { CAR_SHELL, cannon, exposure, RANGE } from './cannon.ts';
 import { effects } from './effects.ts';
 import { jetLayer } from './model.ts';
 import type { JetPose } from './model.ts';
@@ -43,9 +44,9 @@ export function startJet(game: Game, gun: Gun, health: Health, network: () => Ne
   const blocked = () => document.body.matches('.menu,.dead,.out,.br-card');
   const panel = document.createElement('div');
   panel.style.cssText =
-    'position:fixed;inset:0;pointer-events:none;z-index:2;color:#acffd2;text-shadow:0 1px 3px #001c17;font:600 13px monospace;text-align:center';
+    'position:fixed;inset:0;pointer-events:none;z-index:2;color:#acffd2;text-shadow:0 1px 3px #001c17;font:600 13px/1.4 system-ui;font-variant-numeric:tabular-nums;text-align:center';
   panel.innerHTML =
-    '<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:24px">─ ⊙ ─</div><div style="position:absolute;bottom:2%;left:54%;transform:translateX(-50%);padding:10px 18px;background:#031b21aa;border-radius:6px;max-width:80vw;width:max-content;white-space:normal"><b></b><div style="margin:7px 0;height:3px;background:#ffffff35"><div style="height:100%;background:currentColor"></div></div>W/S тяга · A/D крен · Shift форсаж · ЛКМ огонь · I вид · Z катапульта</div>';
+    '<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:24px">─ ⊙ ─</div><div style="position:absolute;bottom:4%;right:3%;padding:10px 18px;background:#031b21aa;border-radius:12px;max-width:calc(97% - 360px);width:max-content;white-space:normal"><b></b><div style="margin:7px 0;height:3px;background:#ffffff35"><div style="height:100%;background:currentColor"></div></div>W/S тяга · A/D крен · Shift форсаж · ЛКМ огонь · I вид · Z катапульта</div>';
   const horizon = document.createElement('div');
   horizon.style.cssText =
     'position:absolute;left:50%;top:50%;width:290px;height:2px;background:linear-gradient(to right,currentColor 35%,transparent 35% 65%,currentColor 65%);opacity:.72';
@@ -86,9 +87,12 @@ export function startJet(game: Game, gun: Gun, health: Health, network: () => Ne
       if (active()) return eject();
       if (!['walk', 'roof', 'fly'].includes(game.mode) || p.swim || !document.body.matches('.play')) return;
       if (performance.now() < respawn) return game.say('Самолёт ещё не готов');
-      game.setMode('fly');
-      if (game.mode !== 'fly') return;
       p.jet = true;
+      game.setMode('fly');
+      if (game.mode !== 'fly') {
+        p.jet = false;
+        return;
+      }
       p.eyeHeight = p.cameraHeight = max(125, p.eyeHeight, game.roofWalker.surfaceHeight(p.x, p.y, 1) + 85);
       p.pitch = -0.12;
       speed = 65;
@@ -132,11 +136,12 @@ export function startJet(game: Game, gun: Gun, health: Health, network: () => Ne
       }
       for (const peer of net?.around() ?? []) {
         if (!peer.health || rays.length >= 33 || !['walk', 'jet', 'car', 'glide', 'fall'].includes(peer.mode)) continue;
-        if (exposure(gun.world, at, [peer.x, peer.height + 0.9, -peer.y]))
+        const isInCar = peer.mode === 'car' || crew.rows.some(({ id }) => id === peer.id);
+        if (exposure(gun.world, at, [peer.x, peer.height + 0.9, -peer.y], isInCar ? CAR_SHELL : undefined))
           rays.push({ x, y: -z, height, target: peer.id, officer: 0 });
       }
     }
-    net?.link?.shoot({ weapon: 'empty', quiet: !hit.surface, rays });
+    net?.blast(rays, !hit.surface);
   };
 
   let last = performance.now();

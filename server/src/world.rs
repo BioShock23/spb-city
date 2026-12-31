@@ -16,6 +16,12 @@ const STARS: u8 = 5;
 const LYING: f64 = 10_000.0;
 const BUMPERS: f32 = 30.0;
 const HARDEST_RAM: f32 = 60.0;
+const BLAST: f32 = 10.0;
+const BLAST_DAMAGE: f32 = 115.0;
+const CHEST: f32 = 0.9;
+/// На столько секунд стрелок видит чужой самолёт не там, где его знает сервер.
+const JET_LAG: f32 = 0.35;
+const STEEPEST: f32 = 1.4;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Limits {
@@ -342,10 +348,7 @@ impl World {
         }
         let damage = |motion: &Motion, count: u8| {
             let Some(rules) = rules else {
-                let distance = (motion.x - center.x)
-                    .hypot(motion.y - center.y)
-                    .hypot(motion.height + 0.9 - center.height);
-                return (115.0 * (1.0 - distance / 10.0)).max(0.0);
+                return (BLAST_DAMAGE * (1.0 - blast_distance(motion, center) / BLAST)).max(0.0);
             };
             let distance = (motion.x - from.x).hypot(motion.y - from.y);
             if distance > rules.range + REACH {
@@ -463,6 +466,35 @@ impl World {
     }
 }
 
+/// Сколько метров от разрыва до цели. Самолёт за время связи пролетает десятки метров,
+/// поэтому для него считается ближайшее место на коротком отрезке пути.
+fn blast_distance(motion: &Motion, center: &Ray) -> f32 {
+    let away = [
+        center.x - motion.x,
+        center.y - motion.y,
+        center.height - motion.height - CHEST,
+    ];
+    let speed = motion.vx.hypot(motion.vy);
+    let lag = if motion.mode == Mode::Jet { JET_LAG } else { 0.0 };
+    let path = [
+        motion.vx,
+        motion.vy,
+        speed * motion.pitch.0.clamp(-STEEPEST, STEEPEST).tan(),
+    ];
+    let length = path.iter().map(|part| part * part).sum::<f32>();
+    let along = away.iter().zip(path).map(|(gap, part)| gap * part).sum::<f32>();
+    let time = if length > 0.0 {
+        (along / length).clamp(-lag, lag)
+    } else {
+        0.0
+    };
+    away.iter()
+        .zip(path)
+        .map(|(gap, part)| (gap - part * time).powi(2))
+        .sum::<f32>()
+        .sqrt()
+}
+
 fn in_city(ray: &Ray) -> bool {
     [ray.x, ray.y, ray.height]
         .iter()
@@ -568,6 +600,21 @@ mod tests {
             },
             0.0
         ));
+    }
+
+    #[test]
+    fn jet_blast_reaches_a_plane_shown_slightly_behind_but_not_a_walker() {
+        let mut world = world_at(&[0.0, 30.0, 30.0]);
+        let fly = |x: f32, vx: f32| Motion {
+            mode: Mode::Jet,
+            vx,
+            yaw: Angle(std::f32::consts::FRAC_PI_2),
+            ..motion(x, 0.0, 0.0)
+        };
+        world.travel(1, fly(-100.0, 100.0), 0.0);
+        world.travel(2, fly(30.0, 140.0), 0.0);
+        let hit = world.shoot(1, &shot(Weapon::Empty, &[0, 2, 3]), 0.0).unwrap();
+        assert_eq!(Vec::from_iter(hit.players.iter().map(|wound| wound.victim)), [2]);
     }
 
     #[test]

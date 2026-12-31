@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cannon, damageAt, exposure } from '../../src/jet/cannon.ts';
+import { CAR_SHELL, cannon, damageAt, exposure } from '../../src/jet/cannon.ts';
 import { jetShape } from '../../src/jet/model.ts';
 import { startJet } from '../../src/jet/index.ts';
 import { createSelf } from '../../src/net/self.ts';
+import { createTrack } from '../../src/net/track.ts';
 import { createGame } from '../support/game.ts';
 import { createWorld } from '../support/world.ts';
 import type { Gun } from '../../src/weapon/index.ts';
+import type { Motion } from '../../src/net/protocol.ts';
 import type { Health } from '../../src/player/health.ts';
 
 test('Очередь ограничена темпом и после 24 выстрелов требует охлаждения', () => {
@@ -71,4 +73,57 @@ test('Пилот взлетает, ускоряется, стреляет и к�
   press();
   assert.equal(game.mode, 'glide');
   assert.equal(jet.fly(1 / 60, 1, 0, true), false);
+});
+
+test('Exposure_TargetInsideCar_OwnBodyDoesNotShieldFromBlast', () => {
+  // Arrange: кузов начинается за 2,2 м до сидящего
+  const car = { trace: (_: number[], __: number[], range: number) => (range > 1.8 ? { surface: 'metal' as const, point: [], distance: 1.8 } : { surface: null, point: [], distance: range }) };
+
+  // Act
+  const [seated, behindCar] = [exposure(car, [0, 0, 0], [4, 0, 0], CAR_SHELL), exposure(car, [0, 0, 0], [4, 0, 0])];
+
+  // Assert
+  assert.equal(seated, 69);
+  assert.equal(behindCar, 0);
+});
+
+test('Exposure_WallFarFromCar_StillShields', () => {
+  // Arrange
+  const wall = { trace: (_: number[], __: number[], range: number) => ({ surface: range > 1 ? ('stone' as const) : null, point: [], distance: 1 }) };
+
+  // Act
+  const damage = exposure(wall, [0, 0, 0], [6, 0, 0], CAR_SHELL);
+
+  // Assert
+  assert.equal(damage, 0);
+});
+
+test('Report_JetAtFullSpeedAfterLostFrame_KeepsVelocity', () => {
+  // Arrange
+  const game = createGame({ mode: 'fly' });
+  Object.assign(game.player, { jet: true, x: 0, y: 0 });
+  const self = createSelf(game);
+  self.report(0, 0);
+
+  // Act
+  game.player.y = 36;
+  const motion = self.report(250, 250);
+
+  // Assert
+  assert.equal(motion?.mode, 'jet');
+  assert.equal(Math.round(motion!.vy), 144);
+});
+
+test('Track_JetSnapshotsFarApart_FliesBetweenThemInsteadOfJumping', () => {
+  // Arrange
+  const track = createTrack(100);
+  const at = (time: number, y: number) => ({ at: time, mode: 'jet', x: 0, y, height: 100, yaw: 0, pitch: 0, vx: 0, vy: 144, spin: 0 }) as Motion;
+  track.push(at(0, 0));
+  track.push(at(300, 43));
+
+  // Act
+  const { y } = track.show(325, 0.016);
+
+  // Assert
+  assert.ok(y > 20 && y < 43, String(y));
 });

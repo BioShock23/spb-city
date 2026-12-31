@@ -5,6 +5,7 @@ use axum::serve::ListenerExt;
 use spb_server::config::Config;
 use spb_server::http::router;
 use tokio::net::TcpListener;
+#[cfg(unix)]
 use tokio::signal::unix::{SignalKind, signal};
 use tracing::{info, warn};
 
@@ -24,11 +25,16 @@ async fn main() -> Result<()> {
             warn!(%error, "не выключить задержку отправки");
         }
     });
+    #[cfg(unix)]
     let mut terminate = signal(SignalKind::terminate())?;
+    #[cfg(unix)]
+    let shutdown = terminate.recv();
+    #[cfg(not(unix))]
+    let shutdown = std::future::pending::<()>();
     tokio::select! {
         result = axum::serve(listener, router(&config)) => result?,
         _ = tokio::signal::ctrl_c() => {}
-        _ = terminate.recv() => {}
+        _ = shutdown => {}
     }
     info!("сервер остановлен");
     Ok(())

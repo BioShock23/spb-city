@@ -10,7 +10,7 @@ import type { BattleRound, PlanePlace } from '../round.ts';
 import type { Wing } from './gliders.ts';
 
 interface AirParts {
-  round: BattleRound;
+  round: Pick<BattleRound, 'plane'>;
   net: Pick<Net, 'pilot' | 'around' | 'figures'>;
   now: () => number;
 }

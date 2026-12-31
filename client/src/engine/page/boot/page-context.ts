@@ -1,3 +1,4 @@
+import { race } from '../race/mode.ts';
 import { hooks } from '../../../game.ts';
 import type { PlayerMode } from '../player/placement.ts';
 
@@ -32,6 +33,11 @@ export let resumeState: ResumeState | null;
 
 export function readPageContext() {
   urlParams = new URLSearchParams(location.search);
+  if (race.enabled) {
+    for (const key of ['at','m','n','fl','b','car']) urlParams.delete(key);
+    resumeState = null;
+    return;
+  }
   if (!hooks.allows('return')) {
     resumeState = null;
     return;

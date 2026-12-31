@@ -1,3 +1,5 @@
+import { crew } from '../driving/cabin.ts';
+import { race, gridJump } from '../race/mode.ts';
 import { hooks } from '../../../game.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { tileIndexAt } from '../../shared/city/grid.ts';
@@ -82,7 +84,8 @@ export const cancelJump = () => {
   }
 };
 
-export function jumpWhenReady(x: number, y: number, onReady: () => void) {
+export function jumpWhenReady(x: number, y: number, onReady: () => void, key?: symbol) {
+  if ((crew.riding && !race.enabled) || (race.enabled && key !== gridJump)) return;
   if (frameStats) {
     frameStats.note('jump');
   }
@@ -282,6 +285,7 @@ export function stepAwayFromWalls() {
 
 /** ставит игрока в точку, ищет свободное место рядом */
 export function placePlayer(x: number, y: number, yawDegrees: number, flyHeight?: number) {
+  if (race.enabled) return;
   const requestedX = x;
   const requestedY = y;
   if (!flyHeight && (isInsideBuilding(x, y) || isInsideLandmark(x, y))) {
@@ -369,6 +373,7 @@ export function placePlayer(x: number, y: number, yawDegrees: number, flyHeight?
 }
 
 export const requestMode = (mode: PlayerMode) => {
+  if (race.enabled) return;
   if (isCarried(placementState.playerMode) || !hooks.allows(mode, placementState.playerMode)) {
     return;
   }
@@ -385,6 +390,8 @@ export const requestMode = (mode: PlayerMode) => {
 
 /** меняет режим передвижения и расставляет игрока */
 export function setPlayerMode(mode: PlayerMode): unknown {
+  if(crew.riding && !race.enabled){ if(mode==="car" || mode==="walk")crew.exit(); return; }
+  if (race.enabled) return;
   if (placementState.playerMode == 'sub') {
     return leaveMetro(mode);
   }
@@ -449,6 +456,7 @@ export function setPlayerMode(mode: PlayerMode): unknown {
 
 /** переносит к находке на удобную точку обзора */
 export function goToPlace(place: Scene) {
+  if (race.enabled) return;
   enterCity();
   if (place.win === 1 && !timeOfDayPresets[dayStateState.timeOfDayKey].win) {
     setTimeOfDay('frost');
@@ -613,6 +621,7 @@ const squaredDistanceToSegment = (segment: ArrayLike<number>, x: number, y: numb
 };
 
 export function goToNearestFind() {
+  if (race.enabled) return;
   const unfoundPlaces = hudState.placeScenes.entries
     .map((scene) => scene.description)
     .filter((place) => !place.hidden && hudState.placeScenes.on(place) && !hudState.placeScenes.found[place.id])
@@ -628,6 +637,7 @@ export function goToNearestFind() {
 
 /** ставит игрока на улице лицом к дому */
 export function goToBuilding(buildingIndex: number) {
+  if (race.enabled) return;
   const addressSpot = getAddressLocator().spot(buildingIndex);
   if (addressSpot) {
     return jumpWhenReady(addressSpot.x, addressSpot.y, () => {

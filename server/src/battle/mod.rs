@@ -806,6 +806,30 @@ impl Scenario for Battle {
         self.mail.take()
     }
 
+    fn pass_wheel(&mut self, owner: PlayerId, next: PlayerId) -> bool {
+        let Some(car) = self.garage.transfer(owner, next) else {
+            return false;
+        };
+        self.show_car(To::All, car);
+        true
+    }
+
+    fn driver_allowed(&self, id: PlayerId) -> bool {
+        self.is_on() && self.is_alive(id) && self.garage.driven_by(id).is_some()
+    }
+
+    fn rider_allowed(&self, id: PlayerId, now: f64) -> bool {
+        self.is_on()
+            && self.is_alive(id)
+            && self.garage.driven_by(id).is_none()
+            && self.world.on_foot(id, now).is_some()
+            && self.scooters.all().iter().all(|s| s.place.driver != id)
+    }
+
+    fn place_rider(&mut self, id: PlayerId, position: crate::protocol::Motion, now: f64) {
+        self.world.travel(id, position, now);
+    }
+
     fn world(&self) -> &World {
         &self.world
     }

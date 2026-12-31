@@ -1,3 +1,4 @@
+import { raceSpeed } from './race-rules.ts';
 import { clamp } from '../../../shared/math/scalar.ts';
 import { findBusStop } from './bus-stops.ts';
 import { carSpeedByClass } from './car-record.ts';
@@ -150,10 +151,11 @@ export function createDriver({ traffic, world }: { traffic: TrafficState; world:
   const updatePace = (car: TrafficCar) => {
     const isMotorcade = car.convoyPlace !== undefined;
     const maxAccel = isMotorcade ? 3.4 : car.bus ? 1.7 : 2.3;
-    const desiredSpeed = isMotorcade
+    let desiredSpeed = isMotorcade
       ? car.convoySpeed * (car.convoyPlace ? 1.2 : 1)
       : min(99, carSpeedByClass[car.r.roadClass] * car.speedFactor * (car.sirenYield && car.sirenYield.run ? 1.5 : 1)) *
         (traffic.weather.win > 0.5 ? 0.82 : 1);
+    if (traffic.race && !car.currentPath.isConnector) desiredSpeed = min(desiredSpeed, raceSpeed(car.currentPath));
     pace.isMotorcade = isMotorcade;
     pace.maxAccel = maxAccel;
     pace.freeAccel = max(-2, maxAccel * (1 - (car.speed / max(0.1, desiredSpeed)) ** 4));

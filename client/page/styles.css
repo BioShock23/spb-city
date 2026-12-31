@@ -292,7 +292,8 @@ input:focus-visible {
 #bot {
   z-index: 1;
 }
-#go {
+#go,
+.race-panel .race-actions .primary {
   height: 54px;
   padding: 0 34px;
   border-radius: 14px;
@@ -325,7 +326,8 @@ input:focus-visible {
 #bfull[hidden] {
   display: none !important;
 }
-#go:hover {
+#go:hover,
+.race-panel .race-actions .primary:hover {
   background: #ffd973;
 }
 #ld {
@@ -970,7 +972,7 @@ body:not(.play) #me .tg {
 .alone #start #noway {
   display: block;
 }
-#gbr {
+#gbr, #go-race {
   height: 54px;
   padding: 0 26px;
   border-radius: 14px;
@@ -979,10 +981,16 @@ body:not(.play) #me .tg {
   font-weight: 650;
   line-height: 1.2;
 }
-#gbr:hover {
+#gbr:hover, #go-race:hover {
   background: rgba(18, 21, 25, 0.9);
 }
-#gbr small {
+#start:has(#go-race) { overflow-y: auto; justify-content: safe flex-end; }
+#start:has(#go-race) > * { flex-shrink: 0; }
+@media (max-width: 520px) {
+  #gos:has(#go-race) { gap: 8px; width: min(100%, 340px); }
+  #gos:has(#go-race) button { width: 100%; min-height: 46px; height: auto; padding: 8px; }
+}
+#gbr small, #go-race small {
   display: block;
   margin-top: 2px;
   font-size: 13px;
@@ -1384,6 +1392,15 @@ body:has(#top.m) #eye {
   }
   #top.m #ma {
     order: -3;
+  }
+  @media (max-width: 500px) {
+    #top.m .g #ma:has(#braces):has(#bfinish:not([hidden])) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #top.m .g #ma button {
+      white-space: normal;
+    }
   }
   #top.m #mv {
     order: -2;

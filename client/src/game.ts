@@ -1,6 +1,5 @@
 import gunModels from 'gun-models';
 
-import { startJet } from './jet/index.ts';
 import { startApp } from './app/index.ts';
 import { startBench } from './bench/index.ts';
 import { isBench } from './bench/mode.ts';
@@ -11,10 +10,15 @@ import { startEntry } from './battle/story/entry.ts';
 import { enterAtOnce } from './battle/story/passage.ts';
 import { createCrashSound } from './car/crash-sound.ts';
 import { startCrash } from './car/crash.ts';
+import { startRace } from './race/index.ts';
+import { race } from './engine/page/race/mode.ts';
+import { press } from './ui/touch/press.ts';
 import { startCarFinder } from './car/finder.ts';
 import { startCar } from './car/index.ts';
 import { createCarSound } from './car/sound.ts';
 import { createHooks } from './engine-hooks.ts';
+import { startJet } from './jet/index.ts';
+import { startParachutes } from './jet/parachutes.ts';
 import { startMusic } from './music/index.ts';
 import { chooseServer } from './net/address.ts';
 import { startKillMark } from './kill/index.ts';
@@ -27,6 +31,7 @@ import { createChase } from './police/chase/index.ts';
 import { startPolice } from './police/index.ts';
 import { createLifeBars } from './police/life-bars.ts';
 import { everyFrame } from './shared/frame.ts';
+import { offlineCrew } from './net/crew.ts';
 import { startMenu } from './ui/menu.ts';
 import { addButtons } from './ui/touch/buttons.ts';
 import { keepPageScale } from './ui/touch/page-scale.ts';
@@ -80,6 +85,17 @@ const start = (game: Game, { crowd, look }: HookLinks) => {
   const people = createPeople(game, { pools, crowd, car: () => car?.car, guests: () => net?.targets() ?? [] });
   const crash = startCrash({ game, people, createCrashSound, foreign: () => net?.rams });
   car = startCar({ game, people, crash, createCarSound });
+  if (race.enabled) {
+    const vehicle = car;
+    press(buttons.view, () => vehicle.nextView());
+    startMenu(game);
+    everyFrame(people.step);
+    startRace(game);
+    const idle = () => {};
+    return { car, crash, people, health: { crash: idle, land: idle, camera: idle },
+      drawWorld: idle, drawSky: idle, drawCityMap: idle, footwork: null, net: null, weapon: null,
+      police: { state: {level: 0}, drawMap: idle, lights: idle } };
+  }
   const health = startHealth(game, { onHurt: (left) => net?.hurt(left), crowded, mortal: battling });
   attempt('меню', () => startMenu(game, { allows: hooks.allows }));
   attempt('своё окно', () => startApp({ battling, say: game.say, enterAtOnce }));
@@ -108,11 +124,13 @@ const start = (game: Game, { crowd, look }: HookLinks) => {
   const hit = battling ? startShotArrow(game) : police;
   net = server ? attempt('мультиплеер', () => startNet(game, { url: server, weapon, footwork, health, people, crash, police: () => police, onStruck: (from) => hit?.struck(from), onKill: (kill) => killMark?.show(kill), mode: battling ? 'battle' : 'city', onMessage: (message) => { battle?.receive(message); jet?.receive(message); } })) : null;
   if (battling && net) battle = attempt('бой', () => startBattle(game, { net, footwork, weapon, health, car, people, carFinder }));
+  const drawParachutes = jet && attempt('парапланы', () => startParachutes(game, net ?? null));
   attempt('музыка', () => startMusic(game, {
     battling,
     battle: () => (battle && net?.link?.ready ? { round: battle.round, now: net.clock.now() } : null),
     wanted: () => (police?.state.level ?? 0) > 0,
   }));
+  if (!net && !battling && !measuring) everyFrame(offlineCrew(game));
   if (measuring) attempt('замер', () => startBench(game));
   attempt('вход в бой', () => startEntry({ battling, online: Boolean(net) }));
   if (police) {
@@ -139,6 +157,7 @@ const start = (game: Game, { crowd, look }: HookLinks) => {
     net?.catchUp();
     battle?.draw(kit);
     jet?.draw(kit);
+    drawParachutes?.(kit);
   };
   return { jet, car, crash, drawWorld, drawSky, drawCityMap: (kit: CityMapKit) => battle?.drawCityMap(kit), health, footwork, net, people, police: { ...(police ?? lawless), drawMap, lights }, weapon };
 };

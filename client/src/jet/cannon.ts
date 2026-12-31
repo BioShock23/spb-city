@@ -28,16 +28,21 @@ export const cannon = () => {
   };
 };
 
-export function exposure(world: Pick<Ballistics, 'trace'>, center: number[], target: number[]) {
+/** До поверхности цели луч не доводим, иначе её заслонит она сама. */
+const SKIN = 0.2;
+/** Сидящих в машине не заслоняет её собственный кузов: от середины до угла 2,4 м. */
+export const CAR_SHELL = 2.6;
+
+export function exposure(world: Pick<Ballistics, 'trace'>, center: number[], target: number[], shell = SKIN) {
   const delta = target.map((v, i) => v - center[i]);
   const distance = Math.hypot(...delta);
   if (distance >= RADIUS) return 0;
   if (
-    distance > 0.5 &&
+    distance > shell &&
     world.trace(
       center,
       delta.map((v) => v / distance),
-      distance - 0.2,
+      distance - shell,
       { people: false },
     ).surface
   )

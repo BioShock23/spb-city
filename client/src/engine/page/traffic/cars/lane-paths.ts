@@ -1,3 +1,4 @@
+import { raceOffset } from './race-rules.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { clamp } from '../../../shared/math/scalar.ts';
 import { laneOffset } from '../lanes.ts';
@@ -28,6 +29,7 @@ const createStopLineGrid = (stopLines: SignalPost[]) => {
 };
 
 interface LanePathsParts {
+  nearby?: () => City['roads'];
   traffic: TrafficState;
   graph: RoadGraph;
   signals: Pick<TrafficSignals, 'list' | 'at'>;
@@ -35,7 +37,7 @@ interface LanePathsParts {
 }
 
 /** строит полосу направления: линию, стоп-линии светофоров и остановки на ней */
-export function createLanePaths({ traffic, graph, signals, city }: LanePathsParts) {
+export function createLanePaths({ traffic, graph, signals, city, nearby }: LanePathsParts) {
   const { junctionSetback, innerCluster } = graph;
   const busStopsAlongEdge = createBusStopIndex(city);
   const stopLinesNear = createStopLineGrid(signals.list);
@@ -117,7 +119,9 @@ export function createLanePaths({ traffic, graph, signals, city }: LanePathsPart
     const edge = arc.edge;
     const trimStart = junctionSetback(edge, -1);
     const trimEnd = junctionSetback(edge, 1);
-    const line = offsetEdgeLine(edge, trimStart, edge.len - trimEnd, laneIndex < 0 ? 0 : laneOffset(arc.r, arc.direction, laneIndex));
+    const offset = laneIndex < 0 ? 0 : laneOffset(arc.r, arc.direction, laneIndex);
+    const line = offsetEdgeLine(edge, trimStart, edge.len - trimEnd,
+      traffic.race && nearby ? raceOffset(arc,laneIndex,offset,nearby) : offset);
     if (arc.direction < 0) {
       line.reverse();
     }

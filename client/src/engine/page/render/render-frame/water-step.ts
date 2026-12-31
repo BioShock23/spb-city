@@ -1,3 +1,4 @@
+import { race } from '../../race/mode.ts';
 import { sea } from '../../water/waves.ts';
 import { gs } from '../../ui/graphics-settings.ts';
 import { shipSpecs } from '../../traffic/ships.ts';
@@ -17,7 +18,8 @@ import { renderFrameState, camera, gpuProfiler } from '../render-frame.ts';
 
 /** время и сила волн по погоде и наводнению */
 export const stepSea = () => {
-  sea.time = sharedUniforms.uTime.value = dayStateState.clockTime = (performance.now() / 1000) % 3600;
+  sea.time = dayStateState.clockTime = (performance.now() / 1000) % 3600;
+  sharedUniforms.uTime.value = race.traffic ? race.traffic.elapsed() : sea.time;
   sea.floodAmount = clamp((floodState.waterLevel + 1.5) / 2.5, 0, 1);
   sea.waveStrength = lerp(lerp(1, 0.05, currentSky.win), 1.3, currentSky.wet) * (1 + sea.floodAmount * 2.2);
   sharedUniforms.uSt.value.set(sea.waveStrength, sea.floodAmount, gs.water, 0);

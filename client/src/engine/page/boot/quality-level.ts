@@ -1,3 +1,4 @@
+import { race } from '../race/mode.ts';
 import { reportStage } from './telemetry.ts';
 import { quality } from './quality.ts';
 import { applyLevelDefaults, deviceModeFlags, graphicsSettingDefs, gs, resetQualitySettings } from '../ui/graphics-settings.ts';
@@ -224,7 +225,7 @@ export function applySettingChange(settingKey?: string) {
     const crowdRatio = gs.crowd / ((applySettingChange as SettingChange).lastCrowd ?? 1);
     (applySettingChange as SettingChange).lastCrowd = gs.crowd;
     if (crowdRatio < 1) {
-      movingCars.length = (carCount * crowdRatio) | 0;
+      if (!race.enabled) movingCars.length = (carCount * crowdRatio) | 0;
       walkers.length = (walkerCount * crowdRatio) | 0;
     }
   }

@@ -1091,3 +1091,102 @@ fn battle_ends_on_request_in_flight_but_not_while_gathering() {
         (Phase::Gathering, Phase::Over)
     );
 }
+
+#[test]
+fn crew_battle_needs_a_driven_fleet_car_and_releases_on_park() {
+    use crate::protocol::{Board, Park, Seat};
+    let mut stand = Stand::fighting(3, 3);
+    let mut seats = crate::cabins::Cabins::default();
+    let car = stand.battle.garage.find(1).unwrap().clone();
+    let at = Motion {
+        x: car.x,
+        y: car.y,
+        height: car.height,
+        ..stand.motion(Mode::Walk, 0.)
+    };
+    for id in 1..=3 {
+        stand.say(
+            id,
+            ClientMessage::Move(Motion {
+                x: car.x + f32::from(id) * 0.7,
+                ..at.clone()
+            }),
+        );
+    }
+    assert!(!stand.battle.driver_allowed(1));
+    stand.say(1, ClientMessage::Board(Board { number: 1 }));
+    stand.say(1, ClientMessage::Move(Motion { mode: Mode::Car, ..at }));
+    assert!(stand.battle.driver_allowed(1));
+    assert!(stand.battle.rider_allowed(2, stand.now));
+    let seat = |seat| Seat {
+        driver: 1,
+        seat,
+        model: 3,
+    };
+    assert!(seats.request(1, seat(0), &stand.battle.world));
+    assert!(seats.request(2, seat(4), &stand.battle.world));
+    assert!(!seats.request(3, seat(4), &stand.battle.world));
+    assert!(!seats.request(3, seat(5), &stand.battle.world));
+    assert_eq!(seats.follow(&stand.battle, stand.now).len(), 1);
+    stand.say(
+        1,
+        ClientMessage::Park(Park {
+            x: car.x,
+            y: car.y,
+            height: car.height,
+            yaw: car.yaw,
+        }),
+    );
+    assert!(seats.follow(&stand.battle, stand.now).is_empty());
+    assert!(!seats.passenger(2));
+}
+
+#[test]
+fn crew_battle_transfers_the_same_car_when_the_wheel_is_vacant() {
+    use crate::protocol::{Board, Seat};
+    let mut stand = Stand::fighting(3, 3);
+    let mut seats = crate::cabins::Cabins::default();
+    let car = stand.battle.garage.find(1).unwrap().clone();
+    let at = Motion {
+        x: car.x,
+        y: car.y,
+        height: car.height,
+        ..stand.motion(Mode::Walk, 0.)
+    };
+    for id in 1..=3 {
+        stand.say(
+            id,
+            ClientMessage::Move(Motion {
+                x: car.x + f32::from(id) * 0.7,
+                ..at.clone()
+            }),
+        );
+    }
+    assert!(!stand.battle.driver_allowed(1));
+    stand.say(1, ClientMessage::Board(Board { number: 1 }));
+    stand.say(1, ClientMessage::Move(Motion { mode: Mode::Car, ..at }));
+    assert!(stand.battle.driver_allowed(1));
+    assert!(stand.battle.rider_allowed(2, stand.now));
+    let seat = |seat| Seat {
+        driver: 1,
+        seat,
+        model: 3,
+    };
+    assert!(seats.request(1, seat(0), &stand.battle.world));
+    assert!(seats.request(2, seat(4), &stand.battle.world));
+    assert!(!seats.request(3, seat(4), &stand.battle.world));
+    assert!(!seats.request(3, seat(5), &stand.battle.world));
+    assert!(!seats.handoff(2, seat(0), &mut stand.battle, stand.now));
+    assert!(seats.request(1, seat(3), &stand.battle.world));
+    assert!(!seats.handoff(3, seat(0), &mut stand.battle, stand.now));
+    assert!(seats.handoff(2, seat(0), &mut stand.battle, stand.now));
+    assert_eq!(stand.battle.garage.find(1).unwrap().driver, 2);
+    assert!(stand.battle.driver_allowed(2));
+    assert!(!stand.battle.driver_allowed(1));
+    assert!(seats.passenger(1));
+    assert!(!seats.passenger(2));
+    let riders = seats.follow(&stand.battle, stand.now);
+    assert_eq!(riders.len(), 1);
+    assert_eq!(riders[0].0, 1);
+    assert_eq!(stand.battle.world.motion(2).unwrap().x, car.x);
+}

@@ -1,3 +1,4 @@
+import { race } from '../../race/mode.ts';
 import { tileIndexAt } from '../../../shared/city/grid.ts';
 import { pendingTileJobs } from '../../../shared/tiles/tile-streaming.ts';
 import {
@@ -21,6 +22,7 @@ import {
   startScarletSails,
   toggleFireworks,
 } from '../../places/river-festival.ts';
+import { crew } from '../../driving/cabin.ts';
 import { boatObstacles, enterBoat, findBoatSpot, pushBoatOffShips } from '../../player/boat-mode.ts';
 import { collideWithParkedCars, isInsideBuilding, isInsideLandmark, wallSegmentsOf } from '../../player/collision.ts';
 import { canOpenGlider, currentGlider, openGlider, startGlide, toggleGlider } from '../../player/glide-mode.ts';
@@ -78,14 +80,15 @@ import {
   streetTrafficState,
   updateRoadsNear,
 } from '../../traffic/street-traffic.ts';
-import { mapPins, toggleCityMap } from '../../ui/city-map.ts';
+import { mapPins, paintMapTiles, toggleCityMap } from '../../ui/city-map.ts';
 import { graphicsSettingDefs, gs, setSetting } from '../../ui/graphics-settings.ts';
 import { hudState, showToast, updateHud } from '../../ui/hud.ts';
 import { landmarkLabels } from '../../ui/landmark-labels.ts';
 import { searchPlaces } from '../../ui/place-search.ts';
 import { FLOOD_WATER_LEVEL, NORMAL_WATER_LEVEL, canBoatBeAt, floodState, toggleFlood } from '../../water/flood.ts';
 import { currentSky, dayStateState, setRain, setTimeOfDay, setWeather, weather } from '../../weather/day-state.ts';
-import { coverWithSnapshot, isVeilUp } from '../enter-city.ts';
+import { createGrid } from '../../race/grid.ts';
+import { coverWithSnapshot, isVeilUp, enterCity, enterCityState } from '../enter-city.ts';
 import {
   applyQuality,
   applySettingChange,
@@ -263,6 +266,7 @@ const describeCity = (loading: Loading) => ({
   search: searchPlaces,
   goHouse: goToBuilding,
   toggleMap: toggleCityMap,
+  paintRaceMap: race.enabled ? paintMapTiles : undefined,
   get mapPins() {
     return mapPins;
   },
@@ -350,6 +354,15 @@ const describePlayer = () => ({
     return placementState.playerMode;
   },
   setMode: setPlayerMode,
+  // Seat changes are already accepted by the room. Running the ordinary
+  // enter/leave path here would park a duplicate or summon another vehicle.
+  cabinMode(driving:boolean) {
+    if (race.enabled) return;
+    placementState.pressedKeys = {};
+    placementState.playerMode = driving ? 'car' : 'walk';
+    if (!driving) playerCar.hide();
+    updateHud();
+  },
   placePlayer,
   get keys() {
     return placementState.pressedKeys;
@@ -364,6 +377,10 @@ const describePlayer = () => ({
     }
   },
   jump: jumpWhenReady,
+  grid: race.enabled ? createGrid({
+    enter: enterCity, jump: jumpWhenReady, settled: () => enterCityState.isWorldReady,
+    vehicle: playerCar, placement: placementState, refresh: updateHud, frame: step => requestAnimationFrame(step),
+  }) : undefined,
   get JP() {
     return placementState.pendingJump;
   },
@@ -415,6 +432,7 @@ const describePlayer = () => ({
   hulls: boatObstacles,
   carState,
   playerCar,
+  seatedAt: crew.touching.bind(crew),
   fleet,
   say: showToast,
   driveIn: startDriving,

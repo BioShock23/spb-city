@@ -126,7 +126,8 @@ export const createImpact = (game: Game, people: Pick<People, 'hit' | 'pools'>, 
   return (hit: Hit, dir: number[], { punch, force, pellets = 1 }: Blow) => {
     const { surface, body, target, point, distance } = hit;
     if (!surface) return;
-    const strike = target ? wound : body ? strikeThing : strikes[surface] ?? strikeStone;
+    const isMetal = target?.kind === 'player' && target.isMetal;
+    const strike = isMetal ? strikeMetal : target ? wound : body ? strikeThing : strikes[surface] ?? strikeStone;
     strike({
       ...hit, dir, punch, force,
       at: point.map((value: number, i: number) => value - dir[i] * (surface === 'metal' ? 0.2 : 0.05)),

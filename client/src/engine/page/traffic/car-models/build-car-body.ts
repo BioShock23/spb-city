@@ -29,6 +29,7 @@ import type { SurfaceAt, SurfaceMaterial, Varying } from './kit.ts';
 
 /** кабина: точки парами [z, y], окна четвёрками z по нижнему и верхнему краю */
 export interface CabinSpec {
+  clearPanes?: boolean;
   hoodBase: number[];
   roofFront: number[];
   roofRear: number[];

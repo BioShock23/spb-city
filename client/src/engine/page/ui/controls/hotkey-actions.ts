@@ -1,3 +1,4 @@
+import { race, blockedHotkey } from '../../race/mode.ts';
 import { hooks } from '../../../../game.ts';
 import { timeOfDayPresets } from '../../render/time-of-day.ts';
 import { queryElement } from '../../boot/page-context.ts';
@@ -136,6 +137,10 @@ const pressActionHotkey = (keyEvent: KeyboardEvent, searchInput: HTMLInputElemen
 
 /** выполняет действие клавиши, true: нажатие потрачено и клавиша зажатой не считается */
 export function pressHotkey(keyEvent: KeyboardEvent, searchInput: HTMLInputElement) {
+  if (race.enabled && blockedHotkey(keyEvent.code)) {
+    keyEvent.preventDefault();
+    return true;
+  }
   const action = actionOfKey(keyEvent.code, placementState.playerMode);
   if (action && !hooks.allows(action, placementState.playerMode)) {
     return false;

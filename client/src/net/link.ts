@@ -52,7 +52,7 @@ export const createLink = ({ url, name, game = 'city', open = (address: string) 
     socket = current;
     setTimeout(() => socket === current && !ready && cut(), LONGEST_GREETING);
     socket.binaryType = 'arraybuffer';
-    socket.onopen = () => socket!.send(encode.hello({ version: VERSION, name, game, ticket }));
+    socket.onopen = () => socket!.send(encode.hello({ version: VERSION, name, game, ticket: "crew1:"+ticket }));
     socket.onmessage = receive;
     socket.onclose = () => {
       if (socket !== current) return;
@@ -70,6 +70,7 @@ export const createLink = ({ url, name, game = 'city', open = (address: string) 
     get ready() {
       return ready;
     },
+    seat: (driver:number, seat:number, model:number) => ready && socket!.send(encode.seat({driver,seat,model})),
     move: (motion: Motion) => ready && socket!.bufferedAmount < CLOGGED && socket!.send(encode.move(motion)),
     shoot: (shot: Shot) => ready && socket!.send(encode.shoot(shot)),
     change: (city: Change) => ready && socket!.send(encode.change(city)),

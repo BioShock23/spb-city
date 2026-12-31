@@ -1,3 +1,4 @@
+import { race, gridJump, type GridSlot } from '../race/mode.ts';
 import { hooks } from '../../../game.ts';
 import { createBodyFit } from './car-drive/body-fit.ts';
 import { createCarPlacement } from './car-drive/car-placement.ts';
@@ -75,6 +76,9 @@ export interface CarGame {
 
 /** машина игрока глазами остальной игры */
 export interface PlayerCar {
+  grid?: (key: symbol, slot: GridSlot) => boolean;
+  recover?: (key: symbol, pose: GridSlot) => void;
+  takeWheel?: (pose: GridSlot) => void;
   carState: CarState;
   /** игрок за рулём */
   on: boolean;
@@ -94,7 +98,7 @@ export interface PlayerCar {
   back: () => boolean;
   leave: () => void;
   /** место рядом с машиной, куда выходит водитель */
-  stand: () => number[];
+  stand: (anchor?:Pick<CarState,'x'|'y'|'g'|'a'>) => number[];
   drop: () => void;
   /** 0 свободно, 1 стена или обрыв, 2 машина */
   hit: (x: number, y: number, heading: number, ground?: number) => number;
@@ -158,8 +162,24 @@ export function createPlayerCar(game: CarGame): PlayerCar {
   const placement = createCarPlacement({ game, car, driving, contacts, gatherCollision, findSpawnSpot, view, cockpit, sound });
   const report = createCarReport({ car, driving, contacts, gatherCollision, isWheelOverEdge: fit.isWheelOverEdge, cockpit });
 
-  car.park = placement.parkNear;
-  car.board = placement.board;
+  if (race.enabled) {
+    car.grid = (key, slot) => key === gridJump && placement.grid(slot, fit.canPlaceCar);
+    car.recover = (key, pose) => {
+      if (key === gridJump && car.on) placement.resetCarAt([pose.x,pose.y,pose.yaw,pose.height]);
+    };
+  }
+  if (!race.enabled) car.takeWheel = ({x,y,yaw,height}) => {
+    // The cabin server already owns this spot. Do not search for a spawn
+    // point or clear traffic when transferring the very same vehicle.
+    placement.removeParkedCar();
+    placement.resetCarAt([x,y,yaw,height]);
+    car.on = true;
+    car.cap = CAR_TOP_SPEED;
+    car.phase = 0;
+    driving.lastBumpCell = 0;
+  };
+  car.park = race.enabled ? () => false : placement.parkNear;
+  car.board = race.enabled ? () => {} : placement.board;
   car.changeVehicle = () => {
     placement.resetCarAt([carState.x, carState.y, carState.a, carState.g]);
     hooks.car.changeVehicle();

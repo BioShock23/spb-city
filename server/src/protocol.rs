@@ -419,6 +419,20 @@ impl Rammed {
     }
 }
 
+// Negotiated via a crew1: ticket prefix. Legacy v24 peers never receive Seats.
+record!(Seat {
+    driver: PlayerId,
+    seat: u8,
+    model: u8
+});
+record!(Occupant {
+    id: PlayerId,
+    driver: PlayerId,
+    seat: u8,
+    model: u8
+});
+record!(Seats { rows: Vec<Occupant> });
+
 messages!(ClientMessage {
     1 => Hello(Hello),
     2 => Move(Motion),
@@ -440,6 +454,7 @@ messages!(ClientMessage {
     24 => Mount(Mount),
     25 => Dismount(Park),
     26 => Finish(Finish),
+    27 => Seat(Seat),
 });
 
 messages!(ServerMessage {
@@ -467,6 +482,7 @@ messages!(ServerMessage {
     23 => Lifted(Lifted),
     24 => Scooters(Scooters),
     25 => Crates(Crates),
+    26 => Seats(Seats),
 });
 
 #[cfg(test)]

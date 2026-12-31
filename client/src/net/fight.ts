@@ -16,7 +16,7 @@ import type { NetCars } from './cars.ts';
 import type { Figures } from './figures.ts';
 import type { Officers } from './officers.ts';
 import type { Peers } from './peers.ts';
-import type { Died, Fired, Replied, Reply, Shot, Struck, Wounded } from './protocol.ts';
+import type { Died, Fired, Ray, Replied, Reply, Shot, Struck, Wounded } from './protocol.ts';
 
 /** полиция, которая гонится за этим игроком */
 export type Police = ReturnType<typeof startPolice>;
@@ -85,7 +85,7 @@ export const createFight = ({ game, weapon, health, peers, figures, cars, office
     const place = placeOf(aim);
     if (place && place.mode !== 'car') {
       const { x, y, height } = place;
-      weapon!.world.impact({ surface: 'person', target: { kind: 'player', x, z: -y, bottom: height, height: 1.84 } as GuestTarget, point: to, distance: distanceTo(to) }, dir, rules);
+      weapon!.world.impact({ surface: 'person', target: { kind: 'player', x, z: -y, bottom: height, height: 1.84, isMetal: place.mode === 'jet' } as GuestTarget, point: to, distance: distanceTo(to) }, dir, rules);
       return;
     }
     const length = Math.hypot(...to.map((value: number, i: number) => value - from[i]));
@@ -126,6 +126,11 @@ export const createFight = ({ game, weapon, health, peers, figures, cars, office
       remember(hits);
       send.shoot({ weapon: name, quiet, rays });
       if (rays.some(({ target, officer }) => target || officer)) screen.hit(false);
+    },
+    /** Разрыв снаряда самолёта. Первый луч: место разрыва, остальные: кого он задел. */
+    blast(rays: Ray[], quiet: boolean) {
+      send.shoot({ weapon: 'empty', quiet, rays });
+      if (rays.some(({ target }) => target)) screen.hit(false);
     },
     receive: {
       fired({ id, weapon: name, quiet, rays }: Fired) {

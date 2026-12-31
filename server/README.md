@@ -117,9 +117,10 @@
 
 Раз в минуту, пока кто-то играет, в лог пишется `online` и `slowest_ms`, самая медленная рассылка. Если она больше `TICK_MS`, сервер не успевает.
 
-Запустить тот же образ у себя:
+Сборка сервера с гонками включает дорожный индекс и адреса из клиента. Из каталога `server` выполните команды ниже с Node.js 22.19 или новее. Для города и королевской битвы без гонок достаточно обычной сборки Docker без аргумента `SERVER_FEATURES`.
 
-    docker build -t spb-server .
+    node ../client/scripts/race-data.ts
+    docker build --build-arg SERVER_FEATURES=embedded-race -t spb-server .
     docker run -p 127.0.0.1:5190:5190 spb-server
 
 Сайт открыт по HTTPS, поэтому браузер пустит только на `wss://`. Сертификат даёт App Platform.

@@ -25,7 +25,7 @@ const isPlace = (name: string | null): name is PlaceName => Object.hasOwn(PLACES
 /** Город выбирает только ссылка ?city=…, кнопки для этого нет. Бой и замер идут только в Петербурге. */
 export const choosePlace = ({ search }: Pick<Location, 'search'>): PlaceName => {
   const address = new URLSearchParams(search);
-  const asked = address.has('battle') || address.has('bench') ? null : address.get('city');
+  const asked = address.has('battle') || address.has('bench') || address.has('race') ? null : address.get('city');
   return isPlace(asked) ? asked : 'spb';
 };
 

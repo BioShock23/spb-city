@@ -8,5 +8,10 @@ void main(){
     float edge=pow(1.-clamp(dot(n,eye),0.,1.),4.);
     col=mix(col,env(reflect(-eye,n)),vGloss*(.48+edge));
   }
-  O=vec4(col+vLight,1.);
+  if(vGloss>.3){
+    float facing=abs(dot(n,eye));
+    float edge=pow(1.-clamp(facing,0.,1.),3.);
+    vec3 pane=mix(vec3(.095,.19,.25),env(reflect(-eye,n)),.37+.36*edge);
+    O=vec4(pane,.215+.33*edge);
+  }else O=vec4(col+vLight,1.);
 }

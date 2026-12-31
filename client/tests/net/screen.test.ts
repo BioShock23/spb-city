@@ -121,10 +121,12 @@ test('Figures_PlayerDies_LiesBleedsOnceAndIsNoTarget', () => {
   assert.deepEqual(falls, [2]);
 });
 
-test('Cars_PointOnBody_BelongsToDriver', () => {
+test('Cars_PhysicalShellKeepsOwnership_WithoutBecomingAnAvatar', () => {
   const cars = createCars(createGame());
   cars.show([peer(3, { x: 10, y: 20, yaw: Math.PI / 2 })]);
-  assert.equal(cars.ownerAt([12.3, 1, -20]), 3);
+  assert.equal(cars.vehicleAt([12.3, 1, -20]), 3);
+  assert.equal(cars.vehicleAt([10, 1, -22.3]), undefined);
+  assert.equal(cars.ownerAt([12.3, 1, -20]), undefined);
   assert.equal(cars.ownerAt([10, 1, -22.3]), undefined);
 });
 
