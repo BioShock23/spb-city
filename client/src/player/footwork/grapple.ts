@@ -12,6 +12,7 @@ export const recovery = (metres: number) => min(2.4, 0.45 + metres * 0.035);
 // Натяжение меняет только радиальную скорость. Поперечная остаётся для дуги.
 export function pull(v: number[], delta: number[], reel: number, dt: number) {
   const distance = hypot(...delta);
+  if (!distance) return v;
   const n = delta.map(d => d / distance);
   const radial = v.reduce((sum, speed, i) => sum + speed * n[i], 0);
   const impulse = max(0, min(43 * dt, reel - radial));
@@ -26,6 +27,8 @@ export function createGrapple(game: Game, world: Pick<Ballistics, 'trace'>, enab
   let age = 0, path = 0, ready = 0, coast = false, zoom = 0, lean = 0;
   let checkAt = 0;
   let movable = false;
+  let groundLaunch = false, closing = false;
+  let aimX = 0, aimY = 0;
   let last = [0, 0, 0];
   const position = () => [p.x, p.y, p.eyeHeight];
   const usable = () => enabled() && !document.body.matches('.out');
@@ -47,12 +50,16 @@ export function createGrapple(game: Game, world: Pick<Ballistics, 'trace'>, enab
     if (performance.now() < ready) return;
     const m = game.camera.matrixWorld.elements;
     const hit = world.trace(m.slice(12, 15), [-m[8], -m[9], -m[10]], RANGE);
-    if (!hit.surface || hit.distance < 3) {
-      game.say('Нужна точка зацепа в 3–55 м');
+    if (!hit.surface || (hit.surface !== 'ground' && hit.distance < 3)) {
+      game.say('Наведи на поверхность в пределах 55 м');
       return;
     }
     movable = hit.surface === 'metal' || hit.surface === 'prop' || hit.surface === 'person';
     anchor = hit.point;
+    aimX = anchor[0] - p.x;
+    aimY = -anchor[2] - p.y;
+    closing = false;
+    groundLaunch = !airborne() && hit.surface === 'ground' && anchor[1] <= p.eyeHeight;
     age = path = 0;
     checkAt = 0.1;
     last = position();
@@ -136,7 +143,22 @@ export function createGrapple(game: Game, world: Pick<Ballistics, 'trace'>, enab
         path += moved;
         const delta = [anchor[0] - p.x, -anchor[2] - p.y, anchor[1] - p.eyeHeight];
         const distance = hypot(...delta);
-        if (age === 0 && !airborne()) p.verticalSpeed = 6;
+        // На земле лебёдка разгоняет вдоль улицы, не тянет ноги обратно вниз.
+        if (age === 0 && groundLaunch) {
+          const range = hypot(aimX, aimY);
+          const nx = range > 0.1 ? aimX / range : s;
+          const ny = range > 0.1 ? aimY / range : c;
+          const boost = max(0, 17 - vx * nx - vy * ny);
+          vx += nx * boost;
+          vy += ny * boost;
+          // Ниже порога урона при возвращении на ту же высоту.
+          p.verticalSpeed = 10.4;
+        } else if (age === 0 && !airborne()) p.verticalSpeed = 6;
+        // Отпускаем до следующего импульса, даже если пролетели сбоку или под точкой.
+        const along = delta[0] * aimX + delta[1] * aimY;
+        const approach = delta[0] * vx + delta[1] * vy + delta[2] * p.verticalSpeed;
+        const passed = (hypot(aimX, aimY) > 0.5 && along <= 0) || (closing && approach <= 0);
+        if (approach > distance) closing = true;
         if (roof) game.roofWalker.air = game.roofWalker.isJumping = true;
         else p.air = true;
         age += dt;
@@ -147,7 +169,7 @@ export function createGrapple(game: Game, world: Pick<Ballistics, 'trace'>, enab
           const hit = world.trace([p.x, p.eyeHeight, -p.y], dir, distance + (movable ? 0.5 : -0.5), { people: movable });
           blocked = movable ? !hit.surface || Math.abs(hit.distance - distance) > 0.5 : !!hit.surface;
         }
-        if (distance < 1.1 || age > 2.6 || blocked) release();
+        if (passed || distance < 1.1 || age > (groundLaunch ? 0.35 : 2.6) || blocked) release();
         else {
           // Частично разгружаем трос на пологой траектории. При S действует полная гравитация.
           if (forward >= 0 && delta[2] > 0) p.verticalSpeed += 12 * dt;
@@ -155,6 +177,7 @@ export function createGrapple(game: Game, world: Pick<Ballistics, 'trace'>, enab
           vy -= s * side * 23 * dt;
           // Лебёдка набирает скорость постепенно. S оставляет свободный маятник.
           const reel = min(1, age * 4) * (forward < 0 ? 0 : forward > 0 ? 25 : 15);
+          if (groundLaunch) delta[2] = 0;
           [vx, vy, p.verticalSpeed] = pull([vx, vy, p.verticalSpeed], delta, reel, dt);
         }
       } else {

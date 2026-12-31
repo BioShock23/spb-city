@@ -100,3 +100,49 @@ test('Промах не расходует крюк, зацеп работает
     assert.ok(feet.step(1 / 60, body)![1] > 0, surface);
   }
 });
+
+test('После пролёта под точкой трос сразу отпускает и не тормозит игрока', () => {
+  const { game, body, key, step } = setup();
+  game.player.air = true;
+  game.player.verticalSpeed = 8;
+  body.velocityY = 22;
+  key('KeyQ');
+  for (let i = 1; i <= 5; i++) {
+    game.player.y = i * 4;
+    [body.velocityX, body.velocityY] = step()!;
+  }
+  const speed = body.velocityY;
+  game.player.y += 0.4;
+  game.player.verticalSpeed = -2;
+  assert.ok(step()![1] > speed - 0.2);
+  assert.equal(game.player.verticalSpeed, -2);
+  game.player.air = false;
+  assert.equal(step(), null);
+});
+
+test('Зацеп за асфальт с места даёт высокий прыжок с разгоном и без обратной тяги', () => {
+  for (const fps of [30, 60, 120]) {
+    const { document } = createWorld();
+    const game = createGame();
+    const feet = createFootwork(game);
+    feet.connectGrapple({ trace: (_from, _dir, range) => range === 55
+      ? { point: [0, 0, -6], distance: 6.24, surface: 'ground' }
+      : { point: [], distance: range ?? 0, surface: null } });
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyQ', bubbles: true }));
+    const body = { velocityX: 0, velocityY: 0, sideInput: 0 };
+    const p = game.player;
+    let peak = 0;
+    for (let i = 0; i < fps * 2; i++) {
+      [body.velocityX, body.velocityY] = feet.step(1 / fps, body)!;
+      assert.ok(body.velocityY > 0);
+      p.y += body.velocityY / fps;
+      p.verticalSpeed -= 18 / fps;
+      p.eyeHeight += p.verticalSpeed / fps;
+      peak = Math.max(peak, p.eyeHeight - 1.72);
+      if (p.eyeHeight <= 1.72) break;
+    }
+    assert.ok(peak > 2.8 && peak <= 3.1, String(peak));
+    assert.ok(p.y > 15 && p.y < 20, String(p.y));
+    assert.ok(p.verticalSpeed >= -10.5 && p.verticalSpeed < 0);
+  }
+});
