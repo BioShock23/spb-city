@@ -14,7 +14,7 @@ test('Solo menu, grid, countdown, vehicle telemetry and road return use the same
   const {document,clock}=createWorld({html,touch:true});
   globalThis.__SPB_CITY__=true;
   Object.assign(globalThis,{location:new URL('http://127.0.0.1:5214/?server=&race=SOLO')});
-  const {loadCourses}=await import('../../race/course.js');
+  const {loadCourses}=await import('../../race/course.ts');
   const {goals,roads}=loadCourses();
   const gets:string[]=[];
   globalThis.fetch=async f=>{

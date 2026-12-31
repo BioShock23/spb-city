@@ -21,9 +21,10 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": [
-    "src",
-    "page",
-    "scripts",
-    "tests"
+    "**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist"
   ]
 }

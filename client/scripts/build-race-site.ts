@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, existsSync, cpSync, readFileSync, writeFileSync } from 'node:fs';
-import { openRoads } from '../race/road-index.js';
+import { openRoads } from '../race/road-index.ts';
 import assert from 'node:assert/strict';
 
 const [checkout, output] = process.argv.slice(2);
@@ -40,6 +40,6 @@ cpSync(join(root,'dist'),join(dist,'client'),{recursive:true});
 writeFileSync(join(dist,'client/index.html'),home);
 writeFileSync(join(dist,'server/race.wasm'),read('race.wasm'));
 const banner = {js:`const home=${JSON.stringify(home)},goals=${JSON.stringify(goals)},compressedRoads=${JSON.stringify(gzipSync(roads).toString('base64'))};`};
-await build({entryPoints:[join(site,'worker.js')],outfile:join(dist,'server/index.js'),bundle:true,
+await build({entryPoints:[join(site,'worker.ts')],outfile:join(dist,'server/index.js'),bundle:true,
   banner,platform:'neutral',format:'esm',target:'es2022',external:['./race.wasm']});
 console.log('Verified',goals.length,'destinations and',index.segments,'road segments');

@@ -8,8 +8,8 @@ import '../../scripts/race-wasm.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { compileRoads, openRoads } from '../../race/road-index.js';
-import { createRoom } from '../../race/round.js';
+import { compileRoads, openRoads } from '../../race/road-index.ts';
+import { createRoom } from '../../race/round.ts';
 import { decodeCity } from '../../src/engine/shared/city/decode.ts';
 import { smoothRoads } from '../../src/engine/shared/driving/road-surface.ts';
 

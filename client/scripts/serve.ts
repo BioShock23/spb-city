@@ -1,4 +1,4 @@
-import { attachRace } from '../race/server.js';
+import { attachRace } from '../race/server.ts';
 import { createReadStream, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';

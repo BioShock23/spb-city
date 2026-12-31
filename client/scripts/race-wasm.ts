@@ -1,6 +1,6 @@
 import './build-race.ts';
 import { readFileSync } from 'node:fs';
-import { installRaceCore } from '../race/round.js';
+import { installRaceCore } from '../race/round.ts';
 
 const target = new URL('../../server/target/', import.meta.url);
 const file = 'wasm32-unknown-unknown/wasm/race_core.wasm';

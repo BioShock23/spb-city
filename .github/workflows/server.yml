@@ -9,8 +9,8 @@ on:
       - .github/workflows/server.yml
       - client/data/city.bin
       - client/data/roads/routes.json
-      - client/race/course.js
-      - client/race/road-index.js
+      - client/race/course.ts
+      - client/race/road-index.ts
       - client/scripts/race-data.ts
       - client/src/engine/shared/driving/road-surface.ts
       - client/src/engine/shared/driving/road-traffic.ts
@@ -70,8 +70,8 @@ jobs:
           git rev-parse HEAD:server \
             HEAD:client/data/city.bin \
             HEAD:client/data/roads/routes.json \
-            HEAD:client/race/course.js \
-            HEAD:client/race/road-index.js \
+            HEAD:client/race/course.ts \
+            HEAD:client/race/road-index.ts \
             HEAD:client/scripts/race-data.ts \
             HEAD:client/src/engine/shared/driving/road-surface.ts \
             HEAD:client/src/engine/shared/driving/road-traffic.ts > live/SOURCE

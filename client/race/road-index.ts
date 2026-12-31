@@ -1,17 +1,29 @@
 // The same compact index is used in practice, the local host and the Site.
 // A 128 m cell lists offsets into the road segments touching it, including
 // their full width. Coordinates are in the same frame as the driving model.
+export interface RoadHit { id: number; clearance: number; dx: number; dy: number }
+export interface RoadIndex {
+  bytes: ArrayBuffer;
+  segments: number;
+  surface(x: number, y: number, height: number): RoadHit | undefined;
+}
+interface IndexedRoad {
+  points: ArrayLike<number>; roadClass: number; w: number; z?: ArrayLike<number> | null;
+  laneCount?: number;
+  rules?: { direction?: number | null; forward?: number | null; lines?: { inset?: number } | null } | null;
+}
+
 const side = 320;
-const cell = x => Math.floor(x/128) + side/2;
+const cell = (x: number) => Math.floor(x/128) + side/2;
 const header = 2;
 const stride = 5; // 32-bit words
 
-export function compileRoads(roads) {
-  const tiles = Array(side*side);
-  const rows = [];
+export function compileRoads(roads: readonly IndexedRoad[]): ArrayBuffer {
+  const tiles: (number[] | undefined)[] = Array(side*side);
+  const rows: number[] = [];
   let links = 0;
   for (const [id, road] of roads.entries()) {
-    if (road.roadClass > 4 && !(road.rules?.forward != null && road.laneCount > 1)) continue;
+    if (road.roadClass > 4 && !(road.rules?.forward != null && (road.laneCount ?? 0) > 1)) continue;
     const {points:p, z, rules} = road;
     // Paired carriageways can each include part of the central reservation.
     const inset = rules?.lines?.inset || 0;
@@ -44,21 +56,21 @@ export function compileRoads(roads) {
   let ptr=start;
   for (let i=0;i<tiles.length;i++) {
     data[i+header] = ptr;
-    if (tiles[i]) for (const row of tiles[i]) data[ptr++] = data[1]+row;
+    for (const row of tiles[i] ?? []) data[ptr++] = data[1]+row;
   }
   data[header+tiles.length] = ptr;
   data.set(rows,ptr);
   return data.buffer;
 }
 
-export function openRoads(bytes) {
+export function openRoads(bytes: ArrayBuffer): RoadIndex {
   const data = new Uint32Array(bytes);
   if (data[0] !== 0x524f4144 || data[1] >= data.length || (data.length-data[1])%stride) throw Error('Invalid road data');
-  function surface(x,y,height) {
+  function surface(x: number, y: number, height: number) {
     const col = cell(x), row = cell(y);
     if (col<0 || row<0 || col>=side || row>=side) return;
     const i = header+col+row*side;
-    let score = -Infinity, hit;
+    let score = -Infinity, hit: RoadHit | undefined;
     for (let j=data[i];j<data[i+1];j++) {
       const n = data[j];
       const ax=x-(data[n]|0)/100, ay=y-(data[n+1]|0)/100;
