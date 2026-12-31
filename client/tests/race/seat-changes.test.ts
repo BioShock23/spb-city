@@ -96,7 +96,7 @@ test('offline city uses the same shift-F picker, wheel and exit',()=>{
   assert(!crew.own&&!game.playerCar.on);
   crew.clear();
 });
-test('the actual people contact query sees each occupied seat by ID and misses the car shell and empty seats',()=>{
+test('the actual people contact query sees each occupied seat by ID, and the car shell and empty seats belong to the driver',()=>{
   crew.me=9;
   const game={still:[],sceneManager:{entries:[]}} as unknown as Game;
   const cars=createCars(game);
@@ -117,13 +117,13 @@ test('the actual people contact query sees each occupied seat by ID and misses t
     }
     for (const offset of [-1.6,0,1.65]){
       const x=pose.x+Math.sin(yaw)*offset,z=-pose.y-Math.cos(yaw)*offset;
-      assert.equal(cars.ownerAt([x,1.13,z]),undefined);
+      assert.equal(cars.ownerAt([x,1.13,z]),driver.id);
       assert.equal(targets.trace([x,2,z],[0,-1,0],2.1),null);
     }
     const empty={...rider,model,seat:1};
     const gap=crew.bodies[0].head;
     const dx=Math.cos(yaw)*.74, dy=-Math.sin(yaw)*.74;
-    assert.equal(cars.ownerAt([gap.x+dx,gap.height,-gap.y-dy]),undefined);
+    assert.equal(cars.ownerAt([gap.x+dx,gap.height,-gap.y-dy]),driver.id);
     crew.rows.push({...empty,id:3});crew.project([pose]);
     assert.equal(cars.ownerAt([gap.x+dx,gap.height,-gap.y-dy]),3);
   }
