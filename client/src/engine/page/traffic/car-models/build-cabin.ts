@@ -111,7 +111,9 @@ export function buildCabin(mesh: PropShape, spec: CarSpec, cab: CabinSpec, body:
       }
     }
   }
-  for (const side of [1, -1]) {
+  // The hero model has a real interior. Leave apertures in its door skins
+  // instead of layering the window and its rubber backing on solid metal.
+  if (!cab.clearPanes) for (const side of [1, -1]) {
     addLoftSurface(
       mesh,
       sideRows,
@@ -178,6 +180,21 @@ export function buildCabin(mesh: PropShape, spec: CarSpec, cab: CabinSpec, body:
     }
   };
   const windows = cab.windows || [];
+  if (cab.clearPanes) {
+    for (const [bottom,top] of [[0,glassBottom],[glassTop,1]]) {
+      for (const side of [-1,1]) addLoftSurface(mesh,sideRows,linspace(bottom,top,3),(along,t)=>{
+        const [x,y,z]=sidePoint(along,t);
+        return [side*x,y,z];
+      },paint,cabinCenter);
+    }
+    const front=(up:number)=>sidePoint(0,up)[2],rear=(up:number)=>sidePoint(1,up)[2];
+    let last=[front(glassBottom),front(glassTop)];
+    for(const [a,b,c,d] of windows) {
+      addWindow([last[0],last[1],a,b],glassSealColor,glassBottom,glassTop,0,2);
+      last=[c as number,d as number];
+    }
+    addWindow([last[0],last[1],rear(glassBottom),rear(glassTop)],paint,glassBottom,glassTop,0,2);
+  }
   if (windows.length) {
     if (isLow) {
       for (const glass of cab.mergedWindows || [
@@ -189,7 +206,7 @@ export function buildCabin(mesh: PropShape, spec: CarSpec, cab: CabinSpec, body:
       const firstWindow = windows[0];
       const lastWindow = windows[windows.length - 1];
       const frameWidth = 0.022;
-      for (const frame of cab.windowFrames || [
+      if (!cab.clearPanes) for (const frame of cab.windowFrames || [
         [
           (firstWindow[0] as number) + frameWidth * 1.5,
           (firstWindow[1] as number) + frameWidth * 1.6,

@@ -17,7 +17,7 @@ const junctionAccel = (car: TrafficCar, pace: Pace, time: number) => {
     return accel;
   }
   const stopDistance = junction.hasTrafficLight && junction.line < junction.distance ? junction.line : junction.distance - 0.4;
-  if (junction.red && stopDistance > 7 && car.speed > 3) {
+  if (junction.red && !junction.stop && stopDistance > 7 && car.speed > 3) {
     const secondsToGreen = (((junction.greenPhase ?? 0) - ((time / 30) % 1) + 2.56) % 1) * 30;
     const glideSpeed = max(3, stopDistance / max(1, secondsToGreen));
     if (car.speed > glideSpeed) {

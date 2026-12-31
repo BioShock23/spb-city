@@ -1,3 +1,4 @@
+import { race } from '../../../race/mode.ts';
 import { hooks } from '../../../game.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from '../../shared/city/grid.ts';
@@ -114,7 +115,7 @@ function paintCourtyardHouses(context: MapContext, minColumn: number, minRow: nu
 }
 
 /** рисует дома, воду и дороги заданных плиток */
-function paintMapTiles(
+export function paintMapTiles(
   context: MapContext,
   minColumn: number,
   minRow: number,
@@ -194,6 +195,7 @@ const toMapPoint = (x: number, y: number) => [(x - CITY_MIN_X) * mapPixelsPerMet
 
 /** большая карта: метро, находки, видовые точки, игрок */
 export function drawCityMap() {
+  if (race.enabled) return;
   const mapCanvas = queryElement<HTMLCanvasElement>('#mapc');
   const canvasWidth = (mapCanvas.width = innerWidth * devicePixelRatio);
   const canvasHeight = (mapCanvas.height = innerHeight * devicePixelRatio);
@@ -369,6 +371,7 @@ export function drawCityMap() {
 }
 
 export function toggleCityMap(shouldOpen?: boolean) {
+  if (race.enabled) return;
   if (frameStats) {
     frameStats.note('map');
   }
@@ -445,6 +448,7 @@ const drawNorth = (context: MapContext, [x, y]: number[]) => {
 
 /** миникарта: город, вода, находки, полиция, стрелка игрока */
 export function drawMinimap() {
+  if (race.enabled) return race.map?.mini(paintMapTiles, snapshotCanvasOptions);
   const miniCanvas = queryElement<HTMLCanvasElement>('#mini');
   const context = miniCanvas.getContext('2d', snapshotCanvasOptions)!;
   const { battle } = hooks;

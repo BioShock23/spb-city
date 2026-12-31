@@ -1,4 +1,5 @@
 import { vehicles } from '../../shared/driving/vehicles.ts';
+import { crew, sitting } from './cabin.ts';
 import { vehicleRender } from './vehicle-render.ts';
 import type { DrivenCar } from '../../shared/driving/drive.ts';
 import type { VehicleProfile } from '../../shared/driving/vehicles.ts';
@@ -19,6 +20,10 @@ const setProfile = (next: VehicleProfile) => {
 export function selectVehicle(game: Pick<Game, 'playerCar'> & { toast?: (text: string) => void }, next: VehicleProfile) {
   if (!vehicles.includes(next)) return false;
   if (next === profile) return true;
+  if (crew.riding || crew.together) {
+    game.toast?.('Выйдите из общей машины перед сменой модели');
+    return false;
+  }
   const previous = profile;
   const vehicle = game.playerCar;
   if (!vehicle) return false;
@@ -44,7 +49,7 @@ type CarProxy = Pick<StandingCar, 'colorSeed' | 'big' | 'wide' | 'long'> & { isB
 // Preserve the traffic renderer's lights, shadow and network proxy.
 export function exterior(proxy: CarProxy) {
   proxy.big = 1 / (.97 + proxy.colorSeed * 61.7 % 1 * .06);
-  proxy.isBodyHidden = proxy.isBodyHidden || !profile.stock;
+  proxy.isBodyHidden = true;
   proxy.wide = profile.width / vehicles[0].width;
   proxy.long = profile.length / vehicles[0].length;
 }
@@ -52,6 +57,7 @@ export function exterior(proxy: CarProxy) {
 export function createGarage(drive: { state: { spin: number }; reset: () => void }, camera: { chase: () => void }) {
   let render: ReturnType<typeof vehicleRender.createRenderer> | undefined;
   const spin = { front: 0, rear: 0 };
+  let previous:PlayerCar["parkedCar"]=null;
   return {
     step(car: DrivenCar, dt: number) {
       const roll = car.speed * dt / profile.wheelRadius;
@@ -63,6 +69,13 @@ export function createGarage(drive: { state: { spin: number }; reset: () => void
     frame(kit: VehicleKit, vehicle: PlayerCar, inside: boolean) {
       render ??= vehicleRender.createRenderer(kit);
       vehicle.carState.vehicleProfile = profile;
+      if (crew.me===-1) {
+        const {x,y,g:height,a:yaw}=vehicle.carState;
+        const row={id:-1,driver:-1,seat:0,model:vehicles.indexOf(profile)};
+        crew.bodies = vehicle.on ? [sitting(row,{x,y,height,yaw})] : [];
+      }
+      if(previous && previous!==vehicle.parkedCar) previous.isBodyHidden=false;
+      previous=vehicle.parkedCar;
       if (vehicle.parkedCar) {
         vehicle.parkedCar.isBodyHidden = false;
         exterior(vehicle.parkedCar);

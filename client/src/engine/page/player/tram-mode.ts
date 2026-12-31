@@ -1,3 +1,4 @@
+import { race } from '../../../race/mode.ts';
 import { sharedUniforms } from '../render/shared-uniforms.ts';
 import { enterCity } from '../boot/enter-city.ts';
 import { streetTrafficState } from '../traffic/street-traffic.ts';
@@ -27,6 +28,7 @@ export let riddenTram = null as StreetTram | null;
 export const salonPosition = [0, 4.7];
 
 export function boardTram(tram: StreetTram) {
+  if (race.enabled) return;
   enterCity();
   riddenTram = tram;
   tram.in = 1;
@@ -46,6 +48,7 @@ export function boardTram(tram: StreetTram) {
 
 /** высаживает игрока на свободное место рядом */
 export function leaveTram(isLastStop?: Flag) {
+  if (race.enabled) return;
   const tram = riddenTram;
   riddenTram = null;
   if (tram) {
@@ -90,6 +93,7 @@ export const doNearbyAction = () =>
             : roofModeState.isNearColonnade && climbColonnade();
 
 export function rideNearestTram() {
+  if (race.enabled) return;
   enterCity();
 
   if (isMapOpen) {

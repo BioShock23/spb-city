@@ -1,3 +1,5 @@
+import { crew } from '../engine/page/driving/cabin.ts';
+import { vehicles } from '../engine/shared/driving/vehicles.ts';
 import type { CarOwner, ForeignCar } from '../car/crash.ts';
 import type { Game } from '../engine/page/boot/startup/game-object.ts';
 import type { Motion } from './protocol.ts';
@@ -37,6 +39,7 @@ export const createCars = (game: Pick<Game, 'still'>, { lookOf = playerLook, dri
   const remove = (id: number) => {
     const at = game.still.indexOf(cars.get(id)!);
     if (at >= 0) game.still.splice(at, 1);
+    if (!cars.get(id)?.remote.officer && driverOf===playerDriver) crew.proxies.delete(id);
     cars.delete(id);
   };
 
@@ -53,8 +56,15 @@ export const createCars = (game: Pick<Game, 'still'>, { lookOf = playerLook, dri
     show(drivers: Driver[]) {
       const present = new Set(drivers.map(({ id }) => id));
       for (const id of cars.keys()) if (!present.has(id)) remove(id);
-      for (const { id, x, y, yaw, height, vx, vy, spin } of drivers)
-        Object.assign(cars.get(id) ?? park(id), { x, y, yaw, z: height - 0.15, vx, vy, w: spin, speed: Math.hypot(vx, vy) });
+      for (const { id, x, y, yaw, height, vx, vy, spin } of drivers) {
+        const car=cars.get(id) ?? park(id);
+        Object.assign(car,{x,y,yaw,z:height-0.15,vx,vy,w:spin,speed:Math.hypot(vx,vy)});
+        if (driverOf===playerDriver) {
+          const spec=vehicles[crew.rows.find(p=>p.id===id && !p.seat)?.model ?? 0];
+          Object.assign(car,{wide:spec.width/vehicles[0].width,long:spec.length/vehicles[0].length});
+          crew.proxies.set(id,car as typeof car & {isBodyHidden?:boolean});
+        }
+      }
     },
   };
 };

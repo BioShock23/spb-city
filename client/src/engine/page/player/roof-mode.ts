@@ -1,3 +1,4 @@
+import { race } from '../../../race/mode.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { TILE_SIZE, tileIndexAt } from '../../shared/city/grid.ts';
 import { createRoofWalker } from './roof-walk.ts';
@@ -22,6 +23,7 @@ export let roofWalker: ReturnType<typeof createRoofWalker>;
 
 /** выводит игрока на ближайшую крышу */
 export function climbRoof(x = player.x, y = player.y, exactSpot?: number[]) {
+  if (race.enabled) return;
   if (placementState.playerMode == 'roof') {
     return;
   }
@@ -101,6 +103,7 @@ export function startRoofWalker() {
 
 /** поднимает игрока на колоннаду */
 export function climbColonnade(yaw = 322) {
+  if (race.enabled) return;
   enterCity();
 
   if (isMapOpen) {
@@ -127,6 +130,7 @@ export function climbColonnade(yaw = 322) {
 }
 
 export function leaveColonnade() {
+  if (race.enabled) return;
   placementState.playerMode = 'walk';
   landmarkLabelsState.areLabelsOn = false;
   placePlayer(-452, -612, 303);
@@ -134,6 +138,7 @@ export function leaveColonnade() {
 
 /** шаг по кольцу колоннады с обходом колонн */
 export function moveOnColonnade(dx: number, dy: number) {
+  if (race.enabled) return;
   const stepCount = Math.ceil(vectorLength(dx, dy) / 0.2) || 1;
   for (let stepIndex = 0; stepIndex < stepCount; stepIndex++) {
     let x = player.x + dx / stepCount - isaacCenter[0];

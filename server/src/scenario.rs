@@ -52,4 +52,11 @@ pub trait Scenario: Send {
     }
     fn mail(&mut self) -> Vec<Letter>;
     fn world(&self) -> &World;
+    fn place_rider(&mut self, id: PlayerId, position: crate::protocol::Motion, now: f64);
+    fn driver_allowed(&self, _id: PlayerId) -> bool {
+        true
+    }
+    fn rider_allowed(&self, id: PlayerId, now: f64) -> bool {
+        self.world().on_foot(id, now).is_some()
+    }
 }

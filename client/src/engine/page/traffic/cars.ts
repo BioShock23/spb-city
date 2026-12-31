@@ -1,3 +1,4 @@
+import { type RaceTraffic } from '../../../race/mode.ts';
 import { cityEnabled } from '../../shared/driving/enabled.ts';
 import { roadNet } from '../../shared/driving/roads.ts';
 import { trafficFlow } from '../driving/traffic-flow.ts';
@@ -51,6 +52,7 @@ export type TramList = StreetTrams;
 
 /** город и люди вокруг потока машин */
 export interface TrafficEnv {
+  race?: () => RaceTraffic|null;
   city: City;
   trafficSignals: Pick<TrafficSignals, 'list' | 'at'>;
   nodeIx: NodeIndex;
@@ -73,6 +75,7 @@ export interface TrafficEnv {
 
 /** то же под понятными именами */
 export interface TrafficWorld {
+  pilots?: PlayerCarSpot[];
   city: City;
   cars: TrafficCar[];
   player: TrafficEnv['player'];
@@ -93,6 +96,7 @@ export interface TrafficWorld {
 
 /** состояние потока за текущий шаг */
 export interface TrafficState {
+  race?: RaceTraffic|null;
   nextId: number;
   nextPathId: number;
   simTime: number;
@@ -156,7 +160,7 @@ export function createCarTraffic(env: TrafficEnv) {
     tramDoorZones: [],
   };
   const graph = createRoadGraph({ traffic, nodeIndex: env.nodeIx });
-  const laneOf = createLanePaths({ traffic, graph, signals: env.trafficSignals, city });
+  const laneOf = createLanePaths({ traffic, graph, signals: env.trafficSignals, city, nearby: world.roadsNearPlayer });
   const connectors = createConnectors({ traffic, graph });
   if (cityEnabled) traffic.flow = trafficFlow({lane: laneOf, at: samplePath, connect: connectors.connectLanes, roadNet});
   const extendRoute = createRoutePlanner({ traffic, world, graph, laneOf, connectors });
@@ -185,13 +189,14 @@ export function createCarTraffic(env: TrafficEnv) {
     traffic.simTime += dt;
     traffic.frameCount++;
     traffic.weather = world.currentWeather();
-    traffic.time = world.currentTime();
+    traffic.time = traffic.race ? traffic.frameCount / 30 : world.currentTime();
+    if (env.race) world.pilots = traffic.race && traffic.race.pilots.length>1 ? traffic.race.pilots : undefined;
     countCarsOnRoads();
     spawner.updateDemand(dt);
     if (world.beforeSpawn) {
       world.beforeSpawn(dt);
     }
-    if (traffic.spawnField) {
+    if (traffic.race || traffic.spawnField) {
       spawner.spawnMissingCars();
     }
     const trams = world.trams();
@@ -223,6 +228,20 @@ export function createCarTraffic(env: TrafficEnv) {
 
   let lastCount = 0;
   const step = (dt: number) => {
+    if (env.race) {
+      const field = env.race();
+      if (field !== traffic.race) {
+        cars.length = 0;
+        traffic.race = field;
+        traffic.simTime = traffic.frameCount = 0;
+        resetTraffic();
+      }
+      if (!field) return;
+      const frame = Math.floor(field.elapsed() * 30 + 1e-6);
+      if (frame - traffic.frameCount > 45) traffic.frameCount = frame - 2;
+      for (let n = 0; n < 3 && traffic.frameCount < frame; n++) tick(1 / 30);
+      return;
+    }
     if (lastCount && !cars.length) {
       resetTraffic();
     }

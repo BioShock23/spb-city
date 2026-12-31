@@ -1,3 +1,4 @@
+import { race } from '../../../race/mode.ts';
 import { hooks } from '../../../game.ts';
 import { gs, renderPixelRatio, setSetting } from './graphics-settings.ts';
 import { createLookStick } from './look-stick.ts';
@@ -59,8 +60,8 @@ export function setupControls() {
     stat: () => frameCounters,
   });
   const { searchInput, openResult, listen } = createSearchBox();
-  setupActionButtons(openResult);
-  listen();
+  setupActionButtons(race.enabled ? () => {} : openResult);
+  if (!race.enabled) listen();
   setupHoldButtons();
   setupMenuButtons();
   const gameCanvas = queryElement('#c');
@@ -78,14 +79,14 @@ export function setupControls() {
     }
   });
   setupPanelButtons(gameCanvas);
-  setupMapGestures();
+  if (!race.enabled) setupMapGestures();
   if (isMobile) {
     setupBackButton();
   }
   queryElement('#go').onclick = () => {
     enterCity(true);
   };
-  if (hooks.allows('return')) {
+  if (!race.enabled && hooks.allows('return')) {
     setupSavedWalk();
   }
   hideForbiddenButtons(hooks.allows);

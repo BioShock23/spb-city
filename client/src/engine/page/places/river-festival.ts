@@ -1,3 +1,4 @@
+import { race } from '../../../race/mode.ts';
 import { Matrix4 } from 'three';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { queryElement } from '../boot/page-context.ts';
@@ -96,6 +97,7 @@ const shipRoutePoint = (routeProgress: number) => {
 };
 
 export function launchShip(startProgress?: number) {
+  if (race.enabled) return;
   if (!riverFestivalState.shipState || startProgress !== undefined) {
     riverFestivalState.shipState = {
       routePosition: startProgress ?? 0.35,
@@ -106,6 +108,7 @@ export function launchShip(startProgress?: number) {
 
 /** праздник: белая ночь, развод моста, бриг, игрок в катере */
 export function startScarletSails() {
+  if (race.enabled) return;
   enterCity();
 
   if (isMapOpen) {
@@ -158,6 +161,7 @@ export function playFireworks(seconds: number) {
 
 /** запускает салют над Невой или прекращает его */
 export function toggleFireworks() {
+  if (race.enabled) return;
   enterCity();
 
   if (isMapOpen) {

@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createWorld } from '../support/world.ts';
+
+test('Free city keeps vehicle selection, keyboard menu and native map controls with the race entry beside them',async()=>{
+  const text=readFileSync(new URL('../../page/index.html',import.meta.url),'utf8');
+  const html=text.slice(text.indexOf('<canvas id="c"'),text.indexOf('</body>')).split('<script')[0];
+  const {document}=createWorld({html});
+  globalThis.__SPB_CITY__=true;
+  const assigned=[];
+  globalThis.location={href:'http://127.0.0.1:5188/?server=',search:'?server=',assign:url=>assigned.push(url)};
+  globalThis.matchMedia=query=>({matches:query.includes('pointer:fine')});
+  const {startMenu}=await import('../../src/ui/menu.ts');
+  const {race,allowMotion}=await import('../../src/race/mode.ts');
+  const {chooseServer}=await import('../../src/net/address.ts');
+  const menu=startMenu({mode:'walk'});
+  assert(!race.enabled && allowMotion('walk') && allowMotion('boat'));
+  assert.equal(chooseServer(new URL(location.href)),'');
+  assert.equal(document.querySelectorAll('#menu [data-car]').length,5);
+  assert(!document.querySelector('#bmap').disabled);
+  assert(!document.body.classList.contains('memory-race'));
+  document.body.classList.add('play');
+  menu.open();
+  assert(menu.isOpen());
+  document.querySelector('#menu .race-entry').click();
+  assert.equal(assigned[0],'http://127.0.0.1:5188/?server=&race=NEVA');
+  assert(!race.enabled);
+  menu.close();
+  assert(!menu.isOpen());
+});

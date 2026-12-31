@@ -5,7 +5,15 @@ edition = "2024"
 publish = false
 default-run = "spb-server"
 
+[workspace]
+members = ["race-core"]
+
+[features]
+embedded-race = []
+
 [dependencies]
+race-core = { path = "race-core" }
+serde_json = "1"
 anyhow = "1.0.105"
 axum = { version = "0.8.9", features = ["ws"] }
 futures-util = "0.3.34"
@@ -18,6 +26,12 @@ tokio-tungstenite = "0.30.0"
 
 [lints.rust]
 unsafe_code = "forbid"
+
+[profile.wasm]
+inherits = "release"
+opt-level = "s"
+panic = "abort"
+strip = true
 
 [profile.release]
 lto = "thin"

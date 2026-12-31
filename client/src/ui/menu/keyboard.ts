@@ -1,3 +1,4 @@
+import { race } from '../../race/mode.ts';
 import { find } from './layout.ts';
 import type { Panel } from './panel.ts';
 
@@ -32,7 +33,7 @@ export const listenKeyboard = ({ open, close, isOpen, available, openedAt }: Pan
   addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey || !(isOpen() || available())) return;
     const { code, target } = event;
-    const typing = target === search;
+    const typing = target === search || (race.enabled && (target as Element)?.tagName === 'INPUT');
     if (typing && code === 'Enter' && find('#res button')) setTimeout(() => close({ resume: true }));
     if (code === 'Tab') toggle(event);
     else if (code === 'Escape' && !typing) escape(event);

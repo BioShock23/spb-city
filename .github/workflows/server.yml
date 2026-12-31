@@ -2,7 +2,18 @@ name: Server
 
 on:
   push:
-    paths: [server/**, client/src/net/protocol.ts, client/tests/golden/net-protocol.json, .github/workflows/server.yml]
+    paths:
+      - server/**
+      - client/src/net/protocol.ts
+      - client/tests/golden/net-protocol.json
+      - .github/workflows/server.yml
+      - client/data/city.bin
+      - client/data/roads/routes.json
+      - client/race/course.js
+      - client/race/road-index.js
+      - client/scripts/race-data.ts
+      - client/src/engine/shared/driving/road-surface.ts
+      - client/src/engine/shared/driving/road-traffic.ts
 
 permissions:
   contents: read
@@ -23,10 +34,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t spb-server server
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node client/scripts/race-data.ts
+      - run: docker build --build-arg SERVER_FEATURES=embedded-race -t spb-server server
       - run: |
           docker run -d -p 5190:5190 spb-server
           curl --fail --silent --retry 10 --retry-delay 1 --retry-all-errors http://localhost:5190/health
+          curl --fail --silent http://localhost:5190/race/health
       - run: docker create --name built spb-server && docker cp built:/usr/local/bin/spb-server spb-server
       - uses: actions/upload-artifact@v4
         with:
@@ -50,7 +66,15 @@ jobs:
         run: |
           chmod +x live/spb-server
           cp server/Dockerfile.live live/Dockerfile
-          git rev-parse HEAD:server > live/SOURCE
+          # Changes to the embedded road index also require a new server.
+          git rev-parse HEAD:server \
+            HEAD:client/data/city.bin \
+            HEAD:client/data/roads/routes.json \
+            HEAD:client/race/course.js \
+            HEAD:client/race/road-index.js \
+            HEAD:client/scripts/race-data.ts \
+            HEAD:client/src/engine/shared/driving/road-surface.ts \
+            HEAD:client/src/engine/shared/driving/road-traffic.ts > live/SOURCE
           docker build -t live live
           docker run -d --name live --memory 256m -p 5190:5190 live
           curl --fail --silent --retry 10 --retry-delay 1 --retry-all-errors http://localhost:5190/health

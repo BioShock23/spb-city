@@ -1,3 +1,4 @@
+import { choice, publicLane } from './race-spawner.ts';
 import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { roadNet } from '../../../shared/driving/roads.ts';
 import { clamp } from '../../../shared/math/scalar.ts';
@@ -79,7 +80,9 @@ export function createRoutePlanner({ traffic, world, graph, laneOf, connectors }
       if (turnCos < -0.86) {
         continue;
       }
-      if (option.r.roadClass == 4 && arc.r.roadClass != 4 && random() < 0.5 && options.length > 1) {
+      if (traffic.race && (roadNet.preference(lane,turnAngle)<1 || !option.laneCount ||
+          !publicLane(option.r,option.direction,roadNet.lane(option,0,false)))) continue;
+      if (option.r.roadClass == 4 && arc.r.roadClass != 4 && choice(car,random) < 0.5 && options.length > 1) {
         fallbackTurn = [option, turnAngle];
         continue;
       }
@@ -87,9 +90,10 @@ export function createRoutePlanner({ traffic, world, graph, laneOf, connectors }
       weighted.push([totalWeight, option, turnAngle]);
     }
     if (!weighted.length) {
+      if (traffic.race) return fallbackTurn;
       return fallbackTurn || (arc.r.isOneWay || arc.len < 14 || arc.r.w < 9 || (cityEnabled && !roadNet.turn(arc, arcOf(arc.edge, -arc.direction))) ? null : [arcOf(arc.edge, -arc.direction), PI]);
     }
-    const roll = random() * totalWeight;
+    const roll = choice(car,random) * totalWeight;
     return weighted.find((entry) => entry[0] >= roll)?.slice(1) as NextArc | undefined || [weighted[0][1], weighted[0][2]];
   };
 

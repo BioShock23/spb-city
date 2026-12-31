@@ -62,6 +62,8 @@ const Mount = record({ number: u8 });
 export type Mount = ValueOf<typeof Mount>;
 const Finish = record({  });
 export type Finish = ValueOf<typeof Finish>;
+const Seat = record({ driver: u16, seat: u8, model: u8 });
+export type Seat = ValueOf<typeof Seat>;
 const Person = record({ id: u16, name: text, bot: bool, kills: u8 });
 export type Person = ValueOf<typeof Person>;
 const City = record({ by: u16, scene: Scene, salute: f64 });
@@ -132,6 +134,10 @@ const Stock = record({ number: u16, cell: Take, pack: Pack });
 export type Stock = ValueOf<typeof Stock>;
 const Crates = record({ crates: list(Stock) });
 export type Crates = ValueOf<typeof Crates>;
+const Occupant = record({ id: u16, driver: u16, seat: u8, model: u8 });
+export type Occupant = ValueOf<typeof Occupant>;
+const Seats = record({ rows: list(Occupant) });
+export type Seats = ValueOf<typeof Seats>;
 
 const CLIENT = {
   hello: [1, Hello],
@@ -154,6 +160,7 @@ const CLIENT = {
   mount: [24, Mount],
   dismount: [25, Park],
   finish: [26, Finish],
+  seat: [27, Seat],
 } as const;
 const SERVER = {
   welcome: [1, Welcome],
@@ -180,6 +187,7 @@ const SERVER = {
   lifted: [23, Lifted],
   scooters: [24, Scooters],
   crates: [25, Crates],
+  seats: [26, Seats],
 } as const;
 
 export type ClientMessage = MessageOf<typeof CLIENT>;

@@ -154,6 +154,10 @@ impl Scenario for Town {
         self.mail.take()
     }
 
+    fn place_rider(&mut self, id: PlayerId, position: crate::protocol::Motion, now: f64) {
+        self.world.travel(id, position, now);
+    }
+
     fn world(&self) -> &World {
         &self.world
     }

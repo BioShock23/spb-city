@@ -1,3 +1,5 @@
+import { crew } from '../driving/cabin.ts';
+import { allowMotion } from '../../../race/mode.ts';
 import { hooks } from '../../../game.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from '../../shared/city/grid.ts';
 import { isCarried } from './air-modes.ts';
@@ -26,6 +28,7 @@ export const movementState = {
 
 /** двигает игрока по клавишам в текущем режиме */
 export function movePlayer(dt: number) {
+  if (crew.riding || !allowMotion(placementState.playerMode)) return;
   const forward =
     (placementState.pressedKeys.KeyW || placementState.pressedKeys.ArrowUp ? 1 : 0) -
     (placementState.pressedKeys.KeyS || placementState.pressedKeys.ArrowDown ? 1 : 0) +

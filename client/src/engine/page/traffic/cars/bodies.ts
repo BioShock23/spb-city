@@ -100,12 +100,12 @@ export function createBodyCollector(world: TrafficWorld) {
       bodies.push((car.collisionBody = makeBody(car, car.x, car.y, car.yaw, car.halfLength, car.halfWidth, car.collisionBody)));
     }
     for (const parked of world.parkedCars) {
-      if (parked.on !== 0) {
+      if (parked.on !== 0 && !(world.pilots && 'remote' in parked && parked.remote)) {
         bodies.push(parkedBody(parked));
       }
     }
-    const playerCar = world.playerCar && world.playerCar();
-    if (playerCar) {
+    const local = world.playerCar?.();
+    for (const playerCar of world.pilots ?? (local ? [local] : [])) {
       const owner = cityEnabled ? { speed: Math.hypot(playerCar.speed, playerCar.sideSpeed || 0), z: playerCar.g || 0, player: playerCar }
         : { speed: abs(playerCar.speed), z: playerCar.g || 0, still: 1 };
       bodies.push(makeBody(owner, playerCar.x, playerCar.y, playerCar.a, 2.3, 0.98));

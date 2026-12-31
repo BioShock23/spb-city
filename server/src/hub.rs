@@ -60,6 +60,7 @@ struct Outbox {
     snapshot: watch::Sender<Bytes>,
     overview: watch::Sender<Bytes>,
     alone: bool,
+    seats: Option<crate::protocol::Seats>,
     visit: Visit,
     /// Место на сервере освобождается вместе с ящиком.
     _seat: OwnedSemaphorePermit,
@@ -75,6 +76,7 @@ fn mailbox(visit: Visit, seat: OwnedSemaphorePermit) -> (Outbox, Inbox) {
             snapshot,
             overview,
             alone: true,
+            seats: None,
             visit,
             _seat: seat,
         },
@@ -259,6 +261,7 @@ fn open_room(scenario: Box<dyn Scenario>, tick: Duration, closes: Option<Counted
     let (commands, inbox) = mpsc::channel(COMMANDS);
     let room = Room {
         scenario,
+        cabins: crate::cabins::Cabins::default(),
         outboxes: BTreeMap::new(),
         tickets: BTreeMap::new(),
         away: BTreeMap::new(),
@@ -274,6 +277,7 @@ fn open_room(scenario: Box<dyn Scenario>, tick: Duration, closes: Option<Counted
 
 /// Единственный владелец своего мира: принимает команды, рассылает письма и снимки.
 struct Room {
+    cabins: crate::cabins::Cabins,
     scenario: Box<dyn Scenario>,
     outboxes: BTreeMap<PlayerId, Outbox>,
     tickets: BTreeMap<PlayerId, String>,
@@ -358,7 +362,37 @@ impl Room {
                 });
                 self.tell(id, pong.encode().into());
             }
-            Command::Say { visit, message } => self.scenario.receive(visit.id, message, now),
+            Command::Say {
+                visit,
+                message: ClientMessage::Seat(request),
+            } => {
+                let id = visit.id;
+                if self.tickets.get(&id).is_some_and(|ticket| ticket.starts_with("crew1:")) {
+                    if request.seat == 255
+                        || (self.outboxes.contains_key(&request.driver)
+                            && self.scenario.driver_allowed(request.driver)
+                            && (request.seat == 0 || self.scenario.rider_allowed(id, now)))
+                    {
+                        self.cabins.request(id, request, self.scenario.world());
+                    }
+                    // Ack even a rejected claim with the authoritative roster.
+                    self.outboxes.get_mut(&id).unwrap().seats = None;
+                }
+            }
+            Command::Say { visit, message } => {
+                let id = visit.id;
+                let controls = matches!(
+                    &message,
+                    ClientMessage::Move(_)
+                        | ClientMessage::Park(_)
+                        | ClientMessage::Board(_)
+                        | ClientMessage::Mount(_)
+                        | ClientMessage::Dismount(_)
+                );
+                if !controls || !self.cabins.passenger(id) {
+                    self.scenario.receive(id, message, now);
+                }
+            }
             Command::Leave(visit) => self.leave(visit.id),
             Command::Lose(visit) => self.lose(visit.id),
         }
@@ -388,6 +422,7 @@ impl Room {
     }
 
     fn admit(&mut self, welcome: Welcome, seat: OwnedSemaphorePermit) -> (Visit, Inbox) {
+        self.cabins.release(welcome.id);
         self.visits += 1;
         let visit = Visit {
             id: welcome.id,
@@ -400,6 +435,7 @@ impl Room {
     }
 
     fn leave(&mut self, id: PlayerId) {
+        self.cabins.release(id);
         self.outboxes.remove(&id);
         self.away.remove(&id);
         if self.tickets.remove(&id).is_some() {
@@ -408,6 +444,7 @@ impl Room {
     }
 
     fn lose(&mut self, id: PlayerId) {
+        self.cabins.release(id);
         let patience = self.scenario.patience();
         if patience <= 0.0 {
             return self.leave(id);
@@ -474,9 +511,25 @@ impl Room {
 
     fn show_neighbors(&mut self) {
         let time = self.now();
+        for (rider, pose) in self.cabins.follow(self.scenario.as_ref(), time) {
+            self.scenario.place_rider(rider, pose, time);
+        }
         for (&id, outbox) in &mut self.outboxes {
             let world = self.scenario.world();
-            let neighbors = world.neighbors(id, time);
+            let mut neighbors = world.neighbors(id, time);
+            if self.tickets.get(&id).is_some_and(|ticket| ticket.starts_with("crew1:")) {
+                let seats = self.cabins.nearby(id, &neighbors);
+                if outbox.seats.as_ref() != Some(&seats)
+                    && outbox
+                        .events
+                        .try_send(ServerMessage::Seats(seats.clone()).encode().into())
+                        .is_ok()
+                {
+                    outbox.seats = Some(seats);
+                }
+            } else {
+                neighbors.retain(|n| !self.cabins.passenger(n.id));
+            }
             let alone = neighbors.is_empty();
             if !(alone && outbox.alone) {
                 let snapshot = ServerMessage::Snapshot(Snapshot { time, neighbors });
@@ -505,5 +558,117 @@ impl Room {
         for outbox in self.outboxes.values() {
             outbox.overview.send_replace(overview.clone());
         }
+    }
+}
+
+#[cfg(test)]
+mod crew_tests {
+    use super::*;
+    use crate::protocol::{Mode, Motion, Seat, Seats, Stance, Weapon};
+    use crate::wire::Angle;
+
+    fn motion(mode: Mode, x: f32, yaw: f32, speed: f32) -> ClientMessage {
+        ClientMessage::Move(Motion {
+            at: 1000.,
+            x,
+            y: 5.,
+            height: 0.15,
+            yaw: Angle(yaw),
+            pitch: Angle(0.),
+            mode,
+            stance: Stance::Stand,
+            weapon: Weapon::Empty,
+            vx: speed,
+            vy: 0.,
+            spin: 0.,
+        })
+    }
+
+    async fn say(who: &Entrance, m: ClientMessage) {
+        who.door
+            .receive(who.visit, ClientMessage::decode(&m.encode()).unwrap())
+            .await;
+    }
+
+    async fn roster(e: &mut Entrance, ok: impl Fn(&Seats) -> bool) -> Seats {
+        tokio::time::timeout(Duration::from_secs(2), async {
+            while let Some(bytes) = e.inbox.events.recv().await {
+                if let ServerMessage::Seats(rows) = ServerMessage::decode(&bytes).unwrap()
+                    && ok(&rows)
+                {
+                    return rows;
+                }
+            }
+            panic!("session closed")
+        })
+        .await
+        .expect("seat acknowledgement")
+    }
+
+    #[tokio::test]
+    async fn crew_city_claim_motion_swap_and_disconnect() {
+        let hub = Hub::start(
+            Limits {
+                players: 8,
+                neighbors: 6,
+                sight: 70.,
+            },
+            Duration::from_millis(10),
+            Settings::default(),
+        );
+        let join = |name: &str| hub.join(name.to_string(), Game::City, format!("crew1:{name}"));
+        let mut a = join("A").await.unwrap();
+        let mut b = join("B").await.unwrap();
+        let mut c = join("C").await.unwrap();
+        let driver = a.visit.id;
+        let seat = |seat| ClientMessage::Seat(Seat { driver, seat, model: 2 });
+        say(&a, motion(Mode::Car, 0., 0., 0.)).await;
+        say(&b, motion(Mode::Walk, 1., 0., 0.)).await;
+        say(&c, motion(Mode::Walk, -1., 0., 0.)).await;
+        say(&a, seat(0)).await;
+        roster(&mut a, |s| s.rows.len() == 1).await;
+        tokio::join!(say(&b, seat(1)), say(&c, seat(1)));
+        let book = roster(&mut a, |s| s.rows.len() == 2).await;
+        let id = book.rows.iter().find(|r| r.seat == 1).unwrap().id;
+        let (rider, viewer) = if id == b.visit.id {
+            (&mut b, &mut c)
+        } else {
+            (&mut c, &mut b)
+        };
+        roster(rider, |s| s.rows.len() == 2).await;
+        say(rider, motion(Mode::Car, 400., 0., 0.)).await;
+        say(&a, motion(Mode::Car, 20., std::f32::consts::FRAC_PI_2, 8.)).await;
+        say(rider, seat(255)).await;
+        roster(rider, |s| s.rows.iter().any(|r| r.id == id && r.seat == 1)).await;
+        let bytes = viewer.inbox.snapshot.borrow().clone();
+        let ServerMessage::Snapshot(frame) = ServerMessage::decode(&bytes).unwrap() else {
+            panic!()
+        };
+        let pose = &frame.neighbors.iter().find(|p| p.id == id).unwrap().motion;
+        assert_eq!(pose.mode, Mode::Walk);
+        assert!((pose.x - 20.16).abs() < 0.01 && (pose.y - 4.6).abs() < 0.01);
+        assert!((pose.yaw.0 - std::f32::consts::FRAC_PI_2).abs() < 0.01);
+        say(rider, seat(3)).await;
+        roster(rider, |s| s.rows.iter().any(|r| r.id == id && r.seat == 3)).await;
+        say(&a, motion(Mode::Car, 20., 0., 0.)).await;
+        say(rider, seat(255)).await;
+        roster(rider, |s| s.rows.len() == 1).await;
+        say(rider, seat(1)).await;
+        roster(rider, |s| s.rows.len() == 2).await;
+        a.door.lose(a.visit).await;
+        roster(rider, |s| s.rows.is_empty()).await;
+        let mut back = join("A").await.unwrap();
+        roster(&mut back, |s| s.rows.is_empty()).await;
+        say(&back, motion(Mode::Car, 20., 0., 0.)).await;
+        say(
+            &back,
+            ClientMessage::Seat(Seat {
+                driver: back.visit.id,
+                seat: 0,
+                model: 2,
+            }),
+        )
+        .await;
+        roster(&mut back, |s| s.rows.len() == 1).await;
     }
 }

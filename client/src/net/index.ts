@@ -1,3 +1,5 @@
+import { crew } from '../engine/page/driving/cabin.ts';
+import { createCrew } from './crew.ts';
 import { everyFrame } from '../shared/frame.ts';
 import { createCars } from './cars.ts';
 import { createCity } from './city.ts';
@@ -78,6 +80,7 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
   const [figures, cars, labels] = [createFigures(game, { onFall: bleed, slots: battle ? BATTLE_FIGURES : undefined }), createCars(game), createLabels(game)];
   const state: NetState = { once: false, refused: null, pings: 0, pinged: 0, stars: 0 };
   let link: Link | null = null;
+  const cabin=createCrew(game,(driver,seat,model)=>link?.seat(driver,seat,model));
   let around: Peer[] = [];
   const watchPilot = createPilot(game, () => peers.own);
   let pilot = watchPilot.step(0);
@@ -103,6 +106,8 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
     weapon?.openCrate({ column, row }, until - clock.now(), fresh && by === peers.own);
 
   const receive = (message: ServerMessage) => {
+    if(message.type==='seats'){cabin.update(message.rows);return;}
+    if(message.type==='welcome')cabin.welcome(message.id);
     onMessage(message);
     secrecy.receive(message);
     roster.receive(message);
@@ -130,6 +135,7 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
   };
 
   const drop = () => {
+    cabin.drop();
     peers.clear();
     roster.clear();
     officers.clear();
@@ -157,7 +163,8 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
   const draw = (dt: number) => {
     pilot = watchPilot.step(dt);
     around = peers.step(clock.now(), dt);
-    const shown = around.filter(({ mode }) => mode !== 'plane');
+    const shown = around.filter(({ mode,id }) => mode !== 'plane' && !crew.rows.some(row=>row.id===id && row.seat));
+    cabin.frame(shown.filter(p=>p.mode==='car'),performance.now());
     const seen = isInAir(pilot.mode) ? [...shown, pilot] : shown;
     figures.show(seen.filter(({ mode }) => mode !== 'car'), peers.online > 0);
     cars.show(shown.filter(({ mode }) => mode === 'car'));
@@ -176,7 +183,7 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
     }
     if (link.ready) {
       checkClock(now);
-      report(now);
+      if(!crew.riding)report(now);
       tellStars();
       rams.step();
       if (peers.online) force.step(now, clock.now());

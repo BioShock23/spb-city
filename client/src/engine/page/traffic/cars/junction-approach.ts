@@ -1,3 +1,4 @@
+import { respectPriority } from './race-rules.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { trafficLightState } from '../signals.ts';
 import { dropPassedGrants, releaseAllGrants } from './junction-grants.ts';
@@ -13,6 +14,7 @@ const { min, max, abs } = Math;
 
 /** ближайший перекрёсток на маршруте машины */
 export interface Junction {
+  stop?: boolean;
   entryIndex: number;
   exitIndex: number;
   cluster: Cluster;
@@ -175,6 +177,7 @@ const approachJunction = (car: TrafficCar, extendRoute: ExtendRoute, time: numbe
   junction.line = junction.distance;
   readTrafficLights(car, junction, time);
   junction.priority = crossingPriority(car, junction, road);
+  if (car.routeSeed != null) respectPriority(car, junction, approach, time);
 };
 
 /** готовит машины к ближайшим перекрёсткам и возвращает, кто у какого ждёт */

@@ -10,6 +10,9 @@ import { startEntry } from './battle/story/entry.ts';
 import { enterAtOnce } from './battle/story/passage.ts';
 import { createCrashSound } from './car/crash-sound.ts';
 import { startCrash } from './car/crash.ts';
+import { startRace } from './race/index.js';
+import { race } from './race/mode.ts';
+import { press } from './ui/touch/press.ts';
 import { startCarFinder } from './car/finder.ts';
 import { startCar } from './car/index.ts';
 import { createCarSound } from './car/sound.ts';
@@ -79,6 +82,17 @@ const start = (game: Game, { crowd, look }: HookLinks) => {
   const people = createPeople(game, { pools, crowd, car: () => car?.car, guests: () => net?.targets() ?? [] });
   const crash = startCrash({ game, people, createCrashSound, foreign: () => net?.rams });
   car = startCar({ game, people, crash, createCarSound });
+  if (race.enabled) {
+    const vehicle = car;
+    press(buttons.view, () => vehicle.nextView());
+    startMenu(game);
+    everyFrame(people.step);
+    startRace(game);
+    const idle = () => {};
+    return { car, crash, people, health: { crash: idle, land: idle, camera: idle },
+      drawWorld: idle, drawSky: idle, drawCityMap: idle, footwork: null, net: null, weapon: null,
+      police: { state: {level: 0}, drawMap: idle, lights: idle } };
+  }
   const health = startHealth(game, { onHurt: (left) => net?.hurt(left), crowded, mortal: battling });
   attempt('меню', () => startMenu(game, { allows: hooks.allows }));
   attempt('своё окно', () => startApp({ battling, say: game.say, enterAtOnce }));
