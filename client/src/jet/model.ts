@@ -24,7 +24,7 @@ const shell = coat('#8597a7'),
 const fire = coat('#ff6426', 4),
   blue = coat('#599bff', 4);
 
-// Стрела: сечения идут от носа к соплу. Вперёд по локальной оси -Z.
+// Сечения идут от носа к соплу. Вперёд по локальной оси -Z.
 export function jetShape() {
   const model = createShape();
   const hull = (rows: number[][], colors: number[][]) =>

@@ -170,7 +170,7 @@ export function startJet(game: Game, gun: Gun, health: Health, network: () => Ne
     }
     reticle.style.color = barrel.locked(t) ? '#ff6343' : '#acffd2';
     readout.textContent =
-      'СТРЕЛА   ' +
+      'F-16   ' +
       round(speed * 3.6) +
       ' км/ч    ' +
       round(p.eyeHeight) +
