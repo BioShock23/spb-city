@@ -7,7 +7,14 @@ import { createWorld } from '../support/world.ts';
 test('Free city keeps vehicle selection, keyboard menu and native map controls with the race entry beside them',async()=>{
   const text=readFileSync(new URL('../../page/index.html',import.meta.url),'utf8');
   const html=text.slice(text.indexOf('<canvas id="c"'),text.indexOf('</body>')).split('<script')[0];
-  const {document}=createWorld({html});
+  const {document,dom}=createWorld({html});
+  const sheet=document.createElement('style');
+  sheet.textContent=readFileSync(new URL('../../page/styles.css',import.meta.url),'utf8');
+  document.head.append(sheet);
+  const appearance=(id:string)=>{
+    const style=dom.getComputedStyle(dom.document.getElementById(id)!);
+    return [style.backgroundColor,style.color,style.borderRadius,style.padding,style.fontSize,style.fontWeight,style.height];
+  };
   globalThis.__SPB_CITY__=true;
   const assigned:string[]=[];
   Object.assign(globalThis,{location:{href:'http://127.0.0.1:5188/?server=',search:'?server=',assign:(url:string)=>assigned.push(url)}});
@@ -22,10 +29,17 @@ test('Free city keeps vehicle selection, keyboard menu and native map controls w
   assert.equal(document.querySelectorAll('#menu [data-car]').length,5);
   assert(!document.querySelector<HTMLButtonElement>('#bmap')!.disabled);
   assert(!document.body.classList.contains('memory-race'));
+  document.getElementById('start')!.classList.add('ready');
+  assert.equal(document.querySelector('#gos > #go-race')?.previousElementSibling?.id,'gbr');
+  assert.deepEqual(appearance('go-race'),appearance('gbr'));
   document.body.classList.add('play');
   menu.open();
   assert(menu.isOpen());
-  document.querySelector<HTMLButtonElement>('#menu .race-entry')!.click();
+  const entry=document.querySelector<HTMLButtonElement>('#menu #ma > #braces')!;
+  assert.equal(entry.previousElementSibling?.id,'bgame');
+  assert.equal(entry.getAttribute('aria-label'),'Гонки по памяти');
+  assert.deepEqual(appearance('braces'),appearance('bgame'));
+  entry.click();
   assert.equal(assigned[0],'http://127.0.0.1:5188/?server=&race=NEVA');
   assert(!race.enabled);
   menu.close();

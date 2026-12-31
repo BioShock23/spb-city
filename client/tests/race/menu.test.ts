@@ -65,6 +65,9 @@ test('Race menu, vehicles, ready, race map, results, replay and exit', async () 
   assert.match(root.textContent,/0:34.6/);
   root.querySelector<HTMLButtonElement>('.primary')!.click();
   assert.deepEqual(ready,[true,true]);
-  document.querySelector<HTMLButtonElement>('#menu .race-action')!.click();
+  const exit = document.querySelector<HTMLButtonElement>('#menu #ma > #braces.out')!;
+  assert.equal(exit.textContent, 'Выйти из гонки');
+  assert(!exit.disabled);
+  exit.click();
   assert.equal(assigned[0],'http://localhost:5214/?server=');
 });

@@ -21,11 +21,15 @@ const button = (text:string, click:()=>void) => {
 
 export function addRaceButton(code:string|null) {
   const go = () => location.assign(raceUrl(location.href, code ? null : 'NEVA'));
-  const b = button(code ? 'Выйти из гонки' : 'Гонки по памяти', go);
-  b.style.cssText = 'background:#baf583;color:#122519;padding:11px 15px;border:0;border-radius:12px;font:inherit;font-weight:650;cursor:pointer;flex:none';
+  const b = button(code ? 'Выйти из гонки' : 'Гонки', go);
+  b.id = 'braces';
   b.classList.add('race-entry');
-  document.head.append(element('style', '#menu .g .race-entry{width:100%;min-height:44px;justify-content:center;font-size:15px}#menu .g .race-entry::before{display:none}'));
-  document.querySelector('#top .g')?.prepend(b);
+  if (code) b.classList.add('out');
+  else {
+    b.title = 'Гонки по памяти';
+    b.setAttribute('aria-label', b.title);
+  }
+  document.getElementById('bgame')?.after(b);
   // The landing screen and the in-game menu have separate button groups.
   if (!code && !document.getElementById('go-race')) {
     const start = button('Гонки по памяти',go);
@@ -35,7 +39,7 @@ export function addRaceButton(code:string|null) {
   }
   if (code) {
     document.body.classList.add('memory-race');
-    for (const action of document.querySelectorAll<HTMLButtonElement>('#mm button,#ma button,#mv button,#mw button,#mt button,#road,#edge,#metro,#tram,#q')) {
+    for (const action of document.querySelectorAll<HTMLButtonElement>('#mm button,#ma button:not(.race-entry),#mv button,#mw button,#mt button,#road,#edge,#metro,#tram,#q')) {
       action.disabled = true;
     }
   }
@@ -189,7 +193,7 @@ export function racePanel(code:string, ready:(ready:boolean)=>void, game:Pick<Ga
 const css = `
 .memory-race :is(#s,#road,#edge,#metro,#tram,#mm,#mv,#mt,#mw,#tips,#hint,#start,#thr,#menu .keys){display:none!important}
 
-.memory-race:not(.race-mapped) #mini,.memory-race :is(#ma,#map,#bmap){display:none!important}
+.memory-race:not(.race-mapped) #mini,.memory-race :is(#ma button:not(.race-entry),#map){display:none!important}
 .memory-race.race-mapped #bot{flex-direction:column;align-items:flex-start;gap:8px;right:auto;max-width:40vw}
 .memory-race.play #mini{--side:min(218px,max(160px,14vw),32vh);width:var(--side);height:var(--side);border-radius:16px;box-shadow:0 0 0 2px #ffffff50,0 5px 22px #0006;pointer-events:none;cursor:default}
 @media(pointer:coarse){
@@ -210,24 +214,27 @@ const css = `
   .memory-race.play #pl{display:none}
   .memory-race.play #bhid{position:static}
 }
-.memory-race #menu .g{display:flex;flex-wrap:wrap;gap:10px}
-.race-panel{box-sizing:border-box;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(440px,93vw);max-height:90dvh;overflow:auto;z-index:16;background:#101920f5;color:#f6fafb;border:1px solid #ffffff20;border-radius:22px;padding:24px;box-shadow:0 12px 64px #0006;pointer-events:auto;font:16px/1.45 system-ui;text-align:left}
-.race-label{color:#bcf783;font-size:14px;letter-spacing:1.55px;font-weight:750;margin:0 0 8px}
+.memory-race #menu{width:fit-content;max-width:calc(100vw - 32px)}
+.memory-race #menu .g .last{display:block}
+.race-panel{box-sizing:border-box;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(440px,93vw);max-height:90dvh;overflow:auto;z-index:16;background:rgba(14,16,19,.88);color:#fff;border-radius:18px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.4);pointer-events:auto;line-height:1.45;text-align:left}
+.race-label{color:#ffce54;font-size:13px;letter-spacing:.06em;font-weight:650;margin:0 0 8px}
 .race-panel strong{display:block;font-size:clamp(18px,3vw,25px);line-height:1.18}
-.race-panel p{color:#c3ced7;margin:12px 0}
+.race-panel p{color:#c3c8cd;margin:12px 0}
 .race-panel ol{padding:0;list-style:none;margin:14px 0}
 .race-panel li{padding:6px 0;border-bottom:1px solid #ffffff17;font-variant-numeric:tabular-nums}
-.race-panel .own{color:#bcf783}
+.race-panel .own{color:#ffce54}
 .race-actions{display:flex;gap:8px;flex-wrap:wrap}
-.race-panel :is(button,input,select){border:0;border-radius:12px;background:#2c3941;color:white;padding:11px 13px;font:600 14px system-ui;cursor:pointer;pointer-events:auto;min-width:0}
-.race-panel select{width:100%}
+.race-panel :is(button,input,select){border:0;border-radius:12px;background:rgba(255,255,255,.1);color:white;min-height:44px;padding:10px 12px;font:inherit;font-weight:600;cursor:pointer;pointer-events:auto;min-width:0}
+.race-panel select{width:100%;color-scheme:dark}
+.race-panel option{background:#17191c;color:#fff}
+.race-actions button{flex:1 1 auto}
 .race-panel input{max-width:130px;cursor:text;user-select:text}
-.race-panel button:hover{filter:brightness(1.2)}
-.race-panel .primary{background:#bcf783;color:#162312;width:100%}
+.race-panel button:hover{background:rgba(255,255,255,.18)}
+.race-panel .primary{width:100%}
 .race-panel.driving{pointer-events:none;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:min(610px,72vw);padding:11px 100px 11px 16px;border-radius:16px;z-index:3}
 .race-panel.driving :is(p,ol,.race-actions){display:none}
 .race-panel.driving strong{font-size:clamp(13px,2vw,18px)}
-.race-timer{font:700 21px system-ui;font-variant-numeric:tabular-nums;color:#bcf783;position:absolute;right:14px;top:50%;transform:translateY(-50%)}
+.race-timer{font:700 21px system-ui;font-variant-numeric:tabular-nums;color:#ffce54;position:absolute;right:14px;top:50%;transform:translateY(-50%)}
 .race-panel.driving .race-label{margin:0 0 3px;font-size:12px}
 @media(max-width:600px){.race-panel.driving{left:10px;transform:none;width:60vw;max-width:60vw;padding:9px 10px}.race-timer{position:static;transform:none;font-size:17px}}
 `;
