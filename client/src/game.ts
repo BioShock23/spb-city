@@ -93,6 +93,7 @@ const start = (game: Game, { crowd, look }: HookLinks) => {
   }));
   const killMark = weapon && attempt('череп за убийство', () => startKillMark(weapon.sound.play));
   if (weapon) {
+    footwork?.connectGrapple(weapon.world);
     police = battling ? null : attempt('полиция', () => startPolice(game, {
       weapon, health, crowded,
       createChase: (parts: Omit<Parameters<typeof createChase>[0], 'crash'>) => createChase({ ...parts, crash }),

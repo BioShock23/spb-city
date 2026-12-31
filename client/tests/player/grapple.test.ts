@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createGame } from '../support/game.ts';
+import { createWorld } from '../support/world.ts';
+import { createFootwork } from '../../src/player/footwork.ts';
+import { pull, recovery } from '../../src/player/footwork/grapple.ts';
+
+test('Тяга сохраняет поперечную скорость и ограничивает разгон', () => {
+  assert.deepEqual(pull([8, 0, 0], [0, 10, 0], 15, 0.1), [8, 4.3, 0]);
+  assert.ok(Math.hypot(...pull([25, 20, 5], [0, 10, 0], 25, 0.1)) <= 29.001);
+  assert.ok(recovery(6) < recovery(45));
+  assert.equal(recovery(100), 2.4);
+});
+
+function setup(battle = false) {
+  const { document } = createWorld();
+  const game = createGame();
+  const feet = createFootwork(game, { battle });
+  let shots = 0;
+  feet.connectGrapple({ trace: () => {
+    shots++;
+    return { point: [0, 16, -20], surface: 'stone', distance: 25 };
+  } });
+  const key = (code: string) => document.body.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+  const body = { velocityX: 0, velocityY: 0, sideInput: 1, forwardInput: 1 };
+  const step = () => feet.step(1 / 60, body);
+  return { key, step, game, body, shots: () => shots };
+}
+
+test('Отцепление сохраняет разгон, новый выстрел ждёт перезарядки', () => {
+  const { game, body, key, step, shots } = setup();
+  key('KeyQ');
+  for (let i = 0; i < 5; i++) [body.velocityX, body.velocityY] = step()!;
+  assert.ok(game.player.air && game.player.verticalSpeed > 0 && body.velocityX > 0 && body.velocityY > 0);
+  key('Space');
+  key('KeyQ');
+  assert.equal(shots(), 1);
+  assert.ok(step()![1] > body.velocityY * 0.98);
+  game.player.air = false;
+  assert.equal(step(), null);
+});
+
+test('В бою крюк не стреляет', () => {
+  const { key, step, shots } = setup(true);
+  key('KeyQ');
+  assert.equal(shots(), 0);
+  assert.equal(step(), null);
+});
+
+test('На крыше крюк поднимает игрока и сохраняет скорость после сброса', () => {
+  const { game, key, step } = setup();
+  game.setMode('roof');
+  key('KeyQ');
+  const start = step()!;
+  assert.ok(game.roofWalker.air && game.roofWalker.isJumping);
+  key('KeyQ');
+  const next = step()!;
+  assert.ok(next[0] >= start[0] * 0.98);
+});
+
+test('Зацеп за карниз переводит в режим крыши при разной частоте кадров', () => {
+  for (const fps of [30, 60, 120]) {
+    const { clock, document } = createWorld();
+    const game = createGame();
+    const p = game.player;
+    const feet = createFootwork(game);
+    Object.assign(game.roofWalker, { surfaceHeight: () => 16 });
+    Object.assign(game, { roofIn: () => game.setMode('roof') });
+    feet.connectGrapple({ trace: (_from, _dir, range) => range === 55
+      ? { point: [0, 16, -20], distance: 25, surface: 'stone' }
+      : { point: [], distance: range ?? 0, surface: null } });
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyQ', bubbles: true }));
+    const body = { velocityX: 0, velocityY: 0, forwardInput: 1, sideInput: 0 };
+    for (let i = 0; i < fps * 2 && game.mode === 'walk'; i++) {
+      const v = feet.step(1 / fps, body);
+      if (!v) break;
+      [body.velocityX, body.velocityY] = v;
+      p.y = Math.min(19.62, p.y + v[1] / fps);
+      p.verticalSpeed -= 18 / fps;
+      p.eyeHeight += p.verticalSpeed / fps;
+      clock.frame();
+    }
+    assert.equal(game.mode, 'roof', String(fps));
+  }
+});

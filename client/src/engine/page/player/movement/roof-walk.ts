@@ -12,7 +12,8 @@ export function walkOnRoof(dt: number, forward: number, sideways: number, isFast
   const wasAirborne = roofWalker.air;
   const isRunning = hooks.player.running(isFast, forward);
   const pace = isRunning ? 1 : hooks.player.pace;
-  const hasFallen = roofWalker.move(dt, forward * pace, sideways * pace, isRunning);
+  const swing = hooks.player.roofCarry(dt, forward, sideways);
+  const hasFallen = roofWalker.move(dt, forward * pace, sideways * pace, isRunning, swing);
   player.cameraHeight -= hooks.player.lowered;
   if (hasFallen) {
     placementState.playerMode = 'walk';

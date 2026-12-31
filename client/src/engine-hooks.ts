@@ -129,6 +129,7 @@ export const createHooks = ({ prepare, start, battle = false }: HooksOptions) =>
       /** Скорость [x, y], если игрока несёт подкат или самокат, иначе null. */
       carry: (dt: number, body: Running): number[] | null => parts?.footwork?.step(dt, body) ?? null,
       /** Доля обычной скорости шага. */
+      roofCarry: (dt: number, forward: number, side: number) => parts?.footwork?.roofCarry(dt, forward, side) ?? null,
       get pace(): number { return parts?.footwork?.pace ?? 1; },
       /** На сколько метров глаза ниже, чем у стоящего. */
       get lowered(): number { return parts?.footwork?.lowered ?? 0; },

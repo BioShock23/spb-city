@@ -1,0 +1,165 @@
+import { toClip } from '../../shared/clip.ts';
+import type { Game } from '../../engine/page/boot/startup/game-object.ts';
+import type { Ballistics } from '../../world/ballistics.ts';
+import type { Running } from './slide.ts';
+
+const RANGE = 55;
+const LIMIT = 29;
+const { hypot, min, max, sin, cos } = Math;
+
+export const recovery = (metres: number) => min(2.4, 0.45 + metres * 0.035);
+
+// Натяжение меняет только радиальную скорость. Поперечная остаётся для дуги.
+export function pull(v: number[], delta: number[], reel: number, dt: number) {
+  const distance = hypot(...delta);
+  const n = delta.map(d => d / distance);
+  const radial = v.reduce((sum, speed, i) => sum + speed * n[i], 0);
+  const impulse = max(0, min(43 * dt, reel - radial));
+  const next = v.map((speed, i) => speed + n[i] * impulse);
+  const scale = min(1, LIMIT / hypot(...next));
+  return next.map(speed => speed * scale);
+}
+
+export function createGrapple(game: Game, world: Pick<Ballistics, 'trace'>, enabled: () => boolean) {
+  const p = game.player;
+  let anchor: number[] | null = null;
+  let age = 0, path = 0, ready = 0, coast = false, zoom = 0, lean = 0;
+  let checkAt = 0;
+  let last = [0, 0, 0];
+  const position = () => [p.x, p.y, p.eyeHeight];
+  const usable = () => enabled() && !document.body.matches('.out');
+  const airborne = () => game.mode === 'roof' ? game.roofWalker.air : !!p.air;
+  let roofVelocity: number[] | null = null;
+  const release = () => {
+    if (!anchor) return;
+    ready = performance.now() + recovery(path) * 1000;
+    anchor = null;
+    coast = airborne();
+  };
+  const cancel = () => {
+    release();
+    coast = false;
+    roofVelocity = null;
+  };
+  const fire = () => {
+    if (anchor) return release();
+    if (performance.now() < ready) return;
+    const m = game.camera.matrixWorld.elements;
+    const hit = world.trace(m.slice(12, 15), [-m[8], -m[9], -m[10]], RANGE, { people: false });
+    if (hit.surface !== 'stone' || hit.distance < 3) {
+      game.say('Наведи на фасад в 3–55 м');
+      return;
+    }
+    anchor = hit.point;
+    age = path = 0;
+    checkAt = 0.1;
+    last = position();
+    coast = false;
+  };
+  addEventListener('keydown', e => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !usable() ||
+        (e.target as Element).closest?.('input,textarea,[contenteditable]')) return;
+    if (e.code === 'KeyQ') fire();
+    if (e.code === 'Space' && anchor) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      release();
+    }
+  }, true);
+  addEventListener('blur', cancel);
+
+  const rope = document.createElement('div');
+  const meter = document.createElement('div');
+  rope.style.cssText = 'position:fixed;left:65%;top:100%;height:3px;background:#ffc56b;box-shadow:0 0 0 1px #201709;transform-origin:left center';
+  meter.style.cssText = 'position:fixed;left:50%;top:55%;transform:translateX(-50%);color:#fff;font:bold 12px system-ui;text-shadow:0 1px 3px #000;background:#132030aa;padding:3px 7px;border-radius:6px';
+  for (const el of [rope, meter]) {
+    el.style.pointerEvents = 'none';
+    el.hidden = true;
+    document.body.append(el);
+  }
+  return {
+    frame(dt: number) {
+      if (!usable()) cancel();
+      // На карнизе передаём управление штатному режиму крыш между кадрами ходьбы.
+      if (game.mode === 'walk' && anchor && p.verticalSpeed > 0 && hypot(anchor[0] - p.x, anchor[2] + p.y) < 1.4) {
+        const x = anchor[0] + (anchor[0] - p.x) * 0.6;
+        const y = -anchor[2] + (-anchor[2] - p.y) * 0.6;
+        const roof = game.roofWalker.surfaceHeight(x, y, 1);
+        if (roof > 3 && roof >= p.eyeHeight - 1.8 && roof <= p.eyeHeight + 1.2) {
+          cancel();
+          p.air = false;
+          game.roofIn(x, y, [x, y, roof]);
+        }
+      }
+      const remaining = (ready - performance.now()) / 1000;
+      meter.hidden = !usable() || (!anchor && remaining <= 0);
+      rope.hidden = true;
+      if (anchor) {
+        const [x, y, , w] = toClip(game.camera, anchor);
+        if (w > 0.1) {
+          const dx = (x / w - 0.3) * innerWidth / 2;
+          const dy = -(1 + y / w) * innerHeight / 2;
+          rope.hidden = false;
+          rope.style.width = hypot(dx, dy) + 'px';
+          rope.style.transform = 'rotate(' + Math.atan2(dy, dx) + 'rad)';
+        }
+        meter.textContent = 'Q · ' + Math.round(hypot(anchor[0]-p.x, anchor[1]-p.eyeHeight, anchor[2]+p.y)) + ' м';
+      } else if (!meter.hidden) meter.textContent = 'Q · ' + remaining.toFixed(1) + ' с';
+      if (!anchor && !coast) {
+        zoom *= Math.exp(-7 * dt);
+        lean *= Math.exp(-7 * dt);
+      }
+    },
+    get zoom() { return zoom; },
+    get lean() { return lean; },
+    step(dt: number, body: Running) {
+      if (!anchor && !coast) return null;
+      const roof = game.mode === 'roof';
+      const here = position();
+      const moved = hypot(...here.map((v, i) => v - last[i]));
+      last = here;
+      if (!usable() || moved > 5 || (!anchor && !airborne())) {
+        cancel();
+        return null;
+      }
+      const side = body.sideInput, forward = body.forwardInput ?? 0;
+      const s = sin(p.yaw), c = cos(p.yaw);
+      let [vx, vy] = roofVelocity ?? [body.velocityX, body.velocityY];
+      roofVelocity = null;
+      if (anchor) {
+        path += moved;
+        const delta = [anchor[0] - p.x, -anchor[2] - p.y, anchor[1] - p.eyeHeight];
+        const distance = hypot(...delta);
+        if (age === 0 && !airborne()) p.verticalSpeed = 6;
+        if (roof) game.roofWalker.air = game.roofWalker.isJumping = true;
+        else p.air = true;
+        age += dt;
+        let blocked = false;
+        if (age >= checkAt && distance > 2) {
+          checkAt = age + 0.1;
+          const dir = [delta[0] / distance, delta[2] / distance, -delta[1] / distance];
+          blocked = !!world.trace([p.x, p.eyeHeight, -p.y], dir, distance - 0.5, { people: false }).surface;
+        }
+        if (distance < 1.1 || age > 2.6 || blocked) release();
+        else {
+          // Частично разгружаем трос на пологой траектории. При S действует полная гравитация.
+          if (forward >= 0 && delta[2] > 0) p.verticalSpeed += 12 * dt;
+          vx += c * side * 23 * dt;
+          vy -= s * side * 23 * dt;
+          // Лебёдка набирает скорость постепенно. S оставляет свободный маятник.
+          const reel = min(1, age * 4) * (forward < 0 ? 0 : forward > 0 ? 25 : 15);
+          [vx, vy, p.verticalSpeed] = pull([vx, vy, p.verticalSpeed], delta, reel, dt);
+        }
+      } else {
+        const drag = Math.exp(-0.32 * dt);
+        vx = vx * drag + (s * forward + c * side) * 5 * dt;
+        vy = vy * drag + (c * forward - s * side) * 5 * dt;
+      }
+      const blend = 1 - Math.exp(-7 * dt);
+      zoom += (min(0.11, hypot(vx, vy) * 0.004) - zoom) * blend;
+      lean += (side * 0.045 - lean) * blend;
+      if (roof) roofVelocity = [vx, vy];
+      return [vx, vy];
+    },
+  };
+}

@@ -1,3 +1,5 @@
+import { createGrapple } from './footwork/grapple.ts';
+import type { Ballistics } from '../world/ballistics.ts';
 import { createFollower } from '../shared/follower.ts';
 import { everyFrame } from '../shared/frame.ts';
 import { clamp } from '../shared/math.ts';
@@ -106,7 +108,9 @@ export const createFootwork = (game: Game, { battle = false } = {}) => {
     bar.show(stamina, able());
   };
 
+  let grapple: ReturnType<typeof createGrapple> | undefined;
   const frame = (dt: number) => {
+    grapple?.frame(dt);
     tire(dt);
     if (ride ? !canRide() : !able()) {
       stand();
@@ -127,6 +131,12 @@ export const createFootwork = (game: Game, { battle = false } = {}) => {
 
   return {
     press,
+    roofCarry(dt: number, forwardInput: number, sideInput: number) {
+      return grapple?.step(dt, { velocityX: 0, velocityY: 0, forwardInput, sideInput }) ?? null;
+    },
+    connectGrapple(world: Pick<Ballistics, 'trace'>) {
+      if (!battle) grapple = createGrapple(game, world, () => able() && stance === 'stand');
+    },
     /** Звук чужого подката. */
     scrape: sound.play,
     /** Есть ли сейчас чем приседать: пешком на ногах, жив, меню закрыто. */
@@ -175,6 +185,8 @@ export const createFootwork = (game: Game, { battle = false } = {}) => {
     /** Новая скорость [x, y] в подкате и на самокате, иначе null. */
     step(dt: number, body: Running) {
       speed = Math.hypot(body.velocityX, body.velocityY);
+      const swing = grapple?.step(dt, body);
+      if (swing) return swing;
       if (ride) return ride.go(body, game.player.yaw, dt);
       asked = Math.max(0, asked - dt);
       if (stance === 'slide') {
@@ -194,11 +206,11 @@ export const createFootwork = (game: Game, { battle = false } = {}) => {
     },
     view([pitch, yaw, roll]: number[], camera: { fov: number }) {
       const phase = game.player.bobPhase || 0;
-      camera.fov *= (1 + VIEW.zoom * sliding.value) * (1 + RUSH.zoom * rush.value);
+      camera.fov *= (1 + (grapple?.zoom ?? 0)) * (1 + VIEW.zoom * sliding.value) * (1 + RUSH.zoom * rush.value);
       return [
         pitch + VIEW.pitch * sliding.value + RUSH.pitch * Math.cos(phase * 2) * rush.value,
         yaw,
-        roll + VIEW.roll * side * sliding.value + RUSH.roll * Math.sin(phase) * rush.value - RIDE_ROLL * (ride?.lean ?? 0),
+        roll + (grapple?.lean ?? 0) + VIEW.roll * side * sliding.value + RUSH.roll * Math.sin(phase) * rush.value - RIDE_ROLL * (ride?.lean ?? 0),
       ];
     },
   };
